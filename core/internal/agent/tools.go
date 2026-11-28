@@ -21,7 +21,7 @@ func (s *Service) ownTools() []kernel.BoundTool {
 	t := func(name, desc string, lvl module.Level, in string, run func(ctx context.Context, in json.RawMessage) (any, error)) kernel.BoundTool {
 		return kernel.BoundTool{Tool: module.Tool{Name: name, Description: desc, Level: lvl, Input: schema(in)}, Module: "agent", Call: run}
 	}
-	return []kernel.BoundTool{
+	return append(s.contextTools(), []kernel.BoundTool{
 		t("context_note", "Keep your note on a slot (the kind of work): where it stands, in a few lines a later you can pick up from. Replaces the note; empty removes it. Defaults to the slot in play.",
 			module.LevelAct, `{"type":"object","properties":{"note":{"type":"string"},"slot":{"type":"string"}},"required":["note"]}`,
 			func(ctx context.Context, in json.RawMessage) (any, error) {
@@ -169,7 +169,7 @@ func (s *Service) ownTools() []kernel.BoundTool {
 				}
 				return "Removed " + a.ID + ".", s.router.Delete(ctx, a.ID)
 			}),
-	}
+	}...)
 }
 
 // SlotInfo is one slot, for the panel and context_switch.

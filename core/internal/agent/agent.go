@@ -26,6 +26,7 @@ import (
 	"github.com/hollis-labs/libs/core/util/decide"
 
 	"github.com/hollis-labs/surface/core/internal/classifier"
+	"github.com/hollis-labs/surface/core/internal/contextprofile"
 	"github.com/hollis-labs/surface/core/internal/kernel"
 	"github.com/hollis-labs/surface/core/internal/reflex"
 	"github.com/hollis-labs/surface/core/internal/router"
@@ -87,6 +88,7 @@ type Service struct {
 	trace    *slots.Trace
 	// cls labels each turn in shadow, beside the trace (classifier: act and slot).
 	cls      *classifier.Classifier
+	contexts *contextprofile.Store
 	reflexes *reflex.Set
 	router   *router.Router
 
@@ -143,6 +145,9 @@ func NewWith(k kernel.Kernel, o Options) (*Service, error) {
 	s := &Service{bindings: o.Bindings, modules: o.Modules, k: k, log: log, cfg: cfg, cfgErr: err, approver: o.Approver, tools: map[string]kernel.BoundTool{},
 		wake: make(chan struct{}, 1), done: make(chan struct{})}
 
+	if s.contexts, err = contextprofile.Open(ctx, k.DB()); err != nil {
+		return nil, fmt.Errorf("agent: contexts: %w", err)
+	}
 	if s.notes, err = slots.OpenNotes(ctx, k.DB()); err != nil {
 		return nil, fmt.Errorf("agent: slot notes: %w", err)
 	}

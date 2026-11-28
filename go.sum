@@ -71,6 +71,8 @@ github.com/hollis-labs/libs/agent/desk v0.1.0 h1:FwwMKVy1yvgDwkeLoEsKWfqQRL5KJ2+
 github.com/hollis-labs/libs/agent/desk v0.1.0/go.mod h1:qxS+mHoXWnjobirZGKqea8BroZs03RMImfU86SAMx0U=
 github.com/hollis-labs/libs/agent/steer v0.1.0 h1:iMyWB2DKCMbCa7HDM1o0Pt8iQsVGxiQYvahT2wwRiGQ=
 github.com/hollis-labs/libs/agent/steer v0.1.0/go.mod h1:Eavm25W01c62JU6vUMqmrXecU/fd8phZwQeOVbebB6w=
+github.com/hollis-labs/libs/agent/steer v0.2.0 h1:Sv3o90389UOqTZCccs+AxXyx8ScA/WWDjqaASgNLwQ4=
+github.com/hollis-labs/libs/agent/steer v0.2.0/go.mod h1:Eavm25W01c62JU6vUMqmrXecU/fd8phZwQeOVbebB6w=
 github.com/hollis-labs/libs/agent/trace v0.2.0 h1:02DO98Er1J5lKrvEP2Gt5BXpvcjgOAuzwFL8GevcVAg=
 github.com/hollis-labs/libs/agent/trace v0.2.0/go.mod h1:/X9cP7OTPpF+aM7I+4L/XdRVjFZdOMix8T7913NDm3s=
 github.com/hollis-labs/libs/app/app-host v0.1.0 h1:GE3sYmU+b7T3fnO549184XImzpT42bEPx/F2W2S9M1Q=

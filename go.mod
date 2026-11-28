@@ -9,7 +9,7 @@ require (
 	github.com/hollis-labs/libs/agent/chat v0.2.0
 	github.com/hollis-labs/libs/agent/core v0.5.0
 	github.com/hollis-labs/libs/agent/desk v0.1.0
-	github.com/hollis-labs/libs/agent/steer v0.1.0
+	github.com/hollis-labs/libs/agent/steer v0.2.0
 	github.com/hollis-labs/libs/core/util v0.11.1
 	github.com/hollis-labs/libs/llm/core v0.5.0
 	github.com/hollis-labs/libs/security/redact v0.2.0

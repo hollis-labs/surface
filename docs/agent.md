@@ -137,6 +137,33 @@ Conversation state and approvals remain under the app data directory;
 Surface never writes runtime state into the owner’s source folder. Unbound built-in profiles
 continue using the existing seat-overlay staging behavior.
 
+## Saved Context definitions
+
+Owner-authored Contexts are stored in the core database. This authoring API saves
+definitions; activation, the Context picker, and runtime enforcement are not wired
+yet. A saved `tools_only` or `delivery` value does not claim an active restriction
+or delivery policy. Existing slots still select the live context below.
+
+- `GET /api/agent/contexts` lists saved definitions; `GET /api/agent/contexts/{name}`
+  returns one with its `revision` and `updated_at`.
+- `PUT /api/agent/contexts/{name}` takes `{context, revision, reason}`. `context`
+  is a `steer.Preset`: slots, advisory tools, optional `tools_only`, knowledge refs
+  and token budget, skills, reflexes, rules, instructions, output style, delivery,
+  dispatch, suggest-only clues, icon and color. Supply `revision: ""` to create;
+  replacing requires the revision just read. Omitting it is invalid.
+- `DELETE /api/agent/contexts/{name}` takes `{revision, reason}`. A stale write or
+  delete returns 409. Replacements and deletions keep the previous definition in
+  the same database transaction. Recreating a deleted name gets a fresh revision.
+- `GET /api/agent/contexts/{name}/history` reads those backups, newest first.
+  To restore one, put its `context` fields with the current revision (or an empty
+  revision if the name is absent), explaining the restore in `reason`.
+
+`context_profile_list` and `context_profile_get` are read-only agent tools.
+`context_profile_put` and `context_profile_delete` ask the owner on every call,
+including when a standing write grant exists. They require the same revision and
+reason and cannot pin or activate a context. Successful writes publish
+`agent.contexts`; failed or conflicting writes publish nothing.
+
 ## Context slots
 
 A slot is what the agent brings to one kind of work. A module declares slots in its manifest:

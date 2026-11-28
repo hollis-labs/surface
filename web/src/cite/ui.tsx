@@ -11,6 +11,8 @@ import {
   Eye,
   FileText,
   Folder,
+  GitCommitHorizontal,
+  GitPullRequest,
   Layers,
   Link2,
   ListChecks,
@@ -27,7 +29,7 @@ import { CiteCard, type CiteTone } from "@/components/ui/cite-card"
 import { CiteChip, type CiteChipState } from "@/components/ui/cite-chip"
 import { HoverCard, HoverCardContent, HoverCardTrigger } from "@/components/ui/hover-card"
 import { ObjectActionsMenu } from "../desk/ObjectActionsMenu"
-import { buildPreviewCard, type RefIdentity } from "./core/index.ts"
+import { buildPreviewCard, FORGE_COMMIT_KIND, FORGE_PR_KIND, forgeUrlFor, type RefIdentity } from "./core/index.ts"
 import { CITE_ATTR, CITE_ELEMENT, createRemarkCite } from "./remark.ts"
 import { canResolve, kindLabel, openCiteDrawer, openURL, registry, requestRef, segments, useRefState } from "./store.ts"
 
@@ -50,6 +52,8 @@ const ICONS: Record<string, LucideIcon> = {
   "tracker.list": ListChecks,
   "tracker.item": ListChecks,
   "usage.account": Radar,
+  [FORGE_PR_KIND]: GitPullRequest,
+  [FORGE_COMMIT_KIND]: GitCommitHorizontal,
   path: FileText,
   "path.relative": FileText,
   url: Link2,
@@ -106,6 +110,8 @@ export function RefCard({ refId, onCloseHover }: { refId: RefIdentity; onCloseHo
       : iconFor(refId.kind)
   const entity = state.status === "found" ? state.entity : undefined
   const isURL = refId.kind === "url"
+  const isForge = refId.kind === FORGE_PR_KIND || refId.kind === FORGE_COMMIT_KIND
+  const externalUrl = entity?.url ?? (isForge ? forgeUrlFor(refId.kind, refId.canonical) : undefined)
   const [copied, setCopied] = useState(false)
   const copy = () =>
     void navigator.clipboard
@@ -155,36 +161,42 @@ export function RefCard({ refId, onCloseHover }: { refId: RefIdentity; onCloseHo
             <Copy />
             {copied ? "Copied" : "Copy id"}
           </Button>
-          {entity?.url ? (
+          {externalUrl ? (
             <Button
               variant="outline"
               size="xs"
-              className="h-6 rounded-sm border-border bg-transparent px-2 font-mono text-[11px] text-foreground/85 hover:border-primary hover:bg-transparent hover:text-foreground"
+              className={`h-6 rounded-sm px-2 font-mono text-[11px] ${
+                isForge
+                  ? "border-primary bg-transparent text-foreground hover:border-primary hover:bg-accent"
+                  : "border-border bg-transparent text-foreground/85 hover:border-primary hover:bg-transparent hover:text-foreground"
+              }`}
               onClick={() => {
                 onCloseHover?.()
-                openURL(entity.url as string)
+                openURL(externalUrl)
               }}
             >
               <ExternalLink />
-              {hostOf(entity.url)}
+              {isForge && hostOf(externalUrl).endsWith("github.com") ? "Open on GitHub" : hostOf(externalUrl)}
             </Button>
           ) : null}
-          <Button
-            variant="outline"
-            size="xs"
-            className="h-6 rounded-sm border-primary bg-transparent px-2 font-mono text-[11px] text-foreground hover:border-primary hover:bg-accent"
-            onClick={viewInDrawer}
-          >
-            <Eye />
-            View
-          </Button>
+          {!isForge && (
+            <Button
+              variant="outline"
+              size="xs"
+              className="h-6 rounded-sm border-primary bg-transparent px-2 font-mono text-[11px] text-foreground hover:border-primary hover:bg-accent"
+              onClick={viewInDrawer}
+            >
+              <Eye />
+              View
+            </Button>
+          )}
           <ObjectActionsMenu
             obj={{
               kind: refId.kind,
               id: refId.canonical,
               title: card.title,
               subtitle: card.description || card.subtitle,
-              url: isURL ? refId.canonical : entity?.url,
+              url: isURL ? refId.canonical : externalUrl,
             }}
             onAction={() => onCloseHover?.()}
           />
@@ -276,6 +288,14 @@ export function CiteRef({
               e.preventDefault()
               e.stopPropagation()
               setHoverOpen(false)
+              if (refId.kind === FORGE_PR_KIND || refId.kind === FORGE_COMMIT_KIND) {
+                const url =
+                  (state.status === "found" ? state.entity.url : undefined) ?? forgeUrlFor(refId.kind, refId.canonical)
+                if (url) {
+                  openURL(url)
+                  return
+                }
+              }
               openCiteDrawer(refId)
             }}
           />

@@ -46,6 +46,11 @@ One version for the whole of Surface: the registry at the tag, the Go module and
   `barShown`.
 - **The page behind the desk no longer scrolls or bounces** with a trackpad gesture (`registry/theme/surface.css`).
 - **Agent chat: the roster column can be resized** (176 to 480px); the width is the setting `chat.roster_width`.
+- **Git previews (MVP) for pull requests and commits:** `forge.pr` (`owner/repo#N`, org repo shorthand such as
+  `surface#41`, and pull request URLs) and `forge.commit` (`owner/repo@sha` and commit URLs; never bare hashes) are
+  detected as Cite chips and resolved read-only against GitHub's REST API (`surface.github_token_file`, optional for
+  public repositories), falling back to issues when `#N` names an issue and offering "Open on GitHub" from the hover
+  card.
 - **Attention jump, settings categories, delete confirms, action toast and pop-out icons:** `attention.jump` (`⌘.`)
   now attributes seat cards to their seat and opens the Cards window (or Agent chat for MCP bridge approvals) instead
   of the embedded agent panel; Settings categories match the live `surface.*` keys; Layouts, Assist rules and Trackers

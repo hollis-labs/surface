@@ -70,6 +70,7 @@ type App struct {
 	paletteSlots chan struct{}
 	refs         map[string]*boundRef
 	cite         citeCache
+	forge        *forgeResolver
 	asker        atomic.Pointer[askerBox]
 	gateway      atomic.Pointer[func(context.Context) (module.Gateway, error)]
 	routes       *http.ServeMux
@@ -195,6 +196,10 @@ func New(ctx context.Context, o Options) (*App, error) {
 
 	// Commands: the core's, an "Open" for every menu view, then each module's.
 	core := &host{app: a, id: CoreScope, log: o.Log.With("module", CoreScope), dir: o.DataDir}
+	core.man.Refs = coreRefs(a)
+	if err := a.addRefs(core); err != nil {
+		return nil, a.fail(err)
+	}
 	for _, c := range coreCommands(a) {
 		if err := a.addCommand(c, CoreScope, core); err != nil {
 			return nil, a.fail(err)

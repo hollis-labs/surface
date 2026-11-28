@@ -167,6 +167,24 @@ describe("surface kinds", () => {
     ])
     eq(refs("devops:thing ops:ab ops:Warden a/ops:warden"), [])
   })
+  it("forge pull requests and commits (shorthand, org shorthand, and URLs; never bare hashes)", () => {
+    eq(
+      refs(
+        "see hollis-labs/surface#41, surface#39, https://github.com/hollis-labs/surface/pull/40, hollis-labs/surface@8c99c71, and https://github.com/hollis-labs/surface/commit/6fe7cba50c12faf25046d45d4f9bfe2225445f8e.",
+      ),
+      [
+        ["forge.pr", "github:hollis-labs/surface#41"],
+        ["forge.pr", "github:hollis-labs/surface#39"],
+        ["forge.pr", "github:hollis-labs/surface#40"],
+        ["forge.commit", "github:hollis-labs/surface@8c99c71"],
+        ["forge.commit", "github:hollis-labs/surface@6fe7cba50c12faf25046d45d4f9bfe2225445f8e"],
+      ],
+    )
+    // Bare commit hashes and pure numbers after @ are not forge refs; a file path with #12 stays a path.
+    eq(refs("8c99c71 6fe7cba50c12faf25046d45d4f9bfe2225445f8e foo/bar@1234567 src/app.ts#12"), [
+      ["path.relative", "src/app.ts"],
+    ])
+  })
   it("tach links name every service", () => {
     eq(parseTachHref("tach:torque/cw-20261019-0028"), { kind: "torque.task", canonical: "CW-20261019-0028" })
     eq(parseTachHref("tach:tesseract/01M4SCJHDM8FV6MDPSDTMZ0X44"), {

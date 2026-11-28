@@ -551,13 +551,19 @@ function Settings({ win, desk }: ViewProps) {
   const appearanceEntries = visibleEntries.filter((e) => APPEARANCE_KEYS.has(e.full_key))
   const workspaceEntries = visibleEntries.filter((e) => WORKSPACE_KEYS.has(e.full_key))
   const agentEntries = visibleEntries.filter((e) => AGENT_KEYS.has(e.full_key))
-  const connectionEntries = visibleEntries.filter((e) => e.scope !== "surface" && isConnectionKey(e))
+  const connectionEntries = visibleEntries.filter(
+    (e) =>
+      !APPEARANCE_KEYS.has(e.full_key) &&
+      !WORKSPACE_KEYS.has(e.full_key) &&
+      !AGENT_KEYS.has(e.full_key) &&
+      isConnectionKey(e),
+  )
   const moduleEntries = visibleEntries.filter(
     (e) =>
       !APPEARANCE_KEYS.has(e.full_key) &&
       !WORKSPACE_KEYS.has(e.full_key) &&
       !AGENT_KEYS.has(e.full_key) &&
-      !(e.scope !== "surface" && isConnectionKey(e)),
+      !isConnectionKey(e),
   )
 
   const moduleScopes = [...new Set(moduleEntries.map((e) => e.scope))]

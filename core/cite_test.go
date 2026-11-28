@@ -65,8 +65,14 @@ func TestReferencesResolveThroughTheModuleThatOwnsThem(t *testing.T) {
 		Kinds []struct{ Kind, Label, Module string }
 	}
 	do(t, srv, "GET", "/api/cite", "", &kinds)
-	if len(kinds.Kinds) != 1 || kinds.Kinds[0].Kind != "test.thing" || kinds.Kinds[0].Module != "citetest" {
-		t.Fatalf("kinds: %+v", kinds)
+	hasTestThing := false
+	for _, k := range kinds.Kinds {
+		if k.Kind == "test.thing" && k.Module == "citetest" {
+			hasTestThing = true
+		}
+	}
+	if !hasTestThing {
+		t.Fatalf("kinds missing test.thing: %+v", kinds)
 	}
 
 	// One batch for the ids the module has not answered; a malformed id never reaches it.

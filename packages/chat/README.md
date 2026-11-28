@@ -64,3 +64,11 @@ rules and event shapes. Surface's panel uses it for every configured agent.
 
 A window that only watches (`role: "viewer"`) becomes a controller when it takes over. A page that is going
 away should call `dispose()`: it detaches, which releases the input for the next page.
+
+## Joining message annotations
+
+Text items produced by the reducer retain `runId`, `partId`, and `messageId` when the host supplied it.
+Use `lastMessageText(state, runId, messageId)` to find the final text item for one message. A missing
+identity yields no match; identical answer text or reused message IDs in another run do not match.
+The identities survive terminal events and history replay. Separate asynchronous records, such as
+pipeline decisions, belong in their own store and must not be injected into a completed chat run.

@@ -17,7 +17,14 @@ test("a streamed token changes only the last item", () => {
   assert.equal(after.ids, before.ids, "the order keeps its identity")
   assert.equal(after.items.u1, before.items.u1, "earlier items keep their identity")
   assert.notEqual(after.items["r1:p1"], before.items["r1:p1"])
-  assert.deepEqual(after.items["r1:p1"], { kind: "text", id: "r1:p1", text: "Hel", streaming: true })
+  assert.deepEqual(after.items["r1:p1"], {
+    kind: "text",
+    id: "r1:p1",
+    text: "Hel",
+    streaming: true,
+    runId: "r1",
+    partId: "p1",
+  })
 })
 
 test("a new part adds to the order", () => {

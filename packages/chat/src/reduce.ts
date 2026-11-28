@@ -12,7 +12,16 @@ import type { StreamEvent } from "./stream.ts"
 
 export type ChatItem =
   | { kind: "user"; id: string; text: string; auto?: string }
-  | { kind: "text"; id: string; text: string; streaming: boolean }
+  | {
+      kind: "text"
+      id: string
+      text: string
+      streaming: boolean
+      /** Wire identities for joining separately delivered decisions; never inferred from text. */
+      runId?: string
+      messageId?: string
+      partId?: string
+    }
   /** The agent's reasoning (a reasoning part), for an activity view; the thread need not draw it. */
   | { kind: "thinking"; id: string; text: string; streaming: boolean }
   | {
@@ -60,6 +69,8 @@ export interface ChatState {
   items: Readonly<Record<string, ChatItem>>
   /** The run being followed, when there is one. */
   run: string | null
+  /** The assistant message currently open in the followed run, if the wire supplied its id. */
+  messageId?: string | null
   /** The followed run's parts: part id → "text", "tool_call" or "result:<item id>". */
   parts: Readonly<Record<string, string>>
   /** A question waiting for the person. */
@@ -112,12 +123,12 @@ export function remove(s: ChatState, id: string): ChatState {
 
 /** The stored thread as items. The run still going is left out: its stream rebuilds it. */
 export function startRun(s: ChatState, run: string): ChatState {
-  return { ...s, run, parts: {}, approval: null }
+  return { ...s, run, messageId: null, parts: {}, approval: null }
 }
 
 /** The followed run is over: nothing in it is still running or streaming. */
 export function endRun(s: ChatState): ChatState {
-  let next: ChatState = { ...s, run: null, parts: {}, approval: null }
+  let next: ChatState = { ...s, run: null, messageId: null, parts: {}, approval: null }
   for (const id of s.ids) {
     const it = s.items[id]
     if (it?.kind === "tool" && it.status === "running") next = patch(next, id, () => ({ ...it, status: "done" }))
@@ -137,13 +148,26 @@ export function reduceEvent(s: ChatState, ev: StreamEvent): ChatState {
   // An item's id carries the run, so two runs' part ids never collide.
   const key = (part: string) => `${run}:${part}`
   switch (ev.verb) {
+    case "message.start":
+      return { ...s, messageId: ev.role === "assistant" ? ev.message_id || null : null }
+    case "message.end":
+      return { ...s, messageId: null }
     case "part.start": {
       if (!ev.part_id) return s
       // A run that answers (a resumed turn, a new one) means the offer was taken up.
       const base = s.interrupted ? { ...s, interrupted: null } : s
       if (ev.kind === "text") {
         const next = { ...base, parts: { ...base.parts, [ev.part_id]: "text" } }
-        return append(next, { kind: "text", id: key(ev.part_id), text: "", streaming: true })
+        const messageId = ev.message_id || s.messageId
+        return append(next, {
+          kind: "text",
+          id: key(ev.part_id),
+          text: "",
+          streaming: true,
+          runId: run,
+          partId: ev.part_id,
+          ...(messageId ? { messageId } : {}),
+        })
       }
       if (ev.kind === "reasoning") {
         const next = { ...base, parts: { ...base.parts, [ev.part_id]: "reasoning" } }
@@ -285,4 +309,14 @@ function interrupted(s: ChatState, value: Record<string, unknown>, key: (part: s
     return note(next, key(`discarded:${turn}`), DISCARDED[str(value.reason)] ?? DISCARDED.requested, "quiet")
   }
   return s
+}
+
+/** The final text part of this exact run/message, for a single message-level annotation. */
+export function lastMessageText(s: ChatState, runId: string, messageId: string): ChatItem | null {
+  if (!runId || !messageId) return null
+  for (let i = s.ids.length - 1; i >= 0; i--) {
+    const item = s.items[s.ids[i]]
+    if (item?.kind === "text" && item.runId === runId && item.messageId === messageId) return item
+  }
+  return null
 }

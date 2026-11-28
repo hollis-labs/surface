@@ -788,3 +788,12 @@ to its question goes back to it (cards `reply_to` `seat.<id>`), and windows it o
 
 The Agent chat module lists them beside a seat host's seats (keys `local:<id>`), chats on their wire, and leaves
 out what only a seat host's processes have (start/stop, restart, logs, usage, ask mode).
+
+### Seat-host browser proxy
+
+The chat module adds the host bearer token server-side only for the explicit routes in
+`modules/chat/proxy_routes.go`. Existing seat/session lifecycle, conversation and approval routes remain
+available. Browser pipeline access is limited to decision queries, detail/export/events, feedback,
+policy/effective reads and denials. `PUT /policy`, `POST /replays`, other methods and unknown endpoints
+return 404 `not_proxied` before loading credentials. Policy pushes and guarded replay requests must use
+Surface's server client. Event-stream cursors pass through unchanged.

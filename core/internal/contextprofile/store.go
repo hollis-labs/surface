@@ -90,7 +90,15 @@ func readRecord(row interface{ Scan(...any) error }) (Record, error) {
 // writer cannot overwrite a newer edit, even after deletion and recreation.
 func (s *Store) Put(ctx context.Context, p steer.Preset, revision, reason string) (Record, error) {
 	if err := p.Validate(); err != nil {
-		return Record{}, fmt.Errorf("%w: %v", ErrInvalid, err)
+		return Record{}, fmt.Errorf("%w: %w", ErrInvalid, err)
+	}
+	if strings.HasPrefix(p.Name, "slot.") {
+		return Record{}, fmt.Errorf("%w: slot. names are reserved for module contexts", ErrInvalid)
+	}
+	for _, name := range p.ToolsOnly {
+		if strings.TrimSpace(name) == "" || strings.ContainsAny(name, "*?[") {
+			return Record{}, fmt.Errorf("%w: tools_only requires exact tool names", ErrInvalid)
+		}
 	}
 	if strings.TrimSpace(reason) == "" {
 		return Record{}, fmt.Errorf("%w: reason is required", ErrInvalid)
@@ -103,7 +111,7 @@ func (s *Store) Put(ctx context.Context, p steer.Preset, revision, reason string
 		return Record{}, fmt.Errorf("%w: definition exceeds 64 KiB", ErrInvalid)
 	}
 	token := make([]byte, 16)
-	if _, err := rand.Read(token); err != nil {
+	if _, err = rand.Read(token); err != nil {
 		return Record{}, err
 	}
 	out := Record{Preset: p, Revision: hex.EncodeToString(token), UpdatedAt: time.Now().UTC().Format(time.RFC3339Nano)}
@@ -116,15 +124,15 @@ func (s *Store) Put(ctx context.Context, p steer.Preset, revision, reason string
 	if revision == "" {
 		result, err = tx.ExecContext(ctx, `INSERT INTO agent_contexts (name, revision, body, updated_at) VALUES (?, ?, ?, ?) ON CONFLICT(name) DO NOTHING`, p.Name, out.Revision, string(body), out.UpdatedAt)
 	} else {
-		if err := archive(ctx, tx, p.Name, revision, reason, out.UpdatedAt); err != nil {
+		if err = archive(ctx, tx, p.Name, revision, reason, out.UpdatedAt); err != nil {
 			return Record{}, err
 		}
 		result, err = tx.ExecContext(ctx, `UPDATE agent_contexts SET revision = ?, body = ?, updated_at = ? WHERE name = ? AND revision = ?`, out.Revision, string(body), out.UpdatedAt, p.Name, revision)
 	}
-	if err := changed(result, err); err != nil {
+	if err = changed(result, err); err != nil {
 		return Record{}, err
 	}
-	if err := tx.Commit(); err != nil {
+	if err = tx.Commit(); err != nil {
 		return Record{}, err
 	}
 	return out, nil
@@ -139,11 +147,11 @@ func (s *Store) Delete(ctx context.Context, name, revision, reason string) error
 		return err
 	}
 	defer func() { _ = tx.Rollback() }()
-	if err := archive(ctx, tx, name, revision, reason, time.Now().UTC().Format(time.RFC3339Nano)); err != nil {
+	if err = archive(ctx, tx, name, revision, reason, time.Now().UTC().Format(time.RFC3339Nano)); err != nil {
 		return err
 	}
 	result, err := tx.ExecContext(ctx, `DELETE FROM agent_contexts WHERE name = ? AND revision = ?`, name, revision)
-	if err := changed(result, err); err != nil {
+	if err = changed(result, err); err != nil {
 		return err
 	}
 	return tx.Commit()

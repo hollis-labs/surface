@@ -40,7 +40,7 @@ func TestRevisionChecksAndBackupsSurviveReopen(t *testing.T) {
 	if first.Revision == "" {
 		t.Fatal("no revision returned")
 	}
-	if _, err := s.Put(ctx, p, "", "overwrite without reading"); !errors.Is(err, ErrConflict) {
+	if _, err = s.Put(ctx, p, "", "overwrite without reading"); !errors.Is(err, ErrConflict) {
 		t.Fatalf("unguarded overwrite: %v", err)
 	}
 	p.Instructions = "Ask before switching tasks."
@@ -51,10 +51,10 @@ func TestRevisionChecksAndBackupsSurviveReopen(t *testing.T) {
 	if second.Revision == first.Revision {
 		t.Fatal("replacement reused revision")
 	}
-	if _, err := s.Put(ctx, first.Preset, first.Revision, "stale edit"); !errors.Is(err, ErrConflict) {
+	if _, err = s.Put(ctx, first.Preset, first.Revision, "stale edit"); !errors.Is(err, ErrConflict) {
 		t.Fatalf("stale edit: %v", err)
 	}
-	if err := s.Delete(ctx, p.Name, first.Revision, "stale delete"); !errors.Is(err, ErrConflict) {
+	if err = s.Delete(ctx, p.Name, first.Revision, "stale delete"); !errors.Is(err, ErrConflict) {
 		t.Fatalf("stale delete: %v", err)
 	}
 	s, err = Open(ctx, db)
@@ -65,10 +65,10 @@ func TestRevisionChecksAndBackupsSurviveReopen(t *testing.T) {
 	if err != nil || !reflect.DeepEqual(got, second) {
 		t.Fatalf("reopened context: %+v, %v", got, err)
 	}
-	if err := s.Delete(ctx, p.Name, second.Revision, "remove"); err != nil {
+	if err = s.Delete(ctx, p.Name, second.Revision, "remove"); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := s.Get(ctx, p.Name); !errors.Is(err, ErrNotFound) {
+	if _, err = s.Get(ctx, p.Name); !errors.Is(err, ErrNotFound) {
 		t.Fatalf("deleted record: %v", err)
 	}
 	backups, err := s.History(ctx, p.Name)
@@ -85,7 +85,7 @@ func TestRevisionChecksAndBackupsSurviveReopen(t *testing.T) {
 	if third.Revision == second.Revision {
 		t.Fatal("recreation reused revision")
 	}
-	if err := s.Delete(ctx, p.Name, second.Revision, "old client"); !errors.Is(err, ErrConflict) {
+	if err = s.Delete(ctx, p.Name, second.Revision, "old client"); !errors.Is(err, ErrConflict) {
 		t.Fatalf("old token deleted recreated record: %v", err)
 	}
 }
@@ -137,7 +137,7 @@ func TestFailedReplacementRollsBackBackup(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, err := s.Put(t.Context(), steer.Preset{Name: "focus", About: "changed"}, first.Revision, "update"); err == nil {
+	if _, err = s.Put(t.Context(), steer.Preset{Name: "focus", About: "changed"}, first.Revision, "update"); err == nil {
 		t.Fatal("expected injected failure")
 	}
 	got, err := s.Get(t.Context(), "focus")
@@ -152,7 +152,7 @@ func TestFailedReplacementRollsBackBackup(t *testing.T) {
 
 func TestRejectInvalidDefinitionWithoutWriting(t *testing.T) {
 	s, _ := openStore(t)
-	for _, p := range []steer.Preset{{Name: "../escape"}, {Name: "focus", Knowledge: steer.Knowledge{TokenBudget: -1}}, {Name: "focus", Clues: []steer.Clue{{Kind: "auto", Value: "yes"}}}} {
+	for _, p := range []steer.Preset{{Name: "slot.engineering"}, {Name: "focus", ToolsOnly: []string{"read*"}}, {Name: "focus", ToolsOnly: []string{"read?"}}, {Name: "focus", ToolsOnly: []string{"read[ab]"}}, {Name: "focus", ToolsOnly: []string{" "}}, {Name: "../escape"}, {Name: "focus", Knowledge: steer.Knowledge{TokenBudget: -1}}, {Name: "focus", Clues: []steer.Clue{{Kind: "auto", Value: "yes"}}}} {
 		if _, err := s.Put(t.Context(), p, "", "create"); !errors.Is(err, ErrInvalid) {
 			t.Fatalf("invalid preset accepted: %+v, %v", p, err)
 		}

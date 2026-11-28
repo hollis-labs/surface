@@ -167,6 +167,15 @@
   [data-slot="scroll-area-scrollbar"] {
     display: none;
   }
+  /* The page itself never scrolls or rubber-bands: the app fills the viewport and every scroll
+     happens inside a window or a panel. Without this a trackpad gesture over anything that has
+     nothing to scroll (an empty conversation, a bar, a short list) moves the whole app, and a
+     sideways swipe can leave the page. */
+  html,
+  body {
+    overflow: hidden;
+    overscroll-behavior: none;
+  }
   body {
     @apply bg-background font-sans text-foreground;
     -webkit-font-smoothing: antialiased;

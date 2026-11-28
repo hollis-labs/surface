@@ -9,7 +9,7 @@
     },
     "app-frame": {
       "files": {
-        "web/src/components/ui/app-frame.tsx": "37832f11614ddf97e6a498789e5224e07165b97ae7200d8b8fda9e10911d7157"
+        "web/src/components/ui/app-frame.tsx": "b42178ef5553ff7372f2bf0f9335c6941df31e60988d45a6fcaea0e206242044"
       }
     },
     "attention-layer": {

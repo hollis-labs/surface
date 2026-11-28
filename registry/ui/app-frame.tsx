@@ -9,12 +9,19 @@ import { ResizableHandle, ResizablePanel, ResizablePanelGroup } from "@/componen
  * (`showRail`, `showSide`), so a new app starts with the content alone and a button to open
  * what it needs. The side panel can be dragged wider or narrower. Layout
  * only: what goes in each region is the app's.
+ *
+ * The bar is docked by default: it takes its own row. With `barFloating` it lies over the top of
+ * the content instead, so the content has the whole height, and `barShown` slides it in and out.
+ * Showing or hiding a floating bar moves nothing under it. A hidden bar is inert: it cannot take
+ * the keyboard focus while it cannot be seen.
  */
 function AppFrame({
   bar,
   rail,
   side,
   showBar = true,
+  barFloating = false,
+  barShown = true,
   showRail = false,
   showSide = false,
   sideSize = 420,
@@ -29,6 +36,10 @@ function AppFrame({
   rail?: React.ReactNode
   side?: React.ReactNode
   showBar?: boolean
+  /** The bar lies over the content's top edge instead of taking a row of its own. */
+  barFloating?: boolean
+  /** For a floating bar: slid in (true) or out of sight (false). */
+  barShown?: boolean
   showRail?: boolean
   showSide?: boolean
   /** The side panel's width when it opens, in pixels. */
@@ -41,11 +52,18 @@ function AppFrame({
 }) {
   const withSide = showSide && side !== undefined && side !== null
   return (
-    <div data-slot="app-frame" className={cn("flex h-full min-h-0 flex-col bg-background text-foreground", className)} {...props}>
+    <div data-slot="app-frame" className={cn("relative flex h-full min-h-0 flex-col bg-background text-foreground", className)} {...props}>
       {showBar && bar !== undefined && bar !== null && (
         <header
           data-slot="app-frame-bar"
-          className="flex h-8 shrink-0 items-center justify-between gap-3 border-b border-border bg-desk/90 px-2.5 font-mono text-xs text-muted-foreground select-none"
+          data-floating={barFloating || undefined}
+          data-shown={barFloating ? barShown : undefined}
+          inert={barFloating && !barShown}
+          className={cn(
+            "flex h-8 shrink-0 items-center justify-between gap-3 border-b border-border bg-desk/90 px-2.5 font-mono text-xs text-muted-foreground select-none",
+            barFloating &&
+              "absolute inset-x-0 top-0 z-40 bg-desk shadow-md transition-transform duration-150 ease-out data-[shown=false]:-translate-y-full data-[shown=false]:shadow-none motion-reduce:transition-none",
+          )}
         >
           {bar}
         </header>

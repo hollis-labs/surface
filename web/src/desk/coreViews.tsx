@@ -72,7 +72,12 @@ const SETTINGS_SECTIONS: { id: SettingsSectionId; label: string; icon: string; s
 ]
 
 const APPEARANCE_KEYS = new Set(["surface.palette", "surface.mode", "surface.typography", "surface.gap"])
-const WORKSPACE_KEYS = new Set(["surface.agent_width", "surface.confirm_close"])
+const WORKSPACE_KEYS = new Set([
+  "surface.agent_width",
+  "surface.confirm_close",
+  "surface.window_tabs",
+  "surface.top_bar",
+])
 const AGENT_KEYS = new Set([
   "surface.context_mode",
   "surface.context_trace",

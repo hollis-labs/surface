@@ -25,7 +25,7 @@ import {
   type StreamMode,
 } from "./conversation.ts"
 import { reduceConversation, userItemId } from "./conversation-reduce.ts"
-import { append, type ChatState, initialState, remove } from "./reduce.ts"
+import { append, type ChatState, initialState, lastMessageText, remove } from "./reduce.ts"
 import type { RunEnd } from "./stream.ts"
 import { type Decision, HostError, type HostState, type StreamEvent } from "./stream.ts"
 
@@ -44,6 +44,15 @@ export interface ConversationStoreOptions extends ConversationOptions {
   schedule?: (flush: () => void) => void
   /** Runs per history window (each run is a message and its reply). 0: replay the stream from the start. Default 13. */
   historyRuns?: number
+}
+
+/** One assistant message completed while this page watched, before a delayed decision arrives. */
+export interface CompletedMessage {
+  conversationId: string
+  runId: string
+  messageId: string
+  /** The wire timestamp when available, otherwise when this page observed completion. */
+  endedAt: number
 }
 
 const newId = () =>
@@ -79,6 +88,7 @@ export function createConversationStore(opts: ConversationStoreOptions) {
   let pending = false
   const listeners = new Set<() => void>()
   const runEnd = new Set<(run: string, how: RunEnd) => void>()
+  const messageEnd = new Set<(message: CompletedMessage) => void>()
 
   const flush = () => {
     pending = false
@@ -103,11 +113,30 @@ export function createConversationStore(opts: ConversationStoreOptions) {
   }
 
   const onEvent = (ev: StreamEvent) => {
+    // Replayed events must not restart completion timers or trigger another fallback read.
+    if (ev.seq > 0 && ev.seq <= (state.cursor ?? 0)) return
+    const messageId = ev.message_id || state.messageId
     const firsts: Record<string, string> = {}
     let next = reduceNoting(state, ev, firsts)
     if (Object.keys(firsts).length) next = { ...next, runItems: { ...next.runItems, ...firsts } }
     if (!next.loaded && (next.cursor ?? 0) >= historyHead) next = { ...next, loaded: true }
     set(next)
+    if (
+      ev.verb === "message.end" &&
+      ev.run_id &&
+      messageId &&
+      ev.seq > historyHead &&
+      lastMessageText(next, ev.run_id, messageId)
+    ) {
+      const wireTime = ev.time ? Date.parse(ev.time) : Number.NaN
+      const message = {
+        conversationId: conversation,
+        runId: ev.run_id,
+        messageId,
+        endedAt: Number.isFinite(wireTime) ? wireTime : Date.now(),
+      }
+      for (const fn of [...messageEnd]) fn(message)
+    }
     const how = ENDS[ev.verb]
     // Only a run that ended while this page watched is announced, not one replayed from history.
     if (how && ev.run_id && ev.seq > historyHead) for (const fn of [...runEnd]) fn(ev.run_id, how)
@@ -448,6 +477,13 @@ export function createConversationStore(opts: ConversationStoreOptions) {
     /** The stream is the history: there is nothing to read again. Kept so a caller of the run store need not change. */
     reload: async () => {},
     turnElsewhere: (_run: string) => {},
+    /** Live assistant message completions, never re-announced by history or reconnect. */
+    onMessageEnd: (fn: (message: CompletedMessage) => void) => {
+      messageEnd.add(fn)
+      return () => {
+        messageEnd.delete(fn)
+      }
+    },
     /** Told when a run ended while this page watched. Returns the way to stop being told. */
     onRunEnd: (fn: (run: string, how: RunEnd) => void) => {
       runEnd.add(fn)

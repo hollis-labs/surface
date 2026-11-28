@@ -2,7 +2,7 @@ import assert from "node:assert/strict"
 import { test } from "node:test"
 import { fakeHost, says, until } from "../test/fake-host.ts"
 import { reduceConversation } from "./conversation-reduce.ts"
-import { createConversationStore } from "./conversation-store.ts"
+import { type CompletedMessage, createConversationStore } from "./conversation-store.ts"
 import { type ChatItem, type ChatState, initialState, lastMessageText } from "./reduce.ts"
 import type { StreamEvent } from "./stream.ts"
 
@@ -503,4 +503,37 @@ test("message identities survive history, completion and reconnect without cross
   take("third", "part.start", { kind: "text", part_id: "explicit", message_id: "known" })
   assert.equal(lastMessageText(s, "third", "known")?.id, "third:explicit")
   assert.equal(lastMessageText(s, "third", ""), null)
+})
+
+test("message completion is announced once from live output, with its original clock", async () => {
+  const host = fakeHost()
+  const ended = "2026-01-01T10:00:00.123Z"
+  host.script((run) => [
+    { verb: "message.start", run_id: run, role: "assistant", message_id: "answer" },
+    { verb: "part.start", run_id: run, part_id: "text", kind: "text" },
+    { verb: "part.end", run_id: run, part_id: "text", final: { text: "done" } },
+    { verb: "message.end", run_id: run, message_id: "answer", time: ended },
+    { verb: "run.finish", run_id: run },
+  ])
+  const store = open(host)
+  const completions: CompletedMessage[] = []
+  store.onMessageEnd((message) => completions.push(message))
+  await store.start()
+  await store.send("go")
+  await until(() => completions.length === 1)
+  assert.equal(completions[0].endedAt, Date.parse(ended))
+  assert.equal(completions[0].conversationId, store.conversation())
+  assert.equal(completions[0].messageId, "answer")
+  const reloaded = open(host)
+  const replays: CompletedMessage[] = []
+  reloaded.onMessageEnd((message) => replays.push(message))
+  await reloaded.start()
+  await until(() => reloaded.get().loaded)
+  assert.deepEqual(replays, [], "history must not restart a message timer")
+  host.dropStreams()
+  await until(() => host.requests.filter((r) => r.path.includes("/events?")).length >= 4)
+  assert.equal(completions.length, 1)
+  assert.equal(replays.length, 0)
+  store.dispose()
+  reloaded.dispose()
 })

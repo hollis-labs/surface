@@ -5,6 +5,11 @@ One version for the whole of Surface: the registry at the tag, the Go module and
 
 ## Unreleased
 
+- Saved owner Context definitions: revision-checked CRUD, transactional backups,
+  history reads, and agent authoring tools that require fresh owner approval.
+  This is the authoring backend; context activation and hard tool enforcement
+  are still pending.
+
 ## [0.24.0] - 2026-11-28
 
 - **Seats: more Nanite agents in the app.** Folders under `seats.dir` (agent config) or `SURFACE_SEATS_DIR`, each an

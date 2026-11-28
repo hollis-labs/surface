@@ -72,6 +72,7 @@ func (s *Service) Mount(mux *http.ServeMux) {
 		reply(w, 200, map[string]any{"ready": false, "model": s.cfg.Model, "config_path": ConfigPath(s.k.AppName()), "reason": reason})
 	})
 	s.traceRoutes(mux)
+	s.contextRoutes(mux)
 	// What the classifier makes of a draft in the situation now: for the composer as the
 	// owner types. It records nothing.
 	mux.HandleFunc("POST "+Prefix+"/classify", func(w http.ResponseWriter, r *http.Request) {

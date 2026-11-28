@@ -71,14 +71,29 @@ const SETTINGS_SECTIONS: { id: SettingsSectionId; label: string; icon: string; s
   },
 ]
 
-const APPEARANCE_KEYS = new Set(["surface.palette", "surface.mode", "surface.typography", "surface.gap"])
+const APPEARANCE_KEYS = new Set([
+  "surface.palette",
+  "surface.theme",
+  "surface.type",
+  "surface.gap",
+  "surface.mode",
+  "surface.typography",
+])
 const WORKSPACE_KEYS = new Set([
-  "surface.agent_width",
-  "surface.confirm_close",
+  "surface.agent_panel_width",
+  "surface.confirm_close_dirty",
   "surface.window_tabs",
   "surface.top_bar",
+  "surface.agent_width",
+  "surface.confirm_close",
 ])
 const AGENT_KEYS = new Set([
+  "surface.agent_selector",
+  "surface.agent_trace",
+  "surface.developer_mode",
+  "surface.card_display",
+  "surface.card_window_slots",
+  "surface.card_page_size",
   "surface.context_mode",
   "surface.context_trace",
   "surface.cards_target",
@@ -747,7 +762,7 @@ function Settings({ win, desk }: ViewProps) {
   )
 }
 
-function Layouts(_: ViewProps) {
+function Layouts({ desk }: ViewProps) {
   const [layouts, setLayouts] = useState<LayoutDef[]>([])
   const [name, setName] = useState("")
   const [error, setError] = useState("")
@@ -809,7 +824,22 @@ function Layouts(_: ViewProps) {
             >
               Update
             </Button>
-            <Button variant="destructive" size="sm" onClick={() => void deleteLayout(l.name).then(refresh)}>
+            <Button
+              variant="destructive"
+              size="sm"
+              onClick={() => {
+                void desk
+                  .confirm({
+                    title: `Delete layout “${l.name}”?`,
+                    message: "This saved arrangement will be removed.",
+                    confirmLabel: "Delete",
+                    danger: true,
+                  })
+                  .then((yes) => {
+                    if (yes) void deleteLayout(l.name).then(refresh)
+                  })
+              }}
+            >
               Delete
             </Button>
           </div>

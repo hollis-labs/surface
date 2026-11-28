@@ -326,20 +326,24 @@ func (s *Service) card(ctx context.Context, c module.Card) bool {
 	if title == "" {
 		title = c.Kind
 	}
+	by := c.Source
+	if c.Agent != "" {
+		by = c.Agent
+	}
 	switch {
 	case c.Status == "" && (c.Blocking || slices.Contains(asking, c.Kind)):
 		if had && was.State == NeedsYou {
 			return false
 		}
-		return s.put(ctx, Item{Subject: subject, State: NeedsYou, Title: title, Card: c.ID, By: c.Source, Reason: who(c.Source) + " is waiting on your answer"})
+		return s.put(ctx, Item{Subject: subject, State: NeedsYou, Title: title, Card: c.ID, By: by, Reason: who(by) + " is waiting on your answer"})
 	case c.Status == "" && c.Kind == "error":
 		if had {
 			return false
 		}
-		return s.put(ctx, Item{Subject: subject, State: Failed, Title: title, Card: c.ID, By: c.Source, Reason: "an error from " + who(c.Source)})
+		return s.put(ctx, Item{Subject: subject, State: Failed, Title: title, Card: c.ID, By: by, Reason: "an error from " + who(by)})
 	case c.Status == "expired" && had && was.State == NeedsYou:
 		// It lapsed with nobody answering. That is not a no: say it happened.
-		return s.put(ctx, Item{Subject: subject, State: Unseen, Title: title, Card: c.ID, By: c.Source, Reason: "expired before you answered"})
+		return s.put(ctx, Item{Subject: subject, State: Unseen, Title: title, Card: c.ID, By: by, Reason: "expired before you answered"})
 	case c.Status != "" && had && (c.Status != "expired" || was.State != Unseen):
 		s.drop(ctx, subject)
 		return true

@@ -4,7 +4,7 @@
  * module-registered object actions (Copy, Add to Context, Pin, Bookmark, Mark, Forward,
  * Send to Location, Download, plus custom hooks).
  */
-import { type ComponentProps, useState } from "react"
+import { type ComponentProps, useState, useSyncExternalStore } from "react"
 import { Button } from "@/components/ui/button"
 import {
   DropdownMenu,
@@ -30,6 +30,41 @@ import {
 } from "../sdk/objectActions"
 
 const GROUP_ORDER: ObjectActionGroup[] = ["copy", "context", "organize", "send", "download", "custom"]
+
+let activeToast = ""
+let toastTimer: ReturnType<typeof setTimeout> | undefined
+const toastListeners = new Set<() => void>()
+
+export function showObjectActionToast(msg: string) {
+  activeToast = msg
+  for (const fn of toastListeners) fn()
+  clearTimeout(toastTimer)
+  toastTimer = setTimeout(() => {
+    activeToast = ""
+    for (const fn of toastListeners) fn()
+  }, 1800)
+}
+
+export function ObjectActionToastHost() {
+  const msg = useSyncExternalStore(
+    (fn) => {
+      toastListeners.add(fn)
+      return () => toastListeners.delete(fn)
+    },
+    () => activeToast,
+  )
+  if (!msg) return null
+  return (
+    <div
+      role="status"
+      data-slot="object-action-toast"
+      className="pointer-events-none fixed right-3 bottom-3 z-50 flex items-center gap-1.5 rounded-sm border border-border bg-card px-2.5 py-1.5 font-mono text-foreground text-xs shadow-md"
+    >
+      <Icon name="check" className="size-3.5 text-success" />
+      <span>{msg}</span>
+    </div>
+  )
+}
 
 export interface ObjectActionsMenuProps {
   obj?: ObjectRef
@@ -62,6 +97,7 @@ export function ObjectActionsMenu({
   const [toast, setToast] = useState("")
   const ctx = createObjectActionContext((msg) => {
     setToast(msg)
+    showObjectActionToast(msg)
     window.setTimeout(() => setToast(""), 1800)
   })
 

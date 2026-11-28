@@ -80,13 +80,13 @@ func TestCardsThatAskNeedTheOwnerAndAnExpiredOneIsNotADecline(t *testing.T) {
 	s.on(ctx, ev("cards.changed", module.Card{ID: "c1", Kind: "approval", Title: "Publish the draft?", Source: "agent"}))
 	s.on(ctx, ev("cards.changed", module.Card{ID: "c2", Kind: "error", Title: "Build failed", Source: "terminal"}))
 	s.on(ctx, ev("cards.changed", module.Card{ID: "c3", Kind: "info", Title: "Saved"}))
-	s.on(ctx, ev("cards.changed", module.Card{ID: "c4", Kind: "choice", Title: "Which one?", Source: "agent"}))
+	s.on(ctx, ev("cards.changed", module.Card{ID: "c4", Kind: "choice", Title: "Which one?", Source: "agent", Agent: "seat.planner"}))
 	got := states(s)
 	if got["card:c1"] != NeedsYou || got["card:c2"] != Failed || got["card:c4"] != NeedsYou || got["card:c3"] != "" {
 		t.Fatalf("states: %v", got)
 	}
-	if l := s.List(); l[0].Subject != "card:c1" || l[2].State != Failed {
-		t.Errorf("order: %+v (want what needs you first, oldest first, then failures)", l)
+	if l := s.List(); l[0].Subject != "card:c1" || l[0].By != "agent" || l[1].By != "seat.planner" || l[2].State != Failed {
+		t.Errorf("order/by: %+v (want what needs you first, oldest first, then failures, with seat attribution)", l)
 	}
 	// Looking at a question does not answer it.
 	if err := s.Seen(module.WithActor(ctx, module.ActorOwner), "card:c1"); err != nil {

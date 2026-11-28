@@ -46,6 +46,11 @@ One version for the whole of Surface: the registry at the tag, the Go module and
   `barShown`.
 - **The page behind the desk no longer scrolls or bounces** with a trackpad gesture (`registry/theme/surface.css`).
 - **Agent chat: the roster column can be resized** (176 to 480px); the width is the setting `chat.roster_width`.
+- **Attention jump, settings categories, delete confirms, action toast and pop-out icons:** `attention.jump` (`⌘.`)
+  now attributes seat cards to their seat and opens the Cards window (or Agent chat for MCP bridge approvals) instead
+  of the embedded agent panel; Settings categories match the live `surface.*` keys; Layouts, Assist rules and Trackers
+  ask before deleting; `<ObjectActionsMenu />` shows a visible feedback toast; and pop-out icons are reserved for real
+  new-window actions (fixing canvas card pop-out in Planner/Writer/Content).
 
 ## [0.24.0] - 2026-11-28
 

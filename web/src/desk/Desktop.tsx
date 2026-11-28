@@ -33,7 +33,7 @@ import { AttentionBadge } from "./AttentionBadge"
 import { useAttention } from "./attention"
 import { BarButton, BarTip } from "./BarButton"
 import { ConfirmHost } from "./Confirm"
-import { clientCommands, runClient } from "./commands"
+import { clientCommands, jumpTo, runClient } from "./commands"
 import { useComposing } from "./composing"
 import { GhostCursor } from "./GhostCursor"
 import { InboxBadge } from "./InboxBadge"
@@ -41,6 +41,7 @@ import { matches, parseKeys, showKeys } from "./keys"
 import { moduleApi } from "./moduleApi"
 import { narrowProjection, useNarrow } from "./narrow"
 import { type NavItemDef, type NavTreeNode, useNavTree } from "./navGroups"
+import { ObjectActionToastHost } from "./ObjectActionsMenu"
 import { Palette } from "./Palette"
 import {
   act,
@@ -607,17 +608,23 @@ export function Desktop({ modules }: DesktopProps) {
             <div data-slot="bar-edge" className="fixed inset-x-0 top-0 z-40 h-1.5" onPointerEnter={topBar.enter} />
           )}
           {needsYou > 0 && (
-            <div
+            <Button
+              variant="ghost"
+              size="xs"
               role="status"
-              aria-label={`${needsYou} waiting for your answer`}
-              className="pointer-events-none fixed inset-x-0 top-0 z-40 h-0.5 bg-primary"
-            />
+              aria-label={`${needsYou} waiting for your answer. Jump to the first.`}
+              onClick={() => attention.items[0] && void jumpTo(attention.items[0], ui)}
+              className="fixed inset-x-0 top-0 z-40 h-0.5 min-h-0 rounded-none bg-primary p-0 text-[0px] hover:bg-primary focus-visible:inset-x-auto focus-visible:top-1 focus-visible:right-2 focus-visible:h-6 focus-visible:rounded-sm focus-visible:px-2 focus-visible:font-mono focus-visible:text-primary-foreground focus-visible:text-xs"
+            >
+              {needsYou} for you (⌘.)
+            </Button>
           )}
         </>
       )}
       <AdeAttention />
       <Palette open={palette} onOpenChange={setPalette} commands={commands} />
       <ConfirmHost />
+      <ObjectActionToastHost />
     </>
   )
 }

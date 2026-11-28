@@ -66,7 +66,7 @@ export function reduceConversation(state: ChatState, ev: StreamEvent): ChatState
         next = remove(next, id)
     }
     return append(
-      { ...next, parts: {} },
+      { ...next, messageId: null, parts: {} },
       {
         kind: "notice",
         // A gap carries no cursor of its own: it is named by the last event taken.
@@ -91,6 +91,7 @@ export function reduceConversation(state: ChatState, ev: StreamEvent): ChatState
 
   switch (ev.verb) {
     case "message.start": {
+      cur = reduceEvent(cur, ev)
       if (ev.role !== "user") {
         if (!(USER in cur.parts)) return cur
         const { [USER]: _open, ...parts } = cur.parts
@@ -107,6 +108,7 @@ export function reduceConversation(state: ChatState, ev: StreamEvent): ChatState
       return append({ ...cur, parts: { ...cur.parts, [USER]: id } }, item)
     }
     case "message.end": {
+      cur = reduceEvent(cur, ev)
       if (!(USER in cur.parts)) return cur
       const { [USER]: _open, ...parts } = cur.parts
       return { ...cur, parts }

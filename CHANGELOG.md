@@ -9,6 +9,10 @@ One version for the whole of Surface: the registry at the tag, the Go module and
   history reads, and agent authoring tools that require fresh owner approval.
   This is the authoring backend; context activation and hard tool enforcement
   are still pending.
+- **Seat-host proxy:** browser requests now use an explicit route and method allowlist. Existing chat,
+  session and approval operations remain available; policy writes, replays and unknown endpoints are refused.
+- **Chat correlation:** text items retain their wire run, message and part identities across history and
+  reconnects. Message-level annotations can select the last text part without matching answer text.
 
 ## [0.24.0] - 2026-11-28
 

@@ -3,7 +3,7 @@ import { test } from "node:test"
 import { fakeHost, says, until } from "../test/fake-host.ts"
 import { reduceConversation } from "./conversation-reduce.ts"
 import { createConversationStore } from "./conversation-store.ts"
-import { type ChatItem, type ChatState, initialState } from "./reduce.ts"
+import { type ChatItem, type ChatState, initialState, lastMessageText } from "./reduce.ts"
 import type { StreamEvent } from "./stream.ts"
 
 const now = (flush: () => void) => flush()
@@ -474,4 +474,33 @@ test("a conversation with no messages yet opens empty (the host sends events: nu
   await until(() => store.get().loaded)
   assert.equal(store.get().error, "")
   assert.deepEqual(store.get().ids, [])
+})
+
+test("message identities survive history, completion and reconnect without crossing runs or text parts", () => {
+  let s = initialState
+  let seq = 0
+  const take = (run_id: string, verb: string, rest: Partial<StreamEvent> = {}) => {
+    const event = { seq: ++seq, run_id, verb, ...rest }
+    s = reduceConversation(s, event)
+    assert.equal(reduceConversation(s, event), s, "replayed cursor is ignored")
+  }
+  for (const run of ["old", "new"]) {
+    take(run, "run.start")
+    take(run, "message.start", { role: "assistant", message_id: "same-message-id" })
+    for (const part of ["first", "last"]) {
+      take(run, "part.start", { kind: "text", part_id: part })
+      take(run, "part.end", { part_id: part, final: { text: "identical answer" } })
+    }
+    take(run, "message.end", { message_id: "same-message-id" })
+    take(run, "run.finish")
+  }
+  assert.equal(lastMessageText(s, "old", "same-message-id")?.id, "old:last")
+  assert.equal(lastMessageText(s, "new", "same-message-id")?.id, "new:last")
+  assert.equal(lastMessageText(s, "unknown", "same-message-id"), null)
+  take("third", "run.start")
+  take("third", "part.start", { kind: "text", part_id: "missing-message" })
+  assert.equal(lastMessageText(s, "third", "same-message-id"), null, "missing wire identity is not guessed")
+  take("third", "part.start", { kind: "text", part_id: "explicit", message_id: "known" })
+  assert.equal(lastMessageText(s, "third", "known")?.id, "third:explicit")
+  assert.equal(lastMessageText(s, "third", ""), null)
 })

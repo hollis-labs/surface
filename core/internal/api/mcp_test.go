@@ -264,3 +264,34 @@ func TestMCPApproveForTheSession(t *testing.T) {
 		t.Fatalf("another session must be asked (and here denied): %v", v)
 	}
 }
+
+// A renamed agent: cards show the owner's name for it, its standing answers stay with its id.
+func TestMCPDisplayNameKeepsGrants(t *testing.T) {
+	a, srv := mcpApp(t)
+	call := func(display string) map[string]any {
+		req, _ := http.NewRequest("POST", srv.URL+"/mcp", strings.NewReader(`{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"mcptest_write"}}`))
+		req.Header.Set("Content-Type", "application/json")
+		req.Header.Set("X-Surface-Agent", "seat-host:skills")
+		if display != "" {
+			req.Header.Set("X-Surface-Agent-Display", display)
+		}
+		resp, err := http.DefaultClient.Do(req)
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer func() { _ = resp.Body.Close() }()
+		var v map[string]any
+		_ = json.NewDecoder(resp.Body).Decode(&v)
+		return v
+	}
+	got := answerNext(t, a, module.CardOutcome{Status: "submitted", Answers: []module.CardAnswer{{QuestionID: "choice", Value: "always"}}})
+	if v := call("Scout"); isError(v) {
+		t.Fatalf("allowed: %v", v)
+	}
+	if c := <-got; c.Agent != "Scout" {
+		t.Fatalf("card agent = %q, want the display name", c.Agent)
+	}
+	if v := call("Ranger"); isError(v) {
+		t.Fatalf("renamed: the standing answer should still hold: %v", v)
+	}
+}

@@ -46,6 +46,10 @@ One version for the whole of Surface: the registry at the tag, the Go module and
   `barShown`.
 - **The page behind the desk no longer scrolls or bounces** with a trackpad gesture (`registry/theme/surface.css`).
 - **Agent chat: the roster column can be resized** (176 to 480px); the width is the setting `chat.roster_width`.
+- **Align and Trackers wired to server stores (`P7`):** `AlignWorkbench` and `TrackersWorkbench` persist proposals,
+  revisions, decisions, Drop Pads, tracker lists and items to `/api/m/align/...` and `/api/m/trackers/...`, subscribe to
+  `align.changed` and `trackers.changed`, honour window arguments (`proposal`, `droppad`, `tracker`, `item`), inspect
+  tracker items in an aside pane, and open `align` directly from proposal cards.
 - **Git previews (MVP) for pull requests and commits:** `forge.pr` (`owner/repo#N`, org repo shorthand such as
   `surface#41`, and pull request URLs) and `forge.commit` (`owner/repo@sha` and commit URLs; never bare hashes) are
   detected as Cite chips and resolved read-only against GitHub's REST API (`surface.github_token_file`, optional for

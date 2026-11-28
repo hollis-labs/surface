@@ -6,7 +6,6 @@ import {
   Bot,
   Boxes,
   Brain,
-  Copy,
   ExternalLink,
   Eye,
   FileText,
@@ -32,6 +31,7 @@ import { ObjectActionsMenu } from "../desk/ObjectActionsMenu"
 import { buildPreviewCard, FORGE_COMMIT_KIND, FORGE_PR_KIND, forgeUrlFor, type RefIdentity } from "./core/index.ts"
 import { CITE_ATTR, CITE_ELEMENT, createRemarkCite } from "./remark.ts"
 import { canResolve, kindLabel, openCiteDrawer, openURL, registry, requestRef, segments, useRefState } from "./store.ts"
+import { CiteSlotVisual, resolveCiteSlots } from "./templates.tsx"
 
 const ICONS: Record<string, LucideIcon> = {
   "torque.task": ListChecks,
@@ -109,15 +109,10 @@ export function RefCard({ refId, onCloseHover }: { refId: RefIdentity; onCloseHo
       ? Folder
       : iconFor(refId.kind)
   const entity = state.status === "found" ? state.entity : undefined
+  const slots = resolveCiteSlots(refId, entity)
   const isURL = refId.kind === "url"
   const isForge = refId.kind === FORGE_PR_KIND || refId.kind === FORGE_COMMIT_KIND
   const externalUrl = entity?.url ?? (isForge ? forgeUrlFor(refId.kind, refId.canonical) : undefined)
-  const [copied, setCopied] = useState(false)
-  const copy = () =>
-    void navigator.clipboard
-      ?.writeText(refId.canonical)
-      .then(() => setCopied(true))
-      .catch(() => undefined)
   const title =
     card.phase === "not-found"
       ? "Not found"
@@ -141,26 +136,18 @@ export function RefCard({ refId, onCloseHover }: { refId: RefIdentity; onCloseHo
         isURL
           ? "A web page. Its address is shown as written; nothing is fetched to preview it."
           : card.phase === "ready"
-            ? subtitleFor(refId.kind, card.subtitle)
+            ? subtitleFor(refId.kind, slots.lead ?? card.subtitle)
             : undefined
       }
+      visual={card.phase === "ready" ? <CiteSlotVisual visual={slots.visual} /> : undefined}
       note={isURL ? undefined : NOTES[card.phase]}
-      description={card.description}
+      description={slots.excerpt ?? card.description}
       status={card.status ? { label: card.status.label, tone: card.status.tone as CiteTone } : undefined}
-      fields={card.fields}
+      fields={slots.facts ?? card.fields}
       updated={updatedAgo(card.updatedAt)}
       error={card.phase === "error" ? card.error : undefined}
       actions={
         <>
-          <Button
-            variant="outline"
-            size="xs"
-            className="h-6 rounded-sm border-border bg-transparent px-2 font-mono text-[11px] text-foreground/85 hover:border-primary hover:bg-transparent hover:text-foreground"
-            onClick={copy}
-          >
-            <Copy />
-            {copied ? "Copied" : "Copy id"}
-          </Button>
           {externalUrl ? (
             <Button
               variant="outline"
@@ -191,11 +178,12 @@ export function RefCard({ refId, onCloseHover }: { refId: RefIdentity; onCloseHo
             </Button>
           )}
           <ObjectActionsMenu
+            showQuickRow
             obj={{
               kind: refId.kind,
               id: refId.canonical,
               title: card.title,
-              subtitle: card.description || card.subtitle,
+              subtitle: (slots.excerpt ?? card.description) || (slots.lead ?? card.subtitle),
               url: isURL ? refId.canonical : externalUrl,
             }}
             onAction={() => onCloseHover?.()}

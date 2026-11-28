@@ -27,6 +27,7 @@ import {
 } from "./store.ts"
 import { fenced, fitsLayout, parseJSONDocument, splitFrontMatter, toDocNode } from "./structured.ts"
 import { DocFields, DocValue } from "./structured-view.tsx"
+import { CiteDetailSections, CiteSlotVisual, resolveCiteSlots } from "./templates.tsx"
 import { CiteText, iconFor, subtitleFor, updatedAgo } from "./ui.tsx"
 
 /**
@@ -128,6 +129,7 @@ export function CiteRecordView({ win, desk }: ViewProps) {
         <Spinner />
       </div>
     )
+  const slots = resolveCiteSlots({ kind, canonical: id }, rec, rec)
   return (
     <div className="flex h-full min-h-0 flex-col">
       <div className="border-b border-border bg-card/40 px-3.5 py-2.5">
@@ -136,9 +138,10 @@ export function CiteRecordView({ win, desk }: ViewProps) {
           kindLabel={kindLabel(kind)}
           canonical={id}
           title={rec.title}
-          subtitle={subtitleFor(kind, rec.subtitle)}
+          subtitle={subtitleFor(kind, slots.lead ?? rec.subtitle)}
+          visual={<CiteSlotVisual visual={slots.visual} />}
           status={rec.status ? { label: rec.status.label, tone: rec.status.tone as CiteTone } : undefined}
-          fields={rec.fields}
+          fields={slots.facts ?? rec.fields}
           renderValue={(f) => (f.mono ? <CiteText text={f.value} /> : f.value)}
           updated={updatedAgo(rec.updatedAt)}
           error={error || undefined}
@@ -155,6 +158,7 @@ export function CiteRecordView({ win, desk }: ViewProps) {
                 </Button>
               ) : null}
               <ObjectActionsMenu
+                showQuickRow
                 obj={{
                   kind,
                   id,
@@ -169,11 +173,13 @@ export function CiteRecordView({ win, desk }: ViewProps) {
         />
       </div>
       <div className="min-h-0 flex-1 overflow-auto p-3.5">
-        {rec.body ? (
-          <RecordBody body={rec.body} />
-        ) : (
-          <p className="text-muted-foreground">{rec.description || "Nothing more to show."}</p>
-        )}
+        <CiteDetailSections sections={slots.sections} rawBody={rec.body}>
+          {rec.body ? (
+            <RecordBody body={rec.body} />
+          ) : (
+            <p className="text-muted-foreground">{rec.description || "Nothing more to show."}</p>
+          )}
+        </CiteDetailSections>
       </div>
     </div>
   )
@@ -220,10 +226,14 @@ export function CiteDrawer() {
 
   const Icon = iconFor(kind)
   const entity = refState.status === "found" ? refState.entity : undefined
+  const slots = useMemo(
+    () => (active ? resolveCiteSlots(active, rec ?? entity, rec ?? undefined) : {}),
+    [active, rec, entity],
+  )
   const title = rec?.title ?? preview?.title ?? id
-  const subtitle = subtitleFor(kind, rec?.subtitle ?? preview?.subtitle)
+  const subtitle = subtitleFor(kind, slots.lead ?? rec?.subtitle ?? preview?.subtitle)
   const status = rec?.status ?? preview?.status
-  const fields = rec?.fields ?? preview?.fields ?? []
+  const fields = slots.facts ?? rec?.fields ?? preview?.fields ?? []
   const updated = updatedAgo(rec?.updatedAt ?? preview?.updatedAt)
   const description = rec?.description ?? preview?.description
   const url = rec?.url ?? entity?.url ?? (kind === "url" ? id : undefined)
@@ -248,6 +258,7 @@ export function CiteDrawer() {
                 canonical={id}
                 title={title}
                 subtitle={subtitle}
+                visual={<CiteSlotVisual visual={slots.visual} />}
                 status={status ? { label: status.label, tone: status.tone as CiteTone } : undefined}
                 fields={fields}
                 renderValue={(f) => (f.mono ? <CiteText text={f.value} /> : f.value)}
@@ -267,6 +278,7 @@ export function CiteDrawer() {
                       </Button>
                     ) : null}
                     <ObjectActionsMenu
+                      showQuickRow
                       obj={{
                         kind,
                         id,
@@ -285,18 +297,22 @@ export function CiteDrawer() {
                 <div className="grid h-40 place-items-center">
                   <Spinner />
                 </div>
-              ) : rec?.body ? (
-                <RecordBody body={rec.body} />
-              ) : description ? (
-                <div className="flex flex-col gap-3">
-                  <Markdown>{description}</Markdown>
-                </div>
               ) : (
-                <p className="text-muted-foreground text-xs">
-                  {kind === "url"
-                    ? "External web address. Use Source or the actions menu above to share, bookmark, or add to context."
-                    : "No additional body content for this reference."}
-                </p>
+                <CiteDetailSections sections={slots.sections} rawBody={rec?.body}>
+                  {rec?.body ? (
+                    <RecordBody body={rec.body} />
+                  ) : description ? (
+                    <div className="flex flex-col gap-3">
+                      <Markdown>{description}</Markdown>
+                    </div>
+                  ) : (
+                    <p className="text-muted-foreground text-xs">
+                      {kind === "url"
+                        ? "External web address. Use Source or the actions menu above to share, bookmark, or add to context."
+                        : "No additional body content for this reference."}
+                    </p>
+                  )}
+                </CiteDetailSections>
               )}
             </div>
           </div>

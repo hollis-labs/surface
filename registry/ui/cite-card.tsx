@@ -63,6 +63,7 @@ function CiteCard({
   canonical,
   title,
   subtitle,
+  visual,
   description,
   note,
   status,
@@ -80,6 +81,8 @@ function CiteCard({
   canonical: string
   title: string
   subtitle?: string
+  /** Optional single visual slot (meter, code excerpt, live state, or thumbnail). */
+  visual?: React.ReactNode
   description?: string
   /** Why there is nothing more to show ("It may have been deleted…"). */
   note?: string
@@ -107,12 +110,13 @@ function CiteCard({
           <Skeleton className="h-3 w-2/3" />
         </div>
       ) : null}
+      {visual ? <div data-slot="cite-visual">{visual}</div> : null}
       {note ? <p className="line-clamp-4 text-xs leading-[1.45] text-muted-foreground">{note}</p> : null}
       {error ? <p className="text-xs text-destructive">{error}</p> : null}
-      {description ? <p className="line-clamp-4 text-[12.5px] leading-[1.45] whitespace-pre-line text-foreground/85">{description}</p> : null}
+      {description ? <p className="line-clamp-3 text-[12.5px] leading-[1.45] whitespace-pre-line text-foreground/85">{description}</p> : null}
       {fields.length > 0 ? (
         <dl className="grid grid-cols-[5.5rem_minmax(0,1fr)] gap-x-2 gap-y-1 border-t border-border pt-1.5 text-xs">
-          {fields.map((f) => (
+          {fields.slice(0, 3).map((f) => (
             <React.Fragment key={f.label}>
               <dt className="truncate text-muted-foreground">{f.label}</dt>
               <dd className={cn("truncate text-foreground", f.mono && "font-mono text-[11px]")} title={f.value}>
@@ -143,6 +147,7 @@ function CiteRecordHeader({
   canonical,
   title,
   subtitle,
+  visual,
   status,
   fields = [],
   updated,
@@ -156,6 +161,7 @@ function CiteRecordHeader({
   canonical: string
   title: string
   subtitle?: string
+  visual?: React.ReactNode
   status?: { label: string; tone?: CiteTone }
   fields?: CiteCardField[]
   updated?: string
@@ -182,6 +188,7 @@ function CiteRecordHeader({
         <h1 className="text-[15px] leading-snug font-semibold tracking-tight break-words text-foreground">{title}</h1>
         {subtitle ? <span className="truncate text-xs text-muted-foreground">{subtitle}</span> : null}
       </div>
+      {visual ? <div data-slot="cite-visual">{visual}</div> : null}
       {fields.length > 0 ? (
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1 pt-0.5 text-xs">
           {fields.map((f) => (

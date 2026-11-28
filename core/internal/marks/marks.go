@@ -66,9 +66,12 @@ func (s *Store) Add(ctx context.Context, m module.Mark) (module.Mark, error) {
 }
 
 // List returns the marks on a ref, oldest first; every open mark when ref is "".
+// Passing ref="*" returns every mark (both open and resolved).
 func (s *Store) List(ctx context.Context, ref string) ([]module.Mark, error) {
 	q, args := `SELECT id, ref, anchor, quote, body, author, status, created_at, replies FROM marks WHERE status='open' ORDER BY created_at, id`, []any{}
-	if ref != "" {
+	if ref == "*" {
+		q, args = `SELECT id, ref, anchor, quote, body, author, status, created_at, replies FROM marks ORDER BY created_at, id`, []any{}
+	} else if ref != "" {
 		q, args = `SELECT id, ref, anchor, quote, body, author, status, created_at, replies FROM marks WHERE ref=? ORDER BY created_at, id`, []any{ref}
 	}
 	rows, err := s.db.QueryContext(ctx, q, args...)

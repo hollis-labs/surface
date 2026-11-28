@@ -82,8 +82,9 @@ Avoid bubbly, consumer-web pill shapes (`rounded-full` / `rounded-4xl`) and over
   - Inline `code`: Tinted pill (`color-mix(in srgb, var(--chart-2) 12%, var(--muted))`) with subtle border and cyan text.
   - Blockquotes & Tables: Left amber accent callout bar on blockquotes; uppercase mono headers and hover-highlighted rows on tables.
 - **Top Application Header Bar (Basalisk Parity):**
-  - **Left cluster:** Main menu button (`3-level nav flyout`), active module icon + title, horizontal open window tabs (with dirty dot and close `×`), and Command Palette search trigger (`⌘K`).
-  - **Right cluster:** Focus history back button, tile/float arrangement toggle, saved layouts dropdown, active mode badge, theme/dark-light/type controls, attention indicator (`⌘.`), and the Surface Agent Panel toggle button.
+  - **Left cluster:** Main menu icon button (`3-level nav flyout`), single-icon Theme Picker (`Palette`), and open window tabs (`surface.window_tabs`: `always`, `auto`, `never`, each with a fixed-slot dirty dot and close `×`).
+  - **Right cluster:** Icon controls (`BarButton`, 24px minimum target with tooltip and shortcut) for Command Palette (`⌘K`), attention badge (`⌘.`), Inbox badge, active saved layout and mode indicators, single-icon tile/float toggle (`⌃⌥T`), account menu, Surface Agent Panel toggle (`⌘J`), and Open Agent chat button.
+  - **Visibility modes (`surface.top_bar`):** `show` (docked row), `auto` (slides over top edge on pointer hover or menu open), and `hide` (toggled with `⌃⌥H`); when hidden and an item needs attention, a 2px accent line at the top edge announces and jumps to the waiting item.
 
 ---
 

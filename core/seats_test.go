@@ -93,6 +93,18 @@ func TestSeatsAreMoreNaniteAgentsOnTheWire(t *testing.T) {
 	if emb.ID == "" || emb.ID == sess.ConversationID {
 		t.Fatalf("embedded conversation %q (seat %q)", emb.ID, sess.ConversationID)
 	}
+	// A display name: the owner's name for it, kept, and told to the seat.
+	if code := do(t, srv, "PATCH", "/api/agent/seats/researcher", `{"display_name":"Scout"}`, nil); code != 200 {
+		t.Fatalf("rename: %d", code)
+	}
+	do(t, srv, "GET", "/api/agent/seats", "", &list)
+	if code := do(t, srv, "POST", "/api/agent/conversations/"+sess.ConversationID+"/turns", `{"attachment":"`+att.ID+`","text":"who are you"}`, nil); code != 202 {
+		t.Fatalf("turn 2: %d", code)
+	}
+	a.partsUntil("Answer 2.")
+	if !strings.Contains(model.request(2), "the owner calls you Scout") {
+		t.Error("the seat was not told its display name")
+	}
 	if code := do(t, srv, "POST", "/api/agent/seats/nobody/sessions", "", nil); code != 404 {
 		t.Fatalf("unknown seat: %d", code)
 	}

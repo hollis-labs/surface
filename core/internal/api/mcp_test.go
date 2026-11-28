@@ -230,3 +230,37 @@ func TestMCPCardsCarryTheAskingAgent(t *testing.T) {
 		t.Fatalf("delivered: %d %v", resp.StatusCode, marked)
 	}
 }
+
+// A caller that names its session (X-Surface-Reply-To) is offered "for this session"; the
+// answer lets that session through and no other.
+func TestMCPApproveForTheSession(t *testing.T) {
+	a, srv := mcpApp(t)
+	call := func(session string) map[string]any {
+		req, _ := http.NewRequest("POST", srv.URL+"/mcp", strings.NewReader(`{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"mcptest_write"}}`))
+		req.Header.Set("Content-Type", "application/json")
+		req.Header.Set("X-Surface-Agent", "seat-host:skills")
+		req.Header.Set("X-Surface-Reply-To", session)
+		resp, err := http.DefaultClient.Do(req)
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer func() { _ = resp.Body.Close() }()
+		var v map[string]any
+		_ = json.NewDecoder(resp.Body).Decode(&v)
+		return v
+	}
+	got := answerNext(t, a, module.CardOutcome{Status: "submitted", Answers: []module.CardAnswer{{QuestionID: "choice", Value: "session"}}})
+	if v := call("skills.s1"); isError(v) {
+		t.Fatalf("allowed for the session: %v", v)
+	}
+	if c := <-got; !strings.Contains(string(c.Payload), `"id":"session"`) {
+		t.Fatalf("no session option: %s", c.Payload)
+	}
+	if v := call("skills.s1"); isError(v) {
+		t.Fatalf("the same session should run without asking: %v", v)
+	}
+	answerNext(t, a, module.CardOutcome{Status: "submitted", Answers: []module.CardAnswer{{QuestionID: "choice", Value: "deny"}}})
+	if v := call("skills.s2"); !isError(v) {
+		t.Fatalf("another session must be asked (and here denied): %v", v)
+	}
+}

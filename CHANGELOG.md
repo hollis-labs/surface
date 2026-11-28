@@ -13,6 +13,15 @@ One version for the whole of Surface: the registry at the tag, the Go module and
   session and approval operations remain available; policy writes, replays and unknown endpoints are refused.
 - **Chat correlation:** text items retain their wire run, message and part identities across history and
   reconnects. Message-level annotations can select the last text part without matching answer text.
+- **Approve for this session.** An MCP caller that names its session (`X-Surface-Reply-To`) is offered "Allow
+  for this session" on the bridge's approval card; the answer lets that session's calls of the tool through and
+  no other session's. The Agent chat approvals queue's "for the session" uses it when offered.
+- **Seat display names reach the agents.** Renaming a seat in the Agent chat tells its host: the seat host
+  (`PATCH /seats/{seat}`) or the app for its own Nanite seats (`PATCH /api/agent/seats/{seat}`). Cards name the
+  agent so, and the agent is told what the owner calls it.
+- **A dev copy gets its own sessions' cards.** Chat setting `chat.surface_mcp_url`: new seat-host sessions opened
+  from this app send their cards and tool calls to that MCP endpoint (loopback only).
+- Test: the late-answer poll waits up to 20 s (it failed once at 5 s under CI load).
 
 ## [0.24.0] - 2026-11-28
 

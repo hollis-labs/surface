@@ -179,8 +179,13 @@ func (s *server) callMCP(ctx context.Context, caller, name string, input json.Ra
 // mcpApprove asks the owner before a write or confirm tool runs for an MCP caller, and waits.
 func (s *server) mcpApprove(ctx context.Context, caller string, t module.Tool, input json.RawMessage) error {
 	confirm := t.Level == module.LevelConfirm
+	// A session answer stands for the caller's session (its X-Surface-Reply-To) only.
+	session := ""
+	if r := module.AgentOf(ctx).ReplyTo; r != "" {
+		session = "session:" + r
+	}
 	if !confirm {
-		if s.mcpGranted(ctx, caller, t.Name) {
+		if s.mcpGranted(ctx, caller, t.Name) || (session != "" && s.mcpGranted(ctx, session, t.Name)) {
 			return nil
 		}
 	}
@@ -202,14 +207,18 @@ func (s *server) mcpApprove(ctx context.Context, caller string, t module.Tool, i
 		c = module.Card{Kind: "approval", Title: title, Source: "agent", Agent: caller, Subject: "mcp:" + caller + ":" + t.Name,
 			Risk: "high", Blocking: true, Payload: payload}
 	} else {
+		options := []map[string]string{{"id": "once", "label": "Allow once"}}
+		if session != "" {
+			options = append(options, map[string]string{"id": "session", "label": fmt.Sprintf("Allow %s for this session", t.Name),
+				"description": "Until " + caller + "'s session ends."})
+		}
+		options = append(options,
+			map[string]string{"id": "always", "label": fmt.Sprintf("Always allow %s for %s", t.Name, caller), "description": "Until you revoke it (Approvals → Always allowed)."},
+			map[string]string{"id": "deny", "label": "Deny"})
 		payload, _ := json.Marshal(map[string]any{
-			"question": title,
-			"body":     fmt.Sprintf("Tool %s. Input: %s", t.Name, truncate(string(input), 600)),
-			"options": []map[string]string{
-				{"id": "once", "label": "Allow once"},
-				{"id": "always", "label": fmt.Sprintf("Always allow %s for %s", t.Name, caller), "description": "Until you revoke it (Approvals → Always allowed)."},
-				{"id": "deny", "label": "Deny"},
-			},
+			"question":    title,
+			"body":        fmt.Sprintf("Tool %s. Input: %s", t.Name, truncate(string(input), 600)),
+			"options":     options,
 			"allow_other": false,
 		})
 		c = module.Card{Kind: "choice", Title: "Allow " + t.Name + "?", Source: "agent", Agent: caller, Subject: "mcp:" + caller + ":" + t.Name,
@@ -240,6 +249,14 @@ func (s *server) mcpApprove(ctx context.Context, caller string, t module.Tool, i
 	for _, a := range done.Outcome.Answers {
 		switch fmt.Sprint(a.Value) {
 		case "once":
+			return nil
+		case "session":
+			if session == "" {
+				return errDenied
+			}
+			if err := s.mcpGrant(context.WithoutCancel(ctx), session, t.Name); err != nil {
+				return fmt.Errorf("allowed once; the session answer was not kept: %w", err)
+			}
 			return nil
 		case "always":
 			if err := s.mcpGrant(context.WithoutCancel(ctx), caller, t.Name); err != nil {

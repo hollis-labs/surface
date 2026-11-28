@@ -100,7 +100,8 @@ func (a *lateApp) askAndStop(title string) lateCard {
 
 func (a *lateApp) until(what string, ok func() bool) {
 	a.t.Helper()
-	deadline := time.Now().Add(5 * time.Second)
+	// A poll: generous, because CI under load can be slow, and a pass returns at once.
+	deadline := time.Now().Add(20 * time.Second)
 	for !ok() {
 		if time.Now().After(deadline) {
 			a.t.Fatalf("timed out waiting: %s", what)

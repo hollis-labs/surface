@@ -373,6 +373,11 @@ func (s *Service) intercept(ctx context.Context, turn *chat.Turn) chat.Outcome {
 	if extra := strings.TrimSpace(s.cfg.System); extra != "" && s.wire != nil && s.wire.nanite != nil && !seatTurn {
 		block = extra + "\n\n" + block
 	}
+	if seatTurn {
+		if st := s.wire.seats[s.wire.agentOf(ctx, turn.ConversationID)]; st != nil && st.displayName() != "" {
+			block = "In this app the owner calls you " + st.displayName() + ".\n\n" + block
+		}
+	}
 	raw, err := json.Marshal(block)
 	if err == nil && len(raw) <= chat.MaxContextBytes {
 		turn.Context = raw

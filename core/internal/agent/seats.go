@@ -11,6 +11,7 @@ import (
 	"regexp"
 	"sort"
 	"strings"
+	"sync/atomic"
 	"time"
 
 	"github.com/hollis-labs/libs/agent/agentdir"
@@ -43,13 +44,31 @@ var seatIDPattern = regexp.MustCompile(`^[a-z0-9][a-z0-9_-]{0,62}$`)
 type seat struct {
 	id, dir              string
 	name, summary, model string
-	err                  string
-	runner               *chatrunner.Runner
-	run                  chat.Runner
-	control              *controlledRunner
+	// display is the owner\'s name for the seat in this app (PATCH /api/agent/seats/{seat}),
+	// kept in its data directory; "" uses name.
+	display atomic.Value // string
+	err     string
+	runner  *chatrunner.Runner
+	run     chat.Runner
+	control *controlledRunner
 }
 
 func (st *seat) agent() string { return SeatPrefix + st.id }
+
+// shown is what the owner calls the seat.
+func (st *seat) shown() string { return firstNonEmpty(st.displayName(), st.name) }
+
+func (st *seat) displayName() string { v, _ := st.display.Load().(string); return v }
+
+func (s *Service) seatDataDir(id string) string {
+	return filepath.Join(s.k.DataDir(), "agents", "seats", id)
+}
+
+func (s *Service) loadSeatDisplay(st *seat) {
+	if b, err := os.ReadFile(filepath.Join(s.seatDataDir(st.id), "display_name")); err == nil { //nolint:gosec // the app's own data dir
+		st.display.Store(strings.TrimSpace(string(b)))
+	}
+}
 
 // seatsDir is where the seats are: seats.dir in the agent config, or SURFACE_SEATS_DIR.
 func (s *Service) seatsDir() string {
@@ -111,6 +130,7 @@ func (s *Service) openSeats(ctx context.Context, w *wire) {
 	w.seats = map[string]*seat{}
 	for _, st := range s.findSeats() {
 		w.seats[st.agent()] = st
+		s.loadSeatDisplay(st)
 		if st.err != "" {
 			s.log.Warn("seat not opened", "seat", st.id, "err", st.err)
 			continue
@@ -139,13 +159,13 @@ func (s *Service) openSeat(ctx context.Context, w *wire, st *seat) error {
 	if err != nil {
 		return fmt.Errorf("context budget: %w", err)
 	}
-	ref := module.AgentRef{Name: st.name, ReplyTo: st.agent()}
+	agentRef := func() module.AgentRef { return module.AgentRef{Name: st.shown(), ReplyTo: st.agent()} }
 	db := s.k.DB()
 	agentName := st.agent()
 	r, err := chatrunner.Open(ctx, chatrunner.Options{
 		Agent: nanite.Options{
 			Dir:               st.dir,
-			DataDir:           filepath.Join(s.k.DataDir(), "agents", "seats", st.id),
+			DataDir:           s.seatDataDir(st.id),
 			GlobalSkillsDir:   "-",
 			Gateway:           gatewayOf(c),
 			Logger:            s.log.With("part", "nanite", "seat", st.id),
@@ -159,7 +179,7 @@ func (s *Service) openSeat(ctx context.Context, w *wire, st *seat) error {
 			Steering:          s.naniteSteering(),
 		},
 		ContextSlot: nanite.SlotContext,
-		Tools:       seatTools(s.runnerTools(), ref),
+		Tools:       seatTools(s.runnerTools(), agentRef),
 		Observe: func(ctx context.Context, id string, turn chat.Turn, run chat.Run) error {
 			if w.svc == nil {
 				return errors.New("agent: chat service is not ready")
@@ -209,7 +229,7 @@ var seatOnly = map[string]bool{"standing_get": true, "standing_update": true, "p
 
 // seatTools are the app's tools for a seat: every call carries who is calling, so cards,
 // late answers and the desk know it is this seat and not the embedded agent.
-func seatTools(tools []chatrunner.Tool, ref module.AgentRef) []chatrunner.Tool {
+func seatTools(tools []chatrunner.Tool, ref func() module.AgentRef) []chatrunner.Tool {
 	out := make([]chatrunner.Tool, 0, len(tools))
 	for _, t := range tools {
 		if seatOnly[t.Name] {
@@ -217,7 +237,7 @@ func seatTools(tools []chatrunner.Tool, ref module.AgentRef) []chatrunner.Tool {
 		}
 		run := t.Run
 		t.Run = func(ctx context.Context, call nanite.ToolCall) (nanite.ToolResult, error) {
-			return run(module.WithAgent(ctx, ref), call)
+			return run(module.WithAgent(ctx, ref()), call)
 		}
 		out = append(out, t)
 	}
@@ -257,6 +277,7 @@ type seatSession struct {
 type seatView struct {
 	Seat        string        `json:"seat"`
 	Name        string        `json:"name"`
+	DisplayName string        `json:"display_name,omitempty"`
 	Summary     string        `json:"summary,omitempty"`
 	Shape       string        `json:"shape"`
 	MaxSessions int           `json:"max_sessions"`
@@ -293,7 +314,7 @@ func (s *Service) mountSeats(mux *http.ServeMux) {
 	mux.HandleFunc("GET "+Prefix+"/seats", func(rw http.ResponseWriter, r *http.Request) {
 		out := []seatView{}
 		for _, st := range w.sortedSeats() {
-			v := seatView{Seat: st.id, Name: st.name, Summary: st.summary, Shape: "continuity", MaxSessions: 1,
+			v := seatView{Seat: st.id, Name: st.name, DisplayName: st.displayName(), Summary: st.summary, Shape: "continuity", MaxSessions: 1,
 				Runtime: "nanite", Adapter: "nanite", Model: firstNonEmpty(st.model, s.cfg.Model), Dir: st.dir,
 				Error: st.err, Local: true, WireBase: Prefix, Sessions: []seatSession{}}
 			if st.err == "" {
@@ -321,6 +342,35 @@ func (s *Service) mountSeats(mux *http.ServeMux) {
 			return
 		}
 		reply(rw, 200, sess)
+	})
+	mux.HandleFunc("PATCH "+Prefix+"/seats/{seat}", func(rw http.ResponseWriter, r *http.Request) {
+		st, ok := w.seats[SeatPrefix+r.PathValue("seat")]
+		if !ok {
+			fail(rw, 404, "no such seat")
+			return
+		}
+		var body struct {
+			DisplayName *string `json:"display_name"`
+		}
+		if err := json.NewDecoder(http.MaxBytesReader(rw, r.Body, 1<<16)).Decode(&body); err != nil || body.DisplayName == nil {
+			fail(rw, 400, "body: {display_name}")
+			return
+		}
+		name := strings.TrimSpace(*body.DisplayName)
+		if r := []rune(name); len(r) > 80 {
+			name = string(r[:80])
+		}
+		dir := s.seatDataDir(st.id)
+		if err := os.MkdirAll(dir, 0o750); err != nil {
+			fail(rw, 500, err.Error())
+			return
+		}
+		if err := os.WriteFile(filepath.Join(dir, "display_name"), []byte(name), 0o600); err != nil {
+			fail(rw, 500, err.Error())
+			return
+		}
+		st.display.Store(name)
+		reply(rw, 200, map[string]any{"seat": st.id, "display_name": name})
 	})
 	mux.HandleFunc("POST "+Prefix+"/seats/{seat}/send", func(rw http.ResponseWriter, r *http.Request) {
 		st, ok := w.seats[SeatPrefix+r.PathValue("seat")]

@@ -34,6 +34,18 @@ One version for the whole of Surface: the registry at the tag, the Go module and
 - **A dev copy gets its own sessions' cards.** Chat setting `chat.surface_mcp_url`: new seat-host sessions opened
   from this app send their cards and tool calls to that MCP endpoint (loopback only).
 - Test: the late-answer poll waits up to 20 s (it failed once at 5 s under CI load).
+- **Top bar: every control is an icon button** with a name, a tooltip (and its shortcut) and the same 24px target
+  (`web/src/desk/BarButton.tsx`). The theme picker is one icon beside the menu, the tile toggle is one icon, and the
+  clock is gone. A button beside the agent panel's opens the Agent chat when the chat module is in the app.
+- **Window tabs have a close button**, in a slot every tab keeps, so a tab's width never changes.
+  `surface.window_tabs`: `always`, `auto` (the bar shows how many windows are open; the tabs appear while the pointer
+  or the keyboard is in them) or `never`.
+- **The top bar can stay out of sight.** `surface.top_bar`: `show`, `auto` (slides in while the pointer is at the top
+  edge) or `hide`. `ctrl+alt+h` (the page command `bar.toggle`) shows and hides it. While it is hidden, a line on the
+  top edge says something needs the owner. A narrow screen always shows the bar. `AppFrame` takes `barFloating` and
+  `barShown`.
+- **The page behind the desk no longer scrolls or bounces** with a trackpad gesture (`registry/theme/surface.css`).
+- **Agent chat: the roster column can be resized** (176 to 480px); the width is the setting `chat.roster_width`.
 
 ## [0.24.0] - 2026-11-28
 

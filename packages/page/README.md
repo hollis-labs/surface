@@ -9,7 +9,7 @@ It draws nothing of its own. Every control is one of the app's installed Surface
 (`@/components/ui/*`), so the app installs those first and keeps them in step with the registry:
 
 ```sh
-npx surface-ui init --ref v0.1.0
+npx surface-ui init --ref v<installed-surface-version>
 npx surface-ui add theme --for @hollis-labs/surface-page
 ```
 
@@ -19,6 +19,15 @@ npx surface-ui add theme --for @hollis-labs/surface-page
 | `@hollis-labs/surface-page/sdk` | What a module's views may import: `useEvent`, `useSetting`, `useMarks`, `useAnchor`, `Icon`, `CiteText`, `CiteRef`, `RecordBody`, `ObjectActionsMenu`, `registerObjectAction`, `useObjectActions`, `registerNavGroup`, `registerNavItem`, `useNavTree`, and the SDK types |
 | `@hollis-labs/surface-page/gallery` | `galleryViews`: the Components window, which needs every registry item installed |
 | `@hollis-labs/surface-page/vite` | `surfacePage()`: the Vite settings the package needs |
+
+If the app mounts `galleryViews`, install the complete registry as well:
+
+```sh
+npx surface-ui add --all
+npx surface-ui verify
+```
+
+The package manifest used by `add --for` covers the page and SDK. The optional gallery deliberately exercises every registry item, so `add --for` alone is insufficient. On upgrades, `sync` refreshes existing copies; run `add --all` again to install newly introduced gallery items. Install any npm dependencies printed by the CLI before building. Keep the lock ref equal to the exact installed Surface package version.
 
 The page talks to the app's server over `/api` and `/mcp`. The full setup is in the repository's
 `registry/README.md`, under "An app in its own repository". The package's version is the Surface tag the app

@@ -8,6 +8,7 @@ registry: a look is changed in the registry and synced, never edited in the app.
 npx surface-ui init --ref v0.1.0          # ui.lock.json naming the registry on GitHub at a tag
 npx surface-ui add button dialog          # install items and what they depend on
 npx surface-ui add --for <package>        # the items an installed package draws with
+npx surface-ui add --all                  # every item; required for surface-page/gallery
 npx surface-ui sync                       # reinstall everything locked (after moving ref)
 npx surface-ui verify                     # CI: an edited, stale, missing or stray file fails
 npx surface-ui status

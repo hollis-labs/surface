@@ -100,7 +100,11 @@ const subscribe = (fn: () => void) => {
 
 /** The state of one reference; with fetch, asks for it to be looked up. */
 export function useRefState(kind: string, canonical: string, fetch: boolean): RefState {
-  useSyncExternalStore(subscribe, () => version)
+  useSyncExternalStore(
+    subscribe,
+    () => version,
+    () => version,
+  )
   const state = client.get(kind, canonical)
   if (fetch && state.status === "idle") queueMicrotask(() => client.request([{ kind, canonical }]))
   return state

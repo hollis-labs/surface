@@ -871,7 +871,7 @@ func TestADefaultKeyFindsTheWindowSavedWithoutOne(t *testing.T) {
 	}
 	defer db.Close()
 	vs := views()
-	vs[0].View.Multi, vs[0].View.DefaultKey = true, "main"
+	vs[0].Multi, vs[0].DefaultKey = true, "main"
 	d2, err := Open(ctx, db, nil, vs)
 	if err != nil {
 		t.Fatal(err)

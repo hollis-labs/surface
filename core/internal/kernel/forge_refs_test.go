@@ -81,7 +81,7 @@ func TestForgeRefsResolvePRIssueFallbackAndCommit(t *testing.T) {
 	}
 	t.Cleanup(func() { _ = a.Stop(ctx) })
 	a.forge.api = srv.URL
-	if err := a.cfg.Set(ctx, "surface.github_token_file", tokPath); err != nil {
+	if err = a.cfg.Set(ctx, "surface.github_token_file", tokPath); err != nil {
 		t.Fatal(err)
 	}
 

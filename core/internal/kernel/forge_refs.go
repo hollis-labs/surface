@@ -181,12 +181,12 @@ type ghCommitPreview struct {
 	} `json:"files"`
 }
 
-func clipPreviewText(s string, max int) string {
+func clipPreviewText(s string, limit int) string {
 	s = strings.TrimSpace(s)
-	if len(s) <= max {
+	if len(s) <= limit {
 		return s
 	}
-	cut := max
+	cut := limit
 	for cut > 0 && !utf8.RuneStart(s[cut]) {
 		cut--
 	}

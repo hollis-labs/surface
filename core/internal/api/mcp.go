@@ -187,6 +187,10 @@ func (s *server) callMCP(ctx context.Context, caller, name string, input json.Ra
 
 // mcpApprove asks the owner before a write or confirm tool runs for an MCP caller, and waits.
 func (s *server) mcpApprove(ctx context.Context, caller string, t module.Tool, input json.RawMessage) error {
+	if s.mcpWriteWindow.allows(caller, t, time.Now()) {
+		s.a.Log().Info("MCP write authorized by temporary server window", "caller", caller, "tool", t.Name, "expires_at", s.mcpWriteWindow.ExpiresAt)
+		return nil
+	}
 	confirm := t.Level == module.LevelConfirm
 	// A session answer stands for the caller's session (its X-Surface-Reply-To) only.
 	session := ""

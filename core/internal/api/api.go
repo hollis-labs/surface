@@ -32,6 +32,12 @@ type Mounter interface {
 func Handler(a *kernel.App, assets fs.FS, services ...Mounter) http.Handler {
 	mux := http.NewServeMux()
 	s := &server{a: a}
+	window, err := parseMCPWriteWindow(os.Getenv("SURFACE_MCP_WRITE_WINDOW"))
+	if err != nil {
+		a.Log().Error("MCP write window disabled: invalid server configuration", "err", err)
+	} else {
+		s.mcpWriteWindow = window
+	}
 
 	mux.HandleFunc("GET /api/app", s.app)
 	version := readVersion(assets)
@@ -98,7 +104,10 @@ type publicHosts interface {
 	PublicHostAllowed(hostport string) bool
 }
 
-type server struct{ a *kernel.App }
+type server struct {
+	a              *kernel.App
+	mcpWriteWindow mcpWriteWindow
+}
 
 func write(w http.ResponseWriter, status int, v any) {
 	w.Header().Set("Content-Type", "application/json")

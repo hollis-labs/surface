@@ -15,6 +15,7 @@ import { Tool, ToolContent, ToolHeader, ToolInput, ToolOutput } from "@/componen
 import { isLive, setOpenedFromChat, useCard, useCardsByIds } from "../cards/store"
 import { desk } from "../desk/store"
 import { useEvent } from "../sdk"
+import { ChatInlineCardPiece, extractReplyChips, ReplyChipsRow } from "./SmallPieces"
 import { baseToolName } from "./toolname.ts"
 
 export { baseToolName }
@@ -70,9 +71,13 @@ function AskedCard({ item }: { item: ToolItem }) {
   const openCards = liveCards.filter(isLive)
   const stillWaiting = item.status === "running" || (cardIds.length > 0 && openCards.length > 0)
 
-  const openInCardsWindow = () => {
+  if (liveCards.length === 1) {
+    return <ChatInlineCardPiece card={liveCards[0]} />
+  }
+
+  const openInRequestsWindow = () => {
     setOpenedFromChat(true)
-    void desk.open("surface.cards", { args: { from_chat: true } })
+    void desk.open("surface.requests", { args: { from_chat: true, card: cardIds[0] } })
   }
 
   if (stillWaiting) {
@@ -93,10 +98,10 @@ function AskedCard({ item }: { item: ToolItem }) {
           variant="outline"
           size="xs"
           className="h-5.5 shrink-0 gap-1 border-primary/35 bg-background/80 px-2 font-mono text-[10.5px] text-primary hover:bg-primary/15"
-          onClick={openInCardsWindow}
+          onClick={openInRequestsWindow}
         >
           <ExternalLinkIcon className="size-3" />
-          Answer in Cards
+          Open in Requests
         </Button>
       </div>
     )
@@ -123,7 +128,7 @@ function AskedCard({ item }: { item: ToolItem }) {
         className="h-5 shrink-0 gap-1 px-1.5 font-mono text-[10.5px] text-muted-foreground hover:text-foreground"
         onClick={() => {
           setOpenedFromChat(false)
-          void desk.open("surface.cards", { args: { manual: true } })
+          void desk.open("surface.requests", { args: { manual: true, card: cardIds[0] } })
         }}
       >
         <ListChecksIcon className="size-3" />
@@ -133,10 +138,22 @@ function AskedCard({ item }: { item: ToolItem }) {
   )
 }
 
-/** A card the agent showed or changed without waiting: a quiet line; the card is in the dock. */
+/** A card the agent showed or changed without waiting: renders inline as a small piece / status pill or quiet line. */
 function ShownCard({ item }: { item: ToolItem }) {
   const input = (item.input ?? {}) as { kind?: string; title?: string; end?: boolean }
+  let result: { id?: string } = {}
+  try {
+    if (item.result?.startsWith("{")) result = JSON.parse(item.result)
+  } catch {
+    // plain string id or error
+  }
+  const cardId =
+    result.id || (typeof item.result === "string" && item.result.startsWith("cd_") ? item.result.trim() : "")
+  const live = useCard(cardId)
   if (item.status === "error") return <ToolRow item={item} />
+  if (live && baseToolName(item.name) === "card_show") {
+    return <ChatInlineCardPiece card={live} />
+  }
   const what =
     baseToolName(item.name) === "card_update"
       ? input.end
@@ -280,8 +297,20 @@ function DeskPlan({ item }: { item: Of<"plan"> }) {
   )
 }
 
-/** Assistant turn with clear separation, topic/thread badge, and hover copy action. */
-function AssistantMessage({ item, topic, slot }: { item: Of<"text">; topic?: string; slot?: string }) {
+/** Assistant turn with clear separation, topic/thread badge, hover copy action, and reply chips on the latest turn. */
+function AssistantMessage({
+  item,
+  topic,
+  slot,
+  isLatest = false,
+  onSendReply,
+}: {
+  item: Of<"text">
+  topic?: string
+  slot?: string
+  isLatest?: boolean
+  onSendReply?: (text: string) => void
+}) {
   const [copied, setCopied] = useState(false)
   if (!item.text) {
     return item.streaming ? (
@@ -290,54 +319,58 @@ function AssistantMessage({ item, topic, slot }: { item: Of<"text">; topic?: str
       </MessageNotice>
     ) : null
   }
+  const { cleanText, chips } = extractReplyChips(item.text, Boolean(isLatest && !item.streaming))
   const copy = () => {
-    void navigator.clipboard?.writeText(item.text).then(() => {
+    void navigator.clipboard?.writeText(cleanText).then(() => {
       setCopied(true)
       window.setTimeout(() => setCopied(false), 1400)
     })
   }
   const activeTopic = topic || slot || "general"
   return (
-    <Message from="assistant" className="my-1">
-      <MessageContent>
-        <div className="mb-1 flex items-center gap-1.5 border-b border-border/60 pb-1.5">
-          <span className="size-1.5 rounded-full bg-primary" />
-          <span className="font-mono text-[11px] font-semibold text-primary">Agent</span>
-          <Badge
-            variant="outline"
-            className="h-4 border-chart-2/30 bg-chart-2/10 px-1.5 py-0 font-mono text-[10px] text-chart-2"
-            title={`Tracking topic: #${activeTopic}`}
-          >
-            #{activeTopic}
-          </Badge>
-          {slot && topic && slot !== topic && (
+    <div className="my-1 flex flex-col gap-1">
+      <Message from="assistant">
+        <MessageContent>
+          <div className="mb-1 flex items-center gap-1.5 border-b border-border/60 pb-1.5">
+            <span className="size-1.5 rounded-full bg-primary" />
+            <span className="font-mono text-[11px] font-semibold text-primary">Agent</span>
             <Badge
-              variant="secondary"
-              className="h-4 px-1.5 py-0 font-mono text-[10px] text-muted-foreground"
-              title={`Active context slot: ${slot}`}
+              variant="outline"
+              className="h-4 border-chart-2/30 bg-chart-2/10 px-1.5 py-0 font-mono text-[10px] text-chart-2"
+              title={`Tracking topic: #${activeTopic}`}
             >
-              {slot}
+              #{activeTopic}
             </Badge>
-          )}
-          {item.streaming && (
-            <span className="flex items-center gap-1 font-mono text-[10.5px] text-primary">
-              <Spinner className="size-2.5" /> streaming
-            </span>
-          )}
-          <Button
-            variant="ghost"
-            size="icon-xs"
-            className="ml-auto size-5 opacity-0 transition-opacity group-hover/message:opacity-100 focus-visible:opacity-100"
-            title={copied ? "Copied" : "Copy response"}
-            aria-label={copied ? "Copied" : "Copy response"}
-            onClick={copy}
-          >
-            {copied ? <CheckIcon className="size-3 text-success" /> : <CopyIcon className="size-3" />}
-          </Button>
-        </div>
-        <Markdown streaming={item.streaming}>{item.text}</Markdown>
-      </MessageContent>
-    </Message>
+            {slot && topic && slot !== topic && (
+              <Badge
+                variant="secondary"
+                className="h-4 px-1.5 py-0 font-mono text-[10px] text-muted-foreground"
+                title={`Active context slot: ${slot}`}
+              >
+                {slot}
+              </Badge>
+            )}
+            {item.streaming && (
+              <span className="flex items-center gap-1 font-mono text-[10.5px] text-primary">
+                <Spinner className="size-2.5" /> streaming
+              </span>
+            )}
+            <Button
+              variant="ghost"
+              size="icon-xs"
+              className="ml-auto size-5 opacity-0 transition-opacity group-hover/message:opacity-100 focus-visible:opacity-100"
+              title={copied ? "Copied" : "Copy response"}
+              aria-label={copied ? "Copied" : "Copy response"}
+              onClick={copy}
+            >
+              {copied ? <CheckIcon className="size-3 text-success" /> : <CopyIcon className="size-3" />}
+            </Button>
+          </div>
+          <Markdown streaming={item.streaming}>{cleanText}</Markdown>
+        </MessageContent>
+      </Message>
+      {chips.length > 0 && <ReplyChipsRow chips={chips} onSelectChip={onSendReply} />}
+    </div>
   )
 }
 
@@ -362,9 +395,21 @@ export const renderers: { [K in ChatItem["kind"]]: ComponentType<{ item: Of<K> }
   thinking: () => null,
 }
 
-export function ItemView({ item, topic, slot }: { item: ChatItem; topic?: string; slot?: string }) {
+export function ItemView({
+  item,
+  topic,
+  slot,
+  isLatest,
+  onSendReply,
+}: {
+  item: ChatItem
+  topic?: string
+  slot?: string
+  isLatest?: boolean
+  onSendReply?: (text: string) => void
+}) {
   if (item.kind === "text") {
-    return <AssistantMessage item={item} topic={topic} slot={slot} />
+    return <AssistantMessage item={item} topic={topic} slot={slot} isLatest={isLatest} onSendReply={onSendReply} />
   }
   const Draw = renderers[item.kind] as ComponentType<{ item: ChatItem }>
   return <Draw item={item} />

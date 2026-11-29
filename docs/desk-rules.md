@@ -53,8 +53,9 @@ is what is left when every window the owner had in front is gone.
 
 Below 720 CSS pixels wide (a phone, or a slim browser window), the desk shows one window at a time: the focused
 window, full width. The bar trades its tab strip for a switcher. It names the window shown and the number open,
-lists every window to switch to, and can close the one shown. The layout toggle, the theme picker and the clock
-leave the bar, and the agent panel takes the whole canvas while it is open. Dialogs are unchanged. The saved
+lists every window to switch to, and can close the one shown. The layout toggle and the theme picker leave the
+bar, and the agent panel takes the whole canvas while it is open. The bar always shows there, whatever
+`surface.top_bar` says: it holds the only window switcher. Dialogs are unchanged. The saved
 arrangement (tiles, tabs, floats) is neither shown nor changed there. Widen the screen and it is back as it was.
 The rules above still decide which window has the focus.
 

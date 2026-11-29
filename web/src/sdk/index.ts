@@ -4,8 +4,19 @@
 
 export { describeToolCall } from "../agent/ActivityTimeline"
 export { baseToolName, ItemView as ChatItemView } from "../agent/items"
+export { handleComposerSmallPieceShortcut, useCurrentSmallPiece } from "../agent/SmallPieces"
 export { claimCards, type ServerCard } from "../cards/store"
 export { RecordBody } from "../cite/record.tsx"
+export {
+  type CiteDetailSection,
+  type CiteRowItem,
+  type CiteSlotData,
+  type CiteTemplate,
+  type CiteVisual,
+  getCiteTemplate,
+  registerCiteTemplate,
+  resolveCiteSlots,
+} from "../cite/templates.tsx"
 export { citeTerminalLinks } from "../cite/terminal.tsx"
 export { CiteRef, CiteText, citeMarkdownExtensions, remarkCite } from "../cite/ui.tsx"
 export {
@@ -16,8 +27,22 @@ export {
   registerNavItem,
   useNavTree,
 } from "../desk/navGroups"
-export { ObjectActionsMenu, type ObjectActionsMenuProps } from "../desk/ObjectActionsMenu"
+export { ObjectActionsMenu, type ObjectActionsMenuProps, ObjectContextArea } from "../desk/ObjectActionsMenu"
+export {
+  SystemInstancePane,
+  type SystemInstancePaneProps,
+  type SystemInstanceTarget,
+} from "../desk/SystemInstance"
 export { useFocusedWindow } from "../desk/store"
+export {
+  WindowBreadcrumbs,
+  type WindowCrumb,
+  WindowDrawer,
+  WindowModal,
+  WindowPaneHeader,
+  WindowStage,
+  type WindowStageProps,
+} from "../desk/WindowPane"
 export { useAnchor } from "./anchors"
 export { useEvent, useMarks, useSetting } from "./hooks"
 export { Icon } from "./icon"

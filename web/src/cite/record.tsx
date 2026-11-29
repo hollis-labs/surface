@@ -1,8 +1,8 @@
 /**
- * The record view (surface.cite) and the slide-over Cite Object Drawer (<CiteDrawer />):
+ *The record view (surface.cite) and the slide-over Cite Object Drawer (<CiteDrawer />):
  * a cited record read whole, with a compact header and reusable <ObjectActionsMenu />.
  */
-import { Braces, ExternalLink, ListTree, RefreshCw } from "lucide-react"
+import { Braces, ExternalLink, ListTree, RefreshCw, X } from "lucide-react"
 import { useCallback, useEffect, useMemo, useState } from "react"
 import { Button } from "@/components/ui/button"
 import { CiteRecordHeader, type CiteTone } from "@/components/ui/cite-card"
@@ -15,6 +15,7 @@ import { ObjectActionsMenu } from "../desk/ObjectActionsMenu"
 import type { ViewProps } from "../sdk/types"
 import { buildPreviewCard } from "./core/index.ts"
 import {
+  type CiteDrawerEntry,
   type CiteRecord,
   canResolve,
   closeCiteDrawer,
@@ -27,6 +28,7 @@ import {
 } from "./store.ts"
 import { fenced, fitsLayout, parseJSONDocument, splitFrontMatter, toDocNode } from "./structured.ts"
 import { DocFields, DocValue } from "./structured-view.tsx"
+import { CiteDetailSections, CiteSlotVisual, resolveCiteSlots } from "./templates.tsx"
 import { CiteText, iconFor, subtitleFor, updatedAgo } from "./ui.tsx"
 
 /**
@@ -128,6 +130,7 @@ export function CiteRecordView({ win, desk }: ViewProps) {
         <Spinner />
       </div>
     )
+  const slots = resolveCiteSlots({ kind, canonical: id }, rec, rec)
   return (
     <div className="flex h-full min-h-0 flex-col">
       <div className="border-b border-border bg-card/40 px-3.5 py-2.5">
@@ -136,9 +139,10 @@ export function CiteRecordView({ win, desk }: ViewProps) {
           kindLabel={kindLabel(kind)}
           canonical={id}
           title={rec.title}
-          subtitle={subtitleFor(kind, rec.subtitle)}
+          subtitle={subtitleFor(kind, slots.lead ?? rec.subtitle)}
+          visual={<CiteSlotVisual visual={slots.visual} />}
           status={rec.status ? { label: rec.status.label, tone: rec.status.tone as CiteTone } : undefined}
-          fields={rec.fields}
+          fields={slots.facts ?? rec.fields}
           renderValue={(f) => (f.mono ? <CiteText text={f.value} /> : f.value)}
           updated={updatedAgo(rec.updatedAt)}
           error={error || undefined}
@@ -155,6 +159,7 @@ export function CiteRecordView({ win, desk }: ViewProps) {
                 </Button>
               ) : null}
               <ObjectActionsMenu
+                showQuickRow
                 obj={{
                   kind,
                   id,
@@ -169,27 +174,24 @@ export function CiteRecordView({ win, desk }: ViewProps) {
         />
       </div>
       <div className="min-h-0 flex-1 overflow-auto p-3.5">
-        {rec.body ? (
-          <RecordBody body={rec.body} />
-        ) : (
-          <p className="text-muted-foreground">{rec.description || "Nothing more to show."}</p>
-        )}
+        <CiteDetailSections sections={slots.sections} rawBody={rec.body}>
+          {rec.body ? (
+            <RecordBody body={rec.body} />
+          ) : (
+            <p className="text-muted-foreground">{rec.description || "Nothing more to show."}</p>
+          )}
+        </CiteDetailSections>
       </div>
     </div>
   )
 }
 
-/**
- * Slide-over Cite Object Drawer / Panel: opens whenever the user clicks a Cite chip or clicks
- * "View" on a Cite hover card.
- */
-export function CiteDrawer() {
-  const active = useCiteDrawer()
-  const kind = active?.kind ?? ""
-  const id = active?.canonical ?? ""
+export function CiteDrawerBody({ active, onClose }: { active: CiteDrawerEntry; onClose?: () => void }) {
+  const kind = active.kind
+  const id = active.canonical
   const resolvable = Boolean(kind && canResolve(kind))
   const refState = useRefState(kind, id, resolvable)
-  const preview = useMemo(() => (active ? buildPreviewCard(registry, active, refState) : null), [active, refState])
+  const preview = useMemo(() => buildPreviewCard(registry, active, refState), [active, refState])
   const [rec, setRec] = useState<CiteRecord | null>(null)
   const [error, setError] = useState("")
   const [busy, setBusy] = useState(false)
@@ -205,7 +207,6 @@ export function CiteDrawer() {
     loadRecord({ kind, canonical: id })
       .then((r) => setRec(r))
       .catch((err: Error) => {
-        // Some kinds only support preview resolution and not full record fetch; fall back to preview gracefully.
         setRec(null)
         setError(err.message)
       })
@@ -220,87 +221,153 @@ export function CiteDrawer() {
 
   const Icon = iconFor(kind)
   const entity = refState.status === "found" ? refState.entity : undefined
+  const slots = useMemo(() => resolveCiteSlots(active, rec ?? entity, rec ?? undefined), [active, rec, entity])
   const title = rec?.title ?? preview?.title ?? id
-  const subtitle = subtitleFor(kind, rec?.subtitle ?? preview?.subtitle)
+  const subtitle = subtitleFor(kind, slots.lead ?? rec?.subtitle ?? preview?.subtitle)
   const status = rec?.status ?? preview?.status
-  const fields = rec?.fields ?? preview?.fields ?? []
+  const fields = slots.facts ?? rec?.fields ?? preview?.fields ?? []
   const updated = updatedAgo(rec?.updatedAt ?? preview?.updatedAt)
   const description = rec?.description ?? preview?.description
   const url = rec?.url ?? entity?.url ?? (kind === "url" ? id : undefined)
 
   return (
-    <Sheet open={Boolean(active)} onOpenChange={(open) => !open && closeCiteDrawer()}>
+    <div className="flex h-full min-h-0 flex-col">
+      <div className="relative border-b border-border bg-card/50 py-2.5 pr-11 pl-3.5">
+        <CiteRecordHeader
+          icon={<Icon />}
+          kindLabel={kindLabel(kind)}
+          canonical={id}
+          title={title}
+          subtitle={subtitle}
+          visual={<CiteSlotVisual visual={slots.visual} />}
+          status={status ? { label: status.label, tone: status.tone as CiteTone } : undefined}
+          fields={fields}
+          renderValue={(f) => (f.mono ? <CiteText text={f.value} /> : f.value)}
+          updated={updated}
+          error={!rec && !entity && error ? error : undefined}
+          actions={
+            <>
+              {resolvable && (
+                <Button variant="ghost" size="icon-xs" onClick={load} disabled={busy} title="Reload">
+                  <RefreshCw className="size-3.5" />
+                </Button>
+              )}
+              {url ? (
+                <Button variant="ghost" size="xs" onClick={() => openURL(url)} title="Open external URL">
+                  <ExternalLink className="size-3.5" />
+                  Source
+                </Button>
+              ) : null}
+              <ObjectActionsMenu
+                showQuickRow
+                obj={{
+                  kind,
+                  id,
+                  title,
+                  subtitle: description || subtitle,
+                  url,
+                  body: rec?.body || description,
+                }}
+              />
+            </>
+          }
+        />
+        {onClose && (
+          <Button
+            variant="ghost"
+            size="icon-xs"
+            className="absolute top-2.5 right-2.5 size-6 text-muted-foreground hover:text-foreground"
+            onClick={onClose}
+            title="Close (Esc)"
+            aria-label="Close reference drawer"
+          >
+            <X className="size-3.5" />
+          </Button>
+        )}
+      </div>
+      <div className="min-h-0 flex-1 overflow-auto p-3.5">
+        {busy && !rec && !entity ? (
+          <div className="grid h-40 place-items-center">
+            <Spinner />
+          </div>
+        ) : (
+          <CiteDetailSections sections={slots.sections} rawBody={rec?.body}>
+            {rec?.body ? (
+              <RecordBody body={rec.body} />
+            ) : description ? (
+              <div className="flex flex-col gap-3">
+                <Markdown>{description}</Markdown>
+              </div>
+            ) : (
+              <p className="text-muted-foreground text-xs">
+                {kind === "url"
+                  ? "External web address. Use Source or the actions menu above to share, bookmark, or add to context."
+                  : "No additional body content for this reference."}
+              </p>
+            )}
+          </CiteDetailSections>
+        )}
+      </div>
+    </div>
+  )
+}
+
+/**
+ * Window-scoped edge drawer for a cited reference (P3).
+ * Renders inside a module window (`[data-window]`) so the rest of the desk stays usable.
+ */
+export function WindowCiteDrawer({ windowId }: { windowId: string }) {
+  const active = useCiteDrawer()
+  const isForThisWindow = Boolean(active && active.windowId === windowId)
+
+  useEffect(() => {
+    if (!isForThisWindow) return
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        e.preventDefault()
+        e.stopPropagation()
+        closeCiteDrawer()
+      }
+    }
+    window.addEventListener("keydown", onKey, true)
+    return () => window.removeEventListener("keydown", onKey, true)
+  }, [isForThisWindow])
+
+  if (!isForThisWindow || !active) return null
+
+  return (
+    <aside
+      data-slot="window-cite-drawer"
+      aria-label={`Reference ${active.kind}:${active.canonical}`}
+      className="absolute inset-x-0 bottom-0 z-25 flex h-[62%] flex-col rounded-t-lg border-t border-border bg-card shadow-2xl md:inset-y-0 md:right-0 md:left-auto md:h-auto md:w-[min(28rem,92%)] md:rounded-none md:border-t-0 md:border-l"
+    >
+      <CiteDrawerBody active={active} onClose={closeCiteDrawer} />
+    </aside>
+  )
+}
+
+/**
+ * Slide-over Cite Object Drawer / Panel: fallback desk-edge drawer when a Cite chip is clicked
+ * outside a module window (e.g. in the global Agent panel or top bar).
+ */
+export function CiteDrawer() {
+  const active = useCiteDrawer()
+  const isGlobal = Boolean(active && !active.windowId)
+  const kind = active?.kind ?? ""
+  const id = active?.canonical ?? ""
+
+  return (
+    <Sheet open={isGlobal} onOpenChange={(open) => !open && closeCiteDrawer()}>
       <SheetContent
         side="right"
         showCloseButton={true}
         className="w-[min(38rem,92vw)] gap-0 border-l border-border bg-background p-0 sm:max-w-xl"
       >
         <SheetHeader className="sr-only">
-          <SheetTitle>{title}</SheetTitle>
+          <SheetTitle>{id}</SheetTitle>
           <SheetDescription>{`${kindLabel(kind)}: ${id}`}</SheetDescription>
         </SheetHeader>
-        {active && (
-          <div className="flex h-full min-h-0 flex-col">
-            <div className="border-b border-border bg-card/50 py-2.5 pr-11 pl-3.5">
-              <CiteRecordHeader
-                icon={<Icon />}
-                kindLabel={kindLabel(kind)}
-                canonical={id}
-                title={title}
-                subtitle={subtitle}
-                status={status ? { label: status.label, tone: status.tone as CiteTone } : undefined}
-                fields={fields}
-                renderValue={(f) => (f.mono ? <CiteText text={f.value} /> : f.value)}
-                updated={updated}
-                error={!rec && !entity && error ? error : undefined}
-                actions={
-                  <>
-                    {resolvable && (
-                      <Button variant="ghost" size="icon-xs" onClick={load} disabled={busy} title="Reload">
-                        <RefreshCw className="size-3.5" />
-                      </Button>
-                    )}
-                    {url ? (
-                      <Button variant="ghost" size="xs" onClick={() => openURL(url)} title="Open external URL">
-                        <ExternalLink className="size-3.5" />
-                        Source
-                      </Button>
-                    ) : null}
-                    <ObjectActionsMenu
-                      obj={{
-                        kind,
-                        id,
-                        title,
-                        subtitle: description || subtitle,
-                        url,
-                        body: rec?.body || description,
-                      }}
-                    />
-                  </>
-                }
-              />
-            </div>
-            <div className="min-h-0 flex-1 overflow-auto p-3.5">
-              {busy && !rec && !entity ? (
-                <div className="grid h-40 place-items-center">
-                  <Spinner />
-                </div>
-              ) : rec?.body ? (
-                <RecordBody body={rec.body} />
-              ) : description ? (
-                <div className="flex flex-col gap-3">
-                  <Markdown>{description}</Markdown>
-                </div>
-              ) : (
-                <p className="text-muted-foreground text-xs">
-                  {kind === "url"
-                    ? "External web address. Use Source or the actions menu above to share, bookmark, or add to context."
-                    : "No additional body content for this reference."}
-                </p>
-              )}
-            </div>
-          </div>
-        )}
+        {isGlobal && active && <CiteDrawerBody active={active} />}
       </SheetContent>
     </Sheet>
   )

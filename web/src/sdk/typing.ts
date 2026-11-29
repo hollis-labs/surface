@@ -28,8 +28,9 @@ if (typeof document !== "undefined") {
   )
 }
 
-export function isOwnerTyping(): boolean {
+export function isOwnerTyping(e?: { target?: EventTarget | null }): boolean {
   if (typeof document === "undefined") return false
+  if (e?.target && editable(e.target as Element)) return true
   const el = document.activeElement
   if (!editable(el)) return false
   if (Date.now() - lastKey < RECENT_MS) return true

@@ -389,7 +389,11 @@ func (s *server) resetSetting(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *server) marks(w http.ResponseWriter, r *http.Request) {
-	out, err := s.a.Marks().List(r.Context(), r.URL.Query().Get("ref"))
+	ref := r.URL.Query().Get("ref")
+	if ref == "" && r.URL.Query().Get("all") != "" {
+		ref = "*"
+	}
+	out, err := s.a.Marks().List(r.Context(), ref)
 	if err != nil {
 		fail(w, http.StatusInternalServerError, err)
 		return

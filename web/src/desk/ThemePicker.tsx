@@ -1,10 +1,9 @@
 /**
- * The bar's theme picker and clock. The palette and the type style are the app's live settings
+ * The bar's theme picker: one icon, beside the menu. The palette and the type style are the app's live settings
  * (surface.palette, surface.type): choosing one here redraws the whole app at once, and it is
  * remembered for the app.
  */
 import { DEFAULT_PALETTE, PALETTES, paletteById, type TypeStyle } from "@hollis-labs/surface-theme"
-import { useEffect, useState } from "react"
 import { Button } from "@/components/ui/button"
 import {
   DropdownMenu,
@@ -16,8 +15,9 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
-import { useSetting } from "../sdk"
+import { Icon, useSetting } from "../sdk"
 import { setSetting } from "../sdk/runtime"
+import { BarTip } from "./BarButton"
 
 /** A few of a palette's colours, as dots, by role. */
 function Dots({ colors }: { colors: Record<string, string> }) {
@@ -37,28 +37,21 @@ export function ThemePicker() {
   const set = (key: string, value: string) => void setSetting(key, value).catch(() => {})
   return (
     <DropdownMenu>
-      <DropdownMenuTrigger
-        render={
-          <Button
-            variant="ghost"
-            size="xs"
-            className="h-5.5 gap-1.5 rounded-sm px-2 font-mono text-xs text-muted-foreground hover:bg-accent hover:text-foreground"
-            title="Theme"
-            aria-label={`Theme: ${palette.name}`}
-          >
-            <Dots
-              colors={{
-                accent: palette.accent,
-                accent2: palette.accent2 ?? palette.cyan,
-                red: palette.red,
-                green: palette.green,
-              }}
-            />
-            <span>{palette.name}</span>
-          </Button>
-        }
-      />
-      <DropdownMenuContent align="end" className="min-w-60">
+      <BarTip label={`Theme: ${palette.name}`}>
+        <DropdownMenuTrigger
+          render={
+            <Button
+              variant="ghost"
+              size="xs"
+              className="h-6 min-w-6 rounded-sm px-1.5 text-muted-foreground hover:bg-accent hover:text-foreground aria-expanded:bg-accent aria-expanded:text-foreground"
+              aria-label={`Theme: ${palette.name}. Change the palette or the type.`}
+            >
+              <Icon name="palette" size={14} />
+            </Button>
+          }
+        />
+      </BarTip>
+      <DropdownMenuContent align="start" className="min-w-60">
         <DropdownMenuGroup>
           <DropdownMenuLabel>Palette</DropdownMenuLabel>
           <DropdownMenuRadioGroup value={palette.id} onValueChange={(v) => set("surface.palette", String(v))}>
@@ -82,26 +75,5 @@ export function ThemePicker() {
         </DropdownMenuGroup>
       </DropdownMenuContent>
     </DropdownMenu>
-  )
-}
-
-/** The date and time, to the minute, matching Basalisk's status bar clock. */
-export function Clock() {
-  const [now, setNow] = useState(() => new Date())
-  useEffect(() => {
-    const t = setInterval(() => setNow(new Date()), 15_000)
-    return () => clearInterval(t)
-  }, [])
-  const date = now.toLocaleDateString([], { weekday: "short", day: "numeric", month: "short" })
-  const time = now.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })
-  return (
-    <time
-      className="flex items-center gap-2.5 pr-1 pl-2 font-mono text-xs tabular-nums text-foreground"
-      dateTime={now.toISOString()}
-      title={now.toLocaleString()}
-    >
-      <span className="text-muted-foreground">{date}</span>
-      {time}
-    </time>
   )
 }

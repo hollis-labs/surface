@@ -5,6 +5,7 @@
 // with the kinds Surface's modules resolve. Keep the syntax in step with the Tether skill
 // `cite-references`, which teaches it to agents.
 import { createCasterKind } from "./kinds/caster.ts"
+import { createForgeKinds } from "./kinds/forge.ts"
 import { createFragmentKind } from "./kinds/fragment.ts"
 import { createOpsKind } from "./kinds/ops.ts"
 import { createPathKinds } from "./kinds/path.ts"
@@ -43,6 +44,7 @@ function createPrefixKind(id: string, label: string, icon: string, prefix: strin
 
 export { codeRanges, detect, detectRefs, refKey, uniqueRefs } from "./detect.ts"
 export { CASTER_KIND } from "./kinds/caster.ts"
+export { createForgeKinds, FORGE_COMMIT_KIND, FORGE_PR_KIND, forgeUrlFor } from "./kinds/forge.ts"
 export { FRAGMENT_KIND } from "./kinds/fragment.ts"
 export { OPS_WORKSTREAM_KIND } from "./kinds/ops.ts"
 export { PATH_KIND, RELATIVE_PATH_KIND } from "./kinds/path.ts"
@@ -60,6 +62,7 @@ export type * from "./types.ts"
 export function createDefaultRefRegistry(): RefRegistry {
   const r = createRefRegistry()
   for (const k of [
+    ...createForgeKinds(),
     createUrlKind(),
     createFragmentKind(),
     ...createTesseractKinds(),

@@ -13,8 +13,11 @@ import { ActivityTimelineWindow } from "../agent/ActivityTimeline"
 import { AgentBindings } from "../agent/AgentBindings"
 import { CardsWindow } from "../cards/views"
 import { CiteRecordView } from "../cite/record.tsx"
+import { openCiteDrawer } from "../cite/store.ts"
+import { CiteText } from "../cite/ui.tsx"
 import { Workflows } from "../gallery/workflows"
 import { Icon, type Mark, type ModuleWeb, replyMark, resolveMark, useEvent, type ViewProps } from "../sdk"
+import { type SavedObjectItem, toggleObjectBookmark, toggleObjectPin, useSavedObjects } from "../sdk/objectActions"
 import { allSettings, call, loadSettings, type SettingEntry, setSetting } from "../sdk/runtime"
 import { AlignWorkbench } from "./AlignWorkbench"
 import { ContextInspector } from "./ContextInspector"
@@ -27,6 +30,8 @@ import {
   useNavModel,
   useNavTree,
 } from "./navGroups"
+import { ObjectActionsMenu } from "./ObjectActionsMenu"
+import { RequestsWindow } from "./RequestsWindow"
 import { app, deleteLayout, deskState, type LayoutDef, listLayouts, loadLayout, saveLayout } from "./store"
 import { TrackersWorkbench } from "./TrackersWorkbench"
 
@@ -71,9 +76,29 @@ const SETTINGS_SECTIONS: { id: SettingsSectionId; label: string; icon: string; s
   },
 ]
 
-const APPEARANCE_KEYS = new Set(["surface.palette", "surface.mode", "surface.typography", "surface.gap"])
-const WORKSPACE_KEYS = new Set(["surface.agent_width", "surface.confirm_close"])
+const APPEARANCE_KEYS = new Set([
+  "surface.palette",
+  "surface.theme",
+  "surface.type",
+  "surface.gap",
+  "surface.mode",
+  "surface.typography",
+])
+const WORKSPACE_KEYS = new Set([
+  "surface.agent_panel_width",
+  "surface.confirm_close_dirty",
+  "surface.window_tabs",
+  "surface.top_bar",
+  "surface.agent_width",
+  "surface.confirm_close",
+])
 const AGENT_KEYS = new Set([
+  "surface.agent_selector",
+  "surface.agent_trace",
+  "surface.developer_mode",
+  "surface.card_display",
+  "surface.card_window_slots",
+  "surface.card_page_size",
   "surface.context_mode",
   "surface.context_trace",
   "surface.cards_target",
@@ -509,7 +534,14 @@ function Settings({ win, desk }: ViewProps) {
     void call("DELETE", `/api/settings/${encodeURIComponent(e.full_key)}`).then(refresh)
 
   const visibleEntries = useMemo(
-    () => entries.filter((e) => e.full_key !== "surface.nav_config" && e.full_key !== "agent.bindings"),
+    () =>
+      entries.filter(
+        (e) =>
+          e.full_key !== "surface.nav_config" &&
+          e.full_key !== "agent.bindings" &&
+          e.full_key !== "surface.objects_pinned" &&
+          e.full_key !== "surface.objects_bookmarks",
+      ),
     [entries],
   )
 
@@ -531,13 +563,19 @@ function Settings({ win, desk }: ViewProps) {
   const appearanceEntries = visibleEntries.filter((e) => APPEARANCE_KEYS.has(e.full_key))
   const workspaceEntries = visibleEntries.filter((e) => WORKSPACE_KEYS.has(e.full_key))
   const agentEntries = visibleEntries.filter((e) => AGENT_KEYS.has(e.full_key))
-  const connectionEntries = visibleEntries.filter((e) => e.scope !== "surface" && isConnectionKey(e))
+  const connectionEntries = visibleEntries.filter(
+    (e) =>
+      !APPEARANCE_KEYS.has(e.full_key) &&
+      !WORKSPACE_KEYS.has(e.full_key) &&
+      !AGENT_KEYS.has(e.full_key) &&
+      isConnectionKey(e),
+  )
   const moduleEntries = visibleEntries.filter(
     (e) =>
       !APPEARANCE_KEYS.has(e.full_key) &&
       !WORKSPACE_KEYS.has(e.full_key) &&
       !AGENT_KEYS.has(e.full_key) &&
-      !(e.scope !== "surface" && isConnectionKey(e)),
+      !isConnectionKey(e),
   )
 
   const moduleScopes = [...new Set(moduleEntries.map((e) => e.scope))]
@@ -742,7 +780,7 @@ function Settings({ win, desk }: ViewProps) {
   )
 }
 
-function Layouts(_: ViewProps) {
+function Layouts({ desk }: ViewProps) {
   const [layouts, setLayouts] = useState<LayoutDef[]>([])
   const [name, setName] = useState("")
   const [error, setError] = useState("")
@@ -804,7 +842,22 @@ function Layouts(_: ViewProps) {
             >
               Update
             </Button>
-            <Button variant="destructive" size="sm" onClick={() => void deleteLayout(l.name).then(refresh)}>
+            <Button
+              variant="destructive"
+              size="sm"
+              onClick={() => {
+                void desk
+                  .confirm({
+                    title: `Delete layout “${l.name}”?`,
+                    message: "This saved arrangement will be removed.",
+                    confirmLabel: "Delete",
+                    danger: true,
+                  })
+                  .then((yes) => {
+                    if (yes) void deleteLayout(l.name).then(refresh)
+                  })
+              }}
+            >
               Delete
             </Button>
           </div>
@@ -830,39 +883,189 @@ function Layouts(_: ViewProps) {
 
 function Marks(_: ViewProps) {
   const [marks, setMarks] = useState<Mark[]>([])
-  const refresh = useCallback(() => void call<Mark[]>("GET", "/api/marks").then(setMarks), [])
+  const [showDone, setShowDone] = useState(false)
+  const [tab, setTab] = useState<"marks" | "saved">("marks")
+  const { pinned, bookmarks } = useSavedObjects()
+  const refresh = useCallback(() => void call<Mark[]>("GET", "/api/marks?all=1").then(setMarks), [])
   useEffect(refresh, [refresh])
   useEvent("marks.changed", refresh)
+
+  const openMarks = useMemo(() => marks.filter((m) => m.status !== "resolved"), [marks])
+  const doneMarks = useMemo(() => marks.filter((m) => m.status === "resolved"), [marks])
+  const visibleMarks = showDone ? marks : openMarks
+  const savedTotal = pinned.length + bookmarks.length
+
   return (
-    <div className="flex flex-col gap-3 p-4">
-      <p className="text-muted-foreground">
-        Marks are notes pinned to a part of something, by you or the agent. These are the open ones, across every
-        module.
-      </p>
-      {marks.length === 0 && <p className="text-muted-foreground text-xs">No open marks.</p>}
-      {marks.map((m) => (
-        <MarkCard key={m.id} mark={m} />
-      ))}
+    <div className="flex flex-col gap-3 p-4 text-xs">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border pb-2.5">
+        <div className="inline-flex items-center rounded-sm border border-border/80 bg-muted/40 p-0.5">
+          <Button
+            type="button"
+            variant={tab === "marks" ? "secondary" : "ghost"}
+            size="xs"
+            className="h-6 rounded-sm px-2.5 text-[11px]"
+            onClick={() => setTab("marks")}
+          >
+            <Icon name="message-square-quote" size={12} />
+            Marks ({openMarks.length})
+          </Button>
+          <Button
+            type="button"
+            variant={tab === "saved" ? "secondary" : "ghost"}
+            size="xs"
+            className="h-6 rounded-sm px-2.5 text-[11px]"
+            onClick={() => setTab("saved")}
+          >
+            <Icon name="bookmark" size={12} />
+            Pinned & Bookmarks ({savedTotal})
+          </Button>
+        </div>
+
+        {tab === "marks" && doneMarks.length > 0 && (
+          <Button
+            type="button"
+            variant={showDone ? "secondary" : "ghost"}
+            size="xs"
+            className="h-6 px-2 text-[11px]"
+            onClick={() => setShowDone((v) => !v)}
+          >
+            <Icon name={showDone ? "eye-off" : "eye"} size={11} />
+            Show done ({doneMarks.length})
+          </Button>
+        )}
+      </div>
+
+      {tab === "marks" ? (
+        <>
+          <p className="text-muted-foreground">
+            Marks are notes pinned to a part of something, by you or the agent. Click a reference chip to inspect or
+            open the object.
+          </p>
+          {visibleMarks.length === 0 && <p className="text-muted-foreground text-xs">No open marks.</p>}
+          {visibleMarks.map((m) => (
+            <MarkCard key={m.id} mark={m} />
+          ))}
+        </>
+      ) : (
+        <div className="flex flex-col gap-4">
+          <p className="text-muted-foreground">
+            Objects you have pinned or bookmarked from any module or reference card across the desk.
+          </p>
+          <SavedObjectsSection
+            title="Pinned Objects"
+            icon="pin"
+            emptyText="No pinned objects yet. Use Pin in any object action menu (⋯) to keep items here."
+            items={pinned}
+            onRemove={(item) => toggleObjectPin({ kind: item.kind, id: item.id, title: item.title })}
+          />
+          <SavedObjectsSection
+            title="Bookmarks"
+            icon="bookmark"
+            emptyText="No bookmarked objects yet. Use Bookmark in any object action menu (⋯) to save items for later."
+            items={bookmarks}
+            onRemove={(item) => toggleObjectBookmark({ kind: item.kind, id: item.id, title: item.title })}
+          />
+        </div>
+      )}
     </div>
+  )
+}
+
+function SavedObjectsSection({
+  title,
+  icon,
+  emptyText,
+  items,
+  onRemove,
+}: {
+  title: string
+  icon: string
+  emptyText: string
+  items: SavedObjectItem[]
+  onRemove: (item: SavedObjectItem) => void
+}) {
+  return (
+    <section className="flex flex-col gap-2">
+      <div className="flex items-center gap-1.5 font-semibold text-foreground text-xs">
+        <Icon name={icon} size={13} className="text-primary" />
+        <span>{title}</span>
+        <Badge variant="outline" className="h-4 px-1 font-mono text-[10px]">
+          {items.length}
+        </Badge>
+      </div>
+      {items.length === 0 ? (
+        <p className="rounded-md border border-border/60 bg-card/40 px-3 py-2.5 text-muted-foreground text-xs">
+          {emptyText}
+        </p>
+      ) : (
+        <div className="flex flex-col gap-1.5">
+          {items.map((item) => (
+            <div
+              key={`${item.kind}:${item.id}`}
+              className="flex items-center gap-2 rounded-md border border-border/80 bg-card px-2.5 py-2"
+            >
+              <Button
+                type="button"
+                variant="ghost"
+                className="flex h-auto min-w-0 flex-1 flex-col items-start gap-0.5 px-1.5 py-1 text-left"
+                onClick={() => openCiteDrawer({ kind: item.kind, canonical: item.id })}
+              >
+                <span className="truncate font-medium text-foreground text-xs">{item.title || item.id}</span>
+                <span className="truncate font-mono text-[10px] text-muted-foreground">
+                  {item.kind}:{item.id}
+                  {item.subtitle ? ` · ${item.subtitle}` : ""}
+                </span>
+              </Button>
+              <ObjectActionsMenu
+                obj={{
+                  kind: item.kind,
+                  id: item.id,
+                  title: item.title,
+                  subtitle: item.subtitle,
+                }}
+              />
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon-xs"
+                title={`Remove from ${title.toLowerCase()}`}
+                onClick={() => onRemove(item)}
+              >
+                <Icon name="x" size={12} />
+              </Button>
+            </div>
+          ))}
+        </div>
+      )}
+    </section>
   )
 }
 
 function MarkCard({ mark }: { mark: Mark }) {
   const [reply, setReply] = useState("")
+  const isResolved = mark.status === "resolved"
   return (
     <div
-      className="flex flex-col gap-2 rounded-lg border bg-card p-3 data-[author=agent]:border-l-2 data-[author=agent]:border-l-primary"
+      className="flex flex-col gap-2 rounded-lg border bg-card p-3 data-[author=agent]:border-l-2 data-[author=agent]:border-l-primary data-[resolved=true]:opacity-65"
       data-author={mark.author}
+      data-resolved={isResolved}
     >
       <div className="flex items-center gap-2">
         <Icon name={mark.author === "agent" ? "bot" : "user"} size={14} />
-        <code className="truncate font-mono text-muted-foreground text-xs" title={mark.ref}>
-          {mark.ref}
-        </code>
+        <div className="min-w-0 truncate font-mono text-muted-foreground text-xs" title={mark.ref}>
+          <CiteText text={mark.ref} />
+        </div>
+        {isResolved && (
+          <Badge variant="outline" className="h-4 px-1 text-[10px]">
+            done
+          </Badge>
+        )}
         <span className="flex-1" />
-        <Button variant="link" size="xs" onClick={() => void resolveMark(mark.id)}>
-          resolve
-        </Button>
+        {!isResolved && (
+          <Button variant="link" size="xs" onClick={() => void resolveMark(mark.id)}>
+            resolve
+          </Button>
+        )}
       </div>
       {mark.quote && <blockquote className="border-l-2 pl-2.5 text-muted-foreground italic">{mark.quote}</blockquote>}
       <p>{mark.body}</p>
@@ -871,15 +1074,17 @@ function MarkCard({ mark }: { mark: Mark }) {
           <Icon name={r.author === "agent" ? "bot" : "user"} size={12} /> {r.body}
         </p>
       ))}
-      <form
-        className="flex items-center gap-2"
-        onSubmit={(e) => {
-          e.preventDefault()
-          if (reply.trim()) void replyMark(mark.id, reply.trim()).then(() => setReply(""))
-        }}
-      >
-        <Input className="flex-1" placeholder="Reply…" value={reply} onChange={(e) => setReply(e.target.value)} />
-      </form>
+      {!isResolved && (
+        <form
+          className="flex items-center gap-2"
+          onSubmit={(e) => {
+            e.preventDefault()
+            if (reply.trim()) void replyMark(mark.id, reply.trim()).then(() => setReply(""))
+          }}
+        >
+          <Input className="flex-1" placeholder="Reply…" value={reply} onChange={(e) => setReply(e.target.value)} />
+        </form>
+      )}
     </div>
   )
 }
@@ -889,7 +1094,9 @@ export const coreWeb: ModuleWeb = {
     "surface/settings": Settings,
     "surface/layouts": Layouts,
     "surface/marks": Marks,
-    "surface/cards": CardsWindow,
+    "surface/requests": RequestsWindow,
+    "surface/cards": RequestsWindow,
+    "surface/cards-legacy": CardsWindow,
     "surface/activity": ActivityTimelineWindow,
     "surface/workflows": (props) => <Workflows {...props} />,
     "surface/align": AlignWorkbench,

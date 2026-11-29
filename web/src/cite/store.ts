@@ -135,14 +135,20 @@ export const openRecord = (ref: RefIdentity) =>
   })
 
 // ---------- Cite Object Drawer / Panel state ----------
-let drawerRef: RefIdentity | null = null
+export type CiteDrawerEntry = RefIdentity & { windowId?: string }
+let drawerRef: CiteDrawerEntry | null = null
 const drawerListeners = new Set<() => void>()
 function emitDrawer() {
   for (const fn of drawerListeners) fn()
 }
 
-export function openCiteDrawer(ref: RefIdentity) {
-  drawerRef = { kind: ref.kind, canonical: ref.canonical, meta: ref.meta }
+export function openCiteDrawer(ref: RefIdentity, windowId?: string) {
+  const inferredWinId =
+    windowId ??
+    (typeof document !== "undefined"
+      ? (document.activeElement?.closest?.("[data-window]")?.getAttribute("data-window") ?? undefined)
+      : undefined)
+  drawerRef = { kind: ref.kind, canonical: ref.canonical, meta: ref.meta, windowId: inferredWinId }
   if (canResolve(ref.kind)) requestRef(ref)
   emitDrawer()
 }
@@ -153,7 +159,7 @@ export function closeCiteDrawer() {
   emitDrawer()
 }
 
-export function useCiteDrawer(): RefIdentity | null {
+export function useCiteDrawer(): CiteDrawerEntry | null {
   return useSyncExternalStore(
     (fn) => {
       drawerListeners.add(fn)
@@ -167,6 +173,6 @@ export function useCiteDrawer(): RefIdentity | null {
  * View a reference: opens the reference in the Cite Object Drawer / Panel so the user stays
  * in context without spawning or switching windows.
  */
-export function openCite(ref: RefIdentity) {
-  openCiteDrawer(ref)
+export function openCite(ref: RefIdentity, windowId?: string) {
+  openCiteDrawer(ref, windowId)
 }

@@ -37,6 +37,54 @@ One version for the whole of Surface: the registry at the tag, the Go module and
 - **A dev copy gets its own sessions' cards.** Chat setting `chat.surface_mcp_url`: new seat-host sessions opened
   from this app send their cards and tool calls to that MCP endpoint (loopback only).
 - Test: the late-answer poll waits up to 20 s (it failed once at 5 s under CI load).
+- **Top bar: every control is an icon button** with a name, a tooltip (and its shortcut) and the same 24px target
+  (`web/src/desk/BarButton.tsx`). The theme picker is one icon beside the menu, the tile toggle is one icon, and the
+  clock is gone. A button beside the agent panel's opens the Agent chat when the chat module is in the app.
+- **Window tabs have a close button**, in a slot every tab keeps, so a tab's width never changes.
+  `surface.window_tabs`: `always`, `auto` (the bar shows how many windows are open; the tabs appear while the pointer
+  or the keyboard is in them) or `never`.
+- **The top bar can stay out of sight.** `surface.top_bar`: `show`, `auto` (slides in while the pointer is at the top
+  edge) or `hide`. `ctrl+alt+h` (the page command `bar.toggle`) shows and hides it. While it is hidden, a line on the
+  top edge says something needs the owner. A narrow screen always shows the bar. `AppFrame` takes `barFloating` and
+  `barShown`.
+- **The page behind the desk no longer scrolls or bounces** with a trackpad gesture (`registry/theme/surface.css`).
+- **Agent chat: the roster column can be resized** (176 to 480px); the width is the setting `chat.roster_width`.
+- **Module window containment and inner tile focus frame.** `<WindowStage>`, `<WindowPaneHeader>`,
+  `<WindowBreadcrumbs>`, `<WindowModal>`, and `<WindowDrawer>` (`web/src/desk/WindowPane.tsx`) enforce a two-pane
+  maximum per module window (peek in an aside pane, expand with `Enter` to a full page with header breadcrumbs,
+  or tile a system instance of Files, Notes, or Browser via `<SystemInstancePane>`), with a 1px green gradient
+  focus frame on the active inner tile and window-scoped modals and reference drawers (`<WindowCiteDrawer>`).
+  Operations (`modules/ops/web`) is migrated end-to-end as the reference module.
+- **Unified Requests window (`surface.requests`) and small inline chat pieces.** Consolidates embedded agent cards,
+  outside seat MCP cards, seat-host tool approvals, MCP bridge approvals, Gatecrasher approvals, and Align proposals
+  into one stream (`web/src/desk/RequestsWindow.tsx`) with `Queue` and `By agent` views, `Work through` guided mode,
+  `"Show done (n)"` hidden by default, `"Later"`, bulk `"Approve all (n)"`, and inline Align proposal review.
+  `<ChatInlineCardPiece>` and `<ReplyChipsRow>` (`web/src/agent/SmallPieces.tsx`) render compact inline confirms,
+  pick-one, checklist, one-field, reference trays, receipts, and `⌥1–⌥9` / `⌥⏎` composer keyboard shortcuts.
+- **Shared object action menu, Cite slot templates, and Git previews.** `<ObjectActionsMenu>` now renders a 3-icon
+  quick row, always-shown filter, fixed 7-group order, 4 distinct Copy actions (`Copy`, `Copy raw`, `Copy link`,
+  `Copy id`), and server-backed Pins/Bookmarks (`surface.objects_pinned`, `surface.objects_bookmarks`) managed in
+  `Marks`. `registerCiteTemplate` (`web/src/cite/templates.tsx`) drives 6-slot hover previews and structured detail
+  tabs (`Raw` last). Added `forge.pr` and `forge.commit` detection and resolution (`core/internal/kernel/forge_refs.go`).
+- **Drop Pad system region (`Ctrl+Alt+D`) and server-backed Align & Trackers.** `<DropPadOverlay>`
+  (`web/src/desk/DropPadOverlay.tsx`) floats or docks to the left, right, or bottom edge (taking its own strip when
+  docked open, or collapsing to a puck/tab when hidden), auto-opens its drop-target drawer on page drags, syncs with
+  `/api/m/align/droppads`, and stages file operations into Requests. Wired `AlignWorkbench` and `TrackersWorkbench`
+  to `/api/m/align` and `/api/m/trackers`.
+- **Align and Trackers wired to server stores (`P7`):** `AlignWorkbench` and `TrackersWorkbench` persist proposals,
+  revisions, decisions, Drop Pads, tracker lists and items to `/api/m/align/...` and `/api/m/trackers/...`, subscribe to
+  `align.changed` and `trackers.changed`, honour window arguments (`proposal`, `droppad`, `tracker`, `item`), inspect
+  tracker items in an aside pane, and open `align` directly from proposal cards.
+- **Git previews (MVP) for pull requests and commits:** `forge.pr` (`owner/repo#N`, org repo shorthand such as
+  `surface#41`, and pull request URLs) and `forge.commit` (`owner/repo@sha` and commit URLs; never bare hashes) are
+  detected as Cite chips and resolved read-only against GitHub's REST API (`surface.github_token_file`, optional for
+  public repositories), falling back to issues when `#N` names an issue and offering "Open on GitHub" from the hover
+  card.
+- **Attention jump, settings categories, delete confirms, action toast and pop-out icons:** `attention.jump` (`⌘.`)
+  now attributes seat cards to their seat and opens the Cards window (or Agent chat for MCP bridge approvals) instead
+  of the embedded agent panel; Settings categories match the live `surface.*` keys; Layouts, Assist rules and Trackers
+  ask before deleting; `<ObjectActionsMenu />` shows a visible feedback toast; and pop-out icons are reserved for real
+  new-window actions (fixing canvas card pop-out in Planner/Writer/Content).
 
 ## [0.24.0] - 2026-11-28
 

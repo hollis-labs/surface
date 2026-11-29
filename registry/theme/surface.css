@@ -167,6 +167,15 @@
   [data-slot="scroll-area-scrollbar"] {
     display: none;
   }
+  /* The page itself never scrolls or rubber-bands: the app fills the viewport and every scroll
+     happens inside a window or a panel. Without this a trackpad gesture over anything that has
+     nothing to scroll (an empty conversation, a bar, a short list) moves the whole app, and a
+     sideways swipe can leave the page. */
+  html,
+  body {
+    overflow: hidden;
+    overscroll-behavior: none;
+  }
   body {
     @apply bg-background font-sans text-foreground;
     -webkit-font-smoothing: antialiased;
@@ -203,5 +212,27 @@
   /* Focus: the accent ring with a soft glow, except on bare inputs whose wrapper draws the frame. */
   :focus-visible:not([data-slot="command-input"]):not([data-slot="input-group-control"]) {
     box-shadow: var(--glow);
+  }
+  /* A tile inside a module window (P1: inner_tile_focus_frame_green_20261128). Same construction
+     as the desk window frame, one step quieter (1px), and its focus is green (--p-green -> --p-cyan)
+     so the amber accent frame means "the desk window with the focus" and the green frame means
+     "the tile with the focus inside it". */
+  [data-slot="window-tile"] {
+    --tile-a: color-mix(in oklab, var(--p-green, var(--success)) 82%, var(--p-bg, var(--background)));
+    --tile-b: color-mix(in oklab, var(--p-cyan, var(--info)) 46%, var(--p-bg, var(--background)));
+    border: 1px solid transparent;
+    border-radius: var(--radius-lg, 6px);
+    background:
+      linear-gradient(var(--background), var(--background)) padding-box,
+      linear-gradient(var(--border), var(--border)) border-box;
+  }
+  [data-slot="window-tile"][data-focused="true"] {
+    background:
+      linear-gradient(var(--background), var(--background)) padding-box,
+      linear-gradient(135deg, var(--tile-a), var(--tile-b)) border-box;
+    box-shadow: 0 0 14px -2px color-mix(in oklab, var(--p-green, var(--success)) 42%, transparent);
+  }
+  [data-slot="window-tile"][data-focused="true"] > [data-slot="window-tile-header"] {
+    background: color-mix(in oklab, var(--p-green, var(--success)) 7%, var(--card));
   }
 }

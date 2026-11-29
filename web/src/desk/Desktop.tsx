@@ -27,19 +27,23 @@ import { AdeAttention, AdeGuide } from "../ade/Overlay"
 import { AgentPanel } from "../agent"
 import { AccountMenu } from "../auth/AccountMenu"
 import { setOpenedFromChat } from "../cards/store"
+import { WindowCiteDrawer } from "../cite/record.tsx"
 import { Icon, type ModuleWeb, useSetting } from "../sdk"
 import { call, getSetting, isConnected, onConnection, setSetting } from "../sdk/runtime"
 import { AttentionBadge } from "./AttentionBadge"
 import { useAttention } from "./attention"
+import { BarButton, BarTip } from "./BarButton"
 import { ConfirmHost } from "./Confirm"
-import { clientCommands, runClient } from "./commands"
+import { clientCommands, jumpTo, runClient } from "./commands"
 import { useComposing } from "./composing"
+import { type DropPadDock, DropPadOverlay, toggleDropPad } from "./DropPadOverlay"
 import { GhostCursor } from "./GhostCursor"
 import { InboxBadge } from "./InboxBadge"
 import { matches, parseKeys, showKeys } from "./keys"
 import { moduleApi } from "./moduleApi"
 import { narrowProjection, useNarrow } from "./narrow"
 import { type NavItemDef, type NavTreeNode, useNavTree } from "./navGroups"
+import { ObjectActionToastHost } from "./ObjectActionsMenu"
 import { Palette } from "./Palette"
 import {
   act,
@@ -55,7 +59,9 @@ import {
   useDeskState,
   viewById,
 } from "./store"
-import { Clock, ThemePicker } from "./ThemePicker"
+import { ThemePicker } from "./ThemePicker"
+import { useTopBar } from "./topBar"
+import { WindowTabs } from "./WindowTabs"
 
 /**
  * Filter a WindowNode tree to only include window ids in `allowed`.
@@ -194,6 +200,7 @@ export function Desktop({ modules }: DesktopProps) {
   const manifest = app()
   const [palette, setPalette] = useState(false)
   const [menu, setMenu] = useState(false)
+  const [dropPadDock, setDropPadDock] = useState<DropPadDock>(null)
   // A phone or a slim window: one window at a time, with a switcher in the bar (narrow.ts).
   const narrow = useNarrow()
   const [agentOpen, setAgentOpen] = useState(() => {
@@ -205,6 +212,9 @@ export function Desktop({ modules }: DesktopProps) {
     }
   })
   const [up, setUp] = useState(isConnected())
+  const topBar = useTopBar(narrow)
+  const attention = useAttention()
+  const needsYou = attention.counts.needs_you ?? attention.items.filter((i) => i.state === "needs_you").length
   const gap = (useSetting<number>("surface.gap") ?? 10) as number
   useAnswerSeen(agentOpen)
   const paletteId = (useSetting<string>("surface.palette") ?? DEFAULT_PALETTE.id) as string
@@ -240,8 +250,10 @@ export function Desktop({ modules }: DesktopProps) {
       togglePalette: (o?: boolean) => setPalette((p) => o ?? !p),
       toggleAgent,
       toggleMenu: () => setMenu((m) => !m),
+      toggleBar: topBar.toggle,
+      toggleDropPad,
     }),
-    [toggleAgent],
+    [toggleAgent, topBar.toggle],
   )
   useEffect(() => {
     setClientRunner((id, args) => runClient(id, ui, args))
@@ -405,26 +417,28 @@ export function Desktop({ modules }: DesktopProps) {
     }
   }, [])
   const hasInbox = manifest.views.some((v) => v.id === "inbox" && v.module === "inbox")
-  const barBtn =
-    "h-5.5 gap-1.5 rounded-sm px-2 font-mono text-xs text-muted-foreground hover:bg-accent hover:text-foreground"
+  const hasChat = manifest.views.some((v) => v.id === "chat" && v.module === "chat")
+  const chatInFront = state.wins.some((w) => w.id === state.focus && w.view === "chat")
+  const tiled = state.layout === "tile"
 
   const bar = (
     <>
-      <div className="flex h-full min-w-0 flex-1 items-center gap-1.5">
+      <div className="flex h-full min-w-0 flex-1 items-center gap-1">
         <DropdownMenu open={menu} onOpenChange={setMenu}>
-          <DropdownMenuTrigger
-            render={
-              <Button
-                variant="ghost"
-                size="xs"
-                className="h-5.5 rounded-sm px-1.5 text-primary hover:bg-accent hover:text-foreground aria-expanded:bg-accent aria-expanded:text-foreground"
-                title="Menu"
-                aria-label="Menu"
-              >
-                <Icon name="layout-grid" size={15} />
-              </Button>
-            }
-          />
+          <BarTip label="Menu">
+            <DropdownMenuTrigger
+              render={
+                <Button
+                  variant="ghost"
+                  size="xs"
+                  className="h-6 min-w-6 rounded-sm px-1.5 text-primary hover:bg-accent hover:text-foreground aria-expanded:bg-accent aria-expanded:text-foreground"
+                  aria-label="Menu"
+                >
+                  <Icon name="layout-grid" size={15} />
+                </Button>
+              }
+            />
+          </BarTip>
           <DropdownMenuContent className="min-w-60" sideOffset={8}>
             <NavMenuBranch nodes={navTree} onSelectItem={handleNavSelect} />
             <DropdownMenuSeparator />
@@ -464,121 +478,84 @@ export function Desktop({ modules }: DesktopProps) {
             </DropdownMenuItem>
             <DropdownMenuSeparator />
             <DropdownMenuItem onClick={() => void runCommand("layout.toggle")}>
-              <Icon name={state.layout === "tile" ? "app-window" : "columns-2"} size={15} />
-              <span>{state.layout === "tile" ? "Float windows" : "Tile windows"}</span>
+              <Icon name={tiled ? "app-window" : "columns-2"} size={15} />
+              <span>{tiled ? "Float windows" : "Tile windows"}</span>
               <DropdownMenuShortcut>⌃⌥T</DropdownMenuShortcut>
             </DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>
 
-        {narrow ? (
-          <WindowSwitcher />
-        ) : (
-          <div className="ml-1 flex min-w-0 items-center gap-0.5 overflow-hidden">
-            {state.wins.map((w) => {
-              const active = w.id === state.focus
-              return (
-                <Button
-                  key={w.id}
-                  variant="ghost"
-                  size="xs"
-                  className={`relative h-5.5 min-w-0 max-w-44 shrink gap-1.5 rounded-sm px-2 font-mono text-xs ${
-                    active
-                      ? "text-foreground hover:bg-accent"
-                      : "text-muted-foreground hover:bg-accent hover:text-foreground"
-                  }`}
-                  title={w.title}
-                  aria-pressed={active}
-                  data-task-active={active || undefined}
-                  onClick={() => void act({ type: "focus", id: w.id })}
-                  onAuxClick={(e) => {
-                    if (e.button === 1) void closeWindow(w.id)
-                  }}
-                >
-                  <Icon
-                    name={viewById(w.view)?.icon}
-                    size={13}
-                    className={active ? "text-primary" : "text-muted-foreground"}
-                  />
-                  <span className="truncate">{w.dirty ? `● ${w.title}` : w.title}</span>
-                </Button>
-              )
-            })}
-          </div>
-        )}
+        {!narrow && <ThemePicker />}
+
+        {narrow ? <WindowSwitcher /> : <WindowTabs />}
       </div>
 
-      <div className="flex h-full shrink-0 items-center gap-1.5">
-        <Button
-          variant="ghost"
-          size="xs"
-          className={barBtn}
-          title={`Command palette (${showKeys("cmd+k")})`}
-          aria-label="Command palette"
-          onClick={() => setPalette(true)}
-        >
-          <Icon name="search" size={14} />
-        </Button>
+      <div className="flex h-full shrink-0 items-center gap-1">
+        <BarButton icon="search" label="Command palette" keys={showKeys("cmd+k")} onClick={() => setPalette(true)} />
 
         <AttentionBadge ui={ui} />
 
         {hasInbox && <InboxBadge />}
 
         {!narrow && state.active && (
-          <Button
-            variant="ghost"
-            size="xs"
-            className={barBtn}
-            title="The saved layout in use"
+          <BarButton
+            icon="layout-dashboard"
+            label={`Saved layout in use: ${state.active}. Open Layouts.`}
+            tip="The saved layout in use"
             onClick={() => void desk.open("surface.layouts")}
           >
-            <Icon name="layout-dashboard" size={14} />
             <span>{state.active}</span>
-          </Button>
+          </BarButton>
         )}
 
         {!narrow && state.mode && (
-          <Badge variant="secondary" title="Your mode">
+          <Badge variant="secondary" title="Your mode" aria-label={`Your mode: ${state.mode}`}>
             {state.mode}
           </Badge>
         )}
 
         {!narrow && (
-          <Button
-            variant="ghost"
-            size="xs"
-            className={barBtn}
-            title={`${state.layout === "tile" ? "Tiling" : "Floating"} layout (⌃⌥T)`}
+          <BarButton
+            icon={tiled ? "columns-2" : "app-window"}
+            label={tiled ? "Windows are tiled. Switch to floating." : "Windows float. Switch to tiling."}
+            tip={tiled ? "Tiling: switch to floating" : "Floating: switch to tiling"}
+            keys="⌃⌥T"
             onClick={() => void runCommand("layout.toggle")}
-          >
-            <Icon name={state.layout === "tile" ? "columns-2" : "app-window"} size={14} />
-            <span>{state.layout}</span>
-          </Button>
+          />
         )}
 
         <AccountMenu />
-        {!narrow && <ThemePicker />}
 
-        <Button
-          variant="ghost"
-          size="xs"
-          className={`h-5.5 rounded-sm px-1.5 ${
-            agentOpen
-              ? "bg-accent text-primary hover:bg-accent hover:text-foreground"
-              : "text-muted-foreground hover:bg-accent hover:text-foreground"
-          }`}
-          title={`Agent (${showKeys("cmd+j")})`}
-          aria-label="Agent"
-          aria-pressed={agentOpen}
-          data-bar-on={agentOpen || undefined}
+        <BarButton
+          icon="bot"
+          label="Agent panel"
+          keys={showKeys("cmd+j")}
+          on={agentOpen}
+          pressed={agentOpen}
           onClick={() => toggleAgent()}
-        >
-          <Icon name="bot" size={14} />
-        </Button>
+        />
 
-        {!narrow && <Clock />}
+        <BarButton
+          icon="folder-down"
+          label="Show or hide Drop Pad"
+          tip="Drop Pad"
+          keys="⌃⌥D"
+          onClick={() => toggleDropPad()}
+        />
+
+        {hasChat && (
+          <BarButton
+            icon="messages-square"
+            label="Open Agent chat"
+            tip="Agent chat"
+            on={chatInFront}
+            onClick={() => void desk.open("chat")}
+          />
+        )}
 
         <span
+          role="img"
+          aria-label={up ? "Connected" : "Reconnecting"}
           className={`mx-1 size-1.5 rounded-full ${up ? "bg-success" : "bg-warning"}`}
           title={up ? "Connected" : "Reconnecting…"}
         />
@@ -592,6 +569,8 @@ export function Desktop({ modules }: DesktopProps) {
         className="fixed inset-0 text-sm"
         data-layout={state.layout}
         bar={bar}
+        barFloating={topBar.floating}
+        barShown={topBar.shown}
         side={narrow ? undefined : <PanelComposer />}
         showSide={agentOpen && !narrow}
         sideSize={panelWidth}
@@ -605,7 +584,16 @@ export function Desktop({ modules }: DesktopProps) {
         )}
         {/* isolate: the windows' stacking order stays inside the canvas, under the bar and the overlays. */}
         <div
-          className="relative isolate size-full overflow-hidden bg-desk"
+          data-dock={dropPadDock ?? undefined}
+          className={`relative isolate size-full overflow-hidden bg-desk transition-[padding] duration-150 ${
+            dropPadDock === "right"
+              ? "pr-[312px]"
+              : dropPadDock === "left"
+                ? "pl-[312px]"
+                : dropPadDock === "bottom"
+                  ? "pb-[202px]"
+                  : ""
+          }`}
           style={{ "--window-gap": `${gap}px` } as React.CSSProperties}
         >
           <WindowManager
@@ -632,9 +620,40 @@ export function Desktop({ modules }: DesktopProps) {
         <AdeGuide />
         <GhostCursor />
       </AppFrame>
+      {/* The bar is out of sight (surface.top_bar auto or hide). In auto, the top edge brings it
+          back. In both, a line along the edge says something is waiting for an answer: the bar's
+          attention badge cannot be seen, and cmd+. still jumps to it. */}
+      {topBar.floating && !topBar.shown && (
+        <>
+          {topBar.mode === "auto" && (
+            <div
+              data-slot="bar-edge"
+              className="fixed inset-x-0 top-0 z-40 h-1.5"
+              onPointerEnter={topBar.enter}
+              onPointerLeave={(e) => {
+                // Out through the top of the page: not on the way to the bar.
+                if (e.clientY <= 0) topBar.cancel()
+              }}
+            />
+          )}
+          {needsYou > 0 && (
+            <Button
+              variant="ghost"
+              size="xs"
+              aria-label={`${needsYou} waiting for your answer. Jump to the first.`}
+              onClick={() => attention.items[0] && void jumpTo(attention.items[0], ui)}
+              className="fixed inset-x-0 top-0 z-40 h-0.5 min-h-0 rounded-none bg-primary p-0 text-[0px] hover:bg-primary focus-visible:inset-x-auto focus-visible:top-1 focus-visible:right-2 focus-visible:h-6 focus-visible:rounded-sm focus-visible:px-2 focus-visible:font-mono focus-visible:text-primary-foreground focus-visible:text-xs"
+            >
+              {needsYou} for you (⌘.)
+            </Button>
+          )}
+        </>
+      )}
       <AdeAttention />
+      <DropPadOverlay narrow={narrow} onDockStripChange={setDropPadDock} />
       <Palette open={palette} onOpenChange={setPalette} commands={commands} />
       <ConfirmHost />
+      <ObjectActionToastHost />
     </>
   )
 }
@@ -711,6 +730,7 @@ function WindowBody({ id, modules }: { id: string; modules: Record<string, Modul
           </p>
         )}
       </Boundary>
+      <WindowCiteDrawer windowId={win.id} />
     </div>
   )
 }

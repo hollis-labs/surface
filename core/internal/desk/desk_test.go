@@ -829,3 +829,58 @@ func TestAnOutsideClientsWindowOpensBehind(t *testing.T) {
 		t.Fatalf("an in-app seat's window took the focus: %s", f)
 	}
 }
+
+// A key on a single-window view opens a pop-out beside it instead of taking it over; a plain
+// open is still the main window, never the pop-out; and a named agent's pop-out opens behind.
+func TestKeyedPopOutsDoNotHijackTheMainWindow(t *testing.T) {
+	ctx := context.Background()
+	d, _ := open(t, filepath.Join(t.TempDir(), "s.db"))
+	main, _ := d.Open(ctx, "notes", module.OpenOptions{Args: map[string]any{"path": "a.md"}})
+	pop, _ := d.Open(ctx, "notes", module.OpenOptions{Key: "b", Args: map[string]any{"path": "b.md"}})
+	if pop.ID == main.ID {
+		t.Fatal("a keyed open took over the main window")
+	}
+	if w, _ := d.Open(ctx, "notes", module.OpenOptions{Key: "b"}); w.ID != pop.ID {
+		t.Error("the same key should bring its pop-out forward")
+	}
+	if _, err := d.Apply(ctx, Action{Type: "close", ID: main.ID}); err != nil {
+		t.Fatal(err)
+	}
+	again, _ := d.Open(ctx, "notes", module.OpenOptions{})
+	if again.ID == pop.ID {
+		t.Error("a plain open reused the pop-out instead of opening the main window")
+	}
+	owner := as(module.ActorOwner)
+	focus := mustOpen(owner, t, d, "scratch", module.OpenOptions{})
+	seat := module.WithAgent(as(module.ActorAgent), module.AgentRef{Name: "Research Seat"})
+	mustOpen(seat, t, d, "notes", module.OpenOptions{Key: "c"})
+	if f := d.Snapshot().Focus; f != focus.ID {
+		t.Fatalf("a named agent's pop-out took the focus: %s", f)
+	}
+}
+
+// A view that becomes Multi keeps its window saved without a key: a plain open finds it.
+func TestADefaultKeyFindsTheWindowSavedWithoutOne(t *testing.T) {
+	ctx := context.Background()
+	path := filepath.Join(t.TempDir(), "s.db")
+	d, _ := open(t, path)
+	old, _ := d.Open(ctx, "notes", module.OpenOptions{})
+	db, err := storage.Open(ctx, path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer db.Close()
+	vs := views()
+	vs[0].Multi, vs[0].DefaultKey = true, "main"
+	d2, err := Open(ctx, db, nil, vs)
+	if err != nil {
+		t.Fatal(err)
+	}
+	w, err := d2.Open(ctx, "notes", module.OpenOptions{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if w.ID != old.ID || len(d2.Windows(ctx)) != 1 {
+		t.Fatalf("opened %s (%d windows), want the saved %s", w.ID, len(d2.Windows(ctx)), old.ID)
+	}
+}

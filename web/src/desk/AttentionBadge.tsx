@@ -6,6 +6,7 @@
 import { Button } from "@/components/ui/button"
 import { Icon } from "../sdk"
 import { useAttention } from "./attention"
+import { barClass } from "./BarButton"
 import { jumpTo, type UI } from "./commands"
 
 const words: Record<string, string> = { needs_you: "need you", failed: "failed", unseen: "not seen yet" }
@@ -25,11 +26,7 @@ export function AttentionBadge({ ui }: { ui: UI }) {
     <Button
       variant="ghost"
       size="xs"
-      className={`h-5.5 gap-1.5 rounded-sm px-2 font-mono text-xs ${
-        needs > 0
-          ? "bg-accent text-primary hover:bg-accent hover:text-foreground"
-          : "text-muted-foreground hover:bg-accent hover:text-foreground"
-      }`}
+      className={barClass(needs > 0)}
       aria-pressed={needs > 0}
       data-bar-on={needs > 0 || undefined}
       aria-label={`${total} waiting: ${summary}. Jump to the first.`}

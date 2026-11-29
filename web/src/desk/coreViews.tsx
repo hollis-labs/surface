@@ -585,9 +585,9 @@ function Settings({ win, desk }: ViewProps) {
 
   return (
     <div className="@container/settings h-full min-h-0">
-      <div className="flex h-full min-h-0 flex-col bg-background text-xs @sm/settings:flex-row">
+      <div className="flex h-full min-h-0 flex-col bg-background text-xs @2xl/settings:flex-row">
         {/* Left Navigation Sidebar */}
-        <aside className="flex w-full shrink-0 flex-col gap-2 border-border border-b bg-card/40 p-2.5 @sm/settings:w-52 @sm/settings:border-r @sm/settings:border-b-0">
+        <aside className="flex w-full shrink-0 flex-col gap-2 border-border border-b bg-card/40 p-2.5 @2xl/settings:w-52 @2xl/settings:border-r @2xl/settings:border-b-0">
           <div className="px-1 pt-0.5">
             <div className="font-semibold text-foreground text-xs">Settings Workbench</div>
             <p className="text-[11px] text-muted-foreground">Live database config — zero restart.</p>
@@ -614,7 +614,7 @@ function Settings({ win, desk }: ViewProps) {
           </div>
           <nav
             aria-label="Settings categories"
-            className="grid grid-cols-2 gap-0.5 @sm/settings:flex @sm/settings:flex-col"
+            className="grid grid-cols-2 gap-0.5 @2xl/settings:flex @2xl/settings:flex-col"
           >
             {SETTINGS_SECTIONS.map((s) => {
               const active = !q && section === s.id

@@ -51,7 +51,7 @@ function SheetContent({
   width?: "sm" | "md" | "lg"
   responsiveSide?: "right-to-bottom"
 }) {
-  const { container, modal, popup, restoreFocus } = useOverlayBoundary(scope)
+  const { container, modal, popup, restoreFocus } = useOverlayBoundary(scope, props.ref)
   const [narrow, setNarrow] = React.useState(false)
   React.useLayoutEffect(() => {
     const measure = () => setNarrow((container?.clientWidth ?? window.innerWidth) < 480)

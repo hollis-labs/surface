@@ -1,10 +1,10 @@
 import { PlusIcon, RefreshCwIcon, SettingsIcon } from "lucide-react"
-import { useState } from "react"
+import { useRef, useState } from "react"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { CardConfirm } from "@/components/ui/card-confirm"
 import { CardPrompt } from "@/components/ui/card-prompt"
-import { Dialog, DialogContent, DialogTitle, DialogTrigger } from "@/components/ui/dialog"
+import { Dialog, DialogClose, DialogContent, DialogTitle, DialogTrigger } from "@/components/ui/dialog"
 import { DockHandle } from "@/components/ui/dock-handle"
 import { DropZone } from "@/components/ui/drop-zone"
 import { Identifier } from "@/components/ui/identifier"
@@ -64,6 +64,40 @@ function OverlayWindow({ name }: { name: string }) {
             </SheetContent>
           </Sheet>
         </div>
+      </WindowScope>
+    </div>
+  )
+}
+function SimultaneousOverlays() {
+  const [container, setContainer] = useState<HTMLDivElement | null>(null)
+  const [first, setFirst] = useState(false)
+  const [second, setSecond] = useState(false)
+  const suppliedRef = useRef<HTMLDivElement>(null)
+  return (
+    <div ref={setContainer} data-testid="stack-owner" className="relative min-h-80 w-full overflow-hidden border p-3">
+      <WindowScope container={container}>
+        <Button
+          onClick={() => {
+            setFirst(true)
+            setSecond(true)
+          }}
+        >
+          Open two together
+        </Button>
+        <Dialog open={first} onOpenChange={setFirst}>
+          <DialogContent ref={suppliedRef} data-testid="stack-first">
+            <DialogTitle>First overlay</DialogTitle>
+            <Input aria-label="First overlay input" />
+            <DialogClose render={<Button />}>Close first overlay</DialogClose>
+          </DialogContent>
+        </Dialog>
+        <Dialog open={second} onOpenChange={setSecond}>
+          <DialogContent data-testid="stack-second">
+            <DialogTitle>Top overlay</DialogTitle>
+            <Input aria-label="Top overlay input" />
+            <DialogClose render={<Button />}>Close top overlay</DialogClose>
+          </DialogContent>
+        </Dialog>
       </WindowScope>
     </div>
   )
@@ -225,6 +259,9 @@ export function ViewKit() {
         title="Window overlay boundaries"
         about="Open one window’s dialog, then use its sibling. Escape affects the active scope."
       >
+        <Specimen label="Two modals opened together; only the top is active" wide>
+          <SimultaneousOverlays />
+        </Specimen>
         <Specimen label="Two independent window owners" wide>
           <div className="flex w-full flex-col gap-3 md:flex-row">
             <OverlayWindow name="A" />

@@ -162,6 +162,11 @@
         "web/src/components/ui/hover-card.tsx": "4f5fd78864c2181bf3e38284cb0ad5a22144ac60ae2be22f5f851c8f78653d72"
       }
     },
+    "identifier": {
+      "files": {
+        "web/src/components/ui/identifier.tsx": "c00768297127447c113167e229d33d60107776f13c276fc6d9061e58048861b3"
+      }
+    },
     "input": {
       "files": {
         "web/src/components/ui/input.tsx": "dab990dfefa0ba78854ab6602ad074270dba9d7d1262184d9bfbb62bd990903b"
@@ -189,8 +194,8 @@
     },
     "markdown": {
       "files": {
-        "web/src/components/ui/markdown.tsx": "31945a03927f845a95e20a3709983553d6d711b9d4bf467c9088cdf43f70fd06",
-        "web/src/components/ui/markdown.css": "f39f80c493a1689aa374703fd5126c1ead8ef6555684c1f7d1525b58ef040d54"
+        "web/src/components/ui/markdown.tsx": "4ab2bbc358cc7d45a62406946733efdcc827923ada1c6bb1eece1cc8d280d309",
+        "web/src/components/ui/markdown.css": "e46f05825540461357d63146c56e9b8c4f92bce52f4d6dd8937ce3577b0bab16"
       }
     },
     "message": {
@@ -265,8 +270,14 @@
     },
     "terminal": {
       "files": {
-        "web/src/components/ui/terminal.tsx": "aec9e7f8e6f52fd78a3659c23230c0b1896753aea8da08453c31b99e6bb3019d",
+        "web/src/components/ui/terminal.tsx": "c69a5cbb09fbb0a7b9ffcb68cc9b956078393777716e889c8f279e17321cf877",
+        "web/src/components/ui/terminal.css": "2f4ae022d7fddda29f93cb136d19bed1d8ea38aff16c71290909812dc6943598",
         "web/src/components/ui/terminal.links.ts": "c195cdd657599ea2bf1ce62e1ee242a0ca99556ce284b960dbcee7c5103b2010"
+      }
+    },
+    "text": {
+      "files": {
+        "web/src/components/ui/text.tsx": "8b76b335c0b7e2cba6c59c2d6e1801fdb4a2d220fd40779e6368b85505804704"
       }
     },
     "text-editor": {

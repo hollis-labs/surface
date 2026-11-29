@@ -1,6 +1,7 @@
 "use client"
 
 import "@xterm/xterm/css/xterm.css"
+import "./terminal.css"
 import { FitAddon } from "@xterm/addon-fit"
 import { WebglAddon } from "@xterm/addon-webgl"
 import { type ILinkProvider, type ITheme, Terminal as XTerm } from "@xterm/xterm"
@@ -74,7 +75,7 @@ function themeOf(el: HTMLElement): ITheme {
   }
 }
 
-function Terminal({ socketUrl, active = true, fontSize = 13, onExit, linkProviders, className }: TerminalProps) {
+function Terminal({ socketUrl, active = true, fontSize, onExit, linkProviders, className }: TerminalProps) {
   const host = React.useRef<HTMLDivElement>(null)
   const term = React.useRef<XTerm | null>(null)
   const fit = React.useRef<FitAddon | null>(null)
@@ -86,12 +87,15 @@ function Terminal({ socketUrl, active = true, fontSize = 13, onExit, linkProvide
     const el = host.current
     if (!el) return
     const font = getComputedStyle(el).getPropertyValue("--type-mono").trim() || "ui-monospace, Menlo, monospace"
+    const metrics = getComputedStyle(el)
+    const roleSize = Number.parseFloat(metrics.fontSize)
+    const roleLeading = Number.parseFloat(metrics.lineHeight)
     const t = new XTerm({
       cursorBlink: true,
       cursorStyle: "bar",
       fontFamily: font,
-      fontSize,
-      lineHeight: 1.15,
+      fontSize: fontSize ?? roleSize,
+      lineHeight: roleLeading / roleSize,
       scrollback: 20000,
       allowProposedApi: true,
       macOptionClickForcesSelection: true,
@@ -197,6 +201,11 @@ function Terminal({ socketUrl, active = true, fontSize = 13, onExit, linkProvide
     // The palette changes on the page's root (applyPalette): follow it.
     const recolor = new MutationObserver(() => {
       t.options.theme = themeOf(el)
+      const metrics = getComputedStyle(el)
+      const size = Number.parseFloat(metrics.fontSize)
+      t.options.fontSize = fontSize ?? size
+      t.options.lineHeight = Number.parseFloat(metrics.lineHeight) / size
+      refit()
     })
     recolor.observe(document.documentElement, { attributes: true, attributeFilter: ["data-palette", "style", "class", "data-type"] })
 
@@ -218,8 +227,8 @@ function Terminal({ socketUrl, active = true, fontSize = 13, onExit, linkProvide
 
   React.useEffect(() => {
     const t = term.current
-    if (!t) return
-    t.options.fontSize = fontSize
+    if (!t || !host.current) return
+    t.options.fontSize = fontSize ?? Number.parseFloat(getComputedStyle(host.current).fontSize)
     try {
       fit.current?.fit()
     } catch {
@@ -243,7 +252,7 @@ function Terminal({ socketUrl, active = true, fontSize = 13, onExit, linkProvide
   return (
     <div
       data-slot="terminal"
-      className={cn("size-full min-h-0 overflow-hidden bg-[var(--p-bg)] p-2", className)}
+      className={cn("size-full min-h-0 overflow-hidden bg-background p-2 type-body type-identifier", className)}
     >
       <div ref={host} className="size-full" />
     </div>

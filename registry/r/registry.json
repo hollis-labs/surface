@@ -588,6 +588,20 @@
       ]
     },
     {
+      "name": "identifier",
+      "type": "registry:ui",
+      "title": "Identifier",
+      "dependencies": [
+        "cn@0.5.2"
+      ],
+      "files": [
+        {
+          "path": "registry/ui/identifier.tsx",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
       "name": "input-group",
       "type": "registry:ui",
       "title": "Input Group",
@@ -931,6 +945,10 @@
           "type": "registry:ui"
         },
         {
+          "path": "registry/ui/terminal.css",
+          "type": "registry:ui"
+        },
+        {
           "path": "registry/ui/terminal.links.ts",
           "type": "registry:ui"
         }
@@ -946,6 +964,20 @@
       "files": [
         {
           "path": "registry/ui/text-editor.tsx",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
+      "name": "text",
+      "type": "registry:ui",
+      "title": "Text",
+      "dependencies": [
+        "cn@0.5.2"
+      ],
+      "files": [
+        {
+          "path": "registry/ui/text.tsx",
           "type": "registry:ui"
         }
       ]

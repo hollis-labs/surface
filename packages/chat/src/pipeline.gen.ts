@@ -73,7 +73,7 @@ export interface ClassRule {
   "enabled": boolean;
   "id": string;
   "kind": "result" | "failure" | "question" | "progress" | "notice";
-  "kind_hint": string;
+  "kind_hint": "" | "assistant_text" | "approval" | "error" | "question" | "card";
   "name": string;
   "needs_owner": boolean;
   "seat": string;
@@ -155,7 +155,7 @@ export interface DecisionPolicy {
 }
 
 export interface DecisionSummary {
-  "applied": Outcome | null;
+  "applied": null;
   "basis": Basis;
   "classified": Array<Facet> | null;
   "completeness": "complete" | "aborted" | "errored" | "recovered";
@@ -393,7 +393,7 @@ export interface Outcome {
 export interface Output {
   "chars": number;
   "excerpt": string;
-  "kind_hint": string;
+  "kind_hint": "assistant_text" | "approval" | "error" | "question" | "card";
   "sha256": string;
   "tool_calls": number;
 }

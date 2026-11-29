@@ -44,7 +44,7 @@
     },
     "card-approval": {
       "files": {
-        "web/src/components/ui/card-approval.tsx": "9f4dbfed202cdec37d576adb9eeaec5ae1c4b348cb7ed59e898897055f6f229e"
+        "web/src/components/ui/card-approval.tsx": "9729c7bcd6c3dfa5cfb2a1cda50423e4b7262ef2cd2a51944790bb37092bac80"
       }
     },
     "card-choice": {

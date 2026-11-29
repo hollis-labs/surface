@@ -1561,19 +1561,6 @@
         "Textarea:shadow-none": 1
       }
     },
-    "registry/ui/markdown.css": {
-      "css-style-value": {
-        "font-size:0.85em": 1
-      }
-    },
-    "registry/ui/markdown.tsx": {
-      "arbitrary-type": {
-        "data-[size=document]:text-[0.9375rem]": 1,
-        "text-[0.84em]": 1,
-        "text-[10.5px]": 1,
-        "text-[11px]": 1
-      }
-    },
     "registry/ui/message.tsx": {
       "arbitrary-style": {
         "group-data-[from=user]/message:rounded-[6px_6px_2px_6px]": 1
@@ -1622,14 +1609,6 @@
     "registry/ui/table.tsx": {
       "arbitrary-type": {
         "text-[10.5px]": 1
-      }
-    },
-    "registry/ui/terminal.tsx": {
-      "inline-style-value": {
-        "lineHeight:1.15": 1
-      },
-      "raw-variable": {
-        "bg-[var(--p-bg)]": 1
       }
     },
     "registry/ui/toggle-group.tsx": {

@@ -61,6 +61,7 @@ jobs:
     runs-on: ubuntu-latest
     env:
       STYLE_BASE_REF: ${{ github.event.pull_request.base.sha || github.event.before }}
+      CHROME_NO_SANDBOX: '1' # disposable fixture browser on the isolated hosted runner
     steps:
       - uses: actions/checkout@v5
         with:

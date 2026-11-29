@@ -60,15 +60,20 @@ try {
     [
       "--headless=new",
       "--disable-gpu",
+      "--disable-dev-shm-usage",
       "--no-first-run",
-      ...(process.getuid?.() === 0 ? ["--no-sandbox"] : []),
+      ...(process.getuid?.() === 0 || process.env.CHROME_NO_SANDBOX === "1" ? ["--no-sandbox"] : []),
       `--remote-debugging-port=${chromePort}`,
       `--user-data-dir=${join(dir, "chrome")}`,
       "about:blank",
     ],
-    { stdio: "ignore" },
+    { stdio: ["ignore", "ignore", "pipe"] },
   )
-  page = await openPage(chromePort)
+  let browserLog = ""
+  browser.stderr.on("data", (chunk) => { browserLog = (browserLog + chunk).slice(-8000) })
+  try { page = await openPage(chromePort) } catch (error) {
+    throw new Error(`${error.message}; Chrome exit ${browser.exitCode ?? "running"}\n${browserLog}`)
+  }
   await page.send("Page.enable")
   await page.send("Runtime.enable")
   // Detector positive and negative control through this exact browser and measurement.

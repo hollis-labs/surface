@@ -1,12 +1,24 @@
+import type { ReactNode } from "react"
 import { mergeProps } from "@base-ui/react/merge-props"
 import { useRender } from "@base-ui/react/use-render"
 import { cva, type VariantProps } from "class-variance-authority"
 import { cn } from "cn"
 
+export type BadgeTone = "neutral" | "success" | "warning" | "info" | "attention" | "destructive"
+const toneClasses: Record<BadgeTone, string> = {
+  neutral: "data-[tone=neutral]:border-border data-[tone=neutral]:bg-muted data-[tone=neutral]:text-muted-foreground",
+  success: "data-[tone=success]:border-success/30 data-[tone=success]:bg-success/15 data-[tone=success]:text-success",
+  warning: "data-[tone=warning]:border-warning/30 data-[tone=warning]:bg-warning/15 data-[tone=warning]:text-warning",
+  info: "data-[tone=info]:border-info/30 data-[tone=info]:bg-info/15 data-[tone=info]:text-info",
+  attention: "data-[tone=attention]:border-attention/30 data-[tone=attention]:bg-attention/15 data-[tone=attention]:text-attention",
+  destructive: "data-[tone=destructive]:border-destructive/30 data-[tone=destructive]:bg-destructive/15 data-[tone=destructive]:text-destructive",
+}
+
 const badgeVariants = cva(
-  "group/badge inline-flex h-5 w-fit shrink-0 items-center justify-center gap-1 overflow-hidden rounded-sm border border-transparent px-1.5 py-0.5 text-[11px] font-medium whitespace-nowrap transition-all focus-visible:border-ring focus-visible:ring-1 focus-visible:ring-ring/50 has-data-[icon=inline-end]:pr-1.5 has-data-[icon=inline-start]:pl-1.5 aria-invalid:border-destructive aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 [&>svg]:pointer-events-none [&>svg]:size-3!",
+  "group/badge inline-flex w-fit shrink-0 items-center justify-center gap-1 overflow-hidden rounded-sm border border-transparent px-1.5 py-0 type-label whitespace-nowrap transition-all focus-visible:border-ring focus-visible:ring-1 focus-visible:ring-ring/50 has-data-[icon=inline-end]:pr-1.5 has-data-[icon=inline-start]:pl-1.5 aria-invalid:border-destructive aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 [&>svg]:pointer-events-none [&>svg]:size-3!",
   {
     variants: {
+      size: { default: "min-h-5", xs: "min-h-4.5" },
       variant: {
         default: "bg-primary text-primary-foreground [a]:hover:bg-primary/80",
         secondary:
@@ -22,6 +34,7 @@ const badgeVariants = cva(
     },
     defaultVariants: {
       variant: "default",
+      size: "default",
     },
   }
 )
@@ -29,14 +42,19 @@ const badgeVariants = cva(
 function Badge({
   className,
   variant = "default",
+  size = "default",
+  tone,
+  dot = false,
+  children,
   render,
   ...props
-}: useRender.ComponentProps<"span"> & VariantProps<typeof badgeVariants>) {
+}: useRender.ComponentProps<"span"> & VariantProps<typeof badgeVariants> & { tone?: BadgeTone; dot?: boolean; children?: ReactNode }) {
   return useRender({
     defaultTagName: "span",
     props: mergeProps<"span">(
       {
-        className: cn(badgeVariants({ variant }), className),
+        className: cn(badgeVariants({ variant, size }), tone && toneClasses[tone], className),
+        children: <>{dot && <span aria-hidden="true" data-slot="badge-dot" className="size-1.5 shrink-0 rounded-full bg-current" />}{children}</>,
       },
       props
     ),
@@ -44,6 +62,8 @@ function Badge({
     state: {
       slot: "badge",
       variant,
+      size,
+      tone,
     },
   })
 }

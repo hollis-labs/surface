@@ -29,6 +29,14 @@ test("allows placement and accessible named icon variants", () => {
     [],
   )
 })
+test("rejects every padding override including responsive and state variants", () => {
+  for (const component of ["Button", "Input", "Badge", "Kbd"])
+    for (const padding of ["p", "px", "py", "pt", "pb", "pl", "pr", "ps", "pe"])
+      for (const prefix of ["", "sm:", "hover:", "sm:hover:"])
+        assert.ok(scanSource("modules/demo/web/new.tsx",
+          `import {${component}} from "@/components/ui/example"; const V=()=> <${component} className="${prefix}${padding}-8" />`,
+        ).some((finding) => finding.rule === "component-restyle"), `${component} ${prefix}${padding}`)
+})
 test("resolves class expressions and local constants; ignores comments", () => {
   const found = scanSource(
     "web/src/desk/a.tsx",

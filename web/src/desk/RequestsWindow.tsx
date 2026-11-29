@@ -897,8 +897,8 @@ export function RequestsWindow({ win, api }: ViewProps) {
   return (
     <div ref={rootRef} tabIndex={-1} className="flex h-full min-h-0 flex-col bg-background text-xs outline-none">
       {/* Top Requests Bar */}
-      <div className="flex h-10 shrink-0 items-center justify-between gap-2 border-b border-border bg-card/40 px-3">
-        <div className="flex min-w-0 items-center gap-2">
+      <div className="flex min-h-10 shrink-0 flex-wrap items-center justify-between gap-2 border-b border-border bg-card/40 px-3 py-1.5">
+        <div className="flex shrink-0 items-center gap-2">
           <Icon name="inbox" size={15} className="shrink-0 text-primary" />
           <span className="font-semibold text-sm tracking-tight">Requests</span>
           <Badge variant={waitingItems.length > 0 ? "default" : "secondary"} className="h-5 px-2 font-mono text-[11px]">

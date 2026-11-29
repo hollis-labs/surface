@@ -15,6 +15,8 @@ export type Decision = "once" | "session" | "always" | "deny"
 export interface StreamEvent {
   v?: string
   seq: number
+  /** chatstream wire timestamp (RFC 3339). */
+  time?: string
   run_id?: string
   verb: string
   reason?: string

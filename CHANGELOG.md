@@ -13,6 +13,10 @@ One version for the whole of Surface: the registry at the tag, the Go module and
   `chat.gateway_key_file` (llm-gateway.models.read) and `chat.usage_monitor_key_file` (usage-monitor.read), off
   until set. Needs seat-host with per-model usage (`GET /usage`).
 
+- **Pipeline client foundation:** generated shared wire types, an independent decision store with SSE
+  replay and retention recovery, log-only feedback transport, and completion/focus GET fallback.
+  Chat completion callbacks preserve the original timestamp without reannouncing history.
+  Decision chips and context enforcement remain separate integration work.
 - Saved owner Context definitions: revision-checked CRUD, transactional backups,
   history reads, and agent authoring tools that require fresh owner approval.
   This is the authoring backend; context activation and hard tool enforcement

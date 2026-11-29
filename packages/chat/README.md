@@ -72,3 +72,30 @@ Use `lastMessageText(state, runId, messageId)` to find the final text item for o
 identity yields no match; identical answer text or reused message IDs in another run do not match.
 The identities survive terminal events and history replay. Separate asynchronous records, such as
 pipeline decisions, belong in their own store and must not be injected into a completed chat run.
+
+`createConversationStore().onMessageEnd(fn)` announces live assistant text completions once, with
+the original wire timestamp as `endedAt`. History and reconnect do not reannounce them. Use that
+clock for annotation visibility, even when a decision arrives later.
+
+## Output pipeline client
+
+`createDecisionStore({scope: {seat, session, conversation}, api})` keeps decisions beside chat state.
+Its initial GET captures an event-log head; the independent SSE stream resumes after that head.
+It deduplicates decisions and feedback, refetches after retention gaps or host replacement, and
+joins ordinary messages by run and message identity. Recovered records without a run join by
+message within the store's fixed session and conversation. Non-message subjects stay in the log.
+Dispose and create a new store when the conversation or session changes.
+
+The default `pipelineApi()` uses `/api/m/chat/h`, Surface's allowlisted proxy. After bounded SSE
+reconnects fail, the store reads only in response to `messageEnded(completion)` or `focus()`;
+connect those to the conversation's `onMessageEnd` and the page's focus handler. There is no
+decision polling timer. Call `loadOlder()` for older log entries and `dispose()` on unmount.
+
+`pipelineApi().feedback(id, request)` writes log-only output feedback. Keep its
+`client_request_id` unchanged across retries. It does not train the owner-input classifier or
+apply a policy. The store consumes the resulting feedback event; detail and fallback GETs remain
+authoritative when streaming is unavailable.
+
+Wire types are generated from `github.com/hollis-labs/libs/agent/pipeline` v0.1.0, exported as
+the type namespace `Pipeline`. Regenerate with `npm run generate:pipeline --prefix packages/chat`.
+The package supplies transport and state; registry components supply the decision chip and log.

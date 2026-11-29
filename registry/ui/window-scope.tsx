@@ -4,7 +4,7 @@ import { Dialog as DialogPrimitive } from "@base-ui/react/dialog"
 const inertLeases = new WeakMap<HTMLElement, { count: number; original: boolean }>()
 
 const WindowContext = React.createContext<HTMLElement | null>(null)
-const OverlayContext = React.createContext<{ container: HTMLElement | null; modal: boolean }>({ container: null, modal: true })
+const OverlayContext = React.createContext<{ container: HTMLElement | null; modal: boolean; restoreFocus: React.RefObject<boolean> }>({ container: null, modal: true, restoreFocus: { current: true } })
 
 /** Portal and focus boundary belonging to one window body. */
 function WindowScope({ container, children }: { container: HTMLElement | null; children: React.ReactNode }) {
@@ -18,10 +18,11 @@ function WindowScope({ container, children }: { container: HTMLElement | null; c
 }
 
 function ScopedOverlayRoot({ scope, modal = true, onOpenChange, ...props }: DialogPrimitive.Root.Props & { scope?: "desk" | "window" }) {
+  const restoreFocus = React.useRef(true)
   const owner = React.useContext(WindowContext)
   const container = scope === "desk" ? null : owner
   if (scope === "window" && !container) throw new Error("A window overlay requires WindowScope with a mounted container")
-  return <OverlayContext.Provider value={{ container, modal: modal !== false }}>
+  return <OverlayContext.Provider value={{ container, modal: modal !== false, restoreFocus }}>
     <DialogPrimitive.Root {...props} modal={container ? false : modal} disablePointerDismissal={container ? true : props.disablePointerDismissal} onOpenChange={(open, details) => {
       const target = details.event?.target
       if (!open && container && details.reason === "escape-key" && target instanceof Node && !container.contains(target)) {
@@ -29,6 +30,7 @@ function ScopedOverlayRoot({ scope, modal = true, onOpenChange, ...props }: Dial
         details.allowPropagation()
         return
       }
+      if (!open) restoreFocus.current = !container || container.contains(document.activeElement)
       onOpenChange?.(open, details)
     }} />
   </OverlayContext.Provider>

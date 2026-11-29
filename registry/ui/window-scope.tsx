@@ -1,7 +1,7 @@
 import * as React from "react"
 import { Dialog as DialogPrimitive } from "@base-ui/react/dialog"
 
-type Entry = { element: HTMLElement; modal: boolean }
+type Entry = { element: HTMLElement; modal: boolean; owner: React.RefObject<HTMLElement | null> }
 type ScopeState = { entries: Entry[]; inert: Map<HTMLElement, boolean> }
 const scopes = new WeakMap<HTMLElement, ScopeState>()
 function reconcile(container: HTMLElement, state: ScopeState) {
@@ -36,7 +36,8 @@ const OverlayContext = React.createContext<{
   modal: boolean
   restoreFocus: React.RefObject<boolean>
   popupRef: React.RefObject<HTMLElement | null>
-}>({ container: null, modal: true, restoreFocus: { current: true }, popupRef: { current: null } })
+  returnTarget: React.RefObject<HTMLElement | null>
+}>({ container: null, modal: true, restoreFocus: { current: true }, popupRef: { current: null }, returnTarget: { current: null } })
 
 /** Portal and focus boundary belonging to one window body. */
 function WindowScope({ container, children }: { container: HTMLElement | null; children: React.ReactNode }) {
@@ -52,6 +53,7 @@ function WindowScope({ container, children }: { container: HTMLElement | null; c
 function ScopedOverlayRoot({ scope, modal = true, onOpenChange, ...props }: DialogPrimitive.Root.Props & { scope?: "desk" | "window" }) {
   const restoreFocus = React.useRef(true)
   const popupRef = React.useRef<HTMLElement | null>(null)
+  const returnTarget = React.useRef<HTMLElement | null>(null)
   const owner = React.useContext(WindowContext)
   const container = scope === "desk" ? null : owner
   React.useEffect(() => {
@@ -61,7 +63,7 @@ function ScopedOverlayRoot({ scope, modal = true, onOpenChange, ...props }: Dial
     return () => document.removeEventListener("focusin", rememberFocus)
   }, [container])
   if (scope === "window" && !container) throw new Error("A window overlay requires WindowScope with a mounted container")
-  return <OverlayContext.Provider value={{ container, modal: modal !== false, restoreFocus, popupRef }}>
+  return <OverlayContext.Provider value={{ container, modal: modal !== false, restoreFocus, popupRef, returnTarget }}>
     <DialogPrimitive.Root {...props} modal={container ? false : modal} disablePointerDismissal={container ? true : props.disablePointerDismissal} onOpenChange={(open, details) => {
       const target = details.event?.target
       if (!open && container && details.reason === "escape-key") {
@@ -72,6 +74,7 @@ function ScopedOverlayRoot({ scope, modal = true, onOpenChange, ...props }: Dial
           return
         }
       }
+      if (open) returnTarget.current = document.activeElement instanceof HTMLElement ? document.activeElement : null
       if (!open) restoreFocus.current = !container || !!popupRef.current?.contains(document.activeElement)
       onOpenChange?.(open, details)
     }} />
@@ -100,7 +103,7 @@ function useOverlayBoundary(scope?: "desk" | "window", forwardedRef?: React.Ref<
     if (!container || !element) return
     const state = scopes.get(container) ?? { entries: [], inert: new Map<HTMLElement, boolean>() }
     scopes.set(container, state)
-    const entry = { element, modal }
+    const entry = { element, modal, owner: context.popupRef }
     state.entries.push(entry)
     reconcile(container, state)
     return () => {
@@ -110,6 +113,23 @@ function useOverlayBoundary(scope?: "desk" | "window", forwardedRef?: React.Ref<
     }
   }, [context.container, context.modal, element])
   if (scope && (scope === "window") !== !!context.container) throw new Error("Overlay content scope must match its root scope")
-  return { ...context, popup }
+  const finalFocus = () => {
+    if (!context.restoreFocus.current) return false
+    const state = context.container && scopes.get(context.container)
+    if (state && context.container) {
+      // Retire the closing popup before choosing a target: its trigger may be in the
+      // still-inert owner body while a lower popup remains open.
+      state.entries = state.entries.filter(entry => entry.owner !== context.popupRef)
+      reconcile(context.container, state)
+      const remaining = state.entries.at(-1)?.element
+      if (remaining) {
+        const target = context.returnTarget.current
+        if (target?.isConnected && remaining.contains(target) && !target.closest("[inert]")) return target
+        return [...remaining.querySelectorAll<HTMLElement>('button:not([disabled]), input:not([disabled]), textarea:not([disabled]), select:not([disabled]), a[href], [tabindex="0"]')].find(candidate => candidate.getClientRects().length > 0 && !candidate.closest("[inert]")) ?? remaining
+      }
+    }
+    return true
+  }
+  return { ...context, popup, finalFocus }
 }
 export { WindowScope, ScopedOverlayRoot, useOverlayBoundary }

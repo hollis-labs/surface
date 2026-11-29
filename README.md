@@ -132,6 +132,34 @@ An anonymous client sees and calls read and act tools only. A write tool offers 
 "Always allow … for <caller>" (kept in the core database until revoked: `GET`/`DELETE /api/mcp/grants`) and "Deny"; a confirm tool asks
 with an approval card every time.
 
+For a temporary operator-authorized assignment, the server may set
+`SURFACE_MCP_WRITE_WINDOW` to one JSON object before starting the app:
+
+```json
+{"expires_at":"2026-12-13T23:59:59Z","callers":["Agent Designer"],"tools":["align_propose","align_update","droppad_create","droppad_update"]}
+```
+
+This is off by default. The exact caller and exact tool must both be listed, the
+current time must precede the absolute RFC 3339 expiry, and the tool must be
+`write`. No wildcard is accepted. The expiry is checked on every call, so existing
+sessions stop receiving the exception without a restart. Configuration is read
+when the HTTP handler starts: clearing or changing it requires restarting the app
+at a safe boundary. Invalid configuration logs an error and leaves normal approvals
+in place. Each exception logs the caller, tool and deadline; it does not create a
+persistent or session grant. Existing owner grants are unchanged and still follow
+their existing revocation rules after this window expires.
+
+Choose tools individually for the authorized assignment. **Do not allow all write
+tools:** that level includes `project_remove`, `mail_rule_remove`, file replacement
+and sending messages as the owner. Those remain gated unless explicitly listed;
+`confirm` tools always ask even when listed. `align_decide` records the owner's
+decision and is intentionally absent from the example. This setting applies only
+to `/mcp`, not the embedded agent or `/api/tools`, and does not infer authority from
+request arguments. Anonymous writes remain refused. There is no request header
+for enabling the exception. Caller names use the existing `X-Surface-Agent`
+identity convention, which is not authentication: use this only on the trusted
+app endpoint, not as an authorization boundary against untrusted clients.
+
 
 ## Project scaffolding
 

@@ -1,0 +1,19 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+  "name": "dock-handle",
+  "title": "Dock Handle",
+  "dependencies": [
+    "lucide-react@1.74.0"
+  ],
+  "registryDependencies": [
+    "@surface/icon-button"
+  ],
+  "files": [
+    {
+      "path": "registry/ui/dock-handle.tsx",
+      "content": "import { ChevronDownIcon, ChevronLeftIcon, ChevronRightIcon, ChevronUpIcon } from \"lucide-react\"\nimport { IconButton } from \"@/components/ui/icon-button\"\nexport function DockHandle({ side, expanded, onToggle, label }: { side: \"left\" | \"right\" | \"top\" | \"bottom\"; expanded: boolean; onToggle: () => void; label: string }) {\n  const inward = { left: ChevronRightIcon, right: ChevronLeftIcon, top: ChevronDownIcon, bottom: ChevronUpIcon }\n  const outward = { left: ChevronLeftIcon, right: ChevronRightIcon, top: ChevronUpIcon, bottom: ChevronDownIcon }\n  const Icon = (expanded ? outward : inward)[side]\n  return <IconButton variant=\"bar\" size=\"icon-xs\" label={label} aria-expanded={expanded} data-slot=\"dock-handle\" data-side={side} icon={<Icon />} onClick={onToggle} />\n}\n",
+      "type": "registry:ui"
+    }
+  ],
+  "type": "registry:ui"
+}

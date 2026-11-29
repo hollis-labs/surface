@@ -90,6 +90,22 @@
       ]
     },
     {
+      "name": "bar-button",
+      "type": "registry:ui",
+      "title": "Bar Button",
+      "registryDependencies": [
+        "@surface/button",
+        "@surface/kbd",
+        "@surface/tooltip"
+      ],
+      "files": [
+        {
+          "path": "registry/ui/bar-button.tsx",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
       "name": "breadcrumb",
       "type": "registry:ui",
       "title": "Breadcrumb",
@@ -468,11 +484,47 @@
         "lucide-react@1.74.0"
       ],
       "registryDependencies": [
-        "@surface/button"
+        "@surface/button",
+        "@surface/window-scope"
       ],
       "files": [
         {
           "path": "registry/ui/dialog.tsx",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
+      "name": "dock-handle",
+      "type": "registry:ui",
+      "title": "Dock Handle",
+      "dependencies": [
+        "lucide-react@1.74.0"
+      ],
+      "registryDependencies": [
+        "@surface/icon-button"
+      ],
+      "files": [
+        {
+          "path": "registry/ui/dock-handle.tsx",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
+      "name": "drop-zone",
+      "type": "registry:ui",
+      "title": "Drop Zone",
+      "dependencies": [
+        "lucide-react@1.74.0"
+      ],
+      "registryDependencies": [
+        "@surface/button",
+        "@surface/spinner"
+      ],
+      "files": [
+        {
+          "path": "registry/ui/drop-zone.tsx",
           "type": "registry:ui"
         }
       ]
@@ -588,6 +640,22 @@
       ]
     },
     {
+      "name": "icon-button",
+      "type": "registry:ui",
+      "title": "Icon Button",
+      "registryDependencies": [
+        "@surface/button",
+        "@surface/kbd",
+        "@surface/tooltip"
+      ],
+      "files": [
+        {
+          "path": "registry/ui/icon-button.tsx",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
       "name": "identifier",
       "type": "registry:ui",
       "title": "Identifier",
@@ -670,6 +738,17 @@
       ]
     },
     {
+      "name": "key-value-strip",
+      "type": "registry:ui",
+      "title": "Key Value Strip",
+      "files": [
+        {
+          "path": "registry/ui/key-value-strip.tsx",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
       "name": "label",
       "type": "registry:ui",
       "title": "Label",
@@ -726,6 +805,17 @@
       ]
     },
     {
+      "name": "meta-line",
+      "type": "registry:ui",
+      "title": "Meta Line",
+      "files": [
+        {
+          "path": "registry/ui/meta-line.tsx",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
       "name": "popover",
       "type": "registry:ui",
       "title": "Popover",
@@ -747,6 +837,9 @@
       "dependencies": [
         "@base-ui/react@1.9.0",
         "cn@0.5.2"
+      ],
+      "registryDependencies": [
+        "@surface/badge"
       ],
       "files": [
         {
@@ -790,6 +883,20 @@
       ]
     },
     {
+      "name": "risk-badge",
+      "type": "registry:ui",
+      "title": "Risk Badge",
+      "registryDependencies": [
+        "@surface/badge"
+      ],
+      "files": [
+        {
+          "path": "registry/ui/risk-badge.tsx",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
       "name": "scroll-area",
       "type": "registry:ui",
       "title": "Scroll Area",
@@ -800,6 +907,17 @@
       "files": [
         {
           "path": "registry/ui/scroll-area.tsx",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
+      "name": "section-label",
+      "type": "registry:ui",
+      "title": "Section Label",
+      "files": [
+        {
+          "path": "registry/ui/section-label.tsx",
           "type": "registry:ui"
         }
       ]
@@ -845,7 +963,8 @@
         "lucide-react@1.74.0"
       ],
       "registryDependencies": [
-        "@surface/button"
+        "@surface/button",
+        "@surface/window-scope"
       ],
       "files": [
         {
@@ -997,6 +1116,24 @@
       ]
     },
     {
+      "name": "toast",
+      "type": "registry:ui",
+      "title": "Toast",
+      "dependencies": [
+        "lucide-react@1.74.0"
+      ],
+      "registryDependencies": [
+        "@surface/button",
+        "@surface/icon-button"
+      ],
+      "files": [
+        {
+          "path": "registry/ui/toast.tsx",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
       "name": "toggle-group",
       "type": "registry:ui",
       "title": "Toggle Group",
@@ -1067,6 +1204,40 @@
       ]
     },
     {
+      "name": "view-header",
+      "type": "registry:ui",
+      "title": "View Header",
+      "registryDependencies": [
+        "@surface/view-toolbar"
+      ],
+      "files": [
+        {
+          "path": "registry/ui/view-header.tsx",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
+      "name": "view-toolbar",
+      "type": "registry:ui",
+      "title": "View Toolbar",
+      "dependencies": [
+        "lucide-react@1.74.0"
+      ],
+      "registryDependencies": [
+        "@surface/button",
+        "@surface/dropdown-menu",
+        "@surface/icon-button",
+        "@surface/spinner"
+      ],
+      "files": [
+        {
+          "path": "registry/ui/view-toolbar.tsx",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
       "name": "window-manager",
       "type": "registry:ui",
       "title": "Window Manager",
@@ -1086,6 +1257,20 @@
         },
         {
           "path": "registry/ui/window-manager.css",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
+      "name": "window-scope",
+      "type": "registry:ui",
+      "title": "Window Scope",
+      "dependencies": [
+        "@base-ui/react@1.9.0"
+      ],
+      "files": [
+        {
+          "path": "registry/ui/window-scope.tsx",
           "type": "registry:ui"
         }
       ]

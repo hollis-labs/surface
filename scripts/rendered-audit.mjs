@@ -10,6 +10,7 @@ import { existsSync, mkdtempSync, mkdirSync, readFileSync, writeFileSync, rmSync
 import { join, resolve } from "node:path"
 import { tmpdir } from "node:os"
 import { freePort, waitFor, openPage, sleep, measure } from "./rendered-browser.mjs"
+import { compare } from "./rendered-contract.mjs"
 
 const root = resolve(import.meta.dirname, "..")
 const args = process.argv.slice(2)
@@ -37,22 +38,6 @@ mkdirSync(out, { recursive: true })
 let vite, browser, page
 const runs = {},
   failures = []
-const compare = (actual, expected, label) => {
-  const errors = []
-  for (const [key, value] of Object.entries(actual)) {
-    const old = expected[key]
-    if (!old) {
-      errors.push(`${label}: missing baseline for ${key}`)
-      continue
-    }
-    for (const kind of ["sizes", "faces"])
-      for (const v of value[kind]) if (!old[kind].includes(v)) errors.push(`${label} ${key}: new ${kind} ${v}`)
-    for (const [issue, count] of Object.entries(value.issues))
-      if (count > (old.issues[issue] || 0))
-        errors.push(`${label} ${key}: ${issue} ${count} > ${old.issues[issue] || 0}`)
-  }
-  return errors
-}
 try {
   const port = await freePort(),
     chromePort = await freePort()
@@ -178,6 +163,8 @@ try {
   if (!baseline && !record)
     throw new Error("Missing rendered baseline; run --record on the reviewed base and commit it")
   if (baseline) failures.push(...compare(minimal, baseline.runs, "working baseline"))
+  if (baseline && !update)
+    failures.push(...compare(baseline.runs, minimal, "stale debt; run audit:rendered -- --update"))
   if ((record || update) && failures.length === 0)
     writeFileSync(
       baselineFile,

@@ -61,8 +61,7 @@
       "component-restyle": {
         "Button:size-6": 1,
         "Button:text-left": 1,
-        "Button:text-muted-foreground": 2,
-        "Input:pl-7": 1
+        "Button:text-muted-foreground": 2
       },
       "raw-variable": {
         "ring-[var(--color-primary)]": 2
@@ -992,10 +991,6 @@
     },
     "web/src/agent/SmallPieces.tsx": {
       "component-restyle": {
-        "Badge:bg-success/10": 1,
-        "Badge:border-success/40": 1,
-        "Badge:text-success": 1,
-        "Badge:text-warning": 1,
         "Button:hover:border-chart-2/50": 1,
         "Button:hover:text-foreground": 1,
         "Button:rounded-full": 1,
@@ -1141,7 +1136,7 @@
         "Badge:border-primary/40": 2,
         "Badge:border-success/40": 2,
         "Badge:text-muted-foreground": 1,
-        "Badge:text-primary": 3,
+        "Badge:text-primary": 2,
         "Badge:text-success": 2,
         "Button:bg-background/40": 1,
         "Button:bg-primary/10": 1,

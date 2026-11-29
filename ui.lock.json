@@ -134,7 +134,7 @@
     },
     "dialog": {
       "files": {
-        "web/src/components/ui/dialog.tsx": "a7b3140e3166e0196444c21bc8eb8a8b0e400bed6b405de9d4b561ccf66ffb68"
+        "web/src/components/ui/dialog.tsx": "953058dbd8267f4ec27ba6bb876ef40acce7cb3ef9a031d8103a277408e61670"
       }
     },
     "dock-handle": {
@@ -280,7 +280,7 @@
     },
     "sheet": {
       "files": {
-        "web/src/components/ui/sheet.tsx": "4ebc56417cde3169dc633bdd517936644962c80b6c058adf564d882a77ea0c6b"
+        "web/src/components/ui/sheet.tsx": "8b86a8059118ce177a202b0ff8b3bef0daa4de3065255a47b0b6b644896191ca"
       }
     },
     "skeleton": {
@@ -378,7 +378,7 @@
     },
     "window-scope": {
       "files": {
-        "web/src/components/ui/window-scope.tsx": "551d0ec8189adf230ea1c8a2794a2bee2a4f5e45fbec0e37bd47af6df6e60412"
+        "web/src/components/ui/window-scope.tsx": "c37fd06d51bce7416898d1cf2e8a0ff1f621baff5376a5a7d2abf302a012624e"
       }
     }
   }

@@ -5,6 +5,30 @@ One version for the whole of Surface: the registry at the tag, the Go module and
 
 ## Unreleased
 
+## [0.26.0] - 2026-11-29
+
+- Shared semantic typography with a 13px window-body default, seven named roles,
+  document Markdown sizing, all-mono support and text scaling. Compact controls,
+  status and risk badges, view headers/toolbars, dense items and composition helpers
+  replace local styling across Ops, Usage, Registry, Chat and the desk.
+- Window-scoped dialogs and sheets preserve sibling interaction, keyboard focus,
+  nested and overlapping overlays, and caller refs. Inline cards retain failed
+  responses and offer an explicit retry without reporting success prematurely.
+- Requests uses the owning card/approval and Align contracts. Chat queues survive
+  layout and session navigation, share one sender across windows, and retain run
+  completion signals while a send is pending. Drop Pad editing keys, failed-action
+  feedback, context attachment and System file preview use supported behavior.
+- Source and rendered style checks fail on new debt and require removed allowances
+  to shrink. CI audits populated gallery fixtures at 1280 and 390 in two palettes;
+  scaffold builds require registry-copy verification before compiling assets.
+- `/api/version` and Settings disclose app revision/dirty state, Surface Go/page
+  versions and the consumed theme hash. The published Vite plugin emits the same
+  page manifest. Terminal type follows the shared body role and hides duplicate
+  third-party scrollbars. Substrate compatibility advances to `786189ce2e4c` with
+  ui-go 0.5.0, plugin-mcp 0.10.0 and auth 0.4.0.
+- Adds the Building a view guide and real kit specimens. Remaining module style
+  debt stays visible; roster and pipeline activation are separate work.
+
 ## [0.25.1] - 2026-11-29
 
 - **Agent chat and side panel polish.** The session header is one 40px row (`@container/head`): a fixed leading

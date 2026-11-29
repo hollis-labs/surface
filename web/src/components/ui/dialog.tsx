@@ -50,14 +50,14 @@ function DialogContent({
   scope?: "desk" | "window"
   width?: "sm" | "md" | "lg"
 }) {
-  const { container, modal, popup, restoreFocus } = useOverlayBoundary(scope)
+  const { container, modal, popup, finalFocus } = useOverlayBoundary(scope, props.ref)
   return (
     <DialogPortal container={container ?? undefined}>
       {modal && <DialogPrimitive.Backdrop data-scope-scrim="" forceRender className="bg-scrim" style={{ position: container ? "absolute" : "fixed", inset: 0, zIndex: 50 }} />}
       <DialogPrimitive.Popup
         {...props}
         ref={popup}
-        finalFocus={props.finalFocus ?? (() => restoreFocus.current)}
+        finalFocus={props.finalFocus ?? finalFocus}
         onKeyDown={(event) => {
           props.onKeyDown?.(event)
           if (!container || !modal || event.key !== "Tab" || event.defaultPrevented) return

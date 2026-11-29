@@ -114,23 +114,7 @@ jobs:
       - name: publish in dependency order
         env:
           DRY_RUN: ${{ inputs.dry_run }}
-        run: |
-          set -euo pipefail
-          for p in $PACKAGES; do
-            dir="packages/$p"
-            name=$(node -p "require('./$dir/package.json').name")
-            version=$(node -p "require('./$dir/package.json').version")
-            if [ "$DRY_RUN" != "true" ] && npm view "$name@$version" version >/dev/null 2>&1; then
-              echo "skip $name@$version (already on npm)"
-              continue
-            fi
-            echo "publish $name@$version"
-            if [ "$DRY_RUN" = "true" ]; then
-              (cd "$dir" && npm publish --access public --dry-run)
-            else
-              (cd "$dir" && npm publish --access public)
-            fi
-          done
+        run: bash scripts/publish-packages.sh
 
   publish:
     if: ${{ !inputs.dry_run }}
@@ -187,20 +171,4 @@ jobs:
         env:
           NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
           DRY_RUN: ${{ inputs.dry_run }}
-        run: |
-          set -euo pipefail
-          for p in $PACKAGES; do
-            dir="packages/$p"
-            name=$(node -p "require('./$dir/package.json').name")
-            version=$(node -p "require('./$dir/package.json').version")
-            if [ "$DRY_RUN" != "true" ] && npm view "$name@$version" version >/dev/null 2>&1; then
-              echo "skip $name@$version (already on npm)"
-              continue
-            fi
-            echo "publish $name@$version"
-            if [ "$DRY_RUN" = "true" ]; then
-              (cd "$dir" && npm publish --access public --dry-run)
-            else
-              (cd "$dir" && npm publish --access public)
-            fi
-          done
+        run: bash scripts/publish-packages.sh

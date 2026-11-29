@@ -87,6 +87,18 @@ export function WindowTabs() {
     timer.current = setTimeout(() => setShown(on), after)
   }, [])
   useEffect(() => () => clearTimeout(timer.current), [])
+  // The folded button had the keyboard focus when the tabs opened: hand it to the tab in front
+  // (the button is gone), so the place in the tab order is kept.
+  const nav = useRef<HTMLElement>(null)
+  const focusTabs = useRef(false)
+  useEffect(() => {
+    if (!shown || !focusTabs.current) return
+    focusTabs.current = false
+    const root = nav.current
+    const tab =
+      root?.querySelector<HTMLElement>('[data-task-active="true"] button') ?? root?.querySelector<HTMLElement>("button")
+    tab?.focus()
+  }, [shown])
 
   if (mode === "never" || state.wins.length === 0) return null
   const folded = mode === "auto" && !shown
@@ -94,11 +106,19 @@ export function WindowTabs() {
   return (
     <nav
       aria-label="Open windows"
+      ref={nav}
       className="ml-1 flex min-w-0 items-center gap-0.5 overflow-hidden"
       data-window-tabs={mode}
       onPointerEnter={mode === "auto" ? () => show(true, OPEN_AFTER) : undefined}
       onPointerLeave={mode === "auto" ? () => show(false, FOLD_AFTER) : undefined}
-      onFocus={mode === "auto" ? () => show(true, 0) : undefined}
+      onFocus={
+        mode === "auto"
+          ? (e) => {
+              if (folded && e.target instanceof HTMLElement && e.target.closest("button")) focusTabs.current = true
+              show(true, 0)
+            }
+          : undefined
+      }
       onBlur={
         mode === "auto"
           ? (e) => {

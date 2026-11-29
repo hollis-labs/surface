@@ -626,13 +626,20 @@ export function Desktop({ modules }: DesktopProps) {
       {topBar.floating && !topBar.shown && (
         <>
           {topBar.mode === "auto" && (
-            <div data-slot="bar-edge" className="fixed inset-x-0 top-0 z-40 h-1.5" onPointerEnter={topBar.enter} />
+            <div
+              data-slot="bar-edge"
+              className="fixed inset-x-0 top-0 z-40 h-1.5"
+              onPointerEnter={topBar.enter}
+              onPointerLeave={(e) => {
+                // Out through the top of the page: not on the way to the bar.
+                if (e.clientY <= 0) topBar.cancel()
+              }}
+            />
           )}
           {needsYou > 0 && (
             <Button
               variant="ghost"
               size="xs"
-              role="status"
               aria-label={`${needsYou} waiting for your answer. Jump to the first.`}
               onClick={() => attention.items[0] && void jumpTo(attention.items[0], ui)}
               className="fixed inset-x-0 top-0 z-40 h-0.5 min-h-0 rounded-none bg-primary p-0 text-[0px] hover:bg-primary focus-visible:inset-x-auto focus-visible:top-1 focus-visible:right-2 focus-visible:h-6 focus-visible:rounded-sm focus-visible:px-2 focus-visible:font-mono focus-visible:text-primary-foreground focus-visible:text-xs"

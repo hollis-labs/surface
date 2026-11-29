@@ -363,7 +363,9 @@ func (d *Desk) reduce(a Action) (win Win, changed, quiet bool, err error) {
 			if w.View != a.View {
 				continue
 			}
-			if (key == "" && !v.Multi) || (key != "" && w.Key == key) {
+			// A keyless open of a plain view is its main window (not a keyed pop-out of it); a
+			// Multi view's default key also matches a window saved before it had keys.
+			if (key == "" && !v.Multi && w.Key == "") || (key != "" && (w.Key == key || (w.Key == "" && v.Multi && key == v.DefaultKey))) {
 				if a.Args != nil && a.Actor.Delegate() && d.busy(i) {
 					// The owner is working in it: what it shows waits for them (rule 7).
 					d.hold(i, a)

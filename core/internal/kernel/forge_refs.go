@@ -13,13 +13,15 @@ import (
 	"strings"
 	"sync"
 	"time"
+	"unicode/utf8"
 
 	"github.com/hollis-labs/surface/module"
 )
 
 var (
-	forgePRCanonRe     = regexp.MustCompile(`^github:([\w.-]+)/([\w.-]+)#(\d{1,7})$`)
-	forgeCommitCanonRe = regexp.MustCompile(`^github:([\w.-]+)/([\w.-]+)@([0-9a-f]{7,40})$`)
+	// Owner and repo: GitHub's characters, not starting with a dot (so never "." or "..").
+	forgePRCanonRe     = regexp.MustCompile(`^github:([\w-][\w.-]*)/([\w-][\w.-]*)#(\d{1,7})$`)
+	forgeCommitCanonRe = regexp.MustCompile(`^github:([\w-][\w.-]*)/([\w-][\w.-]*)@([0-9a-f]{7,40})$`)
 )
 
 // forgeResolver resolves read-only pull request and commit previews against GitHub's REST API.
@@ -57,11 +59,9 @@ func (f *forgeResolver) token() string {
 			}
 		}
 	}
-	for _, env := range []string{"GITHUB_TOKEN", "GH_TOKEN"} {
-		if tok := strings.TrimSpace(os.Getenv(env)); tok != "" {
-			return tok
-		}
-	}
+	// No ambient GITHUB_TOKEN/GH_TOKEN: the server's environment token may reach far more than
+	// a read-only preview should, and anyone with the UI (agents too) could read private repos
+	// through it. Without a token file, previews are of public repos only.
 	return ""
 }
 
@@ -84,7 +84,8 @@ func (f *forgeResolver) getJSON(ctx context.Context, path string, out any) error
 	}
 	req.Header.Set("Accept", "application/vnd.github+json")
 	req.Header.Set("X-GitHub-Api-Version", "2022-11-28")
-	if tok := f.token(); tok != "" {
+	tok := f.token()
+	if tok != "" {
 		req.Header.Set("Authorization", "Bearer "+tok)
 	}
 	res, err := f.client.Do(req)
@@ -92,14 +93,27 @@ func (f *forgeResolver) getJSON(ctx context.Context, path string, out any) error
 		return err
 	}
 	defer func() { _ = res.Body.Close() }()
+	if res.StatusCode == http.StatusUnauthorized && tok != "" {
+		// A bad or expired token: public refs still resolve without it.
+		_ = res.Body.Close()
+		req.Header.Del("Authorization")
+		if res, err = f.client.Do(req); err != nil {
+			return err
+		}
+		defer func() { _ = res.Body.Close() }()
+	}
 	switch {
 	case res.StatusCode == http.StatusNotFound || res.StatusCode == http.StatusUnprocessableEntity:
 		return errForgeNotFound
-	case res.StatusCode == http.StatusForbidden || res.StatusCode == http.StatusTooManyRequests:
+	case res.StatusCode == http.StatusTooManyRequests ||
+		(res.StatusCode == http.StatusForbidden && res.Header.Get("X-RateLimit-Remaining") == "0"):
+		// Rate limited: wait it out. A plain 403 (SSO, no access to this repo) is this ref only.
 		f.mu.Lock()
 		f.quiet = time.Now().Add(2 * time.Minute)
 		f.mu.Unlock()
 		return errForgeRefused
+	case res.StatusCode == http.StatusForbidden || res.StatusCode == http.StatusUnauthorized:
+		return errForgeNotFound
 	case res.StatusCode/100 != 2:
 		return fmt.Errorf("GitHub answered %s", res.Status)
 	}
@@ -172,7 +186,11 @@ func clipPreviewText(s string, max int) string {
 	if len(s) <= max {
 		return s
 	}
-	return strings.TrimSpace(s[:max]) + "…"
+	cut := max
+	for cut > 0 && !utf8.RuneStart(s[cut]) {
+		cut--
+	}
+	return strings.TrimSpace(s[:cut]) + "…"
 }
 
 func (f *forgeResolver) resolvePROne(ctx context.Context, owner, repo string, num int) (module.RefEntity, bool, error) {

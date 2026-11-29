@@ -114,5 +114,9 @@ export function useTopBar(narrow: boolean) {
     void setSetting(SETTING, "show").catch(() => {})
   }, [mode, narrow])
 
-  return { mode, floating: mode !== "show", shown, enter, leave, toggle }
+  // Leaving the edge before the bar opened: it does not open.
+  const cancel = useCallback(() => {
+    if (!peek) stay()
+  }, [peek, stay])
+  return { mode, floating: mode !== "show", shown, enter, leave, toggle, cancel }
 }

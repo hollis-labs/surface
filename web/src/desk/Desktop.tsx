@@ -36,7 +36,14 @@ import { BarButton, BarTip } from "./BarButton"
 import { ConfirmHost } from "./Confirm"
 import { clientCommands, jumpTo, runClient } from "./commands"
 import { useComposing } from "./composing"
-import { type DropPadDock, DropPadOverlay, toggleDropPad } from "./DropPadOverlay"
+import {
+  DropPadBarButton,
+  type DropPadDock,
+  DropPadOverlay,
+  type DropPadStatus,
+  loadDropPadPlace,
+  toggleDropPad,
+} from "./DropPadOverlay"
 import { GhostCursor } from "./GhostCursor"
 import { InboxBadge } from "./InboxBadge"
 import { matches, parseKeys, showKeys } from "./keys"
@@ -201,6 +208,16 @@ export function Desktop({ modules }: DesktopProps) {
   const [palette, setPalette] = useState(false)
   const [menu, setMenu] = useState(false)
   const [dropPadDock, setDropPadDock] = useState<DropPadDock>(null)
+  const [dropPadStatus, setDropPadStatus] = useState<DropPadStatus>(() => {
+    const initial = loadDropPadPlace()
+    return {
+      hidden: initial.hidden,
+      open: !initial.hidden && initial.open,
+      showing: !initial.hidden,
+      count: 0,
+      title: "Scratch",
+    }
+  })
   // A phone or a slim window: one window at a time, with a switcher in the bar (narrow.ts).
   const narrow = useNarrow()
   const [agentOpen, setAgentOpen] = useState(() => {
@@ -535,13 +552,7 @@ export function Desktop({ modules }: DesktopProps) {
           onClick={() => toggleAgent()}
         />
 
-        <BarButton
-          icon="folder-down"
-          label="Show or hide Drop Pad"
-          tip="Drop Pad"
-          keys="⌃⌥D"
-          onClick={() => toggleDropPad()}
-        />
+        <DropPadBarButton status={dropPadStatus} />
 
         {hasChat && (
           <BarButton
@@ -616,6 +627,7 @@ export function Desktop({ modules }: DesktopProps) {
           >
             {(id) => <WindowBody id={id} modules={modules} />}
           </WindowManager>
+          <DropPadOverlay narrow={narrow} onDockStripChange={setDropPadDock} onStatusChange={setDropPadStatus} />
         </div>
         <AdeGuide />
         <GhostCursor />
@@ -650,7 +662,6 @@ export function Desktop({ modules }: DesktopProps) {
         </>
       )}
       <AdeAttention />
-      <DropPadOverlay narrow={narrow} onDockStripChange={setDropPadDock} />
       <Palette open={palette} onOpenChange={setPalette} commands={commands} />
       <ConfirmHost />
       <ObjectActionToastHost />

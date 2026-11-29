@@ -16,7 +16,7 @@
  *   or list) -> aside.
  * - Narrow layout: renders only the deepest active pane with a back link.
  */
-import { type ReactNode, useEffect, useState } from "react"
+import { type ReactNode, type RefObject, useEffect, useRef, useState } from "react"
 import {
   Breadcrumb,
   BreadcrumbItem,
@@ -29,6 +29,15 @@ import { Button } from "@/components/ui/button"
 import { useCiteDrawer } from "../cite/store.ts"
 import { Icon } from "../sdk/icon"
 import { isOwnerTyping } from "../sdk/typing"
+
+/** Whether a key event belongs to the window `root` sits in: its target is in that window, or
+ * nothing has the focus. A key pressed in another window is that window's. */
+function keyIsOurs(root: RefObject<Element | null>, e: KeyboardEvent): boolean {
+  const win = root.current?.closest("[data-window]")
+  if (!win) return true
+  const t = e.target instanceof Node ? e.target : null
+  return !t || t === document.body || t === document.documentElement || win.contains(t)
+}
 
 export interface WindowCrumb {
   id: string
@@ -190,10 +199,11 @@ export function WindowModal({
   children?: ReactNode
   footer?: ReactNode
 }) {
+  const root = useRef<HTMLElement>(null)
   useEffect(() => {
     if (!open) return
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") {
+      if (e.key === "Escape" && keyIsOurs(root, e)) {
         e.preventDefault()
         e.stopPropagation()
         onOpenChange(false)
@@ -207,6 +217,7 @@ export function WindowModal({
 
   return (
     <div
+      ref={root as RefObject<HTMLDivElement>}
       data-slot="window-modal-scrim"
       className="absolute inset-0 z-30 grid place-items-center bg-black/55 p-4"
       onClick={() => onOpenChange(false)}
@@ -259,10 +270,11 @@ export function WindowDrawer({
   actions?: ReactNode
   children: ReactNode
 }) {
+  const root = useRef<HTMLElement>(null)
   useEffect(() => {
     if (!open) return
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") {
+      if (e.key === "Escape" && keyIsOurs(root, e)) {
         e.preventDefault()
         e.stopPropagation()
         onOpenChange(false)
@@ -276,6 +288,7 @@ export function WindowDrawer({
 
   return (
     <aside
+      ref={root}
       data-slot="window-drawer"
       className="absolute inset-x-0 bottom-0 z-25 flex h-[62%] flex-col rounded-t-lg border-t border-border bg-card shadow-2xl md:inset-y-0 md:right-0 md:left-auto md:h-auto md:w-[min(26rem,92%)] md:rounded-none md:border-t-0 md:border-l"
     >
@@ -346,10 +359,11 @@ export function WindowStage({
     else setFocusedTile("primary")
   }, [tool, aside])
 
+  const stageRoot = useRef<HTMLDivElement>(null)
   useEffect(() => {
     if (!onEscape && !onEnter) return
     const onKey = (e: KeyboardEvent) => {
-      if (isOwnerTyping(e)) return
+      if (isOwnerTyping(e) || !keyIsOurs(stageRoot, e)) return
       if (e.key === "Escape" && onEscape) {
         // Let window modal or cite drawer close first if open
         if (citeDrawer) return
@@ -384,6 +398,7 @@ export function WindowStage({
 
   return (
     <div
+      ref={stageRoot}
       data-slot="window-stage"
       data-tiled={useTiles}
       data-split={isSplit}

@@ -16,7 +16,7 @@
  * - Unified `"Later"` (Hold) action across all request kinds and unified bulk actions.
  * - Inline full Align board page view (`"Open the full board"`) with breadcrumb back link.
  */
-import { useCallback, useEffect, useMemo, useState } from "react"
+import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "@/components/ui/empty"
@@ -557,9 +557,15 @@ export function RequestsWindow({ win, api }: ViewProps) {
   )
 
   // Keyboard shortcuts: v (switch view), w (work through), j/k (move), d (show done), s (skip in work through), 1..9 / Enter (act)
+  const rootRef = useRef<HTMLDivElement>(null)
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (isOwnerTyping(e) || e.metaKey || e.ctrlKey || e.altKey || fullBoardProposalId) return
+      // Only keys pressed in this window, and never into a field or onto a button (Enter on a
+      // focused Deny must deny, not run the primary action).
+      const t = e.target instanceof Element ? e.target : null
+      if (!t || !rootRef.current?.contains(t)) return
+      if (t.closest("input, select, textarea, button, a, [contenteditable], [role='button'], [role='menuitem']")) return
       const rows = workThrough ? waitingItems : visibleRows
       const idx = currentItem ? rows.findIndex((r) => r.id === currentItem.id) : -1
       if (e.key === "w" && waitingItems.length > 0) {
@@ -626,12 +632,41 @@ export function RequestsWindow({ win, api }: ViewProps) {
     }
   }
 
+  // Approve all: the approvals shown (filter applied), waiting and not held for later, never a
+  // high-risk or dangerous one (those ask every time, one by one), after the owner confirms.
+  const bulkApprovable = useMemo(
+    () =>
+      filteredWaiting.filter((i) => {
+        if (i.category !== "approval" || i.held || i.actions.length === 0) return false
+        const primary = i.actions.find((a) => a.primary) ?? i.actions[0]
+        return i.risk !== "high" && i.card?.payload?.danger !== true && !primary?.danger
+      }),
+    [filteredWaiting],
+  )
   const bulkApproveAllApprovals = async () => {
-    const openApprovals = waitingItems.filter((i) => i.category === "approval" && i.actions.length > 0)
-    for (const item of openApprovals) {
+    const items = bulkApprovable
+    if (items.length === 0) return
+    const skipped = filteredWaiting.filter((i) => i.category === "approval").length - items.length
+    const ok = await desk.confirm({
+      title: `Approve ${items.length} ${items.length === 1 ? "request" : "requests"}?`,
+      message:
+        skipped > 0
+          ? `${skipped} high-risk or held ${skipped === 1 ? "one is" : "ones are"} left to answer one by one.`
+          : undefined,
+      confirmLabel: "Approve all",
+    })
+    if (!ok) return
+    let failed = 0
+    for (const item of items) {
       const primary = item.actions.find((a) => a.primary) ?? item.actions[0]
-      if (primary) await primary.run()
+      try {
+        if (primary) await primary.run()
+      } catch {
+        failed++ // answered elsewhere, or gone: go on with the rest
+      }
     }
+    if (failed > 0) showObjectActionToast(`${failed} of ${items.length} could not be approved (answered elsewhere?)`)
+    await loadAll()
   }
 
   // If the user clicked "Open the full board" on an Align proposal, render AlignWorkbench as a page inside Requests!
@@ -901,7 +936,7 @@ export function RequestsWindow({ win, api }: ViewProps) {
   )
 
   return (
-    <div className="flex h-full min-h-0 flex-col bg-background text-xs">
+    <div ref={rootRef} tabIndex={-1} className="flex h-full min-h-0 flex-col bg-background text-xs outline-none">
       {/* Top Requests Bar */}
       <div className="flex h-10 shrink-0 items-center justify-between gap-2 border-b border-border bg-card/40 px-3">
         <div className="flex min-w-0 items-center gap-2">
@@ -934,14 +969,14 @@ export function RequestsWindow({ win, api }: ViewProps) {
               </ToggleGroupItem>
             </ToggleGroup>
           )}
-          {aCount > 1 && !workThrough && (
+          {bulkApprovable.length > 1 && !workThrough && (
             <Button
               size="xs"
               variant="outline"
               className="h-6 px-2 font-mono text-[11px]"
               onClick={() => void bulkApproveAllApprovals()}
             >
-              Approve all ({aCount})
+              Approve all ({bulkApprovable.length})
             </Button>
           )}
           <Button

@@ -2,6 +2,7 @@ package core
 
 import (
 	"context"
+	"net/http"
 	"net/http/httptest"
 	"os"
 	"path/filepath"
@@ -98,7 +99,13 @@ func TestSeatsAreMoreNaniteAgentsOnTheWire(t *testing.T) {
 		t.Fatalf("rename: %d", code)
 	}
 	do(t, srv, "GET", "/api/agent/seats", "", &list)
-	if code := do(t, srv, "POST", "/api/agent/conversations/"+sess.ConversationID+"/turns", `{"attachment":"`+att.ID+`","text":"who are you"}`, nil); code != 202 {
+	// The first run may still be ending after its answer streamed (409 busy): send when free.
+	code := 0
+	a.until("the second turn was accepted", func() bool {
+		code = do(t, srv, "POST", "/api/agent/conversations/"+sess.ConversationID+"/turns", `{"attachment":"`+att.ID+`","text":"who are you"}`, nil)
+		return code != http.StatusConflict
+	})
+	if code != 202 {
 		t.Fatalf("turn 2: %d", code)
 	}
 	a.partsUntil("Answer 2.")

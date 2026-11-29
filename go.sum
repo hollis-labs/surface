@@ -69,8 +69,6 @@ github.com/hollis-labs/libs/agent/core v0.5.0 h1:bk2GAHef+lH5ihYKBnQpir5SZoeRNTp
 github.com/hollis-labs/libs/agent/core v0.5.0/go.mod h1:AHtYM1ZFiaAVnPQYaZjJrI8trpmwomFMPknACIUe+4Y=
 github.com/hollis-labs/libs/agent/desk v0.1.0 h1:FwwMKVy1yvgDwkeLoEsKWfqQRL5KJ2+1BnolFXwcQ1I=
 github.com/hollis-labs/libs/agent/desk v0.1.0/go.mod h1:qxS+mHoXWnjobirZGKqea8BroZs03RMImfU86SAMx0U=
-github.com/hollis-labs/libs/agent/steer v0.1.0 h1:iMyWB2DKCMbCa7HDM1o0Pt8iQsVGxiQYvahT2wwRiGQ=
-github.com/hollis-labs/libs/agent/steer v0.1.0/go.mod h1:Eavm25W01c62JU6vUMqmrXecU/fd8phZwQeOVbebB6w=
 github.com/hollis-labs/libs/agent/steer v0.2.0 h1:Sv3o90389UOqTZCccs+AxXyx8ScA/WWDjqaASgNLwQ4=
 github.com/hollis-labs/libs/agent/steer v0.2.0/go.mod h1:Eavm25W01c62JU6vUMqmrXecU/fd8phZwQeOVbebB6w=
 github.com/hollis-labs/libs/agent/trace v0.2.0 h1:02DO98Er1J5lKrvEP2Gt5BXpvcjgOAuzwFL8GevcVAg=
@@ -101,8 +99,8 @@ github.com/hollis-labs/libs/security/secrets v0.1.0 h1:/wrYAM5viUnYMpDhvbQmPlTMe
 github.com/hollis-labs/libs/security/secrets v0.1.0/go.mod h1:Krd1kgmisOVmeN1G/ltaLMva58tIBki9xShsySqd86Y=
 github.com/hollis-labs/libs/ui/ui-go v0.4.0 h1:3TydDJElqD1ilgfY1FY+ei+joAuRcwMyuorGTDD1qIw=
 github.com/hollis-labs/libs/ui/ui-go v0.4.0/go.mod h1:MBO41Mrbgo6YfRbm8MI50qQXjDfwhkvA/WxRdtOiL38=
-github.com/hollis-labs/nanite v0.16.0 h1:npcyCN1Qqlo8R15MCCzC5y6/6Cx3u0G7x9fSoG6dEvk=
-github.com/hollis-labs/nanite v0.16.0/go.mod h1:DLS9oKPArM6+T9baq9FdSlPU6Eu73dHlaxql5m6aOG4=
+github.com/hollis-labs/nanite v0.19.0 h1:7iSoOOMEzzPbzdjcOE5xiipNkxlmhT70heYn9M85VYI=
+github.com/hollis-labs/nanite v0.19.0/go.mod h1:oJlED/WcIVF/Mms8lfSNvgQvEA7L1XgBCe7AUXIlYBs=
 github.com/hollis-labs/substrate v0.1.1-0.20261123012010-9ce0ebfd5a65 h1:yVmp/cWpk3O5+xQxSRv7vMRJ9tenR306ePIJJyp1Slc=
 github.com/hollis-labs/substrate v0.1.1-0.20261123012010-9ce0ebfd5a65/go.mod h1:ZRN31jPnAFuCaw9yAyRpXvYW800Zr4nTMX5HwQT2z0M=
 github.com/inconshreveable/mousetrap v1.1.0 h1:wN+x4NVGpMsO7ErUn/mUI3vEoE6Jt13X2s0bqwp9tc8=

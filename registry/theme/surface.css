@@ -288,6 +288,16 @@
     --shadow-surface-popover: 0 4px 12px rgb(0 0 0 / 0.24);
     --shadow-surface-overlay: 0 12px 32px rgb(0 0 0 / 0.32);
 }
+/* Resolve aliases at each typography boundary, including nested previews/windows. */
+:root, [data-type] {
+    --type-meta-family: var(--type-ui);
+    --type-label-family: var(--type-ui);
+    --type-chrome-family: var(--type-ui);
+    --type-body-family: var(--type-body);
+    --type-title-family: var(--type-ui);
+    --type-heading-family: var(--type-ui);
+    --type-reading-family: var(--type-body);
+}
 @utility type-meta {
     font-size: var(--type-meta-size);
     line-height: var(--type-meta-leading);

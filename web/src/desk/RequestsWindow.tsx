@@ -40,7 +40,8 @@ import {
 } from "../cards/store"
 import { Icon, isOwnerTyping, useEvent, useSetting, type ViewProps } from "../sdk"
 import { call } from "../sdk/runtime"
-import { type AlignProposal, AlignWorkbench, type TriageBucket } from "./AlignWorkbench"
+import { AlignWorkbench } from "./AlignWorkbench"
+import { fromServerProposal } from "./align-contract"
 import { ObjectActionsMenu, showObjectActionToast } from "./ObjectActionsMenu"
 import { type AlignDecision, isRequestCard } from "./request-contract"
 import { desk } from "./store"
@@ -686,13 +687,13 @@ export function RequestsWindow({ win, api }: ViewProps) {
     }
     if (item.proposal) {
       const ap = item.proposal
-      const p = (ap.payload ?? {}) as Partial<AlignProposal> & { triageBuckets?: TriageBucket[] }
-      const buckets = Array.isArray(p.buckets) ? p.buckets : Array.isArray(p.triageBuckets) ? p.triageBuckets : []
-      const triageItems = Array.isArray(p.triageItems) ? p.triageItems : []
+      const p = fromServerProposal({ ...ap })
+      const buckets = p.buckets ?? []
+      const triageItems = p.triageItems ?? []
       const activeItems = triageItems.filter((ti) => ti.disposition === "active")
       const settledItems = triageItems.filter((ti) => ti.disposition !== "active")
-      const steps = Array.isArray(p.timelineSteps) ? p.timelineSteps : []
-      const nodes = Array.isArray(p.archNodes) ? p.archNodes : []
+      const steps = p.timelineSteps ?? []
+      const nodes = p.archNodes ?? []
 
       return (
         <div className="flex flex-col gap-3">
@@ -708,7 +709,7 @@ export function RequestsWindow({ win, api }: ViewProps) {
           </div>
 
           {buckets.length > 0 && (
-            <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
+            <div className="grid grid-cols-1 gap-2 @3xl/stage:grid-cols-3">
               {buckets.map((b) => {
                 const inBucket = activeItems.filter((ti) => (ti.bucketId || ti.proposedBucketId) === b.id)
                 return (
@@ -732,29 +733,55 @@ export function RequestsWindow({ win, api }: ViewProps) {
           )}
 
           {settledItems.length > 0 && (
-            <p className="type-label text-muted-foreground">
-              {settledItems.length} settled item(s) hidden by default · open the full board to inspect or restore.
-            </p>
+            <details className="type-body">
+              <summary className="type-chrome">Show settled items ({settledItems.length})</summary>
+              <ul className="mt-2 flex flex-col gap-1">
+                {settledItems.map((settled) => (
+                  <li key={settled.id}>
+                    {settled.title} · {settled.disposition} ·{" "}
+                    {buckets.find((bucket) => bucket.id === settled.bucketId)?.title || settled.bucketId}
+                  </li>
+                ))}
+              </ul>
+            </details>
           )}
 
-          {steps.length > 0 && (
-            <ol className="flex flex-col gap-1.5 rounded-md border border-border/80 bg-card/60 p-3 type-chrome">
-              {steps.map((s, idx) => (
-                <li key={s.id} className="flex items-center gap-2">
-                  <span className="type-label text-chart-2">0{idx + 1}</span>
-                  <span className="font-medium text-foreground">{s.title}</span>
-                  {s.owner && <span className="type-label text-muted-foreground">· {s.owner}</span>}
-                </li>
+          {steps.length > 0 &&
+            (p.phases ?? []).map((phase) => (
+              <section key={phase.id} className="flex flex-col gap-2 rounded-md border border-border p-3">
+                <SectionLabel>{phase.title}</SectionLabel>
+                {(phase.window || phase.subtitle) && (
+                  <p className="type-body text-muted-foreground">
+                    {phase.window} {phase.subtitle}
+                  </p>
+                )}
+                <ol className="flex flex-col gap-1.5 type-body">
+                  {steps
+                    .filter((step) => step.phaseId === phase.id)
+                    .map((step) => (
+                      <li key={step.id}>
+                        {step.title}
+                        {step.owner ? ` · ${step.owner}` : ""}
+                        {step.status !== "planned" ? ` · ${step.status}` : ""}
+                      </li>
+                    ))}
+                </ol>
+              </section>
+            ))}
+          {nodes.length > 0 && (
+            <div className="flex flex-col gap-2 rounded-md border border-border p-3 type-body">
+              {nodes.map((node) => (
+                <div key={node.id}>
+                  {node.label}
+                  {node.subtitle ? ` · ${node.subtitle}` : ""}
+                </div>
               ))}
-            </ol>
-          )}
-
-          {nodes.length > 0 && buckets.length === 0 && steps.length === 0 && (
-            <div className="flex flex-wrap gap-1.5 rounded-md border border-border/80 bg-card/60 p-3">
-              {nodes.map((n) => (
-                <Badge size="xs" key={n.id} variant="outline">
-                  {n.label} ({n.lane})
-                </Badge>
+              {(p.archEdges ?? []).map((edge) => (
+                <div key={edge.id} className="type-label text-muted-foreground">
+                  {nodes.find((node) => node.id === edge.from)?.label || edge.from} →{" "}
+                  {nodes.find((node) => node.id === edge.to)?.label || edge.to}
+                  {edge.label ? ` · ${edge.label}` : ""}
+                </div>
               ))}
             </div>
           )}

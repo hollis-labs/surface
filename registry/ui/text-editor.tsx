@@ -139,7 +139,7 @@ function TextEditor({
       data-slot="text-editor"
       data-keys-own={markdown ? "cmd+b cmd+i cmd+k ctrl+b ctrl+i ctrl+k" : undefined}
       className={cn(
-        "block size-full min-h-0 resize-none border-0 bg-transparent px-4 py-3 font-mono text-sm leading-relaxed text-foreground outline-none placeholder:text-muted-foreground disabled:cursor-not-allowed disabled:opacity-50",
+        "block size-full min-h-0 resize-none border-0 bg-transparent px-4 py-3 type-body text-foreground outline-none placeholder:text-muted-foreground disabled:cursor-not-allowed disabled:opacity-50",
         className
       )}
       onKeyDown={(e) => {

@@ -33,6 +33,7 @@ type CardOutcome =
 
 /** What every answerable card takes. */
 interface AnswerableCardProps {
+  density?: "default" | "inline"
   title?: string
   state: CardState
   /** A submit is running. */
@@ -82,6 +83,7 @@ function CardStatus({ state }: { state: CardState }) {
 }
 
 interface CardFrameProps extends Omit<React.ComponentProps<"div">, "title"> {
+  density?: "default" | "inline"
   title?: React.ReactNode
   icon?: React.ReactNode
   /** Goes at the right of the header: the status pill, a risk badge. */
@@ -105,12 +107,13 @@ const TONE_EDGE_STYLES: Record<NonNullable<CardFrameProps["tone"]>, string> = {
   success: "before:bg-success",
 }
 
-function CardFrame({ title, icon, meta, tone = "default", footer, className, children, ...props }: CardFrameProps) {
+function CardFrame({ title, icon, meta, tone = "default", density = "default", footer, className, children, ...props }: CardFrameProps) {
   return (
     <Card
       size="sm"
       data-slot="card-frame"
       data-tone={tone}
+      data-density={density}
       className={cn(
         "relative w-full overflow-hidden border border-border/90 bg-card/95 shadow-xs before:absolute before:inset-y-0 before:left-0 before:w-1",
         TONE_EDGE_STYLES[tone],
@@ -120,8 +123,8 @@ function CardFrame({ title, icon, meta, tone = "default", footer, className, chi
       {...props}
     >
       {(title || meta) && (
-        <CardHeader className="border-b border-border/65 bg-muted/35 px-3.5 py-2.5">
-          <CardTitle className="flex min-w-0 items-center gap-2.5 text-[13px] font-semibold tracking-tight text-foreground">
+        <CardHeader className="border-b border-border/65 bg-muted/35 px-3.5 py-2.5 group-data-[density=inline]/card:px-2 group-data-[density=inline]/card:py-1.5">
+          <CardTitle className="flex min-w-0 items-center gap-2.5 text-foreground">
             {icon && (
               <span
                 className={cn(
@@ -137,9 +140,9 @@ function CardFrame({ title, icon, meta, tone = "default", footer, className, chi
           {meta && <CardAction className="flex items-center gap-1.5">{meta}</CardAction>}
         </CardHeader>
       )}
-      {children && <CardContent className="flex flex-col gap-3 px-3.5 py-3">{children}</CardContent>}
+      {children && <CardContent className="flex flex-col gap-3 px-3.5 py-3 group-data-[density=inline]/card:px-2 group-data-[density=inline]/card:py-2">{children}</CardContent>}
       {footer && (
-        <CardFooter className="flex-col items-stretch gap-2 border-t border-border/65 bg-muted/20 px-3.5 py-2.5">
+        <CardFooter className="flex-col items-stretch gap-2 border-t border-border/65 bg-muted/20 px-3.5 py-2.5 group-data-[density=inline]/card:px-2 group-data-[density=inline]/card:py-1.5">
           {footer}
         </CardFooter>
       )}
@@ -163,7 +166,7 @@ function CardReceipt({ state, children }: { state: CardState; children?: React.R
   if (state === "open") return null
   const s = STATES[state]
   return (
-    <div data-slot="card-receipt" role="status" className="flex min-w-0 items-start gap-2 text-xs text-muted-foreground">
+    <div data-slot="card-receipt" role="status" className="flex min-w-0 items-start gap-2 type-meta text-muted-foreground">
       <s.icon className="mt-0.5 size-3.5 shrink-0" />
       <span className="min-w-0">
         {s.text}
@@ -187,13 +190,16 @@ function CardFoot({
   draft,
   onDraft,
   children,
+  error,
+  onRetry,
 }: Pick<
   AnswerableCardProps,
   "state" | "stale" | "onReload" | "receipt" | "expires" | "allowOther" | "busy" | "onRespond" | "draft" | "onDraft"
-> & { children: React.ReactNode }) {
+> & { children: React.ReactNode; error?: string; onRetry?: () => void }) {
   const [otherOpen, setOtherOpen] = React.useState(() => typeof draft?.__other === "string" && draft.__other !== "")
   const [otherText, setOtherText] = React.useState(() => (typeof draft?.__other === "string" ? draft.__other : ""))
   const [sendingOther, setSendingOther] = React.useState(false)
+  const [otherError, setOtherError] = React.useState<string>()
   if (state !== "open" && state !== "pending") return <CardReceipt state={state}>{receipt}</CardReceipt>
   const working = sendingOther || busy === true || state === "pending"
   const disabled = state !== "open" || working || stale === true
@@ -201,11 +207,14 @@ function CardFoot({
     const text = otherText.trim()
     if (!text || disabled || !onRespond) return
     setSendingOther(true)
+    setOtherError(undefined)
     try {
       await onRespond({
         status: "submitted",
         answers: [{ questionId: "other", value: "other", note: text }],
       })
+    } catch {
+      setOtherError("Could not send your response. Your input is kept. Try again.")
     } finally {
       setSendingOther(false)
     }
@@ -216,8 +225,14 @@ function CardFoot({
   }
   return (
     <>
+      {(otherError || error) && (
+        <div role="alert" className="flex flex-wrap items-center justify-between gap-2 type-body text-destructive">
+          <span>{otherError || error}</span>
+          <Button variant="outline" size="xs" disabled={disabled} onClick={() => otherError ? void sendOther() : onRetry?.()}>Retry response</Button>
+        </div>
+      )}
       {stale && (
-        <div role="alert" className="flex items-center justify-between gap-2 text-xs text-warning">
+        <div role="alert" className="flex items-center justify-between gap-2 type-meta text-warning">
           <span>This changed while you were answering. What you entered is kept.</span>
           {onReload && (
             <Button variant="outline" size="xs" onClick={onReload}>
@@ -246,7 +261,7 @@ function CardFoot({
         </div>
       )}
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <span className="flex items-center gap-2 text-xs text-muted-foreground">
+        <span className="flex items-center gap-2 type-meta text-muted-foreground">
           {expires ? <span>Expires {expires}</span> : null}
           {allowOther && (
             <Button
@@ -286,18 +301,28 @@ function useCardDraft(draft: CardDraft, onDraft: AnswerableCardProps["onDraft"])
 /** Runs a card's responder with a busy flag around it, and says whether its controls are off. */
 function useCardRespond({ state, busy, stale, onRespond }: Pick<AnswerableCardProps, "state" | "busy" | "stale" | "onRespond">) {
   const [sending, setSending] = React.useState(false)
+  const [error, setError] = React.useState<string>()
+  const lastOutcome = React.useRef<CardOutcome | null>(null)
+  const inFlight = React.useRef(false)
   const working = sending || busy === true || state === "pending"
   const disabled = state !== "open" || working || stale === true
   const respond = async (outcome: CardOutcome) => {
-    if (disabled) return
+    if (disabled || inFlight.current) return
+    inFlight.current = true
+    lastOutcome.current = outcome
+    setError(undefined)
     setSending(true)
     try {
       await onRespond(outcome)
+    } catch {
+      setError("Could not send your response. Your input is kept. Try again.")
     } finally {
+      inFlight.current = false
       setSending(false)
     }
   }
-  return { disabled, working, respond }
+  const retry = () => { if (lastOutcome.current) void respond(lastOutcome.current) }
+  return { disabled, working, respond, error, retry }
 }
 
 export { CardActions, CardBody, CardFoot, CardFrame, CardReceipt, CardStatus, useCardDraft, useCardRespond }

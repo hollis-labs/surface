@@ -4,7 +4,7 @@
  * `make ui-shots` photographs each section in dark and light. Nothing here calls the server.
  */
 import type { ViewProps } from "@hollis-labs/surface-page/sdk"
-import { PALETTES, type Palette, paletteById, type TypeStyle } from "@hollis-labs/surface-theme"
+import { PALETTES, type Palette, type TypeStyle } from "@hollis-labs/surface-theme"
 import { useLayoutEffect, useMemo, useRef, useState } from "react"
 import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "@/components/ui/empty"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
@@ -20,11 +20,32 @@ import { Genui } from "./genui"
 import { Overlays } from "./overlays"
 import { DraftFilter } from "./Specimen"
 import { InPalette, Theme, ThemeChoice } from "./theme"
+import { ViewKit } from "./view-kit"
 import { Windows } from "./windows"
 import { Workflows } from "./workflows"
 
+// A synthetic fixture exercises the supported light mode; shipped palettes are currently dark.
+const LIGHT_FIXTURE: Palette = {
+  id: "audit-light",
+  name: "Light audit fixture",
+  mode: "light",
+  source: "Gallery test fixture",
+  background: "#ffffff",
+  foreground: "#1f2937",
+  accent: "#1756a9",
+  red: "#b42318",
+  green: "#167443",
+  yellow: "#8c6200",
+  blue: "#1756a9",
+  magenta: "#943d87",
+  cyan: "#00727a",
+}
+const GALLERY_PALETTES = [...PALETTES, LIGHT_FIXTURE]
+const galleryPaletteById = (id: string) => GALLERY_PALETTES.find((p) => p.id === id)
+
 /** The sections, in order. Their ids name the screenshots. */
 export const SECTIONS = [
+  { id: "view-kit", title: "View kit", draw: ViewKit },
   { id: "cards", title: "Cards", draw: Cards },
   { id: "workflows", title: "Workflows", draw: Workflows },
   { id: "theme", title: "Theme", draw: Theme },
@@ -104,7 +125,7 @@ export function GalleryTabs({
   // The palette and type style the gallery is drawn in: from the URL (?palette=, ?type=), else as last
   // chosen in this browser, else the default. The page around it keeps its own.
   const [palette, setPalette] = useState<Palette>(
-    () => paletteById(remembered("palette") ?? "") ?? (PALETTES[0] as Palette),
+    () => galleryPaletteById(remembered("palette") ?? "") ?? (PALETTES[0] as Palette),
   )
   const [type, setType] = useState<TypeStyle>(() => (remembered("type") === "mono" ? "mono" : "mixed"))
   const choice = useMemo(
@@ -145,16 +166,16 @@ export function GalleryTabs({
               <Select
                 value={palette.id}
                 onValueChange={(v) => {
-                  const p = paletteById(String(v))
+                  const p = galleryPaletteById(String(v))
                   if (p) choice.setPalette(p)
                 }}
-                items={PALETTES.map((p) => ({ value: p.id, label: p.name }))}
+                items={GALLERY_PALETTES.map((p) => ({ value: p.id, label: p.name }))}
               >
                 <SelectTrigger size="sm" aria-label="Palette">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  {PALETTES.map((p) => (
+                  {GALLERY_PALETTES.map((p) => (
                     <SelectItem key={p.id} value={p.id}>
                       {p.name}
                     </SelectItem>

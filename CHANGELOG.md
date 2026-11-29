@@ -5,6 +5,9 @@ One version for the whole of Surface: the registry at the tag, the Go module and
 
 ## Unreleased
 
+- Upgrade the embedded Nanite runtime to v0.19.0, providing durable per-turn tool-policy
+  support for the context integration. Surface context activation and enforcement remain pending.
+
 - **Agent chat: usage at API prices, and subscription windows.** The session usage strip shows what its tokens
   would have cost at API rates, priced per model from llm-gateway's catalog (models.dev prices), and its
   runtime's subscription window from usage-monitor (for example "Claude max weekly 4% used · this seat ~25% of

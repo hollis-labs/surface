@@ -20,6 +20,7 @@ import { Icon, type Mark, type ModuleWeb, replyMark, resolveMark, useEvent, type
 import { type SavedObjectItem, toggleObjectBookmark, toggleObjectPin, useSavedObjects } from "../sdk/objectActions"
 import { allSettings, call, loadSettings, type SettingEntry, setSetting } from "../sdk/runtime"
 import { AlignWorkbench } from "./AlignWorkbench"
+import { BuildEvidence } from "./BuildEvidence"
 import { ContextInspector } from "./ContextInspector"
 import {
   MAX_NAV_DEPTH,
@@ -583,197 +584,203 @@ function Settings({ win, desk }: ViewProps) {
   const activeMeta = SETTINGS_SECTIONS.find((s) => s.id === section) ?? SETTINGS_SECTIONS[0]
 
   return (
-    <div className="flex h-full min-h-0 bg-background text-xs">
-      {/* Left Navigation Sidebar */}
-      <aside className="flex w-52 shrink-0 flex-col gap-2 border-r border-border bg-card/40 p-2.5">
-        <div className="px-1 pt-0.5">
-          <div className="font-semibold text-foreground text-xs">Settings Workbench</div>
-          <p className="text-[11px] text-muted-foreground">Live database config — zero restart.</p>
-        </div>
-        <div className="relative">
-          <Input
-            className="h-7 pl-2 text-xs"
-            placeholder="Filter settings…"
-            aria-label="Filter settings"
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-          />
-          {search && (
-            <Button
-              variant="ghost"
-              size="icon-xs"
-              className="absolute top-1 right-1 h-5 w-5"
-              onClick={() => setSearch("")}
-              aria-label="Clear filter"
-            >
-              <Icon name="x" size={10} />
-            </Button>
-          )}
-        </div>
-        <nav aria-label="Settings categories" className="flex flex-col gap-0.5">
-          {SETTINGS_SECTIONS.map((s) => {
-            const active = !q && section === s.id
-            return (
+    <div className="@container/settings h-full min-h-0">
+      <div className="flex h-full min-h-0 flex-col bg-background text-xs @2xl/settings:flex-row">
+        {/* Left Navigation Sidebar */}
+        <aside className="flex w-full shrink-0 flex-col gap-2 border-border border-b bg-card/40 p-2.5 @2xl/settings:w-52 @2xl/settings:border-r @2xl/settings:border-b-0">
+          <div className="px-1 pt-0.5">
+            <div className="font-semibold text-foreground text-xs">Settings Workbench</div>
+            <p className="text-[11px] text-muted-foreground">Live database config — zero restart.</p>
+          </div>
+          <div className="relative">
+            <Input
+              className="h-7 pl-2 text-xs"
+              placeholder="Filter settings…"
+              aria-label="Filter settings"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+            />
+            {search && (
               <Button
-                key={s.id}
-                variant={active ? "secondary" : "ghost"}
-                size="sm"
-                className="h-7 justify-start gap-2 px-2 text-xs"
-                onClick={() => {
-                  setSearch("")
-                  setSection(s.id)
-                }}
+                variant="ghost"
+                size="icon-xs"
+                className="absolute top-1 right-1 h-5 w-5"
+                onClick={() => setSearch("")}
+                aria-label="Clear filter"
               >
-                <Icon name={s.icon} size={13} className={active ? "text-primary" : "text-muted-foreground"} />
-                <span className="truncate">{s.label}</span>
+                <Icon name="x" size={10} />
               </Button>
-            )
-          })}
-        </nav>
-        <div className="mt-auto rounded-md border border-border/60 bg-muted/20 p-2 text-[11px] text-muted-foreground">
-          <div className="flex items-center justify-between">
-            <span>Total settings</span>
-            <span className="font-mono text-foreground">{visibleEntries.length}</span>
+            )}
           </div>
-          <div className="flex items-center justify-between">
-            <span>Custom overrides</span>
-            <span className="font-mono text-primary">{visibleEntries.filter((e) => e.set).length}</span>
-          </div>
-        </div>
-      </aside>
-
-      {/* Main Content Area */}
-      <div className="min-h-0 flex-1 overflow-y-auto p-4">
-        <div className="mx-auto flex max-w-2xl flex-col gap-4">
-          {error && (
-            <div className="rounded-md border border-destructive/50 bg-destructive/10 px-3 py-2 text-destructive text-xs">
-              {error}
+          <nav
+            aria-label="Settings categories"
+            className="grid grid-cols-2 gap-0.5 @2xl/settings:flex @2xl/settings:flex-col"
+          >
+            {SETTINGS_SECTIONS.map((s) => {
+              const active = !q && section === s.id
+              return (
+                <Button
+                  key={s.id}
+                  variant={active ? "secondary" : "ghost"}
+                  size="sm"
+                  className="h-7 justify-start gap-2 px-2 text-xs"
+                  onClick={() => {
+                    setSearch("")
+                    setSection(s.id)
+                  }}
+                >
+                  <Icon name={s.icon} size={13} className={active ? "text-primary" : "text-muted-foreground"} />
+                  <span className="truncate">{s.label}</span>
+                </Button>
+              )
+            })}
+          </nav>
+          <div className="mt-auto rounded-md border border-border/60 bg-muted/20 p-2 text-[11px] text-muted-foreground">
+            <div className="flex items-center justify-between">
+              <span>Total settings</span>
+              <span className="font-mono text-foreground">{visibleEntries.length}</span>
             </div>
-          )}
+            <div className="flex items-center justify-between">
+              <span>Custom overrides</span>
+              <span className="font-mono text-primary">{visibleEntries.filter((e) => e.set).length}</span>
+            </div>
+          </div>
+        </aside>
 
-          {q ? (
-            <section className="flex flex-col gap-2">
-              <header className="border-b border-border pb-2">
-                <h2 className="font-semibold text-foreground text-sm">
-                  Search Results for “{search}” ({filteredEntries.length})
-                </h2>
-              </header>
-              {filteredEntries.length === 0 ? (
-                <p className="py-6 text-center text-muted-foreground text-xs">No matching settings.</p>
-              ) : (
-                <div className="rounded-md border border-border/80 bg-card/60 px-3 py-1">
-                  {filteredEntries.map((e) => (
-                    <SettingControl key={e.full_key} entry={e} onChange={change} onReset={reset} />
-                  ))}
-                </div>
-              )}
-            </section>
-          ) : (
-            <>
-              <header className="flex items-start justify-between gap-3 border-b border-border pb-2.5">
-                <div className="flex flex-col gap-0.5">
-                  <div className="flex items-center gap-2">
-                    <Icon name={activeMeta.icon} size={15} className="text-primary" />
-                    <h2 className="font-semibold text-foreground text-sm">{activeMeta.label}</h2>
+        {/* Main Content Area */}
+        <div className="min-h-0 flex-1 overflow-y-auto p-4">
+          <div className="mx-auto flex max-w-2xl flex-col gap-4">
+            <BuildEvidence />
+            {error && (
+              <div className="rounded-md border border-destructive/50 bg-destructive/10 px-3 py-2 text-destructive text-xs">
+                {error}
+              </div>
+            )}
+
+            {q ? (
+              <section className="flex flex-col gap-2">
+                <header className="border-b border-border pb-2">
+                  <h2 className="font-semibold text-foreground text-sm">
+                    Search Results for “{search}” ({filteredEntries.length})
+                  </h2>
+                </header>
+                {filteredEntries.length === 0 ? (
+                  <p className="py-6 text-center text-muted-foreground text-xs">No matching settings.</p>
+                ) : (
+                  <div className="rounded-md border border-border/80 bg-card/60 px-3 py-1">
+                    {filteredEntries.map((e) => (
+                      <SettingControl key={e.full_key} entry={e} onChange={change} onReset={reset} />
+                    ))}
                   </div>
-                  <p className="text-muted-foreground text-xs">{activeMeta.subtitle}</p>
-                </div>
-                {section === "workspace" && (
-                  <Button variant="outline" size="xs" onClick={() => void desk.open("surface.layouts")}>
-                    <Icon name="layout-dashboard" size={11} />
-                    Manage Saved Layouts
-                  </Button>
                 )}
-              </header>
-
-              {section === "appearance" && (
-                <div className="rounded-md border border-border/80 bg-card/60 px-3 py-1">
-                  {appearanceEntries.map((e) => (
-                    <SettingControl key={e.full_key} entry={e} onChange={change} onReset={reset} />
-                  ))}
-                </div>
-              )}
-
-              {section === "workspace" && (
-                <div className="flex flex-col gap-3">
-                  <div className="rounded-md border border-border/80 bg-card/60 p-3">
-                    <div className="flex items-center justify-between">
-                      <div className="flex flex-col gap-0.5">
-                        <span className="font-medium text-foreground text-xs">Module Window Behavior</span>
-                        <span className="text-[11px] text-muted-foreground">
-                          Modules open full-frame by default and replace the previous module when switched. Closing a
-                          module restores the previous module or trail. Autotiling happens within modules that opt into
-                          multi-pane tiling (such as Terminal).
-                        </span>
-                      </div>
-                      <Badge variant="secondary" className="shrink-0 font-mono text-[10px]">
-                        Full by default
-                      </Badge>
+              </section>
+            ) : (
+              <>
+                <header className="flex items-start justify-between gap-3 border-b border-border pb-2.5">
+                  <div className="flex flex-col gap-0.5">
+                    <div className="flex items-center gap-2">
+                      <Icon name={activeMeta.icon} size={15} className="text-primary" />
+                      <h2 className="font-semibold text-foreground text-sm">{activeMeta.label}</h2>
                     </div>
+                    <p className="text-muted-foreground text-xs">{activeMeta.subtitle}</p>
                   </div>
+                  {section === "workspace" && (
+                    <Button variant="outline" size="xs" onClick={() => void desk.open("surface.layouts")}>
+                      <Icon name="layout-dashboard" size={11} />
+                      Manage Saved Layouts
+                    </Button>
+                  )}
+                </header>
+
+                {section === "appearance" && (
                   <div className="rounded-md border border-border/80 bg-card/60 px-3 py-1">
-                    {workspaceEntries.map((e) => (
+                    {appearanceEntries.map((e) => (
                       <SettingControl key={e.full_key} entry={e} onChange={change} onReset={reset} />
                     ))}
                   </div>
-                </div>
-              )}
+                )}
 
-              {section === "navigation" && <NavGroupConfigEditor />}
-
-              {section === "agent" && (
-                <div className="flex flex-col gap-3">
-                  <section className="rounded-md border border-border/80 bg-card/60 p-3">
-                    <div className="mb-2 border-b border-border/60 pb-1.5">
-                      <h3 className="font-semibold text-foreground text-xs">Module Agents</h3>
+                {section === "workspace" && (
+                  <div className="flex flex-col gap-3">
+                    <div className="rounded-md border border-border/80 bg-card/60 p-3">
+                      <div className="flex items-center justify-between">
+                        <div className="flex flex-col gap-0.5">
+                          <span className="font-medium text-foreground text-xs">Module Window Behavior</span>
+                          <span className="text-[11px] text-muted-foreground">
+                            Modules open full-frame by default and replace the previous module when switched. Closing a
+                            module restores the previous module or trail. Autotiling happens within modules that opt
+                            into multi-pane tiling (such as Terminal).
+                          </span>
+                        </div>
+                        <Badge variant="secondary" className="shrink-0 font-mono text-[10px]">
+                          Full by default
+                        </Badge>
+                      </div>
                     </div>
-                    <AgentBindings />
-                  </section>
-                  <div className="rounded-md border border-border/80 bg-card/60 px-3 py-1">
-                    {agentEntries.map((e) => (
-                      <SettingControl key={e.full_key} entry={e} onChange={change} onReset={reset} />
+                    <div className="rounded-md border border-border/80 bg-card/60 px-3 py-1">
+                      {workspaceEntries.map((e) => (
+                        <SettingControl key={e.full_key} entry={e} onChange={change} onReset={reset} />
+                      ))}
+                    </div>
+                  </div>
+                )}
+
+                {section === "navigation" && <NavGroupConfigEditor />}
+
+                {section === "agent" && (
+                  <div className="flex flex-col gap-3">
+                    <section className="rounded-md border border-border/80 bg-card/60 p-3">
+                      <div className="mb-2 border-b border-border/60 pb-1.5">
+                        <h3 className="font-semibold text-foreground text-xs">Module Agents</h3>
+                      </div>
+                      <AgentBindings />
+                    </section>
+                    <div className="rounded-md border border-border/80 bg-card/60 px-3 py-1">
+                      {agentEntries.map((e) => (
+                        <SettingControl key={e.full_key} entry={e} onChange={change} onReset={reset} />
+                      ))}
+                    </div>
+                  </div>
+                )}
+
+                {section === "connections" && (
+                  <div className="flex flex-col gap-3">
+                    {connectionScopes.map((scope) => (
+                      <section key={scope} className="rounded-md border border-border/80 bg-card/60 p-3">
+                        <div className="mb-1.5 flex items-center justify-between border-b border-border/60 pb-1.5">
+                          <h3 className="font-semibold text-foreground text-xs">{scopeTitle(scope)}</h3>
+                          <code className="font-mono text-[10px] text-muted-foreground">{scope}</code>
+                        </div>
+                        {connectionEntries
+                          .filter((e) => e.scope === scope)
+                          .map((e) => (
+                            <SettingControl key={e.full_key} entry={e} onChange={change} onReset={reset} />
+                          ))}
+                      </section>
                     ))}
                   </div>
-                </div>
-              )}
+                )}
 
-              {section === "connections" && (
-                <div className="flex flex-col gap-3">
-                  {connectionScopes.map((scope) => (
-                    <section key={scope} className="rounded-md border border-border/80 bg-card/60 p-3">
-                      <div className="mb-1.5 flex items-center justify-between border-b border-border/60 pb-1.5">
-                        <h3 className="font-semibold text-foreground text-xs">{scopeTitle(scope)}</h3>
-                        <code className="font-mono text-[10px] text-muted-foreground">{scope}</code>
-                      </div>
-                      {connectionEntries
-                        .filter((e) => e.scope === scope)
-                        .map((e) => (
-                          <SettingControl key={e.full_key} entry={e} onChange={change} onReset={reset} />
-                        ))}
-                    </section>
-                  ))}
-                </div>
-              )}
-
-              {section === "modules" && (
-                <div className="flex flex-col gap-3">
-                  {moduleScopes.map((scope) => (
-                    <section key={scope} className="rounded-md border border-border/80 bg-card/60 p-3">
-                      <div className="mb-1.5 flex items-center justify-between border-b border-border/60 pb-1.5">
-                        <h3 className="font-semibold text-foreground text-xs">{scopeTitle(scope)}</h3>
-                        <code className="font-mono text-[10px] text-muted-foreground">{scope}</code>
-                      </div>
-                      {moduleEntries
-                        .filter((e) => e.scope === scope)
-                        .map((e) => (
-                          <SettingControl key={e.full_key} entry={e} onChange={change} onReset={reset} />
-                        ))}
-                    </section>
-                  ))}
-                </div>
-              )}
-            </>
-          )}
+                {section === "modules" && (
+                  <div className="flex flex-col gap-3">
+                    {moduleScopes.map((scope) => (
+                      <section key={scope} className="rounded-md border border-border/80 bg-card/60 p-3">
+                        <div className="mb-1.5 flex items-center justify-between border-b border-border/60 pb-1.5">
+                          <h3 className="font-semibold text-foreground text-xs">{scopeTitle(scope)}</h3>
+                          <code className="font-mono text-[10px] text-muted-foreground">{scope}</code>
+                        </div>
+                        {moduleEntries
+                          .filter((e) => e.scope === scope)
+                          .map((e) => (
+                            <SettingControl key={e.full_key} entry={e} onChange={change} onReset={reset} />
+                          ))}
+                      </section>
+                    ))}
+                  </div>
+                )}
+              </>
+            )}
+          </div>
         </div>
       </div>
     </div>

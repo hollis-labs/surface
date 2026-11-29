@@ -4,7 +4,8 @@
 // page bundles with its `@/components/ui/*` imports pointed at installed components (this repo's).
 // Nothing is published. Usage: node scripts/pack-check.mjs [--keep]
 import { execFileSync } from "node:child_process"
-import { mkdtempSync, readdirSync, rmSync, writeFileSync } from "node:fs"
+import { createHash } from "node:crypto"
+import { mkdtempSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs"
 import { tmpdir } from "node:os"
 import { join, resolve } from "node:path"
 
@@ -49,6 +50,37 @@ await build({
   logLevel: "error",
 })
 console.log("@hollis-labs/surface-page: bundles (index, sdk, gallery) against installed components")
+
+// Exercise the published Vite plugin from the tarball in a clean consumer. Its
+// evidence must hash the CSS actually consumed, not a locally rewritten lock hash.
+const { surfacePage } = await import(join(dir, "node_modules/@hollis-labs/surface-page/vite.js"))
+const { build: viteBuild } = await import(join(root, "node_modules/vite/dist/node/index.js"))
+mkdirSync(join(dir, "src/components"), { recursive: true })
+const themeFile = join(dir, "src/components/surface.css")
+const theme = "/* installed consumer theme fixture */\nbody { color: rebeccapurple; }\n"
+writeFileSync(themeFile, theme)
+writeFileSync(join(dir, "plugin-entry.js"), 'import "./src/components/surface.css"; console.log("consumer")\n')
+const pluginBuild = () => viteBuild({
+  configFile: false,
+  root: dir,
+  plugins: [surfacePage()],
+  resolve: { alias: { "@": join(dir, "src") } },
+  build: { outDir: join(dir, "plugin-dist"), rollupOptions: { input: join(dir, "plugin-entry.js") } },
+  logLevel: "error",
+})
+await pluginBuild()
+const evidence = JSON.parse(readFileSync(join(dir, "plugin-dist/surface-build.json"), "utf8"))
+const pageVersion = JSON.parse(readFileSync(join(dir, "node_modules/@hollis-labs/surface-page/package.json"), "utf8")).version
+if (evidence.surface_version !== pageVersion || evidence.theme_sha256 !== createHash("sha256").update(theme).digest("hex"))
+  throw new Error("published Vite plugin emitted incorrect consumer evidence")
+writeFileSync(join(dir, "plugin-entry.js"), 'console.log("theme omitted")\n')
+let rejected = false
+try { await pluginBuild() } catch (error) {
+  if (!String(error).includes("not consumed")) throw error
+  rejected = true
+}
+if (!rejected) throw new Error("published plugin blessed an unconsumed theme")
+console.log("@hollis-labs/surface-page/vite: packaged consumer evidence and unconsumed-theme negative pass")
 
 try {
   execFileSync(join(dir, "node_modules/.bin/surface-ui"), ["status"], { cwd: dir, stdio: "pipe" })

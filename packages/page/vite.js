@@ -19,6 +19,7 @@
 // machine. Import it from the app's CSS (`@import "./generated/surface-modules.css";`) and keep it
 // out of git: the path differs per machine. Without Surface modules it is an empty comment.
 import { execFileSync } from "node:child_process"
+import { createHash } from "node:crypto"
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs"
 import { dirname, join, resolve, sep } from "node:path"
 
@@ -37,9 +38,10 @@ function goRoot(dir) {
 }
 
 /** @returns {import("vite").Plugin} */
-export function surfacePage() {
+export function surfacePage({ theme } = {}) {
   let surfaceDir = null
   let appRoot = null
+  let themeFile = null
   const findSurface = () => {
     if (surfaceDir !== null) return surfaceDir
     const root = goRoot(appRoot ?? process.cwd())
@@ -108,6 +110,23 @@ export function surfacePage() {
           'surface-page: the page imports "@/components/ui/*" from the app. Set resolve.alias { "@": "<your src dir>" } in vite.config.',
         )
       }
+      const source = config.resolve.alias.find((a) => a.find === "@")?.replacement ?? join(appRoot, "src")
+      themeFile = theme ? resolve(appRoot, theme) : join(source, "components", "surface.css")
+    },
+    generateBundle() {
+      if (!themeFile || !existsSync(themeFile))
+        this.error("surface-page: installed theme is missing; sync the registry or set surfacePage({ theme })")
+      if (!this.getWatchFiles().some((file) => resolve(file) === resolve(themeFile)))
+        this.error("surface-page: the configured theme was not consumed by this page build")
+      const pkg = JSON.parse(readFileSync(new URL("./package.json", import.meta.url), "utf8"))
+      this.emitFile({
+        type: "asset",
+        fileName: "surface-build.json",
+        source: `${JSON.stringify({
+          surface_version: pkg.version,
+          theme_sha256: createHash("sha256").update(readFileSync(themeFile)).digest("hex"),
+        })}\n`,
+      })
     },
     async resolveId(source, importer, options) {
       if (source.startsWith(SPECIFIER)) {

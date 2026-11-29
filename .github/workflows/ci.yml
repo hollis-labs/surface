@@ -12,6 +12,8 @@ concurrency:
   cancel-in-progress: true
 jobs:
   test:
+    env:
+      STYLE_BASE_REF: ${{ github.event.pull_request.base.sha || github.event.before }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
@@ -28,6 +30,7 @@ jobs:
           npm ci
           npm run typecheck
           npm run lint
+          npm run test:style
       # What npm would get: build and pack every package, install the tarballs elsewhere, use them.
       - name: Packages build, pack and work from their tarballs
         run: npm run pack-check
@@ -51,3 +54,28 @@ jobs:
           version: v2.11.4
       - name: hygiene (secrets, hosts, private paths; tree and history)
         run: python3 scripts/scan-public --ref HEAD
+
+  rendered-audit:
+    runs-on: ubuntu-latest
+    env:
+      STYLE_BASE_REF: ${{ github.event.pull_request.base.sha || github.event.before }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm ci
+      - name: Seeded gallery at 1280 and 390 in two palettes
+        run: npm run audit:rendered -- --out artifacts/rendered-audit
+      - name: Rendered audit summary
+        if: always()
+        run: cat artifacts/rendered-audit/audit.md >> "$GITHUB_STEP_SUMMARY"
+      - name: Audit table and screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: rendered-audit
+          path: artifacts/rendered-audit
+          if-no-files-found: error

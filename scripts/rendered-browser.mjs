@@ -1,0 +1,148 @@
+// Shared CDP helpers. No hidden-scrollbar browser flag: the audit must see those defects.
+import { createServer } from "node:net"
+export const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms))
+export const freePort = () =>
+  new Promise((resolve, reject) => {
+    const server = createServer()
+    server.on("error", reject)
+    server.listen(0, "127.0.0.1", () => {
+      const port = server.address().port
+      server.close(() => resolve(port))
+    })
+  })
+export async function waitFor(url) {
+  for (let i = 0; i < 100; i++) {
+    try {
+      const r = await fetch(url)
+      if (r.ok) return r
+    } catch {}
+    await sleep(100)
+  }
+  throw new Error(`Timed out waiting for ${url}`)
+}
+export async function openPage(port) {
+  const targets = await (await waitFor(`http://127.0.0.1:${port}/json`)).json()
+  const ws = new WebSocket(targets.find((t) => t.type === "page").webSocketDebuggerUrl)
+  await new Promise((resolve, reject) => {
+    ws.onopen = resolve
+    ws.onerror = reject
+  })
+  let id = 0
+  const pending = new Map()
+  ws.onmessage = (event) => {
+    const message = JSON.parse(event.data)
+    if (!message.id) return
+    const p = pending.get(message.id)
+    if (p) {
+      pending.delete(message.id)
+      clearTimeout(p.timer)
+      message.error ? p.reject(new Error(JSON.stringify(message.error))) : p.resolve(message.result)
+    }
+  }
+  const send = (method, params = {}) =>
+    new Promise((resolve, reject) => {
+      const key = ++id
+      const timer = setTimeout(() => {
+        pending.delete(key)
+        reject(new Error(`CDP timed out: ${method}`))
+      }, 20000)
+      pending.set(key, { resolve, reject, timer })
+      ws.send(JSON.stringify({ id: key, method, params }))
+    })
+  const evaluate = async (expression) => {
+    const r = await send("Runtime.evaluate", { expression, awaitPromise: true, returnByValue: true })
+    if (r.exceptionDetails) throw new Error(r.exceptionDetails.exception?.description || "Browser evaluation failed")
+    return r.result.value
+  }
+  return { send, evaluate, close: () => ws.close() }
+}
+
+// Serialized into the page, so this deliberately has no module-scope dependencies.
+export function measure(rootSelector) {
+  const root = document.querySelector(rootSelector)
+  if (!root) throw new Error(`No audit root: ${rootSelector}`)
+  const rootBox = root.getBoundingClientRect()
+  const sizes = new Set(),
+    faces = new Set(),
+    issues = []
+  let texts = 0
+  const visible = (el) => {
+    const s = getComputedStyle(el),
+      r = el.getBoundingClientRect()
+    return s.display !== "none" && s.visibility !== "hidden" && Number(s.opacity) !== 0 && r.width > 0 && r.height > 0
+  }
+  const name = (el) =>
+    el.getAttribute("aria-label") ||
+    el
+      .getAttribute("aria-labelledby")
+      ?.split(/\s+/)
+      .map((id) => document.getElementById(id)?.textContent || "")
+      .join(" ")
+      .trim() ||
+    el.textContent?.trim() ||
+    el.getAttribute("title") ||
+    el.querySelector("img[alt]")?.getAttribute("alt")
+  const signature = (el) =>
+    `${el.tagName.toLowerCase()}${el.getAttribute("data-slot") ? `[data-slot=${el.getAttribute("data-slot")}]` : ""}`
+  for (const el of [root, ...root.querySelectorAll("*")]) {
+    if (!visible(el)) continue
+    const css = getComputedStyle(el)
+    const directText = [...el.childNodes].filter((n) => n.nodeType === Node.TEXT_NODE && n.textContent.trim())
+    if (directText.length) {
+      texts++
+      sizes.add(css.fontSize)
+      faces.add(css.fontFamily)
+      const intended = css.textOverflow === "ellipsis" || (css.webkitLineClamp && css.webkitLineClamp !== "none")
+      if (!intended)
+        for (const node of directText) {
+          const range = document.createRange()
+          range.selectNodeContents(node)
+          const boxes = [...range.getClientRects()]
+          let ancestor = el
+          while (ancestor && root.contains(ancestor)) {
+            const style = getComputedStyle(ancestor),
+              box = ancestor.getBoundingClientRect()
+            const hiddenX = ["hidden", "clip"].includes(style.overflowX),
+              hiddenY = ["hidden", "clip"].includes(style.overflowY)
+            if (
+              (hiddenX || hiddenY) &&
+              boxes.some(
+                (r) =>
+                  (hiddenX && (r.left < box.left - 2 || r.right > box.right + 2)) ||
+                  (hiddenY && (r.top < box.top - 2 || r.bottom > box.bottom + 2)),
+              )
+            ) {
+              issues.push(`clipped-text:${signature(el)}`)
+              break
+            }
+            if (style.textOverflow === "ellipsis") break
+            ancestor = ancestor.parentElement
+          }
+        }
+    }
+    if ((el.tagName === "BUTTON" || el.getAttribute("role") === "button") && !name(el))
+      issues.push(`icon-name:${signature(el)}`)
+    if (
+      el.matches(
+        '.xterm .scrollbar.vertical .slider, [data-radix-scroll-area-scrollbar], [data-slot="scroll-area-scrollbar"]',
+      ) &&
+      getComputedStyle(el).opacity !== "0"
+    )
+      issues.push(`third-party-scrollbar:${signature(el)}`)
+    if (
+      (el.scrollHeight > el.clientHeight + 2 && ["auto", "scroll"].includes(css.overflowY)) ||
+      (el.scrollWidth > el.clientWidth + 2 && ["auto", "scroll"].includes(css.overflowX))
+    ) {
+      const bar = getComputedStyle(el, "::-webkit-scrollbar")
+      if (css.scrollbarWidth !== "none" && bar.display !== "none" && bar.width !== "0px" && bar.height !== "0px")
+        issues.push(`scrollbar:${signature(el)}`)
+    }
+  }
+  return {
+    texts,
+    sizes: [...sizes].sort(),
+    faces: [...faces].sort(),
+    issues: issues.reduce((out, x) => ((out[x] = (out[x] || 0) + 1), out), {}),
+    box: { width: rootBox.width, height: rootBox.height },
+  }
+}

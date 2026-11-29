@@ -46,6 +46,10 @@ pre-commit:
 
     # ── Frontend ──────────────────────────────────────────────────────
 
+    style-gate:
+      # Whole source tree: cleanup must lower the baseline; additions cannot reuse debt.
+      run: node scripts/style-check.mjs --base HEAD
+
     web-lint:
       # Runs the LOCKFILE-INSTALLED binary from frontend/, never `npx biome`.
       #

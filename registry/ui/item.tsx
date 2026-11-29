@@ -6,13 +6,14 @@ import { cn } from "cn"
 
 import { Separator } from "@/components/ui/separator"
 
-function ItemGroup({ className, ...props }: React.ComponentProps<"div">) {
+function ItemGroup({ className, density = "default", ...props }: React.ComponentProps<"div"> & { density?: "default" | "dense" }) {
   return (
     <div
       role="list"
       data-slot="item-group"
+      data-density={density}
       className={cn(
-        "group/item-group flex w-full flex-col gap-4 has-data-[size=sm]:gap-2.5 has-data-[size=xs]:gap-2",
+        "group/item-group flex w-full flex-col gap-4 has-data-[size=sm]:gap-2.5 has-data-[size=xs]:gap-2 data-[density=dense]:gap-0 has-data-[size=dense]:gap-0",
         className
       )}
       {...props}
@@ -35,7 +36,7 @@ function ItemSeparator({
 }
 
 const itemVariants = cva(
-  "group/item flex w-full flex-wrap items-center rounded-lg border text-sm transition-colors duration-100 outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 [a]:transition-colors [a]:hover:bg-muted",
+  "group/item flex w-full flex-wrap items-center rounded-lg border type-chrome transition-colors duration-100 outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 [a]:transition-colors [a]:hover:bg-muted",
   {
     variants: {
       variant: {
@@ -44,6 +45,7 @@ const itemVariants = cva(
         muted: "border-transparent bg-muted/50",
       },
       size: {
+        dense: "min-h-7 gap-2 px-2 py-1",
         default: "gap-2.5 px-3 py-2.5",
         sm: "gap-2.5 px-3 py-2.5",
         xs: "gap-2 px-2.5 py-2 in-data-[slot=dropdown-menu-content]:p-0",
@@ -61,21 +63,26 @@ function Item({
   variant = "default",
   size = "default",
   render,
+  as = "div",
+  selected,
   ...props
-}: useRender.ComponentProps<"div"> & VariantProps<typeof itemVariants>) {
+}: useRender.ComponentProps<"div"> & VariantProps<typeof itemVariants> & { selected?: boolean; as?: "div" | "button" | "a"; href?: string; type?: "button" | "submit" | "reset" }) {
   return useRender({
     defaultTagName: "div",
     props: mergeProps<"div">(
       {
-        className: cn(itemVariants({ variant, size, className })),
+        className: cn(itemVariants({ variant, size, className }), selected && "border-l-primary bg-accent"),
+        "aria-pressed": as === "button" ? selected : undefined,
+        "aria-current": as === "a" && selected ? "page" : undefined,
       },
       props
     ),
-    render,
+    render: render ?? (as === "div" ? undefined : React.createElement(as, as === "button" ? { type: "button" } : undefined)),
     state: {
       slot: "item",
       variant,
       size,
+      selected,
     },
   })
 }
@@ -130,7 +137,7 @@ function ItemTitle({ className, ...props }: React.ComponentProps<"div">) {
     <div
       data-slot="item-title"
       className={cn(
-        "line-clamp-1 flex w-fit items-center gap-2 text-sm leading-snug font-medium underline-offset-4",
+        "line-clamp-1 flex w-fit items-center gap-2 type-chrome underline-offset-4",
         className
       )}
       {...props}
@@ -143,7 +150,7 @@ function ItemDescription({ className, ...props }: React.ComponentProps<"p">) {
     <p
       data-slot="item-description"
       className={cn(
-        "line-clamp-2 text-left text-sm leading-normal font-normal text-muted-foreground group-data-[size=xs]/item:text-xs [&>a]:underline [&>a]:underline-offset-4 [&>a:hover]:text-primary",
+        "line-clamp-2 text-left type-body text-muted-foreground [&>a]:underline [&>a]:underline-offset-4 [&>a:hover]:text-primary",
         className
       )}
       {...props}

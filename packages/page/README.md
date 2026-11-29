@@ -23,3 +23,5 @@ npx surface-ui add theme --for @hollis-labs/surface-page
 The page talks to the app's server over `/api` and `/mcp`. The full setup is in the repository's
 `registry/README.md`, under "An app in its own repository". The package's version is the Surface tag the app
 is on: its registry `ref` and the other `@hollis-labs/surface-*` packages move with it.
+
+The `surfacePage()` Vite plugin emits `surface-build.json` with the package version and the SHA-256 of the installed theme consumed by the build. It defaults to `@/components/surface.css`; use `surfacePage({ theme: "relative/path.css" })` for another location. Missing or unconsumed themes fail the build. The running app exposes the embedded evidence at `/api/version`, separately from its Go dependency version.

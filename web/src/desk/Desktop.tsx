@@ -36,6 +36,7 @@ import { BarButton, BarTip } from "./BarButton"
 import { ConfirmHost } from "./Confirm"
 import { clientCommands, jumpTo, runClient } from "./commands"
 import { useComposing } from "./composing"
+import { type DropPadDock, DropPadOverlay, toggleDropPad } from "./DropPadOverlay"
 import { GhostCursor } from "./GhostCursor"
 import { InboxBadge } from "./InboxBadge"
 import { matches, parseKeys, showKeys } from "./keys"
@@ -199,6 +200,7 @@ export function Desktop({ modules }: DesktopProps) {
   const manifest = app()
   const [palette, setPalette] = useState(false)
   const [menu, setMenu] = useState(false)
+  const [dropPadDock, setDropPadDock] = useState<DropPadDock>(null)
   // A phone or a slim window: one window at a time, with a switcher in the bar (narrow.ts).
   const narrow = useNarrow()
   const [agentOpen, setAgentOpen] = useState(() => {
@@ -249,6 +251,7 @@ export function Desktop({ modules }: DesktopProps) {
       toggleAgent,
       toggleMenu: () => setMenu((m) => !m),
       toggleBar: topBar.toggle,
+      toggleDropPad,
     }),
     [toggleAgent, topBar.toggle],
   )
@@ -532,6 +535,14 @@ export function Desktop({ modules }: DesktopProps) {
           onClick={() => toggleAgent()}
         />
 
+        <BarButton
+          icon="folder-down"
+          label="Show or hide Drop Pad"
+          tip="Drop Pad"
+          keys="⌃⌥D"
+          onClick={() => toggleDropPad()}
+        />
+
         {hasChat && (
           <BarButton
             icon="messages-square"
@@ -573,7 +584,16 @@ export function Desktop({ modules }: DesktopProps) {
         )}
         {/* isolate: the windows' stacking order stays inside the canvas, under the bar and the overlays. */}
         <div
-          className="relative isolate size-full overflow-hidden bg-desk"
+          data-dock={dropPadDock ?? undefined}
+          className={`relative isolate size-full overflow-hidden bg-desk transition-[padding] duration-150 ${
+            dropPadDock === "right"
+              ? "pr-[312px]"
+              : dropPadDock === "left"
+                ? "pl-[312px]"
+                : dropPadDock === "bottom"
+                  ? "pb-[202px]"
+                  : ""
+          }`}
           style={{ "--window-gap": `${gap}px` } as React.CSSProperties}
         >
           <WindowManager
@@ -623,6 +643,7 @@ export function Desktop({ modules }: DesktopProps) {
         </>
       )}
       <AdeAttention />
+      <DropPadOverlay narrow={narrow} onDockStripChange={setDropPadDock} />
       <Palette open={palette} onOpenChange={setPalette} commands={commands} />
       <ConfirmHost />
       <ObjectActionToastHost />

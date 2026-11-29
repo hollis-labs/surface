@@ -28,6 +28,11 @@ export {
   useNavTree,
 } from "../desk/navGroups"
 export { ObjectActionsMenu, type ObjectActionsMenuProps, ObjectContextArea } from "../desk/ObjectActionsMenu"
+export {
+  SystemInstancePane,
+  type SystemInstancePaneProps,
+  type SystemInstanceTarget,
+} from "../desk/SystemInstance"
 export { useFocusedWindow } from "../desk/store"
 export {
   WindowBreadcrumbs,

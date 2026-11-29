@@ -357,11 +357,13 @@ func (d *Desk) reduce(a Action) (win Win, changed, quiet bool, err error) {
 			key = v.DefaultKey
 		}
 		// One window of a view, or of a view and key, is brought forward instead.
+		// Even for a view without Multi:true, an explicit non-empty key opens a separate
+		// pop-out window instead of hijacking the module's existing window (Contract Rule 2 & 4).
 		for i, w := range st.Wins {
 			if w.View != a.View {
 				continue
 			}
-			if !v.Multi || (key != "" && w.Key == key) {
+			if (key == "" && !v.Multi) || (key != "" && w.Key == key) {
 				if a.Args != nil && a.Actor.Delegate() && d.busy(i) {
 					// The owner is working in it: what it shows waits for them (rule 7).
 					d.hold(i, a)

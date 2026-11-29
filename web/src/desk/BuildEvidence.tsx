@@ -64,7 +64,11 @@ export function BuildEvidence() {
             {
               id: "theme",
               label: "Theme SHA-256",
-              value: <Identifier className="break-all">{build.theme_sha256 || unknown}</Identifier>,
+              value: (
+                <span className="break-all">
+                  <Identifier>{build.theme_sha256 || unknown}</Identifier>
+                </span>
+              ),
             },
           ]}
         />

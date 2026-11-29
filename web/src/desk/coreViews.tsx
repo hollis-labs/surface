@@ -146,7 +146,9 @@ function SettingControl({
           )}
         </div>
         {entry.about && <span className="type-label text-muted-foreground ">{entry.about}</span>}
-        <Identifier className="type-identifier type-label text-muted-foreground/75">{entry.full_key}</Identifier>
+        <span className="type-label text-muted-foreground/75">
+          <Identifier>{entry.full_key}</Identifier>
+        </span>
       </div>
       <div className="flex max-w-full flex-wrap items-center gap-2">
         {entry.type === "bool" && (
@@ -332,9 +334,14 @@ function NavGroupConfigEditor() {
           </div>
           <span className="type-label text-muted-foreground">
             Modules and plugins can register nav groups or attach items via{" "}
-            <Identifier className="type-identifier type-label">registerNavGroup</Identifier> and{" "}
-            <Identifier className="type-identifier type-label">registerNavItem</Identifier>. Reorganize groups and order
-            below.
+            <span className="type-label">
+              <Identifier>registerNavGroup</Identifier>
+            </span>{" "}
+            and{" "}
+            <span className="type-label">
+              <Identifier>registerNavItem</Identifier>
+            </span>
+            . Reorganize groups and order below.
           </span>
         </div>
         <Button variant="outline" size="xs" onClick={resetMenu}>
@@ -404,7 +411,9 @@ function NavGroupConfigEditor() {
               <Badge size="xs" variant="outline">
                 L{depth} · #{group.order}
               </Badge>
-              <Identifier className="type-identifier type-label text-muted-foreground">{group.id}</Identifier>
+              <span className="type-label text-muted-foreground">
+                <Identifier>{group.id}</Identifier>
+              </span>
               <span className="ml-auto flex items-center gap-1">
                 <Select value={group.parentId ?? "__root__"} onValueChange={(v) => changeGroupParent(group, String(v))}>
                   <SelectTrigger size="sm" className="h-6 w-36 " aria-label={`Parent of ${group.title}`}>
@@ -456,9 +465,9 @@ function NavGroupConfigEditor() {
                       <span className={hidden ? "text-muted-foreground line-through" : "font-medium text-foreground"}>
                         {item.title}
                       </span>
-                      <Identifier className="type-identifier type-label text-muted-foreground">
-                        {item.viewId || item.id}
-                      </Identifier>
+                      <span className="type-label text-muted-foreground">
+                        <Identifier>{item.viewId || item.id}</Identifier>
+                      </span>
                       <span className="ml-auto flex items-center gap-1">
                         <Select value={item.groupId} onValueChange={(g) => moveItemToGroup(item.id, String(g))}>
                           <SelectTrigger size="sm" className="h-6 w-36 " aria-label={`Group for ${item.title}`}>
@@ -750,7 +759,9 @@ function Settings({ win, desk }: ViewProps) {
                       <section key={scope} className="rounded-md border border-border/80 bg-card/60 p-3">
                         <div className="mb-1.5 flex items-center justify-between border-b border-border/60 pb-1.5">
                           <h3 className="text-foreground type-chrome">{scopeTitle(scope)}</h3>
-                          <Identifier className="type-identifier type-label text-muted-foreground">{scope}</Identifier>
+                          <span className="type-label text-muted-foreground">
+                            <Identifier>{scope}</Identifier>
+                          </span>
                         </div>
                         {connectionEntries
                           .filter((e) => e.scope === scope)
@@ -768,7 +779,9 @@ function Settings({ win, desk }: ViewProps) {
                       <section key={scope} className="rounded-md border border-border/80 bg-card/60 p-3">
                         <div className="mb-1.5 flex items-center justify-between border-b border-border/60 pb-1.5">
                           <h3 className="text-foreground type-chrome">{scopeTitle(scope)}</h3>
-                          <Identifier className="type-identifier type-label text-muted-foreground">{scope}</Identifier>
+                          <span className="type-label text-muted-foreground">
+                            <Identifier>{scope}</Identifier>
+                          </span>
                         </div>
                         {moduleEntries
                           .filter((e) => e.scope === scope)

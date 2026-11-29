@@ -60,7 +60,7 @@ function Tab({ w, active }: { w: DeskWin; active: boolean }) {
         <IconButton
           variant="chrome-icon"
           size="icon-xs"
-          className={`size-5  text-muted-foreground hover:bg-destructive/20 hover:text-destructive focus-visible:opacity-100 group-focus-within/tab:opacity-100 group-hover/tab:opacity-100 dark:hover:bg-destructive/20 ${
+          className={`size-5  focus-visible:opacity-100 group-focus-within/tab:opacity-100 group-hover/tab:opacity-100 ${
             active && !w.dirty ? "" : "opacity-0"
           }`}
           title={`Close ${w.title}`}

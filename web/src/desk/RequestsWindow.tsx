@@ -44,6 +44,7 @@ import { AlignWorkbench } from "./AlignWorkbench"
 import { fromServerProposal } from "./align-contract"
 import { ObjectActionsMenu, showObjectActionToast } from "./ObjectActionsMenu"
 import { type AlignDecision, isRequestCard } from "./request-contract"
+import { createRequestLoader } from "./request-loader"
 import { desk } from "./store"
 import { WindowPaneHeader, WindowStage } from "./WindowPane"
 
@@ -186,38 +187,52 @@ export function RequestsWindow({ win, api }: ViewProps) {
     else if (typeof win.args?.proposal === "string" && win.args.proposal) setSelectedId(`proposal:${win.args.proposal}`)
   }, [win.args?.id, win.args?.card, win.args?.proposal])
 
-  const loadAll = useCallback(async () => {
-    try {
-      const [cardsRes, seatsRes, alignRes] = await Promise.allSettled([
-        call<ServerCard[]>("GET", "/api/cards?all=1"),
-        call<{ approvals: SeatApproval[] }>("GET", "/api/m/chat/h/approvals"),
-        call<ServerAlignProposal[]>("GET", "/api/m/align/proposals"),
-      ])
-      // Keep available sources usable, but never describe an unreachable source as clear.
-      if (cardsRes.status === "fulfilled")
-        setCards((cardsRes.value ?? []).filter((card) => isRequestCard(card) && !isClaimed(card)))
-      if (seatsRes.status === "fulfilled") setSeatApprovals(seatsRes.value?.approvals ?? [])
-      if (alignRes.status === "fulfilled") setProposals(alignRes.value ?? [])
-      const failed = [cardsRes, seatsRes, alignRes].flatMap((result, index) =>
-        result.status === "rejected" ? [["Cards", "Seat approvals", "Align"][index]] : [],
-      )
-      setError(
-        failed.length ? `Could not load ${failed.join(", ")}. Available requests are shown; retry to refresh.` : "",
-      )
-    } catch (e) {
-      setError(e instanceof Error ? e.message : "Could not load requests.")
-    } finally {
-      setLoading(false)
-    }
-  }, [])
+  const loaderRef = useRef<ReturnType<typeof createRequestLoader> | null>(null)
+  const loadAll = useCallback(() => loaderRef.current?.refresh() ?? Promise.resolve(), [])
 
   useEffect(() => {
-    void loadAll()
+    const loader = createRequestLoader(
+      [
+        {
+          load: async (signal) => {
+            const result = await call<ServerCard[]>("GET", "/api/cards?all=1", undefined, { signal })
+            if (!signal.aborted) setCards((result ?? []).filter((card) => isRequestCard(card) && !isClaimed(card)))
+          },
+        },
+        {
+          load: async (signal) => {
+            const result = await call<{ approvals: SeatApproval[] }>("GET", "/api/m/chat/h/approvals", undefined, {
+              signal,
+            })
+            if (!signal.aborted) setSeatApprovals(result?.approvals ?? [])
+          },
+        },
+        {
+          load: async (signal) => {
+            const result = await call<ServerAlignProposal[]>("GET", "/api/m/align/proposals", undefined, { signal })
+            if (!signal.aborted) setProposals(result ?? [])
+          },
+        },
+      ],
+      (failed) =>
+        setError(
+          failed.length
+            ? `Could not load ${failed.map((index) => ["Cards", "Seat approvals", "Align"][index]).join(", ")}. Available requests are shown; retry to refresh.`
+            : "",
+        ),
+      () => setLoading(false),
+    )
+    loaderRef.current = loader
+    void loader.refresh()
     const timer = window.setInterval(() => {
-      if (document.visibilityState === "visible") void loadAll()
+      if (document.visibilityState === "visible") void loader.refresh()
     }, 3500)
-    return () => window.clearInterval(timer)
-  }, [loadAll])
+    return () => {
+      window.clearInterval(timer)
+      loaderRef.current = null
+      loader.dispose()
+    }
+  }, [])
 
   useEvent("cards.changed", () => void loadAll())
   useEvent("align.changed", () => void loadAll())
@@ -968,7 +983,9 @@ export function RequestsWindow({ win, api }: ViewProps) {
 
       {error && (
         <div className="flex shrink-0 items-center justify-between border-b bg-destructive/10 px-3 py-1.5">
-          <MessageNotice tone="error">{error}</MessageNotice>
+          <MessageNotice tone="error" role="alert">
+            {error}
+          </MessageNotice>
           <Button size="xs" variant="outline" onClick={() => void loadAll()}>
             Retry
           </Button>

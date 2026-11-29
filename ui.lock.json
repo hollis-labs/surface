@@ -189,13 +189,13 @@
     },
     "markdown": {
       "files": {
-        "web/src/components/ui/markdown.tsx": "b8fc90d4456755d608d5cc7a46661add00dcf3f813cbede2b9c133083502f32c",
+        "web/src/components/ui/markdown.tsx": "31945a03927f845a95e20a3709983553d6d711b9d4bf467c9088cdf43f70fd06",
         "web/src/components/ui/markdown.css": "f39f80c493a1689aa374703fd5126c1ead8ef6555684c1f7d1525b58ef040d54"
       }
     },
     "message": {
       "files": {
-        "web/src/components/ui/message.tsx": "1d2fefe8c979587f822258b4e20332ca9d4fe3b8d3e06fd4605bb838bc3ed2fa"
+        "web/src/components/ui/message.tsx": "a75e5c04e4e8ceefe0e06d20a45b99bbf84f4fad9d728f5c2b752b452f080882"
       }
     },
     "popover": {

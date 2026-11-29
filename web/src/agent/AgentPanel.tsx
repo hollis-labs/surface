@@ -631,9 +631,25 @@ const Row = memo(function Row({
 }) {
   const item = useChatItem(store, id)
   useCommits(`row:${id}`)
-  return item ? (
-    <ItemView item={item} topic={topic} slot={slot} isLatest={isLatest} onSendReply={(text) => void store.send(text)} />
-  ) : null
+  if (!item) return null
+  // The panel is the frame; the turns inside it are flat. The agent's label heads what it
+  // says, and a second piece of text straight after the first carries on under the same label.
+  const side = item.kind === "user" ? (item.auto ? "note" : "user") : item.kind === "text" ? "agent" : "part"
+  return (
+    <div
+      data-row={side}
+      className="min-w-0 data-[row=user]:mt-2 data-[row=user]:first:mt-0 [[data-row=agent]+&_[data-slot=message-head]]:hidden"
+    >
+      <ItemView
+        item={item}
+        topic={topic}
+        slot={slot}
+        variant="flat"
+        isLatest={isLatest}
+        onSendReply={(text) => void store.send(text)}
+      />
+    </div>
+  )
 })
 
 /**

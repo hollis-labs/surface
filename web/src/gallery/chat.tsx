@@ -1,4 +1,5 @@
 /** The chat components with a canned conversation: no agent, no server. */
+
 import { Bot } from "lucide-react"
 import { Badge } from "@/components/ui/badge"
 import {
@@ -11,6 +12,7 @@ import {
 import { Markdown, MarkdownExtensions, type MarkdownExtensionsValue } from "@/components/ui/markdown"
 import { Message, MessageContent, MessageNotice } from "@/components/ui/message"
 import { Tool, ToolContent, ToolHeader, ToolInput, ToolOutput } from "@/components/ui/tool"
+import { ItemView } from "../agent/items"
 import { ComposerSpecimens } from "./composer"
 import { Section, Specimen } from "./Specimen"
 
@@ -94,6 +96,13 @@ const quoteAsBadge: MarkdownExtensionsValue["components"] = {
   blockquote: ({ node: _n, children }) => <Badge variant="outline">{children}</Badge>,
 }
 
+const VARIANT_ANSWER = `It is in review, with the checks passing.
+
+- Every bar control is an icon with a name and a tooltip.
+- Tabs have a close button in a fixed slot.
+
+Still open: whether the folded tab count is the right hover target.`
+
 export function Chat() {
   return (
     <>
@@ -139,6 +148,36 @@ export function Chat() {
               </ConversationViewport>
               <ConversationScrollButton />
             </Conversation>
+          </div>
+        </Specimen>
+        <Specimen label="Message variants: card (the agent panel) and flat (a conversation window)" wide>
+          {/* The same turn drawn both ways, at a panel's width. */}
+          <div className="grid w-full grid-cols-1 gap-4 md:grid-cols-2">
+            {(["card", "flat"] as const).map((variant) => (
+              <div key={variant} className="flex flex-col gap-2 rounded-md border border-border bg-background p-3">
+                <span className="font-mono text-[10.5px] tracking-[0.08em] text-muted-foreground uppercase">
+                  {variant}
+                </span>
+                <ItemView item={{ kind: "user", id: `${variant}-u`, text: "Where did we leave the header work?" }} />
+                <ItemView
+                  item={{ kind: "text", id: `${variant}-a`, text: VARIANT_ANSWER, streaming: false }}
+                  variant={variant}
+                  name={variant === "flat" ? "Design Studio" : undefined}
+                  topic={variant === "card" ? "header" : undefined}
+                />
+                <ItemView
+                  item={{
+                    kind: "text",
+                    id: `${variant}-b`,
+                    text: "Nothing is blocking. The checks pass.",
+                    streaming: false,
+                  }}
+                  variant={variant}
+                  name={variant === "flat" ? "Design Studio" : undefined}
+                  topic={variant === "card" ? "header" : undefined}
+                />
+              </div>
+            ))}
           </div>
         </Specimen>
         <Specimen label="ConversationEmptyState">

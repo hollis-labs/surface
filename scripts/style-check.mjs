@@ -26,7 +26,7 @@ function ruleFor(token) {
   if (fixedColor.test(token)) return "fixed-palette"
 }
 const styleOverride = (token) =>
-  /(?:^|:)(?:text-|font-|bg-|rounded(?:-|$)|shadow(?:-|$)|border-(?![0-9]+(?:$|\/)|[trblxyse](?:-|$)))/.test(token)
+  /(?:^|:)(?:type-|text-|font-|bg-|rounded(?:-|$)|shadow(?:-|$)|border-(?![0-9]+(?:$|\/)|[trblxyse](?:-|$)))/.test(token)
 const densityOverride = (token) => /(?:^|:)(?:h-|size-|p[xy]-)/.test(token)
 
 export function scanSource(path, text) {

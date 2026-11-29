@@ -335,8 +335,7 @@ document as fields, with the raw JSON a toggle away).
   with `ade_anchors`.
 - `desk.openFile(name, opts)` opens a file in whichever view declares it (`View.Opens`), or resolves to
   `null` when this app has none: a module offers "open" without knowing which other modules are present.
-- Style with the design tokens (`var(--color-…)`), the shared `sf-*` classes in `web/src/desk/desk.css`, or
-  Tailwind classes.
+- Compose registry components and semantic type roles. Use Tailwind only for placement at component call sites; no raw CSS-variable classes or component restyling. Follow [Building a view](building-a-view.md) and run the source, registry and rendered checks.
 
 ### A card kind of the module's own
 

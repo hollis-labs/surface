@@ -94,6 +94,12 @@ try {
   const clean = await page.evaluate(`(${measure.toString()})('#control')`)
   if (clean.texts < 1 || Object.keys(clean.issues).length) throw new Error("Audit positive control failed")
   await page.evaluate(
+    `document.querySelector('#control').innerHTML='<div style="overflow:hidden;width:80px"><pre style="overflow:auto;width:80px">Long text that is reachable by horizontal scrolling</pre></div>';1`,
+  )
+  const scrollable = await page.evaluate(`(${measure.toString()})('#control')`)
+  if (Object.keys(scrollable.issues).some((issue) => issue.startsWith("clipped-text:")))
+    throw new Error("Audit incorrectly classifies reachable scrolled text as clipped")
+  await page.evaluate(
     `document.querySelector('#control').innerHTML='<span style="font-size:37px;font-family:fantasy">Bad type</span><button></button><div style="overflow:hidden;width:2px;height:4px;white-space:nowrap">Clipped</div><div class="xterm"><div class="scrollbar vertical"><div class="slider" style="width:14px;height:20px"></div></div></div>';1`,
   )
   const bad = await page.evaluate(`(${measure.toString()})('#control')`)

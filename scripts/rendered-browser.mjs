@@ -99,11 +99,16 @@ export function measure(rootSelector) {
           range.selectNodeContents(node)
           const boxes = [...range.getClientRects()]
           let ancestor = el
+          let checkX = true, checkY = true
           while (ancestor && root.contains(ancestor)) {
             const style = getComputedStyle(ancestor),
               box = ancestor.getBoundingClientRect()
-            const hiddenX = ["hidden", "clip"].includes(style.overflowX),
-              hiddenY = ["hidden", "clip"].includes(style.overflowY)
+            // Text outside an actual scrollport remains reachable by scrolling. Outer
+            // clipping in that axis is not lost text; inner hidden boxes still fail.
+            if (["auto", "scroll"].includes(style.overflowX)) checkX = false
+            if (["auto", "scroll"].includes(style.overflowY)) checkY = false
+            const hiddenX = checkX && ["hidden", "clip"].includes(style.overflowX),
+              hiddenY = checkY && ["hidden", "clip"].includes(style.overflowY)
             if (
               (hiddenX || hiddenY) &&
               boxes.some(

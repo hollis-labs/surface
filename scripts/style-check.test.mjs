@@ -29,6 +29,12 @@ test("allows placement and accessible named icon variants", () => {
     [],
   )
 })
+test("role utilities cannot restyle registry controls", () => {
+  const found = scanSource("modules/demo/web/new.tsx",
+    'import {Button} from "@/components/ui/button"; const V=()=> <Button className="type-body" />',
+  )
+  assert.ok(found.some((finding) => finding.rule === "component-restyle"))
+})
 test("resolves class expressions and local constants; ignores comments", () => {
   const found = scanSource(
     "web/src/desk/a.tsx",

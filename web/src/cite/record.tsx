@@ -3,7 +3,7 @@
  * a cited record read whole, with a compact header and reusable <ObjectActionsMenu />.
  */
 import { Braces, ExternalLink, ListTree, RefreshCw, X } from "lucide-react"
-import { useCallback, useEffect, useMemo, useState } from "react"
+import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { Button } from "@/components/ui/button"
 import { CiteRecordHeader, type CiteTone } from "@/components/ui/cite-card"
 import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "@/components/ui/empty"
@@ -319,24 +319,34 @@ export function CiteDrawerBody({ active, onClose }: { active: CiteDrawerEntry; o
 export function WindowCiteDrawer({ windowId }: { windowId: string }) {
   const active = useCiteDrawer()
   const isForThisWindow = Boolean(active && active.windowId === windowId)
+  const root = useRef<HTMLElement>(null)
 
   useEffect(() => {
     if (!isForThisWindow) return
+    const previous = document.activeElement instanceof HTMLElement ? document.activeElement : null
+    root.current?.focus()
     const onKey = (e: KeyboardEvent) => {
+      const target = e.target instanceof Element ? e.target : null
+      if (e.defaultPrevented || !target || !root.current?.contains(target)) return
       if (e.key === "Escape") {
         e.preventDefault()
         e.stopPropagation()
         closeCiteDrawer()
       }
     }
-    window.addEventListener("keydown", onKey, true)
-    return () => window.removeEventListener("keydown", onKey, true)
+    window.addEventListener("keydown", onKey)
+    return () => {
+      window.removeEventListener("keydown", onKey)
+      if (previous?.isConnected) previous.focus()
+    }
   }, [isForThisWindow])
 
   if (!isForThisWindow || !active) return null
 
   return (
     <aside
+      ref={root}
+      tabIndex={-1}
       data-slot="window-cite-drawer"
       aria-label={`Reference ${active.kind}:${active.canonical}`}
       className="absolute inset-x-0 bottom-0 z-25 flex h-[62%] flex-col rounded-t-lg border-t border-border bg-card shadow-2xl md:inset-y-0 md:right-0 md:left-auto md:h-auto md:w-[min(28rem,92%)] md:rounded-none md:border-t-0 md:border-l"

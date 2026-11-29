@@ -94,7 +94,7 @@
     },
     "card-prompt": {
       "files": {
-        "web/src/components/ui/card-prompt.tsx": "b57344fb4dcdc7fa4a17e63da7739291d9bd9250a43fe34c99bf840d41c086b5"
+        "web/src/components/ui/card-prompt.tsx": "0db74f44acf15327193c0915257a1e85b911c4698adafb6595461331a72293fc"
       }
     },
     "checkbox": {
@@ -134,7 +134,7 @@
     },
     "dialog": {
       "files": {
-        "web/src/components/ui/dialog.tsx": "70ec61868d9b91d2bb8974e464ce3ac8c89cfe5ab92998145f6a59edeab07c40"
+        "web/src/components/ui/dialog.tsx": "a7b3140e3166e0196444c21bc8eb8a8b0e400bed6b405de9d4b561ccf66ffb68"
       }
     },
     "dock-handle": {
@@ -280,7 +280,7 @@
     },
     "sheet": {
       "files": {
-        "web/src/components/ui/sheet.tsx": "4a8e0e7a7b8fc7a85bbea2d976d00a8d18d28e50abd0bce95eb8f36f3086f4a3"
+        "web/src/components/ui/sheet.tsx": "4ebc56417cde3169dc633bdd517936644962c80b6c058adf564d882a77ea0c6b"
       }
     },
     "skeleton": {
@@ -310,7 +310,7 @@
     },
     "terminal": {
       "files": {
-        "web/src/components/ui/terminal.tsx": "c69a5cbb09fbb0a7b9ffcb68cc9b956078393777716e889c8f279e17321cf877",
+        "web/src/components/ui/terminal.tsx": "3d759eb33f69918a9701e7a8d7a5d2a8866c50ab484ca2d2ba4de4be593359fc",
         "web/src/components/ui/terminal.css": "2f4ae022d7fddda29f93cb136d19bed1d8ea38aff16c71290909812dc6943598",
         "web/src/components/ui/terminal.links.ts": "c195cdd657599ea2bf1ce62e1ee242a0ca99556ce284b960dbcee7c5103b2010"
       }
@@ -378,7 +378,7 @@
     },
     "window-scope": {
       "files": {
-        "web/src/components/ui/window-scope.tsx": "9bcd2fdc37e1cff4580a9527e8fdb2c36e162c2c36f034118a5c0cb1d3fd4b61"
+        "web/src/components/ui/window-scope.tsx": "551d0ec8189adf230ea1c8a2794a2bee2a4f5e45fbec0e37bd47af6df6e60412"
       }
     }
   }

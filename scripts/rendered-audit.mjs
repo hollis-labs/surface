@@ -78,6 +78,9 @@ try {
   )
   const clean = await page.evaluate(`(${measure.toString()})('#control')`)
   if (clean.texts < 1 || Object.keys(clean.issues).length) throw new Error("Audit positive control failed")
+  await page.evaluate(`document.querySelector('#control').insertAdjacentHTML('beforeend','<span role="presentation" style="position:fixed;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap">x</span>');1`)
+  const presentation = await page.evaluate(`(${measure.toString()})('#control')`)
+  if (Object.keys(presentation.issues).length) throw new Error("Intentional Progress presentation node was treated as visible")
   await page.evaluate(
     `document.querySelector('#control').innerHTML='<div style="overflow:hidden;width:80px"><pre style="overflow:auto;width:80px">Long text that is reachable by horizontal scrolling</pre></div>';1`,
   )

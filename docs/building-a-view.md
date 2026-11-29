@@ -31,6 +31,28 @@ the shared code face. The central all-mono setting also controls body and readin
 h1 uses heading; h2–h6 use title. Inline code inherits size; fenced code uses body.
 The shared renderer owns this mapping, including footnotes and tables.
 
+## Shared view kit
+
+| Purpose | Component and supported controls |
+|---|---|
+| Dense records | `Item size="dense" selected` and `ItemGroup density="dense"` |
+| Status | `Badge size="xs" tone` and optional `dot`; `RiskBadge level` |
+| Controls | `Input controlSize="xs"`, `Toggle size="xs"`, `TooltipContent density="compact"` |
+| Meters | `Progress density="compact" tone` with a meaningful accessible label |
+| Actions | `BarButton`, labelled `IconButton`, or Button's `bar`, `tab`, `chrome-icon`, `close` variants |
+| View structure | `ViewHeader`, `ViewToolbar`, `SectionLabel`, `MetaLine`, `KeyValueStrip` |
+| Drag/drop | `DropZone` and `DockHandle` |
+| Local overlays | `WindowScope`, `Dialog`, `Sheet`; `modal={false}` for nonmodal detail |
+| Card embedding | Shared cards with `density="inline"`; response failures retain input and offer retry |
+| Notifications | `Toast` presentation with the existing notification delivery engine |
+
+Use the `view-kit` gallery section for actual props, variants and failure states.
+Place `WindowScope` around each window body with its mounted container. Its
+dialogs and sheets block only that window's background, preserve sibling-window
+interaction, and restore focus to the invoking control. `scope="desk"` explicitly
+requests desk-wide modality. Don't construct a separate portal/focus engine in a
+view. Native ARIA attributes remain available on the components.
+
 ## Compose, then verify
 
 1. Read the registry inventory and the matching gallery specimen. Reuse the
@@ -55,6 +77,9 @@ and rewritten allowances fail. Removing violations requires
 `npm run style:update` in the same change. It can only reduce the allowance
 relative to the reviewed Git base. Rendered audit findings and remaining module
 debt must be reported explicitly, not hidden by changing a baseline.
+New rendered fixtures start with the approved type roles and no defects. Removed
+legacy sizes and clipping allowances must also disappear from the rendered
+baseline; `npm run audit:rendered -- --update` only removes that debt.
 
 Consumer apps must pin matching Go/npm/registry releases, refresh their copies
 and run upstream-anchored verification in both build and CI. The published Vite

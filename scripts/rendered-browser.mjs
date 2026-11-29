@@ -69,6 +69,10 @@ export function measure(rootSelector) {
   const visible = (el) => {
     const s = getComputedStyle(el),
       r = el.getBoundingClientRect()
+    // Base UI's Progress supplies an intentionally hidden measuring/presentation
+    // span. It is not clipped visible text; keep ordinary clipped nodes auditable.
+    if (el.getAttribute("role") === "presentation" && s.clipPath === "inset(50%)" && r.width <= 1 && r.height <= 1)
+      return false
     return s.display !== "none" && s.visibility !== "hidden" && Number(s.opacity) !== 0 && r.width > 0 && r.height > 0
   }
   const name = (el) =>

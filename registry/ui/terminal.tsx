@@ -81,6 +81,8 @@ function Terminal({ socketUrl, active = true, fontSize, onExit, linkProviders, c
   const fit = React.useRef<FitAddon | null>(null)
   const exitRef = React.useRef(onExit)
   exitRef.current = onExit
+  const fontSizeRef = React.useRef(fontSize)
+  fontSizeRef.current = fontSize
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: one terminal per socket; font size is applied below
   React.useEffect(() => {
@@ -203,7 +205,7 @@ function Terminal({ socketUrl, active = true, fontSize, onExit, linkProviders, c
       t.options.theme = themeOf(el)
       const metrics = getComputedStyle(el)
       const size = Number.parseFloat(metrics.fontSize)
-      t.options.fontSize = fontSize ?? size
+      t.options.fontSize = fontSizeRef.current ?? size
       t.options.lineHeight = Number.parseFloat(metrics.lineHeight) / size
       refit()
     })

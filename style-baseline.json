@@ -27,52 +27,26 @@
       }
     },
     "modules/chat/web/activity.tsx": {
-      "arbitrary-type": {
-        "text-[10.5px]": 2,
-        "text-[11px]": 2
-      },
       "component-restyle": {
         "Button:border-border": 1,
-        "Button:font-mono": 1,
-        "Button:font-normal": 1,
-        "Button:h-7": 1,
-        "Button:px-5": 1,
-        "Button:rounded-none": 1,
-        "Button:text-[11px]": 1,
         "Button:text-muted-foreground": 1,
         "CollapsibleTrigger:hover:bg-accent/70": 1,
         "CollapsibleTrigger:rounded-sm": 1,
         "CollapsibleTrigger:text-left": 1,
         "CollapsibleTrigger:text-muted-foreground": 1,
-        "CollapsibleTrigger:text-xs": 1,
         "Spinner:text-chart-2": 1
-      },
-      "module-font": {
-        "font-mono": 4
       }
     },
     "modules/chat/web/approvals.tsx": {
-      "arbitrary-type": {
-        "text-[10px]": 1,
-        "text-[11px]": 2
-      },
       "browser-storage": {
         "localStorage": 2
       },
       "component-restyle": {
-        "Badge:text-[10px]": 1,
         "Button:bg-card": 1,
-        "Button:bg-card/80": 1,
-        "Button:font-mono": 1,
-        "Button:h-6": 2,
-        "Button:px-2": 1,
-        "Button:text-[11px]": 1
+        "Button:bg-card/80": 1
       },
       "fixed-palette": {
         "text-red-500": 1
-      },
-      "module-font": {
-        "font-mono": 3
       },
       "raw-variable": {
         "bg-[var(--color-muted)]": 1,
@@ -81,102 +55,22 @@
       }
     },
     "modules/chat/web/index.tsx": {
-      "arbitrary-style": {
-        "aria-[current=true]:shadow-[inset_2px_0_0_var(--color-primary)]": 1,
-        "tracking-[0.08em]": 3
-      },
-      "arbitrary-type": {
-        "text-[10.5px]": 8,
-        "text-[10px]": 1,
-        "text-[11px]": 3,
-        "text-[12.5px]": 1,
-        "text-[13px]": 3,
-        "text-[9px]": 2
-      },
       "browser-storage": {
         "localStorage": 3
       },
       "component-restyle": {
-        "Badge:bg-current/5": 1,
-        "Badge:border-current/25": 1,
-        "Badge:font-mono": 1,
-        "Badge:h-5": 1,
-        "Badge:px-1.5": 1,
-        "Badge:text-[10.5px]": 1,
-        "Badge:text-chart-2": 1,
-        "Badge:text-chart-3": 1,
-        "Badge:text-destructive": 1,
-        "Badge:text-muted-foreground": 1,
-        "Badge:text-success": 1,
-        "Badge:text-warning": 2,
-        "Badge:text-xs": 1,
-        "Button:aria-[current=true]:bg-accent": 2,
-        "Button:aria-[current=true]:shadow-[inset_2px_0_0_var(--color-primary)]": 2,
-        "Button:font-normal": 5,
-        "Button:font-sans": 1,
-        "Button:h-[26px]": 1,
-        "Button:h-6": 2,
-        "Button:h-7": 5,
-        "Button:hover:bg-accent/70": 2,
-        "Button:hover:text-foreground": 1,
-        "Button:pr-14": 1,
-        "Button:pr-9": 2,
-        "Button:px-1": 1,
-        "Button:px-2": 4,
-        "Button:rounded-sm": 2,
-        "Button:size-6": 7,
-        "Button:text-[12.5px]": 1,
-        "Button:text-[13px]": 2,
-        "Button:text-left": 3,
-        "Button:text-muted-foreground": 5,
-        "Button:text-xs": 1,
-        "Input:h-7": 1,
-        "Input:pl-7": 1,
-        "Input:text-xs": 1
-      },
-      "module-font": {
-        "font-mono": 11,
-        "font-sans": 1
-      },
-      "raw-kbd": {
-        "kbd": 2
+        "Button:size-6": 1,
+        "Button:text-left": 1,
+        "Button:text-muted-foreground": 2,
+        "Input:pl-7": 1
       },
       "raw-variable": {
         "ring-[var(--color-primary)]": 2
       }
     },
     "modules/chat/web/manage.tsx": {
-      "arbitrary-style": {
-        "tracking-[0.08em]": 3
-      },
-      "arbitrary-type": {
-        "text-[10.5px]": 6,
-        "text-[10px]": 2,
-        "text-[11px]": 3
-      },
       "component-restyle": {
-        "Button:bg-chart-3/10": 1,
-        "Button:font-mono": 2,
-        "Button:font-normal": 1,
-        "Button:h-6": 2,
-        "Button:hover:bg-chart-3/15": 1,
-        "Button:hover:text-chart-3": 1,
-        "Button:px-1.5": 2,
-        "Button:size-6": 1,
-        "Button:text-[10.5px]": 1,
-        "Button:text-[11px]": 1,
-        "Button:text-chart-3": 1,
-        "Button:text-muted-foreground": 2,
-        "Input:h-6": 1,
-        "Input:text-xs": 1,
-        "TooltipContent:font-mono": 1,
-        "TooltipContent:rounded-sm": 2
-      },
-      "icon-name": {
-        "Button:icon": 2
-      },
-      "module-font": {
-        "font-mono": 11
+        "Button:text-muted-foreground": 1
       }
     },
     "modules/design/web/index.tsx": {
@@ -1047,36 +941,18 @@
       }
     },
     "web/src/agent/AgentPanel.tsx": {
-      "arbitrary-type": {
-        "text-[10px]": 3,
-        "text-[11px]": 2,
-        "text-[9px]": 2
-      },
       "component-restyle": {
-        "Badge:font-mono": 2,
         "Badge:pr-1": 1,
-        "Badge:text-[11px]": 1,
         "Button:bg-card/50": 1,
         "Button:border-border/70": 1,
-        "Button:font-mono": 1,
-        "Button:font-normal": 1,
         "Button:h-auto": 1,
         "Button:hover:bg-card": 1,
         "Button:hover:border-primary/40": 1,
-        "Button:hover:text-foreground": 2,
-        "Button:p-0": 1,
-        "Button:px-2.5": 1,
-        "Button:py-1": 1,
-        "Button:rounded-sm": 1,
-        "Button:rounded-xs": 1,
-        "Button:size-3.5": 1,
-        "Button:text-[11px]": 1,
+        "Button:hover:text-foreground": 1,
         "Button:text-left": 1,
-        "Button:text-muted-foreground": 2,
+        "Button:text-muted-foreground": 1,
         "CardContent:text-muted-foreground": 1,
-        "ItemDescription:font-mono": 1,
-        "ItemDescription:text-destructive": 1,
-        "ItemDescription:text-xs": 4
+        "ItemDescription:text-destructive": 1
       },
       "raw-kbd": {
         "kbd": 2
@@ -1115,37 +991,15 @@
       }
     },
     "web/src/agent/SmallPieces.tsx": {
-      "arbitrary-type": {
-        "text-[10px]": 8,
-        "text-[11.5px]": 1,
-        "text-[11px]": 3,
-        "text-[9.5px]": 2
-      },
       "component-restyle": {
         "Badge:bg-success/10": 1,
         "Badge:border-success/40": 1,
-        "Badge:font-mono": 2,
-        "Badge:h-4.5": 1,
-        "Badge:h-5": 1,
-        "Badge:px-1.5": 1,
-        "Badge:text-[10px]": 2,
         "Badge:text-success": 1,
         "Badge:text-warning": 1,
-        "Button:font-mono": 1,
-        "Button:font-normal": 1,
-        "Button:h-6": 3,
         "Button:hover:border-chart-2/50": 1,
         "Button:hover:text-foreground": 1,
-        "Button:px-2": 1,
-        "Button:px-2.5": 1,
         "Button:rounded-full": 1,
-        "Button:text-[11px]": 1,
         "Button:text-muted-foreground": 1,
-        "Button:text-xs": 1,
-        "Input:font-mono": 1,
-        "Input:h-6.5": 1,
-        "Input:text-xs": 1,
-        "Kbd:text-[10px]": 6,
         "Spinner:text-primary": 1
       }
     },
@@ -1279,202 +1133,63 @@
         "shadow-[inset_2px_0_0_var(--color-primary)]": 2,
         "shadow-[inset_2px_0_0_var(--color-success)]": 1
       },
-      "arbitrary-type": {
-        "text-[10.5px]": 8,
-        "text-[10px]": 12,
-        "text-[11px]": 16,
-        "text-[9.5px]": 7,
-        "text-[9px]": 5
-      },
       "component-restyle": {
         "Badge:bg-primary/10": 1,
         "Badge:bg-primary/15": 1,
-        "Badge:bg-success/10": 2,
+        "Badge:bg-success/10": 1,
         "Badge:bg-success/15": 1,
         "Badge:border-primary/40": 2,
-        "Badge:border-success/40": 3,
-        "Badge:font-mono": 16,
-        "Badge:h-4": 8,
-        "Badge:h-5": 1,
-        "Badge:px-1": 5,
-        "Badge:px-1.5": 3,
-        "Badge:px-2": 1,
-        "Badge:text-[10.5px]": 1,
-        "Badge:text-[10px]": 6,
-        "Badge:text-[11px]": 1,
-        "Badge:text-[9.5px]": 3,
-        "Badge:text-[9px]": 5,
+        "Badge:border-success/40": 2,
         "Badge:text-muted-foreground": 1,
-        "Badge:text-primary": 4,
-        "Badge:text-success": 3,
+        "Badge:text-primary": 3,
+        "Badge:text-success": 2,
         "Button:bg-background/40": 1,
         "Button:bg-primary/10": 1,
         "Button:border-border/60": 1,
         "Button:border-primary/50": 1,
-        "Button:font-mono": 8,
-        "Button:h-4": 1,
-        "Button:h-6": 6,
-        "Button:h-7": 5,
         "Button:h-auto": 1,
         "Button:hover:border-border": 1,
-        "Button:hover:text-destructive": 3,
-        "Button:hover:text-primary": 1,
-        "Button:hover:text-warning": 1,
-        "Button:p-2.5": 1,
-        "Button:px-1": 1,
-        "Button:px-2": 4,
-        "Button:rounded-md": 1,
         "Button:shadow-[inset_2px_0_0_var(--color-primary)]": 1,
-        "Button:size-5": 4,
-        "Button:size-6": 3,
-        "Button:text-[11px]": 7,
-        "Button:text-[9.5px]": 1,
         "Button:text-left": 1,
-        "Button:text-muted-foreground": 5,
         "Button:text-primary": 1,
-        "Button:text-xs": 5,
-        "CardBody:text-foreground": 1,
-        "Input:font-mono": 2,
-        "Input:h-7": 8,
-        "Input:text-xs": 8,
-        "SelectTrigger:font-mono": 7,
-        "SelectTrigger:text-[10px]": 2,
-        "SelectTrigger:text-[9.5px]": 2,
-        "SelectTrigger:text-xs": 3
-      },
-      "icon-name": {
-        "Button:icon": 6
-      },
-      "module-font": {
-        "font-mono": 56
-      }
-    },
-    "web/src/desk/BarButton.tsx": {
-      "component-restyle": {
-        "TooltipContent:font-mono": 1,
-        "TooltipContent:rounded-sm": 1
-      },
-      "module-font": {
-        "font-mono": 2
-      }
-    },
-    "web/src/desk/ContextInspector.tsx": {
-      "component-restyle": {
-        "Badge:font-mono": 3
-      },
-      "module-font": {
-        "font-mono": 7
+        "CardBody:text-foreground": 1
       }
     },
     "web/src/desk/coreViews.tsx": {
-      "arbitrary-type": {
-        "text-[10px]": 15,
-        "text-[11px]": 13,
-        "text-[9px]": 2
-      },
       "component-restyle": {
-        "Badge:font-mono": 4,
-        "Badge:h-4": 4,
-        "Badge:px-1": 4,
-        "Badge:text-[10px]": 4,
-        "Badge:text-[9px]": 2,
         "Badge:text-primary": 1,
-        "Button:h-5": 1,
-        "Button:h-6": 5,
-        "Button:h-7": 2,
         "Button:h-auto": 1,
         "Button:hover:text-foreground": 1,
-        "Button:px-1.5": 2,
-        "Button:px-2": 3,
-        "Button:px-2.5": 2,
-        "Button:py-1": 1,
-        "Button:rounded-sm": 3,
-        "Button:text-[11px]": 5,
         "Button:text-left": 1,
         "Button:text-muted-foreground": 1,
-        "Button:text-xs": 2,
-        "Input:font-mono": 3,
-        "Input:h-7": 5,
         "Input:pl-2": 1,
-        "Input:text-right": 1,
-        "Input:text-xs": 5,
-        "SelectTrigger:text-[11px]": 2,
-        "SelectTrigger:text-xs": 2
-      },
-      "icon-name": {
-        "Button:icon": 6
-      },
-      "module-font": {
-        "font-mono": 18
+        "Input:text-right": 1
       }
     },
     "web/src/desk/Desktop.tsx": {
-      "arbitrary-type": {
-        "text-[0px]": 1
-      },
       "browser-storage": {
         "localStorage": 2
       },
       "component-restyle": {
-        "AppFrame:text-sm": 1,
-        "Button:aria-expanded:bg-accent": 1,
-        "Button:aria-expanded:text-foreground": 1,
         "Button:bg-primary": 1,
-        "Button:focus-visible:font-mono": 1,
         "Button:focus-visible:h-6": 1,
         "Button:focus-visible:px-2": 1,
-        "Button:focus-visible:rounded-sm": 1,
         "Button:focus-visible:text-primary-foreground": 1,
-        "Button:focus-visible:text-xs": 1,
-        "Button:font-mono": 1,
         "Button:h-0.5": 1,
-        "Button:h-5.5": 1,
-        "Button:h-6": 1,
-        "Button:hover:bg-accent": 2,
+        "Button:hover:bg-accent": 1,
         "Button:hover:bg-primary": 1,
-        "Button:hover:text-foreground": 1,
         "Button:p-0": 1,
-        "Button:px-1.5": 1,
-        "Button:px-2": 1,
-        "Button:rounded-none": 1,
-        "Button:rounded-sm": 2,
-        "Button:text-[0px]": 1,
-        "Button:text-foreground": 1,
-        "Button:text-primary": 1,
-        "Button:text-xs": 1
-      },
-      "module-font": {
-        "focus-visible:font-mono": 1,
-        "font-mono": 1
+        "Button:text-foreground": 1
       }
     },
     "web/src/desk/DropPadOverlay.tsx": {
       "arbitrary-style": {
-        "leading-[12px]": 1,
-        "leading-[14px]": 1,
-        "rounded-[1px]": 1,
-        "rounded-[4px]": 8,
-        "rounded-[5px]": 3,
-        "rounded-[6px]": 3,
+        "rounded-[4px]": 1,
+        "rounded-[6px]": 2,
         "rounded-b-[8px]": 1,
-        "rounded-l-[6px]": 1,
-        "rounded-r-[6px]": 1,
         "rounded-r-[8px]": 1,
-        "rounded-t-[6px]": 1,
         "rounded-t-[8px]": 1,
-        "shadow-[0_10px_22px_rgba(0,0,0,0.45)]": 1,
-        "shadow-[0_16px_40px_rgba(0,0,0,0.55)]": 1,
-        "shadow-[0_8px_20px_rgba(0,0,0,0.5)]": 1,
-        "shadow-[var(--glow),0_16px_40px_rgba(0,0,0,0.55)]": 1,
-        "shadow-[var(--glow)]": 3
-      },
-      "arbitrary-type": {
-        "text-[10.5px]": 3,
-        "text-[10px]": 2,
-        "text-[11.5px]": 3,
-        "text-[11px]": 2,
-        "text-[12.5px]": 2,
-        "text-[12px]": 4
+        "shadow-[var(--glow)]": 2
       },
       "browser-storage": {
         "localStorage": 2
@@ -1482,106 +1197,32 @@
       "component-restyle": {
         "Badge:bg-transparent": 1,
         "Badge:border-border": 1,
-        "Badge:font-mono": 3,
-        "Badge:font-normal": 1,
-        "Badge:h-[18px]": 1,
-        "Badge:h-4": 2,
-        "Badge:px-1": 2,
-        "Badge:px-1.5": 1,
-        "Badge:py-0": 1,
-        "Badge:rounded-[4px]": 1,
-        "Badge:text-[10.5px]": 1,
-        "Badge:text-[10px]": 2,
         "Badge:text-muted-foreground": 1,
-        "Button:bg-[color-mix(in_oklab,var(--p-bg),var(--p-fg)_9%)]": 2,
-        "Button:border-[color-mix(in_oklab,var(--p-cyan)_40%,var(--border))]": 2,
-        "Button:border-primary": 2,
-        "Button:font-medium": 3,
-        "Button:font-mono": 6,
-        "Button:font-semibold": 3,
-        "Button:h-[108px]": 1,
-        "Button:h-[13px]": 1,
-        "Button:h-[22px]": 4,
-        "Button:h-[26px]": 1,
-        "Button:h-[34px]": 1,
-        "Button:h-0": 1,
-        "Button:h-5": 1,
-        "Button:h-auto": 2,
-        "Button:h-full": 3,
-        "Button:hover:bg-[color-mix(in_oklab,var(--p-bg),var(--p-fg)_12%)]": 2,
-        "Button:hover:bg-accent": 5,
-        "Button:hover:bg-destructive/20": 1,
-        "Button:hover:bg-foreground/5": 1,
-        "Button:hover:bg-transparent": 2,
-        "Button:hover:text-destructive": 1,
-        "Button:hover:text-foreground": 7,
-        "Button:p-0": 3,
-        "Button:px-[7px]": 3,
-        "Button:px-[9px]": 1,
-        "Button:px-0": 2,
-        "Button:px-1.5": 1,
-        "Button:px-3": 1,
-        "Button:py-[10px]": 2,
-        "Button:py-[3px]": 1,
-        "Button:py-0": 1,
-        "Button:rounded-[4px]": 5,
-        "Button:rounded-[5px]": 3,
-        "Button:rounded-[6px]": 1,
-        "Button:rounded-b-none": 1,
-        "Button:rounded-l-[6px]": 1,
-        "Button:rounded-l-none": 1,
-        "Button:rounded-none": 2,
-        "Button:rounded-r-[6px]": 1,
-        "Button:rounded-r-none": 1,
-        "Button:rounded-t-[6px]": 1,
-        "Button:shadow-[0_8px_20px_rgba(0,0,0,0.5)]": 1,
-        "Button:shadow-[var(--glow)]": 2,
-        "Button:size-[22px]": 1,
-        "Button:size-6": 2,
-        "Button:text-[11.5px]": 3,
-        "Button:text-[11px]": 1,
-        "Button:text-[12px]": 2,
+        "Button:bg-[color-mix(in_oklab,var(--p-bg),var(--p-fg)_9%)]": 1,
+        "Button:border-[color-mix(in_oklab,var(--p-cyan)_40%,var(--border))]": 1,
+        "Button:border-primary": 1,
+        "Button:hover:bg-[color-mix(in_oklab,var(--p-bg),var(--p-fg)_12%)]": 1,
+        "Button:hover:bg-accent": 3,
+        "Button:hover:text-foreground": 2,
+        "Button:shadow-[var(--glow)]": 1,
         "Button:text-foreground": 2,
-        "Button:text-muted-foreground": 8,
-        "Button:text-primary": 2,
-        "Input:font-mono": 1,
-        "Input:h-6": 3,
-        "Input:text-xs": 3
-      },
-      "fixed-palette": {
-        "from-black/55": 2
+        "Button:text-muted-foreground": 2,
+        "Button:text-primary": 1
       },
       "icon-name": {
         "Button:icon": 1
       },
-      "inline-style-value": {
-        "boxShadow:\"0 0 0 4px color-mix(in oklab, var(--p-bg), var(--p-fg) 4%)\"": 1
-      },
-      "module-font": {
-        "font-mono": 16
-      },
       "raw-variable": {
         "bg-[color-mix(in_oklab,var(--p-bg),var(--p-fg)_4%)]": 1,
         "bg-[color-mix(in_oklab,var(--p-bg),var(--p-fg)_7%)]": 1,
-        "bg-[color-mix(in_oklab,var(--p-bg),var(--p-fg)_9%)]": 2,
+        "bg-[color-mix(in_oklab,var(--p-bg),var(--p-fg)_9%)]": 1,
         "border-[color-mix(in_oklab,var(--p-accent)_70%,transparent)]": 1,
         "border-[color-mix(in_oklab,var(--p-cyan)_30%,color-mix(in_oklab,var(--p-fg)_16%,var(--p-bg)))]": 1,
-        "border-[color-mix(in_oklab,var(--p-cyan)_40%,var(--border))]": 3,
-        "hover:bg-[color-mix(in_oklab,var(--p-bg),var(--p-fg)_12%)]": 2,
-        "var(--chart-2)": 2,
-        "var(--p-bg),": 1,
-        "var(--p-bg))": 1,
-        "var(--p-fg)": 1,
-        "var(--primary)": 2
+        "border-[color-mix(in_oklab,var(--p-cyan)_40%,var(--border))]": 2,
+        "hover:bg-[color-mix(in_oklab,var(--p-bg),var(--p-fg)_12%)]": 1
       }
     },
     "web/src/desk/GhostCursor.tsx": {
-      "arbitrary-type": {
-        "text-[11px]": 1
-      },
-      "module-font": {
-        "font-mono": 1
-      },
       "raw-variable": {
         "drop-shadow-[0_0_6px_var(--p-accent)]": 1
       }
@@ -1592,35 +1233,13 @@
       }
     },
     "web/src/desk/ObjectActionsMenu.tsx": {
-      "arbitrary-type": {
-        "text-[10.5px]": 1,
-        "text-[11px]": 2
-      },
       "component-restyle": {
-        "Button:hover:text-foreground": 1,
-        "Button:size-6": 1,
-        "Button:text-muted-foreground": 1,
-        "DialogDescription:font-mono": 1,
-        "DialogDescription:text-xs": 1,
-        "DialogTitle:text-sm": 1,
         "DropdownMenuItem:focus:text-destructive": 1,
         "DropdownMenuItem:text-destructive": 1,
-        "DropdownMenuLabel:font-mono": 1,
-        "DropdownMenuLabel:text-[10.5px]": 1,
-        "DropdownMenuLabel:text-muted-foreground": 1,
-        "Input:font-mono": 1,
-        "Input:h-6": 1,
-        "Input:text-[11px]": 1,
-        "Textarea:text-xs": 1
-      },
-      "module-font": {
-        "font-mono": 5
+        "DropdownMenuLabel:text-muted-foreground": 1
       }
     },
     "web/src/desk/Palette.tsx": {
-      "arbitrary-type": {
-        "text-[11px]": 1
-      },
       "browser-storage": {
         "localStorage": 2
       },
@@ -1629,94 +1248,23 @@
         "Button:bg-card": 2,
         "Button:border-border": 2,
         "Button:border-primary/50": 2,
-        "Button:font-mono": 2,
-        "Button:h-6": 2,
-        "Button:hover:bg-destructive/20": 1,
-        "Button:hover:text-destructive": 1,
         "Button:hover:text-foreground": 2,
-        "Button:px-2.5": 2,
-        "Button:rounded-sm": 2,
-        "Button:size-5": 1,
-        "Button:text-muted-foreground": 3,
-        "Button:text-primary": 2,
-        "Button:text-xs": 2,
-        "SelectTrigger:text-xs": 1
-      },
-      "module-font": {
-        "font-mono": 3
+        "Button:text-muted-foreground": 2,
+        "Button:text-primary": 2
       }
     },
     "web/src/desk/RequestsWindow.tsx": {
       "arbitrary-style": {
         "shadow-[inset_2px_0_0_var(--primary)]": 1
       },
-      "arbitrary-type": {
-        "text-[10.5px]": 2,
-        "text-[10px]": 9,
-        "text-[11px]": 18,
-        "text-[9.5px]": 1
-      },
       "browser-storage": {
         "localStorage": 2
       },
       "component-restyle": {
-        "Badge:bg-destructive/10": 1,
-        "Badge:bg-success/10": 1,
-        "Badge:bg-warning/10": 1,
-        "Badge:border-destructive/40": 1,
-        "Badge:border-success/40": 1,
-        "Badge:border-warning/40": 1,
-        "Badge:font-mono": 4,
-        "Badge:h-4": 1,
-        "Badge:h-4.5": 2,
-        "Badge:h-5": 1,
-        "Badge:px-1": 1,
-        "Badge:px-1.5": 2,
-        "Badge:px-2": 1,
-        "Badge:text-[10px]": 2,
-        "Badge:text-[11px]": 1,
-        "Badge:text-[9.5px]": 1,
-        "Badge:text-destructive": 1,
-        "Badge:text-success": 1,
-        "Badge:text-warning": 1,
-        "Badge:text-xs": 1,
-        "Button:font-mono": 6,
-        "Button:h-5.5": 1,
-        "Button:h-6": 5,
-        "Button:px-2": 4,
-        "Button:px-2.5": 1,
-        "Button:size-7": 1,
-        "Button:text-[10.5px]": 1,
-        "Button:text-[11px]": 6,
-        "Button:text-xs": 1,
-        "Input:h-7": 1,
-        "Input:text-xs": 1,
-        "Kbd:text-[10px]": 5,
-        "ToggleGroupItem:font-mono": 2,
-        "ToggleGroupItem:text-[11px]": 2
+        "Button:size-7": 1
       },
       "icon-name": {
         "Button:icon": 1
-      },
-      "module-font": {
-        "font-mono": 26
-      }
-    },
-    "web/src/desk/SystemInstance.tsx": {
-      "module-font": {
-        "font-mono": 1
-      }
-    },
-    "web/src/desk/ThemePicker.tsx": {
-      "component-restyle": {
-        "Button:aria-expanded:bg-accent": 1,
-        "Button:aria-expanded:text-foreground": 1,
-        "Button:h-6": 1,
-        "Button:hover:bg-accent": 1,
-        "Button:hover:text-foreground": 1,
-        "Button:px-1.5": 1,
-        "Button:rounded-sm": 1,
-        "Button:text-muted-foreground": 1
       }
     },
     "web/src/desk/topBar.ts": {
@@ -1726,116 +1274,35 @@
     },
     "web/src/desk/TrackersWorkbench.tsx": {
       "arbitrary-style": {
-        "shadow-[0_0_6px_var(--color-primary)]": 1,
-        "shadow-[inset_2px_0_0_var(--color-primary)]": 1
-      },
-      "arbitrary-type": {
-        "text-[10.5px]": 5,
-        "text-[10px]": 7,
-        "text-[11px]": 5,
-        "text-[9.5px]": 3,
-        "text-[9px]": 1
+        "shadow-[0_0_6px_var(--color-primary)]": 1
       },
       "component-restyle": {
-        "Badge:font-mono": 8,
-        "Badge:h-4": 4,
-        "Badge:h-5": 1,
-        "Badge:px-1": 1,
-        "Badge:px-1.5": 3,
-        "Badge:px-2": 1,
-        "Badge:text-[10px]": 4,
-        "Badge:text-[11px]": 1,
-        "Badge:text-[9.5px]": 2,
-        "Badge:text-[9px]": 1,
-        "Badge:text-primary": 2,
-        "Button:bg-background/40": 1,
-        "Button:bg-primary/10": 1,
-        "Button:border-border/60": 1,
-        "Button:border-primary/50": 1,
-        "Button:font-mono": 4,
-        "Button:h-5": 2,
-        "Button:h-6": 2,
-        "Button:h-auto": 1,
-        "Button:hover:border-border": 1,
-        "Button:hover:text-destructive": 1,
-        "Button:p-2.5": 1,
-        "Button:px-2": 4,
-        "Button:rounded-md": 1,
-        "Button:shadow-[inset_2px_0_0_var(--color-primary)]": 1,
+        "Badge:text-primary": 1,
         "Button:size-5": 1,
-        "Button:size-6": 2,
-        "Button:text-[10.5px]": 2,
-        "Button:text-[11px]": 2,
-        "Button:text-left": 1,
-        "Button:text-muted-foreground": 1,
-        "Input:font-mono": 1,
-        "Input:h-6": 1,
-        "Input:h-7": 5,
-        "Input:pl-7": 1,
-        "Input:text-xs": 6,
-        "SelectTrigger:font-mono": 1,
-        "SelectTrigger:text-[10px]": 1,
-        "Textarea:font-mono": 2,
-        "Textarea:text-xs": 2
+        "Input:pl-7": 1
       },
       "icon-name": {
-        "Button:icon": 2
-      },
-      "module-font": {
-        "font-mono": 23
+        "Button:icon": 1
       }
     },
     "web/src/desk/WindowPane.tsx": {
-      "arbitrary-type": {
-        "text-[10px]": 1
-      },
       "component-restyle": {
-        "BreadcrumbList:font-mono": 1,
-        "BreadcrumbList:text-xs": 1,
         "BreadcrumbPage:font-semibold": 1,
         "BreadcrumbPage:text-foreground": 1,
         "BreadcrumbSeparator:text-muted-foreground/60": 1,
-        "Button:font-mono": 1,
-        "Button:h-6": 1,
-        "Button:hover:bg-destructive/15": 2,
-        "Button:hover:text-destructive": 2,
-        "Button:hover:text-foreground": 5,
-        "Button:px-1.5": 1,
-        "Button:size-6": 6,
-        "Button:text-muted-foreground": 7,
-        "Button:text-xs": 1
-      },
-      "fixed-palette": {
-        "bg-black/55": 1
-      },
-      "module-font": {
-        "font-mono": 4
+        "Button:hover:text-foreground": 1,
+        "Button:text-muted-foreground": 1
       }
     },
     "web/src/desk/WindowTabs.tsx": {
-      "arbitrary-type": {
-        "text-[9px]": 1
-      },
       "component-restyle": {
         "Button:bg-transparent": 1,
-        "Button:dark:hover:bg-destructive/20": 1,
         "Button:dark:hover:bg-transparent": 1,
-        "Button:font-mono": 1,
-        "Button:h-6": 1,
-        "Button:hover:bg-destructive/20": 1,
         "Button:hover:bg-transparent": 1,
-        "Button:hover:text-destructive": 1,
         "Button:hover:text-inherit": 1,
         "Button:pl-2": 1,
         "Button:pr-6": 1,
-        "Button:rounded-sm": 2,
-        "Button:size-5": 1,
-        "Button:text-inherit": 1,
-        "Button:text-muted-foreground": 1,
-        "Button:text-xs": 1
-      },
-      "module-font": {
-        "font-mono": 1
+        "Button:text-inherit": 1
       }
     },
     "web/src/gallery/ade.tsx": {

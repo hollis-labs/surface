@@ -46,7 +46,7 @@ function CardPrompt({ title, question, body, placeholder, multiline, draft, onDr
       }
     >
       <CardBody>{body}</CardBody>
-      <label htmlFor={id} className="text-sm font-medium">
+      <label htmlFor={id} className="type-label">
         {question}
       </label>
       {a.state === "open" || a.state === "pending" ? (

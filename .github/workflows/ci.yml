@@ -35,6 +35,7 @@ jobs:
           npm run typecheck
           npm run lint
           npm run test:style
+          npm test
       # What npm would get: build and pack every package, install the tarballs elsewhere, use them.
       - name: Packages build, pack and work from their tarballs
         run: npm run pack-check

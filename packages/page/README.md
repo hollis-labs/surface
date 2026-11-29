@@ -9,7 +9,8 @@ It draws nothing of its own. Every control is one of the app's installed Surface
 (`@/components/ui/*`), so the app installs those first and keeps them in step with the registry:
 
 ```sh
-npx surface-ui init --ref v<installed-surface-version>
+surface_version=0.26.0-rc.1 # use the exact installed, published package version
+npx surface-ui init --ref "v$surface_version"
 npx surface-ui add theme --for @hollis-labs/surface-page
 ```
 

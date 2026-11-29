@@ -1,3 +1,6 @@
+import { IconButton } from "@/components/ui/icon-button"
+import { Identifier } from "@/components/ui/identifier"
+import { SectionLabel } from "@/components/ui/section-label"
 /**
  * The agent panel: the context strip (the slot in play, the tools top of mind there, and the
  * <context> block the next message will carry) above the conversation with the embedded
@@ -192,8 +195,8 @@ function ChatHeader({ store, desk, title }: { store: ChatStore; desk: Desk; titl
   return (
     <>
       <div className="flex items-center gap-1.5 border-b border-border px-2.5 py-1.5">
-        <span className="text-sm font-semibold">{title}</span>
-        <span className="min-w-0 flex-1 truncate text-xs text-muted-foreground">{busy ? "working…" : model}</span>
+        <span className="type-body ">{title}</span>
+        <span className="min-w-0 flex-1 truncate type-chrome text-muted-foreground">{busy ? "working…" : model}</span>
 
         <Button
           variant={contextOpen || pinned ? "secondary" : "ghost"}
@@ -217,26 +220,26 @@ function ChatHeader({ store, desk, title }: { store: ChatStore; desk: Desk; titl
           {openCardsCount > 0 && <span>{openCardsCount}</span>}
         </Button>
 
-        <Button
-          variant="ghost"
+        <IconButton
+          variant="chrome-icon"
           size="icon-xs"
           title="Open Activity Timeline window"
-          aria-label="Activity Timeline"
           onClick={() => void desk.open("surface.activity")}
-        >
-          <Icon name="activity" size={13} className="text-chart-2" />
-        </Button>
+          label="Activity Timeline"
+          icon={<Icon name="activity" size={13} className="text-chart-2" />}
+        />
 
         {devMode && (
-          <Button
-            variant={inspectorOpen ? "secondary" : "ghost"}
+          <IconButton
+            variant="bar"
+            data-on={inspectorOpen || undefined}
+            aria-pressed={inspectorOpen}
             size="icon-xs"
             title="Agent Inspector (Developer Mode)"
-            aria-label="Agent Inspector"
             onClick={() => setInspectorOpen(!inspectorOpen)}
-          >
-            <Icon name="info" size={13} />
-          </Button>
+            label="Agent Inspector"
+            icon={<Icon name="info" size={13} />}
+          />
         )}
 
         {canStop && (
@@ -263,7 +266,7 @@ function ChatHeader({ store, desk, title }: { store: ChatStore; desk: Desk; titl
       {notice && <MessageNotice>{notice}</MessageNotice>}
 
       {setup && !setup.ready && (
-        <div className="border-b border-border p-2.5 text-xs">
+        <div className="border-b border-border p-2.5 type-chrome">
           <SetupCard path={setup.config_path} reason={setup.reason} />
         </div>
       )}
@@ -344,7 +347,7 @@ function ContextModal({
           </DialogDescription>
         </DialogHeader>
 
-        <div className="flex flex-col gap-3 overflow-y-auto text-xs">
+        <div className="flex flex-col gap-3 overflow-y-auto type-chrome">
           <div className="flex flex-wrap items-center gap-2">
             <Label htmlFor="agent-slot">Slot</Label>
             <Select
@@ -397,7 +400,7 @@ function ContextModal({
               <span className="text-muted-foreground">Top-of-mind tools</span>
               <div className="flex flex-wrap gap-1" title="Top of mind">
                 {top.map((t) => (
-                  <Badge key={t} variant="secondary" className="font-mono">
+                  <Badge size="xs" key={t} variant="secondary">
                     {t}
                   </Badge>
                 ))}
@@ -408,7 +411,7 @@ function ContextModal({
           {asm && (
             <div className="flex flex-col gap-1">
               <span className="text-muted-foreground">Context block ({asm.block.length.toLocaleString()} chars)</span>
-              <pre className="m-0 max-h-[40vh] overflow-auto rounded-md bg-muted p-2.5 font-mono break-words whitespace-pre-wrap">
+              <pre className="type-identifier m-0 max-h-[40vh] overflow-auto rounded-md bg-muted p-2.5 break-words whitespace-pre-wrap">
                 {asm.block}
               </pre>
             </div>
@@ -504,7 +507,7 @@ function ActivityFoldRow({
       size="xs"
       onClick={() => void desk.open("surface.activity", { args: { group_id: last.id, topic } })}
       title="Click to inspect full tool activity timeline"
-      className="group/fold flex h-auto w-full min-w-0 max-w-full shrink items-center justify-start gap-2 overflow-hidden rounded-sm border-border/70 bg-card/50 px-2.5 py-1 text-left font-mono text-[11px] font-normal text-muted-foreground transition-colors hover:border-primary/40 hover:bg-card hover:text-foreground"
+      className="group/fold flex h-auto w-full min-w-0 max-w-full shrink items-center justify-start gap-2 overflow-hidden  border-border/70 bg-card/50   text-left text-muted-foreground transition-colors hover:border-primary/40 hover:bg-card hover:text-foreground"
     >
       <span
         className={`size-2 shrink-0 rounded-full ${
@@ -518,7 +521,7 @@ function ActivityFoldRow({
       <span className="text-border">·</span>
       <span className="truncate text-chart-2">{chain}</span>
       {lastDesc.detail && <span className="hidden truncate text-muted-foreground @sm:inline">({lastDesc.detail})</span>}
-      <span className="ml-auto flex shrink-0 items-center gap-1 text-[10px] text-muted-foreground group-hover/fold:text-primary">
+      <span className="ml-auto flex shrink-0 items-center gap-1 type-label text-muted-foreground group-hover/fold:text-primary">
         Timeline
         <Icon name="arrow-up-right" size={11} />
       </span>
@@ -673,7 +676,7 @@ function InputHolder({ store }: { store: ChatStore }) {
       <Item variant="muted" size="sm">
         <ItemContent className="min-w-0">
           <ItemTitle>{elsewhere ? "Another window has the input" : "This window is watching"}</ItemTitle>
-          <ItemDescription className="text-xs">
+          <ItemDescription className="type-chrome">
             {watching
               ? "It shows the conversation. Take over to type here."
               : "What you send here is refused until you take over."}
@@ -699,7 +702,7 @@ function ApprovalBar({ store }: { store: ChatStore }) {
       <Item variant="outline" size="sm">
         <ItemContent className="min-w-0">
           <ItemTitle>{q.description || `Allow ${q.tool}?`}</ItemTitle>
-          {!q.description && input && <ItemDescription className="font-mono text-xs">{input}</ItemDescription>}
+          {!q.description && input && <ItemDescription className="type-chrome">{input}</ItemDescription>}
         </ItemContent>
         <ItemFooter className="flex-wrap justify-start">
           <Button size="xs" onClick={() => void store.answer("once")}>
@@ -750,8 +753,8 @@ function InterruptedBar({ store }: { store: ChatStore }) {
       <Item variant="outline" size="sm">
         <ItemContent className="min-w-0">
           <ItemTitle>{blocked ? "This conversation needs a reset" : "The agent was interrupted"}</ItemTitle>
-          <ItemDescription className="text-xs">{interruptedReason(offer)}</ItemDescription>
-          {error && <ItemDescription className="text-xs text-destructive">{error}</ItemDescription>}
+          <ItemDescription className="type-chrome">{interruptedReason(offer)}</ItemDescription>
+          {error && <ItemDescription className="type-chrome text-destructive">{error}</ItemDescription>}
         </ItemContent>
         <ItemFooter className="flex-wrap justify-start">
           {interruptedActions(offer).map((action) => (
@@ -853,33 +856,33 @@ const Composer = memo(function Composer({ store }: { store: ChatStore }) {
       {waitingPiece && (
         <div
           data-slot="composer-waiting-piece"
-          className="mb-1.5 flex items-center justify-between gap-2 font-mono text-[10px] text-muted-foreground"
+          className="mb-1.5 flex items-center justify-between gap-2 type-label text-muted-foreground"
         >
           <span className="truncate">
             Waiting on you: <strong className="text-chart-3">{waitingPiece.label}</strong> ·{" "}
-            <kbd className="rounded-xs border border-border bg-muted px-1 py-0.5 text-[9px]">⌥1–⌥9</kbd> /{" "}
-            <kbd className="rounded-xs border border-border bg-muted px-1 py-0.5 text-[9px]">⌥⏎</kbd> answer without
+            <kbd className="rounded-xs border border-border bg-muted px-1 py-0.5 type-label">⌥1–⌥9</kbd> /{" "}
+            <kbd className="rounded-xs border border-border bg-muted px-1 py-0.5 type-label">⌥⏎</kbd> answer without
             leaving this box
           </span>
         </div>
       )}
       {attached.length > 0 && (
         <div className="mb-1.5 flex flex-wrap items-center gap-1">
-          <span className="font-mono text-[10px] text-muted-foreground uppercase tracking-wider">Context:</span>
+          <div>
+            <SectionLabel>Context:</SectionLabel>
+          </div>
           {attached.map((a) => (
-            <Badge key={a.ref} variant="secondary" className="gap-1 pr-1 font-mono text-[11px]">
+            <Badge size="xs" key={a.ref} variant="secondary" className="gap-1 pr-1 ">
               <span className="max-w-40 truncate" title={a.title}>
                 {a.ref}
               </span>
-              <Button
-                variant="ghost"
+              <IconButton
+                variant="chrome-icon"
                 size="icon-xs"
-                className="size-3.5 rounded-xs p-0 text-muted-foreground hover:text-foreground"
-                aria-label={`Remove ${a.ref}`}
                 onClick={() => setAttached((prev) => prev.filter((x) => x.ref !== a.ref))}
-              >
-                <Icon name="x" size={10} />
-              </Button>
+                label={`Remove ${a.ref}`}
+                icon={<Icon name="x" size={10} />}
+              />
             </Badge>
           ))}
         </div>
@@ -925,13 +928,16 @@ function SetupCard({ path, reason }: { path: string; reason?: string }) {
     <Card size="sm">
       <CardHeader>
         <CardTitle>The agent is not set up yet</CardTitle>
-        {reason && <p className="text-sm text-destructive">{reason}</p>}
+        {reason && <p className="type-body text-destructive">{reason}</p>}
         <CardDescription>
-          Everything else works by hand. To talk to the agent, write <code className="break-all">{path}</code>:
+          Everything else works by hand. To talk to the agent, write{" "}
+          <Identifier className="type-identifier break-all">{path}</Identifier>:
         </CardDescription>
       </CardHeader>
       <CardContent className="flex flex-col gap-2 text-muted-foreground">
-        <pre className="m-0 overflow-x-auto rounded-md bg-muted p-2 font-mono text-xs text-foreground">{text}</pre>
+        <pre className="type-identifier m-0 overflow-x-auto rounded-md bg-muted p-2 type-chrome text-foreground">
+          {text}
+        </pre>
         <p>
           The gateway is any Anthropic-compatible endpoint; the key file holds its key. Restart the app after writing
           it.

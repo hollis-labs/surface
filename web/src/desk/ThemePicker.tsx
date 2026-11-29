@@ -4,7 +4,6 @@
  * remembered for the app.
  */
 import { DEFAULT_PALETTE, PALETTES, paletteById, type TypeStyle } from "@hollis-labs/surface-theme"
-import { Button } from "@/components/ui/button"
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -15,6 +14,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
+import { IconButton } from "@/components/ui/icon-button"
 import { Icon, useSetting } from "../sdk"
 import { setSetting } from "../sdk/runtime"
 import { BarTip } from "./BarButton"
@@ -40,14 +40,13 @@ export function ThemePicker() {
       <BarTip label={`Theme: ${palette.name}`}>
         <DropdownMenuTrigger
           render={
-            <Button
-              variant="ghost"
-              size="xs"
-              className="h-6 min-w-6 rounded-sm px-1.5 text-muted-foreground hover:bg-accent hover:text-foreground aria-expanded:bg-accent aria-expanded:text-foreground"
-              aria-label={`Theme: ${palette.name}. Change the palette or the type.`}
-            >
-              <Icon name="palette" size={14} />
-            </Button>
+            <IconButton
+              variant="chrome-icon"
+              size="icon-xs"
+              className="min-w-6 aria-expanded:bg-accent aria-expanded:text-foreground"
+              label={`Theme: ${palette.name}. Change the palette or the type.`}
+              icon={<Icon name="palette" size={14} />}
+            />
           }
         />
       </BarTip>

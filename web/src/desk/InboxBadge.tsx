@@ -4,7 +4,6 @@ import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Icon } from "../sdk"
 import { onConnection, onEvent } from "../sdk/runtime"
-import { barClass } from "./BarButton"
 import { moduleApi } from "./moduleApi"
 import { desk } from "./store"
 
@@ -43,16 +42,13 @@ export function InboxBadge() {
   }, [])
   const label = unread === null ? "Inbox" : `Inbox: ${unread} unread`
   return (
-    <Button
-      variant="ghost"
-      size="xs"
-      className={barClass()}
-      title={label}
-      aria-label={label}
-      onClick={() => void desk.open("inbox")}
-    >
+    <Button variant="bar" size="xs" title={label} aria-label={label} onClick={() => void desk.open("inbox")}>
       <Icon name="inbox" size={14} />
-      {unread !== null && unread > 0 && <Badge variant="secondary">{unread > 99 ? "99+" : unread}</Badge>}
+      {unread !== null && unread > 0 && (
+        <Badge size="xs" variant="secondary">
+          {unread > 99 ? "99+" : unread}
+        </Badge>
+      )}
     </Button>
   )
 }

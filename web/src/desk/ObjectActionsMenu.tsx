@@ -38,6 +38,7 @@ import {
   DropdownMenuSubTrigger,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
+import { IconButton } from "@/components/ui/icon-button"
 import { Input } from "@/components/ui/input"
 import { Textarea } from "@/components/ui/textarea"
 import { Icon } from "../sdk/icon"
@@ -87,7 +88,7 @@ export function ObjectActionToastHost() {
         <div
           role="status"
           data-slot="object-action-toast"
-          className="pointer-events-none fixed right-3 bottom-3 z-50 flex items-center gap-1.5 rounded-sm border border-border bg-card px-2.5 py-1.5 font-mono text-foreground text-xs shadow-md"
+          className="pointer-events-none fixed right-3 bottom-3 z-50 flex items-center gap-1.5 rounded-sm border border-border bg-card px-2.5 py-1.5 text-foreground type-chrome shadow-md"
         >
           <Icon name="check" className="size-3.5 text-success" />
           <span>{msg}</span>
@@ -104,8 +105,8 @@ export function ObjectActionToastHost() {
       >
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
-            <DialogTitle className="text-sm">Add note to {promptReq?.obj.title || promptReq?.ref}</DialogTitle>
-            <DialogDescription className="font-mono text-xs">{promptReq?.ref}</DialogDescription>
+            <DialogTitle className="type-body">Add note to {promptReq?.obj.title || promptReq?.ref}</DialogTitle>
+            <DialogDescription className="type-chrome">{promptReq?.ref}</DialogDescription>
           </DialogHeader>
           <Textarea
             autoFocus
@@ -113,7 +114,7 @@ export function ObjectActionToastHost() {
             placeholder="Write a note or mark pinned to this object…"
             value={noteBody}
             onChange={(e) => setNoteBody(e.target.value)}
-            className="text-xs"
+            className="type-chrome"
           />
           <DialogFooter>
             <Button
@@ -262,23 +263,23 @@ export function ObjectActionsMenu({
       />
       <DropdownMenuContent align={align} className="min-w-56" onClick={(e) => e.stopPropagation()}>
         <DropdownMenuGroup>
-          <DropdownMenuLabel className="flex items-center gap-1.5 truncate font-mono text-[10.5px] text-muted-foreground">
+          <DropdownMenuLabel className="flex items-center gap-1.5 truncate type-label text-muted-foreground">
             <span className="truncate">{obj.title || refText}</span>
           </DropdownMenuLabel>
         </DropdownMenuGroup>
         <div className="px-1.5 pb-1" onKeyDown={(e) => e.stopPropagation()}>
           <Input
+            controlSize="xs"
             autoFocus
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder="Filter actions…"
             aria-label="Filter object actions"
-            className="h-6 font-mono text-[11px]"
           />
         </div>
         <DropdownMenuSeparator />
         {activeGroups.length === 0 ? (
-          <p className="px-2 py-2 text-center font-mono text-[11px] text-muted-foreground">No matching actions</p>
+          <p className="px-2 py-2 text-center type-label text-muted-foreground">No matching actions</p>
         ) : (
           activeGroups.map((groupKey, idx) => {
             const list = byGroup.get(groupKey) ?? []
@@ -347,22 +348,20 @@ export function ObjectActionsMenu({
   return (
     <span className="inline-flex items-center gap-0.5" onClick={(e) => e.stopPropagation()}>
       {quickActions.map((qa) => (
-        <Button
+        <IconButton
           key={qa.id}
-          variant="ghost"
+          variant="chrome-icon"
           size="icon-xs"
-          className="size-6 text-muted-foreground hover:text-foreground"
           title={qa.label}
-          aria-label={qa.label}
           onPointerDown={(e) => e.stopPropagation()}
           onClick={(e) => {
             e.stopPropagation()
             onAction?.(qa.id)
             void qa.run?.(obj, ctx)
           }}
-        >
-          <Icon name={qa.icon ?? "sparkles"} className="size-3.5" />
-        </Button>
+          label={qa.label}
+          icon={<Icon name={qa.icon ?? "sparkles"} className="size-3.5" />}
+        />
       ))}
       {menuEl}
     </span>

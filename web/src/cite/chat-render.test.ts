@@ -28,11 +28,14 @@ const repo = resolve(import.meta.dirname, "../../..")
 const web = join(repo, "web")
 
 const DECISION = "Your decision is recorded at tesseract:01M8MHQQF6W340MQ8VMVTSN6Q8."
-const PR =
-  "Updated and merged [PR #46](https://github.com/hollis-skunkworks/agent-system/pull/46); remote main is 4d584dc."
-const PR_URL = "https://github.com/hollis-skunkworks/agent-system/pull/46"
-const PR_ID = "github:hollis-skunkworks/agent-system#46"
+const PR = "Updated and merged [PR #46](https://github.com/example-org/example-repo/pull/46); remote main is 4d584dc."
+const PR_URL = "https://github.com/example-org/example-repo/pull/46"
+const PR_ID = "github:example-org/example-repo#46"
 const ULID = "01M8MHQQF6W340MQ8VMVTSN6Q8"
+// A message with a code block, and its twin with prose where the reference was.
+const CODE = (ref: string) => `Run this:\n\n\`\`\`ts\nconst a = 1\n\`\`\`\n\nThen see ${ref}.`
+const DRAFT = "draft in a textarea"
+const TYPED = "typed in an input"
 // The control: a reference of a kind that has drawn as a chip since Cite began.
 const CONTROL = "Fixed in CW-20261119-0064, see the notes."
 
@@ -299,8 +302,14 @@ describe("references in the Agent chat (in Chrome)", () => {
   const chrome = chromePath()
   let server: Server | undefined
   let browser: ReturnType<typeof spawn> | undefined
-  let page: { evaluate: (expr: string) => Promise<unknown>; close: () => void } | undefined
+  let page:
+    | { evaluate: (expr: string) => Promise<unknown>; send?: (m: string) => Promise<unknown>; close: () => void }
+    | undefined
   const profile = mkdtempSync(join(tmpdir(), "cite-chat-test-"))
+  const ev = async (expr: string) => {
+    assert.ok(page, "the page is open")
+    return page.evaluate(expr)
+  }
 
   before(async () => {
     if (!chrome) return
@@ -314,14 +323,25 @@ describe("references in the Agent chat (in Chrome)", () => {
       define: { "process.env.NODE_ENV": '"production"' },
     })
     const js = readFileSync(out)
-    const lists = { live: items([DECISION, PR, CONTROL], "live"), history: items([DECISION, PR, CONTROL], "history") }
+    const lists = {
+      live: items([DECISION, PR, CONTROL], "live"),
+      history: items([DECISION, PR, CONTROL], "history"),
+      code: items([CODE(`tesseract:${ULID}`)], "history"),
+      twin: items([CODE("the notes")], "history"),
+    }
+    const mount = (id: keyof typeof lists) =>
+      `fixture.mountItems(document.getElementById("${id}"), ${JSON.stringify(lists[id])})`
     server = createServer((req, res) => {
       const url = req.url ?? "/"
       if (url === "/") {
         res.setHeader("content-type", "text/html")
         res.end(
-          `<!doctype html><meta charset="utf-8"><body><div id="live"></div><div id="history"></div><script src="/f.js"></script><script>
-          fixture.initCite().then(() => { fixture.mountItems(document.getElementById("live"), ${JSON.stringify(lists.live)}); fixture.mountItems(document.getElementById("history"), ${JSON.stringify(lists.history)}) })</script>`,
+          // .uppercase as the theme has it: the code block's language label is "ts", shown as "TS".
+          `<!doctype html><meta charset="utf-8"><style>.uppercase{text-transform:uppercase}</style><body>
+          <div id="live"></div><div id="history"></div><div id="code"></div><div id="twin"></div>
+          <textarea>${DRAFT}</textarea><input value="${TYPED}">
+          <script src="/f.js"></script><script>
+          fixture.initCite().then(() => { ${mount("live")}; ${mount("history")}; ${mount("code")}; ${mount("twin")} })</script>`,
         )
       } else if (url === "/f.js") {
         res.setHeader("content-type", "text/javascript")
@@ -348,7 +368,8 @@ describe("references in the Agent chat (in Chrome)", () => {
         `--user-data-dir=${profile}`,
         `http://127.0.0.1:${port}/`,
       ],
-      { stdio: "ignore" },
+      // Its own process group, so its helpers go with it when it is stopped.
+      { stdio: "ignore", detached: true },
     )
     page = await openPage(cdp)
     for (let i = 0; i < 100; i++) {
@@ -360,20 +381,42 @@ describe("references in the Agent chat (in Chrome)", () => {
     }
   })
   after(async () => {
+    // Chrome writes its profile until it has exited: close it, wait, then remove the profile.
+    await page?.send?.("Browser.close").catch(() => {})
     page?.close()
-    if (browser && browser.exitCode === null) {
-      const exited = new Promise((r) => browser?.once("exit", r))
-      browser.kill()
-      await Promise.race([exited, sleep(3000)])
+    const b = browser
+    if (b?.pid && b.exitCode === null && b.signalCode === null) {
+      const exited = new Promise((r) => b.once("exit", r))
+      const stop = (signal: NodeJS.Signals) => {
+        try {
+          process.kill(-(b.pid as number), signal)
+        } catch {
+          // Already gone.
+        }
+      }
+      if (!(await Promise.race([exited.then(() => true), sleep(2000).then(() => false)]))) {
+        stop("SIGTERM")
+        if (!(await Promise.race([exited.then(() => true), sleep(3000).then(() => false)]))) stop("SIGKILL")
+      }
+      await Promise.race([exited, sleep(2000)])
     }
     server?.close()
-    rmSync(profile, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 })
+    for (let i = 0; ; i++) {
+      try {
+        rmSync(profile, { recursive: true, force: true })
+        break
+      } catch (err) {
+        if (i >= 50) throw err
+        await sleep(100)
+      }
+    }
+    assert.equal(existsSync(profile), false, "the browser profile is removed")
   })
 
   it("lays every chip out with its label, live and after a reload", async (t) => {
     if (!chrome) return t.skip("no Chrome or Chromium found (set CHROME=<path>)")
     const boxes = (await page?.evaluate(
-      `[...document.querySelectorAll("[data-kind]")].map((b) => { const r = b.getBoundingClientRect(); return [b.closest("#live, #history").id, b.dataset.kind, b.dataset.state, b.textContent, r.width > 20 && r.height > 8] })`,
+      `[...document.querySelectorAll("#live [data-kind], #history [data-kind]")].map((b) => { const r = b.getBoundingClientRect(); return [b.closest("#live, #history").id, b.dataset.kind, b.dataset.state, b.textContent, r.width > 20 && r.height > 8] })`,
     )) as [string, string, string, string, boolean][]
     assert.deepEqual(boxes, [
       ["live", "tesseract.item", "found", "01M8…N6Q8", true],
@@ -404,5 +447,44 @@ describe("references in the Agent chat (in Chrome)", () => {
       [DECISION, PR, CONTROL],
     )
     assert.match(copied[1][1], new RegExp(`<a href="${PR_URL}">PR #46</a>; remote main is 4d584dc\\.`))
+  })
+
+  it("copies a code block beside a chip as the browser would, with the chip as written", async (t) => {
+    if (!chrome) return t.skip("no Chrome or Chromium found (set CHROME=<path>)")
+    const [withChip, twin] = (await ev(`(() => {
+      const sel = getSelection()
+      const select = (id) => { sel.removeAllRanges(); const r = document.createRange(); r.selectNodeContents(document.querySelector(id + " [data-slot=markdown]")); sel.addRange(r) }
+      select("#code")
+      const data = new DataTransfer()
+      document.querySelector("#code [data-slot=markdown]").dispatchEvent(new ClipboardEvent("copy", { clipboardData: data, bubbles: true, cancelable: true }))
+      const copied = data.getData("text/plain")
+      // The twin has no chip, so the handler stays out and this is the browser's own text.
+      select("#twin")
+      return [copied, sel.toString()]
+    })()`)) as [string, string]
+    assert.match(twin, /const a = 1/, "the twin's text is the browser's")
+    // The browser's copy ignores text-transform; toString() does not, so the twin's label is "TS".
+    assert.equal(withChip, twin.replace("TS\n", "ts\n").replace("the notes", `tesseract:${ULID}`))
+    assert.match(
+      withChip,
+      /^Run this:\n\nts\nconst a = 1\nThen see tesseract:/,
+      "the source's case, no extra blank line",
+    )
+  })
+
+  it("keeps the text of inputs and textareas when Select All copies a page with chips", async (t) => {
+    if (!chrome) return t.skip("no Chrome or Chromium found (set CHROME=<path>)")
+    // The browser's own copy of Select All has the fields' values (toString() does not).
+    const copied = (await ev(`(() => {
+      document.execCommand("selectAll")
+      const data = new DataTransfer()
+      document.body.dispatchEvent(new ClipboardEvent("copy", { clipboardData: data, bubbles: true, cancelable: true }))
+      return data.getData("text/plain")
+    })()`)) as string
+    for (const text of [DRAFT, TYPED]) assert.ok(copied.includes(text), `"${text}" is copied`)
+    assert.ok(
+      copied.includes(`tesseract:${ULID}`) && copied.includes(`[PR #46](${PR_URL})`),
+      "and the chips as written",
+    )
   })
 })

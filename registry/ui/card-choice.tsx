@@ -27,7 +27,7 @@ interface CardChoiceProps extends AnswerableCardProps {
 }
 
 function CardChoice({ title, question, body, options, multiple, allowOther = true, draft, onDraft, className, ...a }: CardChoiceProps) {
-  const { disabled, working, respond } = useCardRespond(a)
+  const { disabled, working, respond, error, retry } = useCardRespond(a)
   const [picked, setPicked] = React.useState<string[]>(() =>
     Array.isArray(draft?.picked) ? draft.picked.filter((x): x is string => typeof x === "string") : [],
   )
@@ -47,13 +47,14 @@ function CardChoice({ title, question, body, options, multiple, allowOther = tru
   const all = allowOther && !hasOther ? [...options, { id: "other", label: "Other: tell the agent…" }] : options
   return (
     <CardFrame
+      density={a.density}
       data-slot="card-choice"
       title={title ?? "A choice"}
       icon={<ListChecksIcon />}
       meta={<CardStatus state={a.state} />}
       className={className}
       footer={
-        <CardFoot {...a}>
+        <CardFoot {...a} draft={draft} onDraft={onDraft} busy={working} error={error} onRetry={retry}>
           <Button variant="outline" size="sm" disabled={disabled} onClick={() => void respond({ status: "canceled" })}>
             Skip
           </Button>

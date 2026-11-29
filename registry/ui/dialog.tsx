@@ -3,10 +3,11 @@ import { Dialog as DialogPrimitive } from "@base-ui/react/dialog"
 import { cn } from "cn"
 
 import { Button } from "@/components/ui/button"
+import { ScopedOverlayRoot, useOverlayBoundary } from "@/components/ui/window-scope"
 import { XIcon } from "lucide-react"
 
-function Dialog({ ...props }: DialogPrimitive.Root.Props) {
-  return <DialogPrimitive.Root data-slot="dialog" {...props} />
+function Dialog({ ...props }: DialogPrimitive.Root.Props & { scope?: "desk" | "window" }) {
+  return <ScopedOverlayRoot {...props} />
 }
 
 function DialogTrigger({ ...props }: DialogPrimitive.Trigger.Props) {
@@ -29,7 +30,7 @@ function DialogOverlay({
     <DialogPrimitive.Backdrop
       data-slot="dialog-overlay"
       className={cn(
-        "fixed inset-0 isolate z-50 bg-black/40 duration-100 data-open:animate-in data-open:fade-in-0 data-closed:animate-out data-closed:fade-out-0",
+        "fixed inset-0 isolate z-50 bg-scrim duration-100 data-open:animate-in data-open:fade-in-0 data-closed:animate-out data-closed:fade-out-0",
         className
       )}
       {...props}
@@ -41,20 +42,36 @@ function DialogContent({
   className,
   children,
   showCloseButton = true,
+  scope,
+  width = "md",
   ...props
 }: DialogPrimitive.Popup.Props & {
   showCloseButton?: boolean
+  scope?: "desk" | "window"
+  width?: "sm" | "md" | "lg"
 }) {
+  const { container, modal, popup } = useOverlayBoundary(scope)
   return (
-    <DialogPortal>
-      <DialogOverlay />
+    <DialogPortal container={container ?? undefined}>
+      {modal && <DialogPrimitive.Backdrop data-scope-scrim="" forceRender className="bg-scrim" style={{ position: container ? "absolute" : "fixed", inset: 0, zIndex: 50 }} />}
       <DialogPrimitive.Popup
-        data-slot="dialog-content"
-        className={cn(
-          "fixed top-1/2 left-1/2 z-50 grid w-full max-w-[calc(100%-2rem)] -translate-x-1/2 -translate-y-1/2 gap-3.5 overflow-x-hidden overscroll-x-none rounded-lg border border-border bg-card p-4 text-sm text-card-foreground shadow-[0_30px_80px_rgb(0_0_0/0.6)] duration-100 outline-none sm:max-w-sm data-open:animate-in data-open:fade-in-0 data-open:zoom-in-95 data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-95",
-          className
-        )}
         {...props}
+        ref={popup}
+        finalFocus={props.finalFocus ?? (() => container && !container.contains(document.activeElement) ? false : true)}
+        onKeyDown={(event) => {
+          props.onKeyDown?.(event)
+          if (!container || !modal || event.key !== "Tab" || event.defaultPrevented) return
+          const nodes = [...event.currentTarget.querySelectorAll<HTMLElement>('button:not([disabled]), input:not([disabled]), textarea:not([disabled]), select:not([disabled]), a[href], [tabindex="0"]')].filter(el => el.getClientRects().length > 0 && !el.closest("[inert]"))
+          const next = event.shiftKey ? nodes.at(-1) : nodes[0]
+          if (!nodes.length || document.activeElement === (event.shiftKey ? nodes[0] : nodes.at(-1))) {
+            event.preventDefault()
+            next?.focus()
+          }
+        }}
+        data-slot="dialog-content"
+        data-scope={container ? "window" : "desk"}
+        className={cn("z-50 shadow-surface-overlay flex flex-col gap-3.5 overflow-auto rounded-lg border border-border bg-card p-4 type-body text-card-foreground outline-none", className)}
+        style={{ position: container ? "absolute" : "fixed", maxHeight: "calc(100% - 16px)", maxWidth: "calc(100% - 16px)", width: { sm: 320, md: 448, lg: 640 }[width], top: "50%", left: "50%", transform: "translate(-50%, -50%)", ...props.style }}
       >
         {children}
         {showCloseButton && (
@@ -120,7 +137,7 @@ function DialogTitle({ className, ...props }: DialogPrimitive.Title.Props) {
     <DialogPrimitive.Title
       data-slot="dialog-title"
       className={cn(
-        "font-heading text-base leading-none font-medium",
+        "type-title",
         className
       )}
       {...props}
@@ -136,7 +153,7 @@ function DialogDescription({
     <DialogPrimitive.Description
       data-slot="dialog-description"
       className={cn(
-        "text-sm text-muted-foreground *:[a]:underline *:[a]:underline-offset-3 *:[a]:hover:text-foreground",
+        "type-body text-muted-foreground *:[a]:underline *:[a]:underline-offset-3 *:[a]:hover:text-foreground",
         className
       )}
       {...props}

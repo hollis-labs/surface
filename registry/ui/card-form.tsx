@@ -45,7 +45,7 @@ interface CardFormProps extends AnswerableCardProps {
 }
 
 function CardForm({ title, body, fields, issues = [], values: initial, validate, submitLabel = "Submit", allowOther = true, draft, onDraft, className, ...a }: CardFormProps) {
-  const { disabled, working, respond } = useCardRespond(a)
+  const { disabled, working, respond, error, retry } = useCardRespond(a)
   const [values, setValues] = React.useState<Record<string, unknown>>(() => {
     const start: Record<string, unknown> = {}
     for (const f of fields)
@@ -72,13 +72,14 @@ function CardForm({ title, body, fields, issues = [], values: initial, validate,
   const open = a.state === "open" || a.state === "pending"
   return (
     <CardFrame
+      density={a.density}
       data-slot="card-form"
       title={title ?? "A few details"}
       icon={<ClipboardListIcon />}
       meta={<CardStatus state={a.state} />}
       className={className}
       footer={
-        <CardFoot {...a} allowOther={allowOther} draft={draft} onDraft={onDraft}>
+        <CardFoot {...a} busy={working} error={error} onRetry={retry} allowOther={allowOther} draft={draft} onDraft={onDraft}>
           <Button variant="outline" size="sm" disabled={disabled} onClick={() => void respond({ status: "canceled" })}>
             Cancel
           </Button>

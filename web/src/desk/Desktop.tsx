@@ -21,8 +21,10 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
 import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "@/components/ui/empty"
+import { IconButton } from "@/components/ui/icon-button"
 import { Kbd } from "@/components/ui/kbd"
 import { type WindowInfo, WindowManager, type WindowTree } from "@/components/ui/window-manager"
+import { WindowScope } from "@/components/ui/window-scope"
 import { AdeAttention, AdeGuide } from "../ade/Overlay"
 import { AgentPanel } from "../agent"
 import { AccountMenu } from "../auth/AccountMenu"
@@ -445,14 +447,13 @@ export function Desktop({ modules }: DesktopProps) {
           <BarTip label="Menu">
             <DropdownMenuTrigger
               render={
-                <Button
-                  variant="ghost"
-                  size="xs"
-                  className="h-6 min-w-6 rounded-sm px-1.5 text-primary hover:bg-accent hover:text-foreground aria-expanded:bg-accent aria-expanded:text-foreground"
-                  aria-label="Menu"
-                >
-                  <Icon name="layout-grid" size={15} />
-                </Button>
+                <IconButton
+                  variant="chrome-icon"
+                  size="icon-xs"
+                  className="min-w-6 aria-expanded:bg-accent aria-expanded:text-foreground"
+                  label="Menu"
+                  icon={<Icon name="layout-grid" size={15} />}
+                />
               }
             />
           </BarTip>
@@ -526,7 +527,7 @@ export function Desktop({ modules }: DesktopProps) {
         )}
 
         {!narrow && state.mode && (
-          <Badge variant="secondary" title="Your mode" aria-label={`Your mode: ${state.mode}`}>
+          <Badge size="xs" variant="secondary" title="Your mode" aria-label={`Your mode: ${state.mode}`}>
             {state.mode}
           </Badge>
         )}
@@ -577,7 +578,7 @@ export function Desktop({ modules }: DesktopProps) {
   return (
     <>
       <AppFrame
-        className="fixed inset-0 text-sm"
+        className="fixed inset-0 type-body"
         data-layout={state.layout}
         bar={bar}
         barFloating={topBar.floating}
@@ -618,8 +619,8 @@ export function Desktop({ modules }: DesktopProps) {
                 <EmptyHeader>
                   <EmptyTitle>{manifest.title}</EmptyTitle>
                   <EmptyDescription>
-                    Open something from the menu, press <Kbd>{showKeys("cmd+k")}</Kbd> for the palette, or ask the
-                    agent.
+                    Open something from the menu, press <Kbd size="xs">{showKeys("cmd+k")}</Kbd> for the palette, or ask
+                    the agent.
                   </EmptyDescription>
                 </EmptyHeader>
               </Empty>
@@ -654,9 +655,9 @@ export function Desktop({ modules }: DesktopProps) {
               size="xs"
               aria-label={`${needsYou} waiting for your answer. Jump to the first.`}
               onClick={() => attention.items[0] && void jumpTo(attention.items[0], ui)}
-              className="fixed inset-x-0 top-0 z-40 h-0.5 min-h-0 rounded-none bg-primary p-0 text-[0px] hover:bg-primary focus-visible:inset-x-auto focus-visible:top-1 focus-visible:right-2 focus-visible:h-6 focus-visible:rounded-sm focus-visible:px-2 focus-visible:font-mono focus-visible:text-primary-foreground focus-visible:text-xs"
+              className="group/attention-edge fixed inset-x-0 top-0 z-40 h-0.5 min-h-0 p-0 bg-primary hover:bg-primary focus-visible:inset-x-auto focus-visible:top-1 focus-visible:right-2 focus-visible:h-6 focus-visible:px-2 focus-visible:text-primary-foreground"
             >
-              {needsYou} for you (⌘.)
+              <span className="sr-only group-focus-visible/attention-edge:not-sr-only">{needsYou} for you (⌘.)</span>
             </Button>
           )}
         </>
@@ -721,6 +722,11 @@ function WindowBody({ id, modules }: { id: string; modules: Record<string, Modul
   const api = useMemo(() => moduleApi(module), [module])
   const pub = useMemo(() => (win ? toWin(win, focused ? win.id : "") : null), [win, focused])
   const body = useRef<HTMLDivElement>(null)
+  const [container, setContainer] = useState<HTMLDivElement | null>(null)
+  const bindBody = useCallback((node: HTMLDivElement | null) => {
+    body.current = node
+    setContainer(node)
+  }, [])
   useComposing(body, id)
   if (!win || !pub) return null
   const view = viewById(win.view)
@@ -728,20 +734,26 @@ function WindowBody({ id, modules }: { id: string; modules: Record<string, Modul
   return (
     <div
       className="relative size-full min-h-0 overflow-auto data-[bare=true]:flex data-[bare=true]:flex-col data-[bare=true]:overflow-hidden"
-      ref={body}
+      ref={bindBody}
       data-bare={!!view?.bare}
       data-window={win.id}
     >
-      <Boundary key={win.view}>
-        {Cmp ? (
-          <Cmp win={pub} desk={desk} api={api} />
-        ) : (
-          <p className="p-4 text-muted-foreground">
-            This app's page was built without the view “{win.view}”. Rebuild the page with the module's web entry.
-          </p>
+      <WindowScope container={container}>
+        {container && (
+          <>
+            <Boundary key={win.view}>
+              {Cmp ? (
+                <Cmp win={pub} desk={desk} api={api} />
+              ) : (
+                <p className="p-4 text-muted-foreground">
+                  This app's page was built without the view “{win.view}”. Rebuild the page with the module's web entry.
+                </p>
+              )}
+            </Boundary>
+            <WindowCiteDrawer windowId={win.id} />
+          </>
         )}
-      </Boundary>
-      <WindowCiteDrawer windowId={win.id} />
+      </WindowScope>
     </div>
   )
 }
@@ -757,7 +769,9 @@ class Boundary extends Component<{ children: ReactNode }, { error: Error | null 
       return (
         <div className="flex flex-col items-start gap-3 p-4">
           <p>This window failed to draw.</p>
-          <pre className="whitespace-pre-wrap text-destructive text-xs">{this.state.error.message}</pre>
+          <pre className="type-identifier whitespace-pre-wrap text-destructive type-chrome">
+            {this.state.error.message}
+          </pre>
           <Button variant="outline" size="sm" onClick={() => this.setState({ error: null })}>
             Try again
           </Button>
@@ -780,7 +794,7 @@ function WindowSwitcher() {
           <Button
             variant="ghost"
             size="xs"
-            className="ml-1 h-5.5 min-w-0 max-w-56 shrink gap-1.5 rounded-sm px-2 font-mono text-foreground text-xs hover:bg-accent"
+            className="ml-1  min-w-0 max-w-56 shrink gap-1.5   text-foreground hover:bg-accent"
             title="Windows"
             aria-label={`Window: ${shown.title}. Switch windows`}
           >

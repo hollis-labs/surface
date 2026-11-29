@@ -6,7 +6,10 @@
 import { useCallback, useEffect, useMemo, useState } from "react"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
+import { IconButton } from "@/components/ui/icon-button"
+import { Identifier } from "@/components/ui/identifier"
 import { Input } from "@/components/ui/input"
+import { SectionLabel } from "@/components/ui/section-label"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Switch } from "@/components/ui/switch"
 import { ActivityTimelineWindow } from "../agent/ActivityTimeline"
@@ -132,20 +135,20 @@ function SettingControl({
 }) {
   const isShortEnum = entry.type === "enum" && (entry.options?.length ?? 0) > 0 && (entry.options?.length ?? 0) <= 3
   return (
-    <div className="flex items-center justify-between gap-4 border-b border-border/50 py-2.5 last:border-b-0">
+    <div className="@container/setting flex flex-wrap items-start justify-between gap-3 border-b border-border/50 py-2.5 last:border-b-0">
       <div className="flex min-w-0 flex-1 flex-col gap-0.5">
         <div className="flex items-center gap-2">
-          <span className="font-medium text-foreground text-xs">{entry.title}</span>
+          <span className="text-foreground type-chrome">{entry.title}</span>
           {entry.set && (
-            <Badge variant="outline" className="h-4 px-1 font-mono text-[9px] text-primary">
+            <Badge size="xs" variant="outline" className="  text-primary">
               modified
             </Badge>
           )}
         </div>
-        {entry.about && <span className="text-[11px] text-muted-foreground leading-snug">{entry.about}</span>}
-        <code className="font-mono text-[10px] text-muted-foreground/75">{entry.full_key}</code>
+        {entry.about && <span className="type-label text-muted-foreground ">{entry.about}</span>}
+        <Identifier className="type-identifier type-label text-muted-foreground/75">{entry.full_key}</Identifier>
       </div>
-      <div className="flex shrink-0 items-center gap-2">
+      <div className="flex max-w-full flex-wrap items-center gap-2">
         {entry.type === "bool" && (
           <Switch checked={!!entry.value} onCheckedChange={(on) => onChange(entry, on)} aria-label={entry.title} />
         )}
@@ -160,7 +163,7 @@ function SettingControl({
                   variant={active ? "secondary" : "ghost"}
                   size="xs"
                   aria-label={entry.title}
-                  className="h-6 rounded-sm px-2 text-[11px] capitalize"
+                  className="   capitalize"
                   onClick={() => onChange(entry, o)}
                 >
                   {o}
@@ -171,7 +174,7 @@ function SettingControl({
         )}
         {entry.type === "enum" && !isShortEnum && (
           <Select value={String(entry.value)} onValueChange={(v) => onChange(entry, v)}>
-            <SelectTrigger size="sm" aria-label={entry.title} className="h-7 min-w-36 text-xs">
+            <SelectTrigger size="sm" aria-label={entry.title} className="h-7 min-w-36 ">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -185,7 +188,8 @@ function SettingControl({
         )}
         {entry.type === "int" && (
           <Input
-            className="h-7 w-20 text-right font-mono text-xs"
+            controlSize="xs"
+            className=" w-20 text-right "
             type="number"
             aria-label={entry.title}
             value={Number(entry.value)}
@@ -197,7 +201,8 @@ function SettingControl({
         )}
         {entry.type === "string" && (
           <Input
-            className="h-7 w-60 font-mono text-xs"
+            controlSize="xs"
+            className=" w-60 "
             aria-label={entry.title}
             defaultValue={String(entry.value ?? "")}
             key={String(entry.value)}
@@ -210,7 +215,7 @@ function SettingControl({
           <Button
             variant="ghost"
             size="xs"
-            className="h-6 px-1.5 text-[11px] text-muted-foreground hover:text-foreground"
+            className="  text-muted-foreground hover:text-foreground"
             title="Reset to default"
             onClick={() => onReset(entry)}
           >
@@ -320,15 +325,16 @@ function NavGroupConfigEditor() {
       <div className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-border/80 bg-card/60 p-3">
         <div className="flex flex-col gap-0.5">
           <div className="flex items-center gap-2">
-            <span className="font-semibold text-foreground text-xs">Menu Hierarchy & Nav Groups</span>
-            <Badge variant="secondary" className="text-[10px]">
+            <span className="text-foreground type-chrome">Menu Hierarchy & Nav Groups</span>
+            <Badge size="xs" variant="secondary">
               Up to {MAX_NAV_DEPTH} levels deep
             </Badge>
           </div>
-          <span className="text-[11px] text-muted-foreground">
+          <span className="type-label text-muted-foreground">
             Modules and plugins can register nav groups or attach items via{" "}
-            <code className="font-mono text-[10px]">registerNavGroup</code> and{" "}
-            <code className="font-mono text-[10px]">registerNavItem</code>. Reorganize groups and order below.
+            <Identifier className="type-identifier type-label">registerNavGroup</Identifier> and{" "}
+            <Identifier className="type-identifier type-label">registerNavItem</Identifier>. Reorganize groups and order
+            below.
           </span>
         </div>
         <Button variant="outline" size="xs" onClick={resetMenu}>
@@ -342,31 +348,28 @@ function NavGroupConfigEditor() {
         className="flex flex-wrap items-end gap-2 rounded-md border border-border/70 bg-muted/20 p-3"
       >
         <div className="flex min-w-44 flex-1 flex-col gap-1">
-          <span className="font-medium text-[10px] text-muted-foreground uppercase tracking-wider">
-            New Nav Group Title
-          </span>
+          <div>
+            <SectionLabel>New Nav Group Title</SectionLabel>
+          </div>
           <Input
-            className="h-7 text-xs"
+            controlSize="xs"
             placeholder="e.g. Fleet Operations"
             value={newTitle}
             onChange={(e) => setNewTitle(e.target.value)}
           />
         </div>
         <div className="flex w-32 flex-col gap-1">
-          <span className="font-medium text-[10px] text-muted-foreground uppercase tracking-wider">Icon</span>
-          <Input
-            className="h-7 font-mono text-xs"
-            placeholder="folder"
-            value={newIcon}
-            onChange={(e) => setNewIcon(e.target.value)}
-          />
+          <div>
+            <SectionLabel>Icon</SectionLabel>
+          </div>
+          <Input controlSize="xs" placeholder="folder" value={newIcon} onChange={(e) => setNewIcon(e.target.value)} />
         </div>
         <div className="flex w-48 flex-col gap-1">
-          <span className="font-medium text-[10px] text-muted-foreground uppercase tracking-wider">
-            Parent Group (Max L{MAX_NAV_DEPTH})
-          </span>
+          <div>
+            <SectionLabel>Parent Group (Max L{MAX_NAV_DEPTH})</SectionLabel>
+          </div>
           <Select value={newParent} onValueChange={(v) => setNewParent(String(v))}>
-            <SelectTrigger size="sm" className="h-7 text-xs">
+            <SelectTrigger size="sm" className="h-7 ">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -382,7 +385,7 @@ function NavGroupConfigEditor() {
             </SelectContent>
           </Select>
         </div>
-        <Button type="submit" size="sm" className="h-7 text-xs" disabled={!newTitle.trim()}>
+        <Button type="submit" size="sm" disabled={!newTitle.trim()}>
           <Icon name="plus" size={12} />
           Add Group
         </Button>
@@ -397,14 +400,14 @@ function NavGroupConfigEditor() {
           >
             <div className="flex flex-wrap items-center gap-2 border-b border-border/50 pb-2">
               <Icon name={group.icon || "folder"} size={13} className="text-primary" />
-              <span className="font-semibold text-foreground text-xs">{group.title}</span>
-              <Badge variant="outline" className="h-4 px-1 font-mono text-[9px]">
+              <span className="text-foreground type-chrome">{group.title}</span>
+              <Badge size="xs" variant="outline">
                 L{depth} · #{group.order}
               </Badge>
-              <code className="font-mono text-[10px] text-muted-foreground">{group.id}</code>
+              <Identifier className="type-identifier type-label text-muted-foreground">{group.id}</Identifier>
               <span className="ml-auto flex items-center gap-1">
                 <Select value={group.parentId ?? "__root__"} onValueChange={(v) => changeGroupParent(group, String(v))}>
-                  <SelectTrigger size="sm" className="h-6 w-36 text-[11px]" aria-label={`Parent of ${group.title}`}>
+                  <SelectTrigger size="sm" className="h-6 w-36 " aria-label={`Parent of ${group.title}`}>
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
@@ -419,27 +422,27 @@ function NavGroupConfigEditor() {
                       ))}
                   </SelectContent>
                 </Select>
-                <Button
-                  variant="ghost"
+                <IconButton
+                  variant="chrome-icon"
                   size="icon-xs"
                   title="Move group up"
                   onClick={() => nudgeGroupOrder(group, -15)}
-                >
-                  <Icon name="arrow-up" size={11} />
-                </Button>
-                <Button
-                  variant="ghost"
+                  label="Move group up"
+                  icon={<Icon name="arrow-up" size={11} />}
+                />
+                <IconButton
+                  variant="chrome-icon"
                   size="icon-xs"
                   title="Move group down"
                   onClick={() => nudgeGroupOrder(group, 15)}
-                >
-                  <Icon name="arrow-down" size={11} />
-                </Button>
+                  label="Move group down"
+                  icon={<Icon name="arrow-down" size={11} />}
+                />
               </span>
             </div>
 
             {group.items.length === 0 ? (
-              <p className="px-1 text-[11px] text-muted-foreground italic">No direct items in this group.</p>
+              <p className="px-1 type-label text-muted-foreground italic">No direct items in this group.</p>
             ) : (
               <div className="flex flex-col gap-1">
                 {group.items.map((item) => {
@@ -447,20 +450,18 @@ function NavGroupConfigEditor() {
                   return (
                     <div
                       key={item.id}
-                      className="flex items-center gap-2 rounded-sm bg-muted/25 px-2 py-1 text-xs hover:bg-muted/45"
+                      className="flex items-center gap-2 rounded-sm bg-muted/25 px-2 py-1 type-chrome hover:bg-muted/45"
                     >
                       <Icon name={item.icon || "app-window"} size={12} className="text-muted-foreground" />
                       <span className={hidden ? "text-muted-foreground line-through" : "font-medium text-foreground"}>
                         {item.title}
                       </span>
-                      <code className="font-mono text-[10px] text-muted-foreground">{item.viewId || item.id}</code>
+                      <Identifier className="type-identifier type-label text-muted-foreground">
+                        {item.viewId || item.id}
+                      </Identifier>
                       <span className="ml-auto flex items-center gap-1">
                         <Select value={item.groupId} onValueChange={(g) => moveItemToGroup(item.id, String(g))}>
-                          <SelectTrigger
-                            size="sm"
-                            className="h-6 w-36 text-[11px]"
-                            aria-label={`Group for ${item.title}`}
-                          >
+                          <SelectTrigger size="sm" className="h-6 w-36 " aria-label={`Group for ${item.title}`}>
                             <SelectValue />
                           </SelectTrigger>
                           <SelectContent>
@@ -472,30 +473,30 @@ function NavGroupConfigEditor() {
                             ))}
                           </SelectContent>
                         </Select>
-                        <Button
-                          variant="ghost"
+                        <IconButton
+                          variant="chrome-icon"
                           size="icon-xs"
                           title="Move item up"
                           onClick={() => nudgeItemOrder(item.id, item.order, -15)}
-                        >
-                          <Icon name="arrow-up" size={11} />
-                        </Button>
-                        <Button
-                          variant="ghost"
+                          label="Move item up"
+                          icon={<Icon name="arrow-up" size={11} />}
+                        />
+                        <IconButton
+                          variant="chrome-icon"
                           size="icon-xs"
                           title="Move item down"
                           onClick={() => nudgeItemOrder(item.id, item.order, 15)}
-                        >
-                          <Icon name="arrow-down" size={11} />
-                        </Button>
-                        <Button
-                          variant="ghost"
+                          label="Move item down"
+                          icon={<Icon name="arrow-down" size={11} />}
+                        />
+                        <IconButton
+                          variant="chrome-icon"
                           size="icon-xs"
                           title={hidden ? "Show in menu" : "Hide from menu"}
                           onClick={() => toggleItemHidden(item.id, !hidden)}
-                        >
-                          <Icon name={hidden ? "eye-off" : "eye"} size={11} />
-                        </Button>
+                          label={hidden ? "Show in menu" : "Hide from menu"}
+                          icon={<Icon name={hidden ? "eye-off" : "eye"} size={11} />}
+                        />
                       </span>
                     </div>
                   )
@@ -585,31 +586,31 @@ function Settings({ win, desk }: ViewProps) {
 
   return (
     <div className="@container/settings h-full min-h-0">
-      <div className="flex h-full min-h-0 flex-col bg-background text-xs @2xl/settings:flex-row">
+      <div className="flex h-full min-h-0 flex-col bg-background type-chrome @2xl/settings:flex-row">
         {/* Left Navigation Sidebar */}
         <aside className="flex w-full shrink-0 flex-col gap-2 border-border border-b bg-card/40 p-2.5 @2xl/settings:w-52 @2xl/settings:border-r @2xl/settings:border-b-0">
           <div className="px-1 pt-0.5">
-            <div className="font-semibold text-foreground text-xs">Settings Workbench</div>
-            <p className="text-[11px] text-muted-foreground">Live database config — zero restart.</p>
+            <div className="text-foreground type-chrome">Settings Workbench</div>
+            <p className="type-label text-muted-foreground">Live database config — zero restart.</p>
           </div>
           <div className="relative">
             <Input
-              className="h-7 pl-2 text-xs"
+              controlSize="xs"
+              className=" pl-2 "
               placeholder="Filter settings…"
               aria-label="Filter settings"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
             />
             {search && (
-              <Button
-                variant="ghost"
+              <IconButton
+                variant="chrome-icon"
                 size="icon-xs"
-                className="absolute top-1 right-1 h-5 w-5"
+                className="absolute top-1 right-1"
                 onClick={() => setSearch("")}
-                aria-label="Clear filter"
-              >
-                <Icon name="x" size={10} />
-              </Button>
+                label="Clear filter"
+                icon={<Icon name="x" size={10} />}
+              />
             )}
           </div>
           <nav
@@ -623,7 +624,7 @@ function Settings({ win, desk }: ViewProps) {
                   key={s.id}
                   variant={active ? "secondary" : "ghost"}
                   size="sm"
-                  className="h-7 justify-start gap-2 px-2 text-xs"
+                  className=" justify-start gap-2  "
                   onClick={() => {
                     setSearch("")
                     setSection(s.id)
@@ -635,14 +636,14 @@ function Settings({ win, desk }: ViewProps) {
               )
             })}
           </nav>
-          <div className="mt-auto rounded-md border border-border/60 bg-muted/20 p-2 text-[11px] text-muted-foreground">
+          <div className="mt-auto rounded-md border border-border/60 bg-muted/20 p-2 type-label text-muted-foreground">
             <div className="flex items-center justify-between">
               <span>Total settings</span>
-              <span className="font-mono text-foreground">{visibleEntries.length}</span>
+              <span className="text-foreground">{visibleEntries.length}</span>
             </div>
             <div className="flex items-center justify-between">
               <span>Custom overrides</span>
-              <span className="font-mono text-primary">{visibleEntries.filter((e) => e.set).length}</span>
+              <span className="text-primary">{visibleEntries.filter((e) => e.set).length}</span>
             </div>
           </div>
         </aside>
@@ -652,7 +653,7 @@ function Settings({ win, desk }: ViewProps) {
           <div className="mx-auto flex max-w-2xl flex-col gap-4">
             <BuildEvidence />
             {error && (
-              <div className="rounded-md border border-destructive/50 bg-destructive/10 px-3 py-2 text-destructive text-xs">
+              <div className="rounded-md border border-destructive/50 bg-destructive/10 px-3 py-2 text-destructive type-chrome">
                 {error}
               </div>
             )}
@@ -660,12 +661,12 @@ function Settings({ win, desk }: ViewProps) {
             {q ? (
               <section className="flex flex-col gap-2">
                 <header className="border-b border-border pb-2">
-                  <h2 className="font-semibold text-foreground text-sm">
+                  <h2 className="text-foreground type-body">
                     Search Results for “{search}” ({filteredEntries.length})
                   </h2>
                 </header>
                 {filteredEntries.length === 0 ? (
-                  <p className="py-6 text-center text-muted-foreground text-xs">No matching settings.</p>
+                  <p className="py-6 text-center text-muted-foreground type-chrome">No matching settings.</p>
                 ) : (
                   <div className="rounded-md border border-border/80 bg-card/60 px-3 py-1">
                     {filteredEntries.map((e) => (
@@ -680,9 +681,9 @@ function Settings({ win, desk }: ViewProps) {
                   <div className="flex flex-col gap-0.5">
                     <div className="flex items-center gap-2">
                       <Icon name={activeMeta.icon} size={15} className="text-primary" />
-                      <h2 className="font-semibold text-foreground text-sm">{activeMeta.label}</h2>
+                      <h2 className="text-foreground type-body">{activeMeta.label}</h2>
                     </div>
-                    <p className="text-muted-foreground text-xs">{activeMeta.subtitle}</p>
+                    <p className="text-muted-foreground type-chrome">{activeMeta.subtitle}</p>
                   </div>
                   {section === "workspace" && (
                     <Button variant="outline" size="xs" onClick={() => void desk.open("surface.layouts")}>
@@ -705,14 +706,14 @@ function Settings({ win, desk }: ViewProps) {
                     <div className="rounded-md border border-border/80 bg-card/60 p-3">
                       <div className="flex items-center justify-between">
                         <div className="flex flex-col gap-0.5">
-                          <span className="font-medium text-foreground text-xs">Module Window Behavior</span>
-                          <span className="text-[11px] text-muted-foreground">
+                          <span className="text-foreground type-chrome">Module Window Behavior</span>
+                          <span className="type-label text-muted-foreground">
                             Modules open full-frame by default and replace the previous module when switched. Closing a
                             module restores the previous module or trail. Autotiling happens within modules that opt
                             into multi-pane tiling (such as Terminal).
                           </span>
                         </div>
-                        <Badge variant="secondary" className="shrink-0 font-mono text-[10px]">
+                        <Badge size="xs" variant="secondary" className="shrink-0 ">
                           Full by default
                         </Badge>
                       </div>
@@ -731,7 +732,7 @@ function Settings({ win, desk }: ViewProps) {
                   <div className="flex flex-col gap-3">
                     <section className="rounded-md border border-border/80 bg-card/60 p-3">
                       <div className="mb-2 border-b border-border/60 pb-1.5">
-                        <h3 className="font-semibold text-foreground text-xs">Module Agents</h3>
+                        <h3 className="text-foreground type-chrome">Module Agents</h3>
                       </div>
                       <AgentBindings />
                     </section>
@@ -748,8 +749,8 @@ function Settings({ win, desk }: ViewProps) {
                     {connectionScopes.map((scope) => (
                       <section key={scope} className="rounded-md border border-border/80 bg-card/60 p-3">
                         <div className="mb-1.5 flex items-center justify-between border-b border-border/60 pb-1.5">
-                          <h3 className="font-semibold text-foreground text-xs">{scopeTitle(scope)}</h3>
-                          <code className="font-mono text-[10px] text-muted-foreground">{scope}</code>
+                          <h3 className="text-foreground type-chrome">{scopeTitle(scope)}</h3>
+                          <Identifier className="type-identifier type-label text-muted-foreground">{scope}</Identifier>
                         </div>
                         {connectionEntries
                           .filter((e) => e.scope === scope)
@@ -766,8 +767,8 @@ function Settings({ win, desk }: ViewProps) {
                     {moduleScopes.map((scope) => (
                       <section key={scope} className="rounded-md border border-border/80 bg-card/60 p-3">
                         <div className="mb-1.5 flex items-center justify-between border-b border-border/60 pb-1.5">
-                          <h3 className="font-semibold text-foreground text-xs">{scopeTitle(scope)}</h3>
-                          <code className="font-mono text-[10px] text-muted-foreground">{scope}</code>
+                          <h3 className="text-foreground type-chrome">{scopeTitle(scope)}</h3>
+                          <Identifier className="type-identifier type-label text-muted-foreground">{scope}</Identifier>
                         </div>
                         {moduleEntries
                           .filter((e) => e.scope === scope)
@@ -816,6 +817,7 @@ function Layouts({ desk }: ViewProps) {
         }}
       >
         <Input
+          controlSize="xs"
           className="flex-1"
           placeholder="Save the desk as it is now, as…"
           value={name}
@@ -826,7 +828,7 @@ function Layouts({ desk }: ViewProps) {
         </Button>
       </form>
       {error && <p className="text-destructive">{error}</p>}
-      {layouts.length === 0 && <p className="text-muted-foreground text-xs">No saved layouts yet.</p>}
+      {layouts.length === 0 && <p className="text-muted-foreground type-chrome">No saved layouts yet.</p>}
       {layouts.map((l) => (
         <div
           key={l.name}
@@ -836,7 +838,11 @@ function Layouts({ desk }: ViewProps) {
           <div className="flex items-center gap-2">
             <Icon name="layout-dashboard" size={15} />
             <strong>{l.name}</strong>
-            {l.name === active && <Badge variant="secondary">in use</Badge>}
+            {l.name === active && (
+              <Badge size="xs" variant="secondary">
+                in use
+              </Badge>
+            )}
             <span className="flex-1" />
             <Button variant="outline" size="sm" onClick={() => void loadLayout(l.name)}>
               Arrange
@@ -869,11 +875,11 @@ function Layouts({ desk }: ViewProps) {
             </Button>
           </div>
           {l.about && <p className="text-muted-foreground">{l.about}</p>}
-          <p className="text-muted-foreground text-xs">
+          <p className="text-muted-foreground type-chrome">
             {l.mode} · {l.windows.map((w) => w.title || w.view).join(", ") || "no windows"}
           </p>
           {l.setup && Object.keys(l.setup).length > 0 && (
-            <dl className="grid gap-1 text-xs [&_dd]:text-muted-foreground [&_div]:flex [&_div]:gap-2 [&_dt]:w-24 [&_dt]:shrink-0 [&_dt]:text-muted-foreground">
+            <dl className="grid gap-1 type-chrome [&_dd]:text-muted-foreground [&_div]:flex [&_div]:gap-2 [&_dt]:w-24 [&_dt]:shrink-0 [&_dt]:text-muted-foreground">
               {Object.entries(l.setup).map(([k, v]) => (
                 <div key={k}>
                   <dt>{k}</dt>
@@ -903,14 +909,13 @@ function Marks(_: ViewProps) {
   const savedTotal = pinned.length + bookmarks.length
 
   return (
-    <div className="flex flex-col gap-3 p-4 text-xs">
+    <div className="flex flex-col gap-3 p-4 type-chrome">
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border pb-2.5">
         <div className="inline-flex items-center rounded-sm border border-border/80 bg-muted/40 p-0.5">
           <Button
             type="button"
             variant={tab === "marks" ? "secondary" : "ghost"}
             size="xs"
-            className="h-6 rounded-sm px-2.5 text-[11px]"
             onClick={() => setTab("marks")}
           >
             <Icon name="message-square-quote" size={12} />
@@ -920,7 +925,6 @@ function Marks(_: ViewProps) {
             type="button"
             variant={tab === "saved" ? "secondary" : "ghost"}
             size="xs"
-            className="h-6 rounded-sm px-2.5 text-[11px]"
             onClick={() => setTab("saved")}
           >
             <Icon name="bookmark" size={12} />
@@ -933,7 +937,6 @@ function Marks(_: ViewProps) {
             type="button"
             variant={showDone ? "secondary" : "ghost"}
             size="xs"
-            className="h-6 px-2 text-[11px]"
             onClick={() => setShowDone((v) => !v)}
           >
             <Icon name={showDone ? "eye-off" : "eye"} size={11} />
@@ -948,7 +951,7 @@ function Marks(_: ViewProps) {
             Marks are notes pinned to a part of something, by you or the agent. Click a reference chip to inspect or
             open the object.
           </p>
-          {visibleMarks.length === 0 && <p className="text-muted-foreground text-xs">No open marks.</p>}
+          {visibleMarks.length === 0 && <p className="text-muted-foreground type-chrome">No open marks.</p>}
           {visibleMarks.map((m) => (
             <MarkCard key={m.id} mark={m} />
           ))}
@@ -993,15 +996,15 @@ function SavedObjectsSection({
 }) {
   return (
     <section className="flex flex-col gap-2">
-      <div className="flex items-center gap-1.5 font-semibold text-foreground text-xs">
+      <div className="flex items-center gap-1.5 text-foreground type-chrome">
         <Icon name={icon} size={13} className="text-primary" />
         <span>{title}</span>
-        <Badge variant="outline" className="h-4 px-1 font-mono text-[10px]">
+        <Badge size="xs" variant="outline">
           {items.length}
         </Badge>
       </div>
       {items.length === 0 ? (
-        <p className="rounded-md border border-border/60 bg-card/40 px-3 py-2.5 text-muted-foreground text-xs">
+        <p className="rounded-md border border-border/60 bg-card/40 px-3 py-2.5 text-muted-foreground type-chrome">
           {emptyText}
         </p>
       ) : (
@@ -1014,11 +1017,11 @@ function SavedObjectsSection({
               <Button
                 type="button"
                 variant="ghost"
-                className="flex h-auto min-w-0 flex-1 flex-col items-start gap-0.5 px-1.5 py-1 text-left"
+                className="flex h-auto min-w-0 flex-1 flex-col items-start gap-0.5   text-left"
                 onClick={() => openCiteDrawer({ kind: item.kind, canonical: item.id })}
               >
-                <span className="truncate font-medium text-foreground text-xs">{item.title || item.id}</span>
-                <span className="truncate font-mono text-[10px] text-muted-foreground">
+                <span className="truncate text-foreground type-chrome">{item.title || item.id}</span>
+                <span className="truncate type-label text-muted-foreground">
                   {item.kind}:{item.id}
                   {item.subtitle ? ` · ${item.subtitle}` : ""}
                 </span>
@@ -1031,15 +1034,15 @@ function SavedObjectsSection({
                   subtitle: item.subtitle,
                 }}
               />
-              <Button
+              <IconButton
                 type="button"
-                variant="ghost"
+                variant="chrome-icon"
                 size="icon-xs"
                 title={`Remove from ${title.toLowerCase()}`}
                 onClick={() => onRemove(item)}
-              >
-                <Icon name="x" size={12} />
-              </Button>
+                label={`Remove from ${title.toLowerCase()}`}
+                icon={<Icon name="x" size={12} />}
+              />
             </div>
           ))}
         </div>
@@ -1059,11 +1062,11 @@ function MarkCard({ mark }: { mark: Mark }) {
     >
       <div className="flex items-center gap-2">
         <Icon name={mark.author === "agent" ? "bot" : "user"} size={14} />
-        <div className="min-w-0 truncate font-mono text-muted-foreground text-xs" title={mark.ref}>
+        <div className="min-w-0 truncate text-muted-foreground type-chrome" title={mark.ref}>
           <CiteText text={mark.ref} />
         </div>
         {isResolved && (
-          <Badge variant="outline" className="h-4 px-1 text-[10px]">
+          <Badge size="xs" variant="outline">
             done
           </Badge>
         )}
@@ -1089,7 +1092,13 @@ function MarkCard({ mark }: { mark: Mark }) {
             if (reply.trim()) void replyMark(mark.id, reply.trim()).then(() => setReply(""))
           }}
         >
-          <Input className="flex-1" placeholder="Reply…" value={reply} onChange={(e) => setReply(e.target.value)} />
+          <Input
+            controlSize="xs"
+            className="flex-1"
+            placeholder="Reply…"
+            value={reply}
+            onChange={(e) => setReply(e.target.value)}
+          />
         </form>
       )}
     </div>

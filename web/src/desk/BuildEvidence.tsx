@@ -1,4 +1,6 @@
 import { useEffect, useState } from "react"
+import { Identifier } from "@/components/ui/identifier"
+import { KeyValueStrip } from "@/components/ui/key-value-strip"
 import { call } from "../sdk/runtime"
 
 interface BuildEvidenceData {
@@ -31,34 +33,41 @@ export function BuildEvidence() {
   }, [])
   const unknown = "Unknown"
   return (
-    <details>
-      <summary>Running build</summary>
+    <details className="type-body">
+      <summary className="type-chrome">Running build</summary>
       {error ? (
         <p role="status">{error}</p>
       ) : build ? (
-        <dl className="grid gap-2 break-all">
-          <div>
-            <dt>App</dt>
-            <dd>{build.app_version || unknown}</dd>
-          </div>
-          <div>
-            <dt>Revision</dt>
-            <dd>
-              {build.app_revision || unknown} ·{" "}
-              {build.app_modified === null ? "Unrecorded working tree" : build.app_modified ? "Modified" : "Clean"}
-            </dd>
-          </div>
-          <div>
-            <dt>Surface server / page</dt>
-            <dd>
-              {build.surface_go_version || unknown} / {build.surface_web_version || unknown}
-            </dd>
-          </div>
-          <div>
-            <dt>Theme SHA-256</dt>
-            <dd>{build.theme_sha256 || unknown}</dd>
-          </div>
-        </dl>
+        <KeyValueStrip
+          density="compact"
+          items={[
+            { id: "app", label: "App", value: <Identifier>{build.app_version || unknown}</Identifier> },
+            {
+              id: "revision",
+              label: "Revision",
+              value: (
+                <>
+                  <Identifier>{build.app_revision || unknown}</Identifier> ·{" "}
+                  {build.app_modified === null ? "Unrecorded working tree" : build.app_modified ? "Modified" : "Clean"}
+                </>
+              ),
+            },
+            {
+              id: "surface",
+              label: "Surface server / page",
+              value: (
+                <Identifier>
+                  {build.surface_go_version || unknown} / {build.surface_web_version || unknown}
+                </Identifier>
+              ),
+            },
+            {
+              id: "theme",
+              label: "Theme SHA-256",
+              value: <Identifier className="break-all">{build.theme_sha256 || unknown}</Identifier>,
+            },
+          ]}
+        />
       ) : (
         <p role="status">Loading build information…</p>
       )}

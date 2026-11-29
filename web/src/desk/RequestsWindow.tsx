@@ -23,8 +23,11 @@ import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "@/components/u
 import { Input } from "@/components/ui/input"
 import { Kbd } from "@/components/ui/kbd"
 import { MessageNotice } from "@/components/ui/message"
+import { RiskBadge } from "@/components/ui/risk-badge"
+import { SectionLabel } from "@/components/ui/section-label"
 import { Spinner } from "@/components/ui/spinner"
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group"
+import { ViewHeader } from "@/components/ui/view-header"
 import { CardView, describeOutcome } from "../cards/renderers"
 import {
   holdCard,
@@ -650,16 +653,11 @@ export function RequestsWindow({ win, api }: ViewProps) {
 
   const renderRiskBadge = (risk?: string) => {
     if (!risk) return null
-    const cls =
-      risk === "high" || risk === "critical"
-        ? "border-destructive/40 bg-destructive/10 text-destructive"
-        : risk === "medium"
-          ? "border-warning/40 bg-warning/10 text-warning"
-          : "border-success/40 bg-success/10 text-success"
     return (
-      <Badge variant="outline" className={`h-4.5 shrink-0 px-1.5 font-mono text-[10px] ${cls}`}>
-        {risk} risk
-      </Badge>
+      <RiskBadge
+        size="xs"
+        level={risk === "high" || risk === "critical" ? "high" : risk === "medium" ? "medium" : "low"}
+      />
     )
   }
 
@@ -671,14 +669,14 @@ export function RequestsWindow({ win, api }: ViewProps) {
       const sa = item.seatApproval
       return (
         <div className="flex flex-col gap-3">
-          <h2 className="font-semibold text-base text-foreground">{item.title}</h2>
-          {sa.description && <p className="text-muted-foreground text-xs">{sa.description}</p>}
+          <h2 className="type-body text-foreground">{item.title}</h2>
+          {sa.description && <p className="text-muted-foreground type-chrome">{sa.description}</p>}
           {sa.input !== undefined && (
             <div className="rounded-md border border-border/80 bg-muted/35 p-3">
-              <div className="mb-1 font-mono text-[10px] text-muted-foreground uppercase tracking-wider">
-                Tool Input
+              <div className="mb-1">
+                <SectionLabel>Tool Input</SectionLabel>
               </div>
-              <pre className="overflow-x-auto font-mono text-foreground text-xs whitespace-pre-wrap">
+              <pre className="type-identifier overflow-x-auto text-foreground type-chrome whitespace-pre-wrap">
                 {typeof sa.input === "string" ? sa.input : JSON.stringify(sa.input, null, 2)}
               </pre>
             </div>
@@ -700,15 +698,10 @@ export function RequestsWindow({ win, api }: ViewProps) {
         <div className="flex flex-col gap-3">
           <div className="flex items-center justify-between gap-2">
             <div>
-              <h2 className="font-semibold text-base text-foreground">{ap.title}</h2>
-              {ap.summary && <p className="text-muted-foreground text-xs">{ap.summary}</p>}
+              <h2 className="type-body text-foreground">{ap.title}</h2>
+              {ap.summary && <p className="text-muted-foreground type-chrome">{ap.summary}</p>}
             </div>
-            <Button
-              size="xs"
-              variant="outline"
-              className="gap-1 font-mono text-xs"
-              onClick={() => setFullBoardProposalId(ap.id)}
-            >
+            <Button size="xs" variant="outline" className="gap-1 " onClick={() => setFullBoardProposalId(ap.id)}>
               <Icon name="maximize-2" size={12} />
               Open the full board
             </Button>
@@ -720,14 +713,14 @@ export function RequestsWindow({ win, api }: ViewProps) {
                 const inBucket = activeItems.filter((ti) => (ti.bucketId || ti.proposedBucketId) === b.id)
                 return (
                   <div key={b.id} className="flex flex-col gap-1.5 rounded-md border border-border/80 bg-card/60 p-2.5">
-                    <div className="flex items-center justify-between font-mono text-[11px] font-semibold uppercase">
+                    <div className="flex items-center justify-between type-label uppercase">
                       <span>{b.title}</span>
                       <span className="text-muted-foreground">{inBucket.length}</span>
                     </div>
                     {inBucket.map((ti) => (
                       <div
                         key={ti.id}
-                        className="truncate rounded-xs border border-border/60 bg-muted/40 px-2 py-1 text-xs"
+                        className="truncate rounded-xs border border-border/60 bg-muted/40 px-2 py-1 type-chrome"
                       >
                         {ti.title}
                       </div>
@@ -739,18 +732,18 @@ export function RequestsWindow({ win, api }: ViewProps) {
           )}
 
           {settledItems.length > 0 && (
-            <p className="font-mono text-[11px] text-muted-foreground">
+            <p className="type-label text-muted-foreground">
               {settledItems.length} settled item(s) hidden by default · open the full board to inspect or restore.
             </p>
           )}
 
           {steps.length > 0 && (
-            <ol className="flex flex-col gap-1.5 rounded-md border border-border/80 bg-card/60 p-3 text-xs">
+            <ol className="flex flex-col gap-1.5 rounded-md border border-border/80 bg-card/60 p-3 type-chrome">
               {steps.map((s, idx) => (
                 <li key={s.id} className="flex items-center gap-2">
-                  <span className="font-mono text-[11px] text-chart-2">0{idx + 1}</span>
+                  <span className="type-label text-chart-2">0{idx + 1}</span>
                   <span className="font-medium text-foreground">{s.title}</span>
-                  {s.owner && <span className="font-mono text-[11px] text-muted-foreground">· {s.owner}</span>}
+                  {s.owner && <span className="type-label text-muted-foreground">· {s.owner}</span>}
                 </li>
               ))}
             </ol>
@@ -759,7 +752,7 @@ export function RequestsWindow({ win, api }: ViewProps) {
           {nodes.length > 0 && buckets.length === 0 && steps.length === 0 && (
             <div className="flex flex-wrap gap-1.5 rounded-md border border-border/80 bg-card/60 p-3">
               {nodes.map((n) => (
-                <Badge key={n.id} variant="outline" className="font-mono text-xs">
+                <Badge size="xs" key={n.id} variant="outline">
                   {n.label} ({n.lane})
                 </Badge>
               ))}
@@ -787,7 +780,7 @@ export function RequestsWindow({ win, api }: ViewProps) {
                 className="gap-1.5"
               >
                 <span>{act.label}</span>
-                <Kbd className="text-[10px]">{act.primary ? "⏎" : idx + 1}</Kbd>
+                <Kbd size="xs">{act.primary ? "⏎" : idx + 1}</Kbd>
               </Button>
             ))}
           </div>
@@ -802,10 +795,11 @@ export function RequestsWindow({ win, api }: ViewProps) {
               }}
             >
               <Input
+                controlSize="xs"
                 value={otherNote}
                 onChange={(e) => setOtherNote(e.target.value)}
                 placeholder={`Other: tell ${item.agent} something else…`}
-                className="h-7 flex-1 text-xs"
+                className=" flex-1 "
               />
               {otherNote.trim() && (
                 <Button type="submit" size="xs" variant="secondary" disabled={busyId === item.id}>
@@ -831,7 +825,7 @@ export function RequestsWindow({ win, api }: ViewProps) {
   const renderItemHeader = (item: UnifiedRequestItem) => (
     <div className="flex flex-wrap items-center gap-2 border-b border-border/70 px-3.5 py-2">
       {renderCategoryBadge(item.category)}
-      <div className="flex min-w-0 flex-1 flex-wrap items-center gap-1.5 font-mono text-[11px] text-muted-foreground">
+      <div className="flex min-w-0 flex-1 flex-wrap items-center gap-1.5 type-label text-muted-foreground">
         <span className="font-semibold text-foreground">{item.agent}</span>
         <span>·</span>
         <span className="capitalize">{item.category}</span>
@@ -842,7 +836,7 @@ export function RequestsWindow({ win, api }: ViewProps) {
           </>
         )}
         {item.held && !item.done && (
-          <Badge variant="outline" className="h-4 px-1 font-mono text-[9.5px]">
+          <Badge size="xs" variant="outline">
             held
           </Badge>
         )}
@@ -895,68 +889,55 @@ export function RequestsWindow({ win, api }: ViewProps) {
   )
 
   return (
-    <div ref={rootRef} tabIndex={-1} className="flex h-full min-h-0 flex-col bg-background text-xs outline-none">
-      {/* Top Requests Bar */}
-      <div className="flex min-h-10 shrink-0 flex-wrap items-center justify-between gap-2 border-b border-border bg-card/40 px-3 py-1.5">
-        <div className="flex shrink-0 items-center gap-2">
-          <Icon name="inbox" size={15} className="shrink-0 text-primary" />
-          <span className="font-semibold text-sm tracking-tight">Requests</span>
-          <Badge variant={waitingItems.length > 0 ? "default" : "secondary"} className="h-5 px-2 font-mono text-[11px]">
-            {waitingItems.length > 0
-              ? `${waitingItems.length} waiting`
-              : loading
-                ? "loading"
-                : error
-                  ? "unavailable"
-                  : "all clear"}
-          </Badge>
-          {waitingItems.length > 0 && (
-            <span className="hidden truncate font-mono text-[11px] text-muted-foreground sm:inline">
-              {qCount} questions · {aCount} approvals · {pCount} proposals
-            </span>
-          )}
-        </div>
-
-        <div className="flex items-center gap-2">
-          {!workThrough && (
-            <ToggleGroup
-              size="sm"
-              spacing={0}
-              value={[viewMode]}
-              onValueChange={(v: string[]) => v[0] && setViewMode(v[0] as "queue" | "agent")}
-              aria-label="Requests view"
-            >
-              <ToggleGroupItem value="queue" className="h-6 px-2.5 font-mono text-[11px]">
-                Queue
-              </ToggleGroupItem>
-              <ToggleGroupItem value="agent" className="h-6 px-2.5 font-mono text-[11px]">
-                By agent
-              </ToggleGroupItem>
-            </ToggleGroup>
-          )}
-          {bulkApprovable.length > 1 && !workThrough && (
-            <Button
-              size="xs"
-              variant="outline"
-              className="h-6 px-2 font-mono text-[11px]"
-              onClick={() => void bulkApproveAllApprovals()}
-            >
-              Approve all ({bulkApprovable.length})
-            </Button>
-          )}
-          <Button
-            size="xs"
-            variant={workThrough ? "secondary" : "outline"}
-            className="h-6 gap-1.5 px-2.5 font-mono text-[11px]"
-            disabled={waitingItems.length === 0 && !workThrough}
-            onClick={() => setWorkThrough((w) => !w)}
+    <div ref={rootRef} tabIndex={-1} className="flex h-full min-h-0 flex-col bg-background type-chrome outline-none">
+      <ViewHeader
+        title="Requests"
+        icon={<Icon name="inbox" size={16} />}
+        description={
+          waitingItems.length > 0 ? `${qCount} questions · ${aCount} approvals · ${pCount} proposals` : undefined
+        }
+        primaryAction={{
+          id: "work-through",
+          label: workThrough ? (viewMode === "agent" ? "Back to By agent" : "Back to Queue") : "Work through",
+          icon: <Icon name={workThrough ? "arrow-left" : "play"} size={14} />,
+          disabled: waitingItems.length === 0 && !workThrough,
+          onSelect: () => setWorkThrough((w) => !w),
+        }}
+        actions={
+          bulkApprovable.length > 1 && !workThrough
+            ? [
+                {
+                  id: "approve-all",
+                  label: `Approve all (${bulkApprovable.length})`,
+                  icon: <Icon name="check" size={14} />,
+                  onSelect: () => void bulkApproveAllApprovals(),
+                },
+              ]
+            : []
+        }
+      >
+        <Badge size="xs" tone={waitingItems.length > 0 ? "attention" : error ? "destructive" : "neutral"}>
+          {waitingItems.length > 0
+            ? `${waitingItems.length} waiting`
+            : loading
+              ? "loading"
+              : error
+                ? "unavailable"
+                : "all clear"}
+        </Badge>
+        {!workThrough && (
+          <ToggleGroup
+            size="sm"
+            spacing={0}
+            value={[viewMode]}
+            onValueChange={(v: string[]) => v[0] && setViewMode(v[0] as "queue" | "agent")}
+            aria-label="Requests view"
           >
-            <Icon name={workThrough ? "arrow-left" : "play"} size={11} />
-            {workThrough ? (viewMode === "agent" ? "Back to By agent" : "Back to Queue") : "Work through"}
-            <Kbd className="text-[10px]">w</Kbd>
-          </Button>
-        </div>
-      </div>
+            <ToggleGroupItem value="queue">Queue</ToggleGroupItem>
+            <ToggleGroupItem value="agent">By agent</ToggleGroupItem>
+          </ToggleGroup>
+        )}
+      </ViewHeader>
 
       {error && (
         <div className="flex shrink-0 items-center justify-between border-b bg-destructive/10 px-3 py-1.5">
@@ -1014,7 +995,7 @@ export function RequestsWindow({ win, api }: ViewProps) {
 
               {/* Guided Single Item Canvas */}
               <div className="flex min-h-0 flex-1 flex-col">
-                <div className="flex items-center gap-3 border-b border-border bg-card/30 px-4 py-2 font-mono text-xs">
+                <div className="flex items-center gap-3 border-b border-border bg-card/30 px-4 py-2 type-chrome">
                   <span className="font-semibold text-foreground">
                     {idx + 1} of {w.length} waiting
                   </span>
@@ -1031,14 +1012,9 @@ export function RequestsWindow({ win, api }: ViewProps) {
                   <span className="text-muted-foreground">{doneItems.length} done</span>
                   <span className="flex-1" />
                   {w.length > 1 && (
-                    <Button
-                      size="xs"
-                      variant="ghost"
-                      className="gap-1 font-mono text-[11px]"
-                      onClick={() => next && setSelectedId(next.id)}
-                    >
+                    <Button size="xs" variant="ghost" className="gap-1 " onClick={() => next && setSelectedId(next.id)}>
                       Skip for now
-                      <Kbd className="text-[10px]">s</Kbd>
+                      <Kbd size="xs">s</Kbd>
                     </Button>
                   )}
                 </div>
@@ -1053,8 +1029,10 @@ export function RequestsWindow({ win, api }: ViewProps) {
                 {renderDecisionBar(cur)}
 
                 {next && next.id !== cur.id && (
-                  <div className="flex items-center gap-2 border-t border-border/60 bg-muted/20 px-4 py-1.5 font-mono text-[11px] text-muted-foreground">
-                    <span className="uppercase tracking-wider">Next</span>
+                  <div className="flex items-center gap-2 border-t border-border/60 bg-muted/20 px-4 py-1.5 type-label text-muted-foreground">
+                    <div>
+                      <SectionLabel>Next</SectionLabel>
+                    </div>
                     {renderCategoryBadge(next.category)}
                     <span className="truncate">
                       {next.agent}: {next.title}
@@ -1087,21 +1065,16 @@ export function RequestsWindow({ win, api }: ViewProps) {
                 const openCount = agentRows.filter((r) => !r.done).length
                 return (
                   <section key={agentName} className="flex flex-col gap-2.5">
-                    <header className="sticky top-0 z-10 flex items-center gap-2 bg-background/95 py-1 font-mono text-xs backdrop-blur-xs">
-                      <span className="grid size-5 place-items-center rounded-sm bg-secondary font-bold text-[10px] text-chart-2">
+                    <header className="sticky top-0 z-10 flex items-center gap-2 bg-background/95 py-1 type-chrome backdrop-blur-xs">
+                      <span className="grid size-5 place-items-center rounded-sm bg-secondary type-label text-chart-2">
                         {agentName[0]?.toUpperCase() ?? "A"}
                       </span>
                       <span className="font-semibold text-foreground">{agentName}</span>
-                      <Badge variant={openCount > 0 ? "default" : "secondary"} className="h-4.5 px-1.5 text-[10px]">
+                      <Badge size="xs" variant={openCount > 0 ? "default" : "secondary"}>
                         {openCount > 0 ? `${openCount} waiting` : "nothing waiting"}
                       </Badge>
                       <span className="flex-1" />
-                      <Button
-                        size="xs"
-                        variant="ghost"
-                        className="h-6 font-mono text-[11px]"
-                        onClick={() => void desk.open("chat")}
-                      >
+                      <Button size="xs" variant="ghost" onClick={() => void desk.open("chat")}>
                         Open chat
                       </Button>
                     </header>
@@ -1153,10 +1126,13 @@ export function RequestsWindow({ win, api }: ViewProps) {
               })
             )}
 
-            <div className="flex items-center justify-between border-t border-border/60 pt-2 font-mono text-[11px] text-muted-foreground">
+            <div className="flex items-center justify-between border-t border-border/60 pt-2 type-label text-muted-foreground">
               <span>{doneItems.length} done, hidden by default</span>
               <Button size="xs" variant="ghost" onClick={() => setShowDone((v) => !v)}>
-                {showDone ? "Hide" : "Show"} done ({doneItems.length})<Kbd className="ml-1 text-[10px]">d</Kbd>
+                {showDone ? "Hide" : "Show"} done ({doneItems.length})
+                <Kbd size="xs" className="ml-1 ">
+                  d
+                </Kbd>
               </Button>
             </div>
           </div>
@@ -1181,7 +1157,7 @@ export function RequestsWindow({ win, api }: ViewProps) {
                     key={f.id}
                     size="xs"
                     variant={filterKind === f.id ? "secondary" : "ghost"}
-                    className="h-6 gap-1 px-2 font-mono text-[11px]"
+                    className=" gap-1  "
                     onClick={() => setFilterKind(f.id)}
                   >
                     <span>{f.label}</span>
@@ -1193,7 +1169,7 @@ export function RequestsWindow({ win, api }: ViewProps) {
               {/* Queue Listbox */}
               <div role="listbox" aria-label="Requests" className="min-h-0 flex-1 overflow-y-auto">
                 {visibleRows.length === 0 ? (
-                  <div className="py-12 text-center text-muted-foreground text-xs">
+                  <div className="py-12 text-center text-muted-foreground type-chrome">
                     <strong>Nothing waiting</strong>
                   </div>
                 ) : (
@@ -1215,8 +1191,8 @@ export function RequestsWindow({ win, api }: ViewProps) {
                       >
                         {renderCategoryBadge(r.category)}
                         <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-                          <div className="truncate font-semibold text-foreground text-xs">{r.title}</div>
-                          <div className="flex flex-wrap items-center gap-1 font-mono text-[10.5px] text-muted-foreground">
+                          <div className="truncate text-foreground type-chrome">{r.title}</div>
+                          <div className="flex flex-wrap items-center gap-1 type-label text-muted-foreground">
                             <span className="truncate">{r.agent}</span>
                             <span>·</span>
                             <span className="capitalize">{r.category}</span>
@@ -1243,7 +1219,6 @@ export function RequestsWindow({ win, api }: ViewProps) {
                                   key={act.id}
                                   size="xs"
                                   variant={act.danger ? "destructive" : act.primary ? "default" : "outline"}
-                                  className="h-5.5 px-2 text-[10.5px]"
                                   disabled={busyId === r.id}
                                   onClick={() => void act.run()}
                                 >
@@ -1261,16 +1236,16 @@ export function RequestsWindow({ win, api }: ViewProps) {
               </div>
 
               {/* Done Bar Footer */}
-              <div className="flex shrink-0 items-center justify-between border-t border-border bg-card/30 px-3 py-1.5 font-mono text-[11px] text-muted-foreground">
+              <div className="flex shrink-0 items-center justify-between border-t border-border bg-card/30 px-3 py-1.5 type-label text-muted-foreground">
                 <span>{doneItems.length} done, hidden by default</span>
                 <Button
                   size="xs"
                   variant={showDone ? "secondary" : "ghost"}
-                  className="h-6 gap-1 px-2 text-[11px]"
+                  className=" gap-1  "
                   onClick={() => setShowDone((v) => !v)}
                 >
                   <Icon name={showDone ? "eye-off" : "eye"} size={11} />
-                  {showDone ? "Hide" : "Show"} done ({doneItems.length})<Kbd className="text-[10px]">d</Kbd>
+                  {showDone ? "Hide" : "Show"} done ({doneItems.length})<Kbd size="xs">d</Kbd>
                 </Button>
               </div>
             </div>

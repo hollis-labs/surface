@@ -255,7 +255,7 @@ function FileInstancePane({
             </Markdown>
           </article>
         ) : (
-          <pre className="m-0 overflow-x-auto whitespace-pre-wrap rounded-sm bg-muted/40 p-3 font-mono text-xs text-foreground">
+          <pre className="type-identifier m-0 overflow-x-auto whitespace-pre-wrap rounded-sm bg-muted/40 p-3 type-chrome text-foreground">
             {text}
           </pre>
         )}

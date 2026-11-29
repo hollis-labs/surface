@@ -26,6 +26,17 @@ import {
   BreadcrumbSeparator,
 } from "@/components/ui/breadcrumb"
 import { Button } from "@/components/ui/button"
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog"
+import { SectionLabel } from "@/components/ui/section-label"
+import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet"
+import { ViewHeader } from "@/components/ui/view-header"
 import { useCiteDrawer } from "../cite/store.ts"
 import { Icon } from "../sdk/icon"
 import { isOwnerTyping } from "../sdk/typing"
@@ -52,7 +63,7 @@ export function WindowBreadcrumbs({ crumbs, className }: { crumbs: WindowCrumb[]
   if (crumbs.length === 0) return null
   return (
     <Breadcrumb className={className}>
-      <BreadcrumbList className="gap-1 font-mono text-xs">
+      <BreadcrumbList className="gap-1 type-chrome">
         {crumbs.map((c, idx) => {
           const isLast = idx === crumbs.length - 1
           return (
@@ -67,7 +78,7 @@ export function WindowBreadcrumbs({ crumbs, className }: { crumbs: WindowCrumb[]
                       type="button"
                       variant="ghost"
                       size="xs"
-                      className="h-6 max-w-44 truncate px-1.5 font-mono text-muted-foreground text-xs hover:text-foreground"
+                      className=" max-w-44 truncate  text-muted-foreground hover:text-foreground"
                       onClick={c.onSelect}
                     >
                       {c.label}
@@ -111,71 +122,36 @@ export function WindowPaneHeader({
   actions?: ReactNode
 }) {
   return (
-    <div
-      data-slot="window-tile-header"
-      className="flex h-8 shrink-0 items-center gap-1.5 border-b border-border bg-card/60 pr-1.5 pl-2.5 font-mono text-xs"
-    >
-      {onBack && (
-        <Button
-          type="button"
-          variant="ghost"
-          size="icon-xs"
-          className="size-6 text-muted-foreground hover:text-foreground"
-          onClick={onBack}
-          title="Back"
-          aria-label="Back"
-        >
-          <Icon name="chevron-left" size={13} />
-        </Button>
-      )}
-      {icon && <Icon name={icon} size={13} className="shrink-0 text-primary" />}
-      {systemLabel && (
-        <>
-          <span className="shrink-0 font-semibold text-info">{systemLabel}</span>
-          <span className="text-muted-foreground/60">·</span>
-        </>
-      )}
-      <span className="min-w-0 flex-1 truncate font-medium text-foreground">{title}</span>
-      {actions}
-      {onExpand && (
-        <Button
-          type="button"
-          variant="ghost"
-          size="icon-xs"
-          className="size-6 text-muted-foreground hover:text-foreground"
-          onClick={onExpand}
-          title="Open as a page (Enter)"
-          aria-label="Open as a page"
-        >
-          <Icon name="maximize-2" size={12} />
-        </Button>
-      )}
-      {onPopOut && (
-        <Button
-          type="button"
-          variant="ghost"
-          size="icon-xs"
-          className="size-6 text-muted-foreground hover:text-foreground"
-          onClick={onPopOut}
-          title={popOutTitle}
-          aria-label={popOutTitle}
-        >
-          <Icon name="external-link" size={12} />
-        </Button>
-      )}
-      {onClose && (
-        <Button
-          type="button"
-          variant="ghost"
-          size="icon-xs"
-          className="size-6 text-muted-foreground hover:bg-destructive/15 hover:text-destructive"
-          onClick={onClose}
-          title="Close (Esc)"
-          aria-label="Close pane"
-        >
-          <Icon name="x" size={13} />
-        </Button>
-      )}
+    <div data-slot="window-tile-header" className="shrink-0">
+      <ViewHeader
+        title={title}
+        description={systemLabel}
+        icon={icon ? <Icon name={icon} size={16} /> : undefined}
+        primaryAction={
+          onBack ? { id: "back", label: "Back", icon: <Icon name="chevron-left" />, onSelect: onBack } : undefined
+        }
+        actions={[
+          ...(onExpand
+            ? [
+                {
+                  id: "expand",
+                  label: "Open as a page",
+                  shortcut: "Enter",
+                  icon: <Icon name="maximize-2" />,
+                  onSelect: onExpand,
+                },
+              ]
+            : []),
+          ...(onPopOut
+            ? [{ id: "pop-out", label: popOutTitle, icon: <Icon name="external-link" />, onSelect: onPopOut }]
+            : []),
+          ...(onClose
+            ? [{ id: "close", label: "Close pane", shortcut: "Esc", icon: <Icon name="x" />, onSelect: onClose }]
+            : []),
+        ]}
+      >
+        {actions}
+      </ViewHeader>
     </div>
   )
 }
@@ -199,55 +175,17 @@ export function WindowModal({
   children?: ReactNode
   footer?: ReactNode
 }) {
-  const root = useRef<HTMLElement>(null)
-  useEffect(() => {
-    if (!open) return
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape" && keyIsOurs(root, e)) {
-        e.preventDefault()
-        e.stopPropagation()
-        onOpenChange(false)
-      }
-    }
-    window.addEventListener("keydown", onKey, true)
-    return () => window.removeEventListener("keydown", onKey, true)
-  }, [open, onOpenChange])
-
-  if (!open) return null
-
   return (
-    <div
-      ref={root as RefObject<HTMLDivElement>}
-      data-slot="window-modal-scrim"
-      className="absolute inset-0 z-30 grid place-items-center bg-black/55 p-4"
-      onClick={() => onOpenChange(false)}
-    >
-      <div
-        role="dialog"
-        aria-modal="true"
-        className="flex w-[min(28rem,94%)] flex-col gap-3 rounded-md border border-border bg-card p-4 text-xs shadow-2xl"
-        onClick={(e) => e.stopPropagation()}
-      >
-        <div className="flex items-start justify-between gap-2">
-          <div className="flex flex-col gap-1">
-            <div className="font-semibold text-foreground text-sm">{title}</div>
-            {description && <div className="text-muted-foreground text-xs">{description}</div>}
-          </div>
-          <Button
-            type="button"
-            variant="ghost"
-            size="icon-xs"
-            className="size-6 shrink-0 text-muted-foreground hover:text-foreground"
-            onClick={() => onOpenChange(false)}
-            aria-label="Close dialog"
-          >
-            <Icon name="x" size={13} />
-          </Button>
-        </div>
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent width="md">
+        <DialogHeader>
+          <DialogTitle>{title}</DialogTitle>
+          {description && <DialogDescription>{description}</DialogDescription>}
+        </DialogHeader>
         {children && <div className="flex flex-col gap-2.5">{children}</div>}
-        {footer && <div className="flex items-center justify-end gap-2 pt-1">{footer}</div>}
-      </div>
-    </div>
+        {footer && <DialogFooter>{footer}</DialogFooter>}
+      </DialogContent>
+    </Dialog>
   )
 }
 
@@ -270,47 +208,17 @@ export function WindowDrawer({
   actions?: ReactNode
   children: ReactNode
 }) {
-  const root = useRef<HTMLElement>(null)
-  useEffect(() => {
-    if (!open) return
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape" && keyIsOurs(root, e)) {
-        e.preventDefault()
-        e.stopPropagation()
-        onOpenChange(false)
-      }
-    }
-    window.addEventListener("keydown", onKey, true)
-    return () => window.removeEventListener("keydown", onKey, true)
-  }, [open, onOpenChange])
-
-  if (!open) return null
-
   return (
-    <aside
-      ref={root}
-      data-slot="window-drawer"
-      className="absolute inset-x-0 bottom-0 z-25 flex h-[62%] flex-col rounded-t-lg border-t border-border bg-card shadow-2xl md:inset-y-0 md:right-0 md:left-auto md:h-auto md:w-[min(26rem,92%)] md:rounded-none md:border-t-0 md:border-l"
-    >
-      <div className="flex h-8 shrink-0 items-center gap-2 border-b border-border bg-card/60 pr-1.5 pl-3 font-mono text-xs">
-        {eyebrow && <span className="text-[10px] text-primary uppercase tracking-wider">{eyebrow}</span>}
-        {title && <span className="min-w-0 flex-1 truncate font-medium text-foreground">{title}</span>}
-        {!title && <span className="flex-1" />}
-        {actions}
-        <Button
-          type="button"
-          variant="ghost"
-          size="icon-xs"
-          className="size-6 text-muted-foreground hover:bg-destructive/15 hover:text-destructive"
-          onClick={() => onOpenChange(false)}
-          title="Close (Esc)"
-          aria-label="Close drawer"
-        >
-          <Icon name="x" size={13} />
-        </Button>
-      </div>
-      <div className="min-h-0 flex-1 overflow-auto p-3.5">{children}</div>
-    </aside>
+    <Sheet open={open} onOpenChange={onOpenChange} modal={false}>
+      <SheetContent width="md" responsiveSide="right-to-bottom">
+        <SheetHeader>
+          {eyebrow && <SectionLabel>{eyebrow}</SectionLabel>}
+          <SheetTitle>{title || eyebrow || "Details"}</SheetTitle>
+          {actions}
+        </SheetHeader>
+        <div className="min-h-0 flex-1 overflow-auto p-3">{children}</div>
+      </SheetContent>
+    </Sheet>
   )
 }
 
@@ -341,7 +249,7 @@ export interface WindowStageProps {
  */
 export function WindowStage({
   list,
-  listWidthClass = "md:w-[44%] lg:w-[40%]",
+  listWidthClass = "@3xl/stage:w-[44%] @5xl/stage:w-[40%]",
   aside,
   page,
   tool,
@@ -363,11 +271,16 @@ export function WindowStage({
   useEffect(() => {
     if (!onEscape && !onEnter) return
     const onKey = (e: KeyboardEvent) => {
-      if (isOwnerTyping(e) || !keyIsOurs(stageRoot, e)) return
+      if (e.defaultPrevented || isOwnerTyping(e) || !keyIsOurs(stageRoot, e)) return
       if (e.key === "Escape" && onEscape) {
         // Let window modal or cite drawer close first if open
         if (citeDrawer) return
-        if (document.querySelector('[data-slot="window-modal-scrim"], [data-slot="window-drawer"]')) return
+        if (
+          stageRoot.current
+            ?.closest("[data-window]")
+            ?.querySelector('[data-slot="dialog-content"], [data-slot="sheet-content"]')
+        )
+          return
         const handled = onEscape()
         if (handled !== false) {
           e.preventDefault()
@@ -375,7 +288,12 @@ export function WindowStage({
         }
       } else if (e.key === "Enter" && !e.metaKey && !e.ctrlKey && !e.altKey && !e.shiftKey && onEnter) {
         if (citeDrawer) return
-        if (document.querySelector('[data-slot="window-modal-scrim"], [data-slot="window-drawer"]')) return
+        if (
+          stageRoot.current
+            ?.closest("[data-window]")
+            ?.querySelector('[data-slot="dialog-content"], [data-slot="sheet-content"]')
+        )
+          return
         const handled = onEnter()
         if (handled === true) {
           e.preventDefault()
@@ -402,7 +320,7 @@ export function WindowStage({
       data-slot="window-stage"
       data-tiled={useTiles}
       data-split={isSplit}
-      className={`relative flex min-h-0 min-w-0 flex-1 overflow-hidden ${
+      className={`@container/stage relative flex min-h-0 min-w-0 flex-1 overflow-hidden ${
         useTiles && isSplit ? "gap-1.5 bg-desk p-1.5" : ""
       } ${className}`}
     >
@@ -414,8 +332,8 @@ export function WindowStage({
         onFocusCapture={() => setFocusedTile("primary")}
         className={`flex min-h-0 min-w-0 flex-col overflow-hidden ${
           isSplit
-            ? `${tool ? "hidden md:flex md:flex-1" : `hidden md:flex md:shrink-0 ${listWidthClass}`} ${
-                useTiles ? "" : "md:border-r md:border-border"
+            ? `${tool ? "hidden @3xl/stage:flex @3xl/stage:flex-1" : `hidden @3xl/stage:flex @3xl/stage:shrink-0 ${listWidthClass.replaceAll("md:", "@3xl/stage:").replaceAll("lg:", "@5xl/stage:")}`} ${
+                useTiles ? "" : "@3xl/stage:border-r @3xl/stage:border-border"
               }`
             : "flex-1"
         }`}

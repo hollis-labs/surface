@@ -606,7 +606,7 @@ function CardApproval({
                 <Button
                   variant="destructive"
                   size="sm"
-                  disabled={disabled || !typedOk || count === 0}
+                  disabled={disabled || !typedOk || (split && count === 0)}
                   onClick={() => decide("approve")}
                 >
                   {working && <Spinner />}
@@ -622,7 +622,7 @@ function CardApproval({
               <Button
                 variant={level === "high" ? "destructive" : "default"}
                 size="sm"
-                disabled={disabled || count === 0}
+                disabled={disabled || (split && count === 0)}
                 onClick={() => (level === "high" ? setConfirming(true) : decide("approve"))}
               >
                 {working && <Spinner />}

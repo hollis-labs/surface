@@ -166,7 +166,7 @@ const defaults: Components = {
     <em className={cn("text-chart-2/90 italic", className)} {...p} />
   ),
   ul: ({ node: _n, className, ...p }) => <ul className={cn("my-2 list-disc pl-5 first:mt-0 last:mb-0", className)} {...p} />,
-  ol: ({ node: _n, className, ...p }) => <ol className={cn("my-2 list-decimal pl-5 first:mt-0 last:mb-0", className)} {...p} />,
+  ol: ({ node: _n, className, ...p }) => <ol className={cn("my-2 list-decimal pl-6 first:mt-0 last:mb-0", className)} {...p} />,
   li: ({ node: _n, className, ...p }) => <li className={cn("my-0.5 leading-relaxed marker:font-mono marker:text-primary", className)} {...p} />,
   // The link's look is in markdown.css, so an `a` of a caller's own keeps it.
   a: ({ node: _n, href, ...p }) => (

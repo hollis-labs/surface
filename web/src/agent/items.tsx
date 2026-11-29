@@ -297,17 +297,32 @@ function DeskPlan({ item }: { item: Of<"plan"> }) {
   )
 }
 
-/** Assistant turn with clear separation, topic/thread badge, hover copy action, and reply chips on the latest turn. */
+/**
+ * Assistant turn: the agent's label, topic badge, hover copy action, and reply chips on the
+ * latest turn.
+ *
+ * Flat (variant "flat") is what the agent panel and the Agent chat window use: the agent's name
+ * with an accent tick, then the answer straight on the surface; the panel or window is the
+ * frame. The framed card with its header ruled off (variant "card") is still the default.
+ * `name` says who answered when the conversation is with a named agent; a topic chip shows
+ * only when there is a topic to show.
+ */
 function AssistantMessage({
   item,
   topic,
   slot,
+  name,
+  variant = "card",
+  copyButton = true,
   isLatest = false,
   onSendReply,
 }: {
   item: Of<"text">
   topic?: string
   slot?: string
+  name?: string
+  variant?: "card" | "flat"
+  copyButton?: boolean
   isLatest?: boolean
   onSendReply?: (text: string) => void
 }) {
@@ -326,21 +341,34 @@ function AssistantMessage({
       window.setTimeout(() => setCopied(false), 1400)
     })
   }
-  const activeTopic = topic || slot || "general"
+  const flat = variant === "flat"
+  // A flat turn in a named agent's own window has no topic to track unless one is given.
+  const activeTopic = topic || slot || (flat ? "" : "general")
   return (
-    <div className="my-1 flex flex-col gap-1">
-      <Message from="assistant">
+    <div className={flat ? "flex flex-col gap-1.5" : "my-1 flex flex-col gap-1"}>
+      <Message from="assistant" variant={variant}>
         <MessageContent>
-          <div className="mb-1 flex items-center gap-1.5 border-b border-border/60 pb-1.5">
-            <span className="size-1.5 rounded-full bg-primary" />
-            <span className="font-mono text-[11px] font-semibold text-primary">Agent</span>
-            <Badge
-              variant="outline"
-              className="h-4 border-chart-2/30 bg-chart-2/10 px-1.5 py-0 font-mono text-[10px] text-chart-2"
-              title={`Tracking topic: #${activeTopic}`}
-            >
-              #{activeTopic}
-            </Badge>
+          <div
+            data-slot="message-head"
+            className={
+              flat ? "flex h-5 items-center gap-1.5" : "mb-1 flex items-center gap-1.5 border-b border-border/60 pb-1.5"
+            }
+          >
+            {flat ? (
+              <span aria-hidden className="h-3 w-0.5 rounded-full bg-linear-to-b from-primary to-chart-2" />
+            ) : (
+              <span className="size-1.5 rounded-full bg-primary" />
+            )}
+            <span className="font-mono text-[11px] font-semibold text-primary">{name || "Agent"}</span>
+            {activeTopic && (
+              <Badge
+                variant="outline"
+                className="h-4 border-chart-2/30 bg-chart-2/10 px-1.5 py-0 font-mono text-[10px] text-chart-2"
+                title={`Tracking topic: #${activeTopic}`}
+              >
+                #{activeTopic}
+              </Badge>
+            )}
             {slot && topic && slot !== topic && (
               <Badge
                 variant="secondary"
@@ -355,16 +383,18 @@ function AssistantMessage({
                 <Spinner className="size-2.5" /> streaming
               </span>
             )}
-            <Button
-              variant="ghost"
-              size="icon-xs"
-              className="ml-auto size-5 opacity-0 transition-opacity group-hover/message:opacity-100 focus-visible:opacity-100"
-              title={copied ? "Copied" : "Copy response"}
-              aria-label={copied ? "Copied" : "Copy response"}
-              onClick={copy}
-            >
-              {copied ? <CheckIcon className="size-3 text-success" /> : <CopyIcon className="size-3" />}
-            </Button>
+            {copyButton && (
+              <Button
+                variant="ghost"
+                size="icon-xs"
+                className="ml-auto size-5 opacity-0 transition-opacity group-hover/message:opacity-100 focus-visible:opacity-100"
+                title={copied ? "Copied" : "Copy response"}
+                aria-label={copied ? "Copied" : "Copy response"}
+                onClick={copy}
+              >
+                {copied ? <CheckIcon className="size-3 text-success" /> : <CopyIcon className="size-3" />}
+              </Button>
+            )}
           </div>
           <Markdown streaming={item.streaming}>{cleanText}</Markdown>
         </MessageContent>
@@ -399,17 +429,37 @@ export function ItemView({
   item,
   topic,
   slot,
+  name,
+  variant,
+  copyButton,
   isLatest,
   onSendReply,
 }: {
   item: ChatItem
   topic?: string
   slot?: string
+  /** Who answers in this conversation (a seat's name); "Agent" when not given. */
+  name?: string
+  /** How the agent's turns are drawn: "card" (the default, framed) or "flat". */
+  variant?: "card" | "flat"
+  /** The turn's own copy button. Set false where the host draws an action menu on the turn. */
+  copyButton?: boolean
   isLatest?: boolean
   onSendReply?: (text: string) => void
 }) {
   if (item.kind === "text") {
-    return <AssistantMessage item={item} topic={topic} slot={slot} isLatest={isLatest} onSendReply={onSendReply} />
+    return (
+      <AssistantMessage
+        item={item}
+        topic={topic}
+        slot={slot}
+        name={name}
+        variant={variant}
+        copyButton={copyButton}
+        isLatest={isLatest}
+        onSendReply={onSendReply}
+      />
+    )
   }
   const Draw = renderers[item.kind] as ComponentType<{ item: ChatItem }>
   return <Draw item={item} />

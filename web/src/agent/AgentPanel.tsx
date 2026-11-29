@@ -806,6 +806,8 @@ const Composer = memo(function Composer({ store }: { store: ChatStore }) {
           ? prev
           : [...prev, { ref: detail.ref, title: detail.title || detail.ref }],
       )
+      // A cancelable sender uses this acknowledgement to report actual acceptance.
+      if (e.cancelable) e.preventDefault()
     }
     window.addEventListener("surface:add-to-context", onAdd)
     return () => window.removeEventListener("surface:add-to-context", onAdd)

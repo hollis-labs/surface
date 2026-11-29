@@ -28,10 +28,8 @@ import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group"
 import { CardView, describeOutcome } from "../cards/renderers"
 import {
   holdCard,
+  isClaimed,
   isLive,
-  loadDraft,
-  outcomeFromDraft,
-  respond,
   type ServerCard,
   setOpenedFromChat,
   startCards,
@@ -41,6 +39,7 @@ import { Icon, isOwnerTyping, useEvent, useSetting, type ViewProps } from "../sd
 import { call } from "../sdk/runtime"
 import { type AlignProposal, AlignWorkbench, type TriageBucket } from "./AlignWorkbench"
 import { ObjectActionsMenu, showObjectActionToast } from "./ObjectActionsMenu"
+import { type AlignDecision, isRequestCard } from "./request-contract"
 import { desk } from "./store"
 import { WindowPaneHeader, WindowStage } from "./WindowPane"
 
@@ -62,13 +61,13 @@ interface SeatApproval {
 
 interface ServerAlignProposal {
   id: string
-  kind: string
+  subtype: string
   title: string
-  subtitle?: string
+  summary?: string
   proposed_by: string
   created_at: string
   status: string
-  revision: number
+  rev: number
   target_ref?: string
   payload?: Record<string, unknown>
 }
@@ -168,6 +167,8 @@ export function RequestsWindow({ win, api }: ViewProps) {
           : "",
   )
   const [isMobilePage, setIsMobilePage] = useState(false)
+  const [wideWindow, setWideWindow] = useState(true)
+
   const [fullBoardProposalId, setFullBoardProposalId] = useState<string | null>(null)
   const [otherNote, setOtherNote] = useState("")
   const [heldIds, setHeldIds] = useState<Set<string>>(readHeldIds)
@@ -183,23 +184,22 @@ export function RequestsWindow({ win, api }: ViewProps) {
 
   const loadAll = useCallback(async () => {
     try {
-      const [cardsRes, seatsRes, alignRes] = await Promise.all([
-        call<ServerCard[]>("GET", "/api/cards?all=1").catch(() => [] as ServerCard[]),
-        call<{ approvals: SeatApproval[] }>("GET", "/api/m/chat/h/approvals").catch(() => ({
-          approvals: [] as SeatApproval[],
-        })),
-        call<{ proposals: ServerAlignProposal[] }>("GET", "/api/m/align/proposals").catch(() => ({
-          proposals: [] as ServerAlignProposal[],
-        })),
+      const [cardsRes, seatsRes, alignRes] = await Promise.allSettled([
+        call<ServerCard[]>("GET", "/api/cards?all=1"),
+        call<{ approvals: SeatApproval[] }>("GET", "/api/m/chat/h/approvals"),
+        call<ServerAlignProposal[]>("GET", "/api/m/align/proposals"),
       ])
-      // Exclude pure non-answerable info/progress toasts unless they were explicitly held or are plans/approvals
-      const relevantCards = (cardsRes ?? []).filter(
-        (c) => c.kind !== "info" && c.kind !== "error" && c.kind !== "progress",
+      // Keep available sources usable, but never describe an unreachable source as clear.
+      if (cardsRes.status === "fulfilled")
+        setCards((cardsRes.value ?? []).filter((card) => isRequestCard(card) && !isClaimed(card)))
+      if (seatsRes.status === "fulfilled") setSeatApprovals(seatsRes.value?.approvals ?? [])
+      if (alignRes.status === "fulfilled") setProposals(alignRes.value ?? [])
+      const failed = [cardsRes, seatsRes, alignRes].flatMap((result, index) =>
+        result.status === "rejected" ? [["Cards", "Seat approvals", "Align"][index]] : [],
       )
-      setCards(relevantCards)
-      setSeatApprovals(seatsRes?.approvals ?? [])
-      setProposals(alignRes?.proposals ?? [])
-      setError("")
+      setError(
+        failed.length ? `Could not load ${failed.join(", ")}. Available requests are shown; retry to refresh.` : "",
+      )
     } catch (e) {
       setError(e instanceof Error ? e.message : "Could not load requests.")
     } finally {
@@ -230,99 +230,6 @@ export function RequestsWindow({ win, api }: ViewProps) {
         return next
       })
       showObjectActionToast("Held for later · stays in Requests and stops asking for attention")
-    },
-    [loadAll],
-  )
-
-  const buildCardActions = useCallback(
-    (c: ServerCard): UnifiedRequestAction[] => {
-      if (!isLive(c)) return []
-      const runCard = async (label: string, fn: () => Promise<void>) => {
-        setBusyId(`card:${c.id}`)
-        try {
-          await fn()
-          showObjectActionToast(`${label} · sent to ${c.agent || c.source || "agent"}`)
-          await loadAll()
-        } finally {
-          setBusyId("")
-        }
-      }
-      if (c.kind === "confirm") {
-        const yesLabel = typeof c.payload?.confirm_label === "string" ? c.payload.confirm_label : "Yes"
-        const noLabel = typeof c.payload?.cancel_label === "string" ? c.payload.cancel_label : "No"
-        return [
-          {
-            id: "yes",
-            label: yesLabel,
-            primary: true,
-            danger: c.payload?.danger === true,
-            run: () =>
-              runCard(`Answered: ${yesLabel}`, () =>
-                respond(c.id, { status: "submitted", answers: [{ questionId: "confirm", value: true }] }),
-              ),
-          },
-          {
-            id: "no",
-            label: noLabel,
-            run: () =>
-              runCard(`Answered: ${noLabel}`, () =>
-                respond(c.id, { status: "submitted", answers: [{ questionId: "confirm", value: false }] }),
-              ),
-          },
-        ]
-      }
-      if (c.kind === "approval") {
-        return [
-          {
-            id: "approve",
-            label: "Approve",
-            primary: true,
-            run: () =>
-              runCard("Approved", () =>
-                respond(c.id, { status: "submitted", decisions: [{ itemId: "all", action: "approve" }] }),
-              ),
-          },
-          {
-            id: "deny",
-            label: "Deny",
-            danger: true,
-            run: () =>
-              runCard("Denied", () =>
-                respond(c.id, { status: "submitted", decisions: [{ itemId: "all", action: "reject" }] }),
-              ),
-          },
-        ]
-      }
-      if (c.kind === "choice" && c.payload?.multiple !== true) {
-        const opts = Array.isArray(c.payload?.options) ? (c.payload.options as { id?: string; label?: string }[]) : []
-        if (opts.length > 0 && opts.length <= 4) {
-          return opts.map((o, idx) => {
-            const val = o.id ?? o.label ?? String(idx)
-            const lbl = o.label ?? val
-            return {
-              id: `opt-${idx}`,
-              label: lbl,
-              primary: idx === 0,
-              run: () =>
-                runCard(`Answered: ${lbl}`, () =>
-                  respond(c.id, { status: "submitted", answers: [{ questionId: "choice", value: val }] }),
-                ),
-            }
-          })
-        }
-      }
-      const draftOutcome = outcomeFromDraft(c, loadDraft(c.id))
-      if (draftOutcome) {
-        return [
-          {
-            id: "submit-draft",
-            label: "Submit answer",
-            primary: true,
-            run: () => runCard("Answer submitted", () => respond(c.id, draftOutcome)),
-          },
-        ]
-      }
-      return []
     },
     [loadAll],
   )
@@ -361,6 +268,8 @@ export function RequestsWindow({ win, api }: ViewProps) {
           ])
           showObjectActionToast(`${label} · sent to ${seatTitle}`)
           await loadAll()
+        } catch (error) {
+          setError(error instanceof Error ? error.message : "Could not submit the request. Try again.")
         } finally {
           setBusyId("")
         }
@@ -424,7 +333,8 @@ export function RequestsWindow({ win, api }: ViewProps) {
         p.summary ||
         (isBridge ? "Use an app tool" : `${category.charAt(0).toUpperCase() + category.slice(1)}`)
       const subtitle = p.summary && p.summary !== title ? p.summary : p.body
-      const actions = buildCardActions(c)
+      // CardView owns answers, validation and risk confirmation. Never bypass it.
+      const actions: UnifiedRequestAction[] = []
       const isSmall =
         live &&
         (c.kind === "confirm" ||
@@ -457,7 +367,7 @@ export function RequestsWindow({ win, api }: ViewProps) {
     for (const ap of proposals) {
       const id = `proposal:${ap.id}`
       const isDone = ap.status === "approved" || ap.status === "changes_requested" || ap.status === "parked"
-      const decideProposal = async (decision: "approve" | "request_changes" | "park", outcomeLabel: string) => {
+      const decideProposal = async (decision: AlignDecision, outcomeLabel: string) => {
         setBusyId(id)
         try {
           await call("POST", `/api/m/align/proposals/${encodeURIComponent(ap.id)}/decide`, {
@@ -466,6 +376,8 @@ export function RequestsWindow({ win, api }: ViewProps) {
           })
           showObjectActionToast(`${outcomeLabel} · ${ap.title}`)
           await loadAll()
+        } catch (error) {
+          setError(error instanceof Error ? error.message : "Could not submit the request. Try again.")
         } finally {
           setBusyId("")
         }
@@ -477,17 +389,17 @@ export function RequestsWindow({ win, api }: ViewProps) {
               id: "approve",
               label: "Approve as proposed",
               primary: true,
-              run: () => decideProposal("approve", "Approved"),
+              run: () => decideProposal("approved", "Approved"),
             },
             {
               id: "changes",
               label: "Send back",
-              run: () => decideProposal("request_changes", "Changes requested"),
+              run: () => decideProposal("changes_requested", "Changes requested"),
             },
             {
               id: "park",
               label: "Park",
-              run: () => decideProposal("park", "Parked"),
+              run: () => decideProposal("parked", "Parked"),
             },
           ]
 
@@ -496,7 +408,7 @@ export function RequestsWindow({ win, api }: ViewProps) {
         source: "align_proposal",
         category: "proposal",
         title: ap.title,
-        subtitle: ap.subtitle || `${ap.kind} proposal`,
+        subtitle: ap.summary || `${ap.subtype} proposal`,
         agent: ap.proposed_by || "Planning Agent",
         created: ap.created_at,
         ageText: shortAge(ap.created_at),
@@ -519,7 +431,7 @@ export function RequestsWindow({ win, api }: ViewProps) {
       if (a.done !== b.done) return a.done ? 1 : -1
       return (b.created ?? "").localeCompare(a.created ?? "")
     })
-  }, [seatApprovals, answeredSeatApprovals, cards, proposals, seatNames, heldIds, buildCardActions, loadAll])
+  }, [seatApprovals, answeredSeatApprovals, cards, proposals, seatNames, heldIds, loadAll])
 
   const waitingItems = useMemo(() => items.filter((i) => !i.done), [items])
   const doneItems = useMemo(() => items.filter((i) => i.done), [items])
@@ -551,6 +463,19 @@ export function RequestsWindow({ win, api }: ViewProps) {
     [showDone, filteredWaiting, filteredDone],
   )
 
+  const previousOrder = useRef<string[]>([])
+  useEffect(() => {
+    const remaining = waitingItems.map((item) => item.id)
+    const selected = items.find((item) => item.id === selectedId)
+    if (!selectedId || !selected || (workThrough && selected.done)) {
+      const previous = previousOrder.current
+      const index = previous.indexOf(selectedId)
+      const next = previous.slice(index + 1).find((id) => remaining.includes(id)) ?? remaining[0]
+      if (next) setSelectedId(next)
+    }
+    previousOrder.current = remaining
+  }, [items, waitingItems, selectedId, workThrough])
+
   const currentItem = useMemo(
     () => visibleRows.find((r) => r.id === selectedId) ?? visibleRows[0] ?? null,
     [visibleRows, selectedId],
@@ -558,6 +483,13 @@ export function RequestsWindow({ win, api }: ViewProps) {
 
   // Keyboard shortcuts: v (switch view), w (work through), j/k (move), d (show done), s (skip in work through), 1..9 / Enter (act)
   const rootRef = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    const el = rootRef.current
+    if (!el) return
+    const observer = new ResizeObserver(([entry]) => entry && setWideWindow(entry.contentRect.width >= 768))
+    observer.observe(el)
+    return () => observer.disconnect()
+  }, [])
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (isOwnerTyping(e) || e.metaKey || e.ctrlKey || e.altKey || fullBoardProposalId) return
@@ -609,17 +541,12 @@ export function RequestsWindow({ win, api }: ViewProps) {
 
   const submitOtherNote = async (item: UnifiedRequestItem) => {
     const note = otherNote.trim()
-    if (!note) return
+    if (!note || !item.proposal) return
     setBusyId(item.id)
     try {
-      if (item.card) {
-        await respond(item.card.id, {
-          status: "submitted",
-          answers: [{ questionId: "other", value: "other", note }],
-        })
-      } else if (item.proposal) {
+      if (item.proposal) {
         await call("POST", `/api/m/align/proposals/${encodeURIComponent(item.proposal.id)}/decide`, {
-          decision: "request_changes",
+          decision: "changes_requested",
           note,
           decided_by: "owner",
         })
@@ -627,6 +554,8 @@ export function RequestsWindow({ win, api }: ViewProps) {
       setOtherNote("")
       showObjectActionToast(`Sent note to ${item.agent}`)
       await loadAll()
+    } catch (error) {
+      setError(error instanceof Error ? error.message : "Could not send the note. Try again.")
     } finally {
       setBusyId("")
     }
@@ -772,7 +701,7 @@ export function RequestsWindow({ win, api }: ViewProps) {
           <div className="flex items-center justify-between gap-2">
             <div>
               <h2 className="font-semibold text-base text-foreground">{ap.title}</h2>
-              {ap.subtitle && <p className="text-muted-foreground text-xs">{ap.subtitle}</p>}
+              {ap.summary && <p className="text-muted-foreground text-xs">{ap.summary}</p>}
             </div>
             <Button
               size="xs"
@@ -843,7 +772,7 @@ export function RequestsWindow({ win, api }: ViewProps) {
   }
 
   const renderDecisionBar = (item: UnifiedRequestItem) => {
-    if (item.done) return null
+    if (item.done || item.card) return null
     return (
       <div className="flex flex-col gap-2 border-t border-border bg-card/60 px-3.5 py-2.5">
         {item.actions.length > 0 && (
@@ -864,25 +793,27 @@ export function RequestsWindow({ win, api }: ViewProps) {
           </div>
         )}
         <div className="flex items-center gap-1.5">
-          <form
-            className="flex flex-1 items-center gap-1.5"
-            onSubmit={(e) => {
-              e.preventDefault()
-              void submitOtherNote(item)
-            }}
-          >
-            <Input
-              value={otherNote}
-              onChange={(e) => setOtherNote(e.target.value)}
-              placeholder={`Other: tell ${item.agent} something else…`}
-              className="h-7 flex-1 text-xs"
-            />
-            {otherNote.trim() && (
-              <Button type="submit" size="xs" variant="secondary" disabled={busyId === item.id}>
-                Send
-              </Button>
-            )}
-          </form>
+          {item.proposal && (
+            <form
+              className="flex flex-1 items-center gap-1.5"
+              onSubmit={(e) => {
+                e.preventDefault()
+                void submitOtherNote(item)
+              }}
+            >
+              <Input
+                value={otherNote}
+                onChange={(e) => setOtherNote(e.target.value)}
+                placeholder={`Other: tell ${item.agent} something else…`}
+                className="h-7 flex-1 text-xs"
+              />
+              {otherNote.trim() && (
+                <Button type="submit" size="xs" variant="secondary" disabled={busyId === item.id}>
+                  Send
+                </Button>
+              )}
+            </form>
+          )}
           <Button
             type="button"
             size="xs"
@@ -935,15 +866,49 @@ export function RequestsWindow({ win, api }: ViewProps) {
     </div>
   )
 
+  const requestDetail = currentItem ? (
+    <div className="flex h-full min-h-0 flex-col">
+      {!wideWindow && isMobilePage && (
+        <div className="border-b border-border px-3 py-1.5">
+          <Button size="xs" variant="ghost" onClick={() => setIsMobilePage(false)}>
+            <Icon name="chevron-left" size={13} />
+            Requests
+          </Button>
+        </div>
+      )}
+      {renderItemHeader(currentItem)}
+      <div className="min-h-0 flex-1 overflow-y-auto p-4">{renderRequestBody(currentItem)}</div>
+      {renderDecisionBar(currentItem)}
+    </div>
+  ) : (
+    <Empty className="h-full">
+      <EmptyHeader>
+        <EmptyTitle>Nothing is waiting on you</EmptyTitle>
+        <EmptyDescription>Questions, approvals and proposals from every agent land here.</EmptyDescription>
+      </EmptyHeader>
+      {doneItems.length > 0 && (
+        <Button size="xs" variant="outline" onClick={() => setShowDone((v) => !v)}>
+          {showDone ? "Hide" : "Show"} done ({doneItems.length})
+        </Button>
+      )}
+    </Empty>
+  )
+
   return (
     <div ref={rootRef} tabIndex={-1} className="flex h-full min-h-0 flex-col bg-background text-xs outline-none">
       {/* Top Requests Bar */}
-      <div className="flex h-10 shrink-0 items-center justify-between gap-2 border-b border-border bg-card/40 px-3">
-        <div className="flex min-w-0 items-center gap-2">
+      <div className="flex min-h-10 shrink-0 flex-wrap items-center justify-between gap-2 border-b border-border bg-card/40 px-3 py-1.5">
+        <div className="flex shrink-0 items-center gap-2">
           <Icon name="inbox" size={15} className="shrink-0 text-primary" />
           <span className="font-semibold text-sm tracking-tight">Requests</span>
           <Badge variant={waitingItems.length > 0 ? "default" : "secondary"} className="h-5 px-2 font-mono text-[11px]">
-            {waitingItems.length > 0 ? `${waitingItems.length} waiting` : "all clear"}
+            {waitingItems.length > 0
+              ? `${waitingItems.length} waiting`
+              : loading
+                ? "loading"
+                : error
+                  ? "unavailable"
+                  : "all clear"}
           </Badge>
           {waitingItems.length > 0 && (
             <span className="hidden truncate font-mono text-[11px] text-muted-foreground sm:inline">
@@ -1310,35 +1275,8 @@ export function RequestsWindow({ win, api }: ViewProps) {
               </div>
             </div>
           }
-          aside={
-            currentItem ? (
-              <div className="flex h-full min-h-0 flex-col">
-                {isMobilePage && (
-                  <div className="border-b border-border px-3 py-1.5 md:hidden">
-                    <Button size="xs" variant="ghost" onClick={() => setIsMobilePage(false)}>
-                      <Icon name="chevron-left" size={13} />
-                      Requests
-                    </Button>
-                  </div>
-                )}
-                {renderItemHeader(currentItem)}
-                <div className="min-h-0 flex-1 overflow-y-auto p-4">{renderRequestBody(currentItem)}</div>
-                {renderDecisionBar(currentItem)}
-              </div>
-            ) : (
-              <Empty className="h-full">
-                <EmptyHeader>
-                  <EmptyTitle>Nothing is waiting on you</EmptyTitle>
-                  <EmptyDescription>Questions, approvals and proposals from every agent land here.</EmptyDescription>
-                </EmptyHeader>
-                {doneItems.length > 0 && (
-                  <Button size="xs" variant="outline" onClick={() => setShowDone((v) => !v)}>
-                    {showDone ? "Hide" : "Show"} done ({doneItems.length})
-                  </Button>
-                )}
-              </Empty>
-            )
-          }
+          aside={wideWindow ? requestDetail : undefined}
+          page={!wideWindow && isMobilePage ? requestDetail : undefined}
           onEscape={() => {
             if (isMobilePage) {
               setIsMobilePage(false)

@@ -284,7 +284,10 @@ export function CiteRef({
                   return
                 }
               }
-              openCiteDrawer(refId)
+              const winId =
+                (e.currentTarget as HTMLElement | null)?.closest?.("[data-window]")?.getAttribute("data-window") ??
+                undefined
+              openCiteDrawer(refId, winId)
             }}
           />
         }

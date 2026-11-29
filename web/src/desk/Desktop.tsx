@@ -27,6 +27,7 @@ import { AdeAttention, AdeGuide } from "../ade/Overlay"
 import { AgentPanel } from "../agent"
 import { AccountMenu } from "../auth/AccountMenu"
 import { setOpenedFromChat } from "../cards/store"
+import { WindowCiteDrawer } from "../cite/record.tsx"
 import { Icon, type ModuleWeb, useSetting } from "../sdk"
 import { call, getSetting, isConnected, onConnection, setSetting } from "../sdk/runtime"
 import { AttentionBadge } from "./AttentionBadge"
@@ -701,6 +702,7 @@ function WindowBody({ id, modules }: { id: string; modules: Record<string, Modul
           </p>
         )}
       </Boundary>
+      <WindowCiteDrawer windowId={win.id} />
     </div>
   )
 }

@@ -28,6 +28,15 @@ export {
 } from "../desk/navGroups"
 export { ObjectActionsMenu, type ObjectActionsMenuProps, ObjectContextArea } from "../desk/ObjectActionsMenu"
 export { useFocusedWindow } from "../desk/store"
+export {
+  WindowBreadcrumbs,
+  type WindowCrumb,
+  WindowDrawer,
+  WindowModal,
+  WindowPaneHeader,
+  WindowStage,
+  type WindowStageProps,
+} from "../desk/WindowPane"
 export { useAnchor } from "./anchors"
 export { useEvent, useMarks, useSetting } from "./hooks"
 export { Icon } from "./icon"

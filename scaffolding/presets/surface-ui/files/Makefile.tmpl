@@ -25,7 +25,7 @@ setup:
 # What CI runs.
 check: ui-verify lint typecheck build{{ if eq .inputs.kind "desk" }} vet test go-build{{ end }}
 
-build:
+build: ui-verify
 	npm run build
 
 dev:

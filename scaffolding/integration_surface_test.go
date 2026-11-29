@@ -121,6 +121,41 @@ func TestSurfacePresets_LintAndCI(t *testing.T) {
 	}
 }
 
+// Both entry points must stop before compiling assets when registry verification fails.
+// Stub only the external commands; execute the actual generated Makefile and npm scripts.
+func TestSurfacePresets_BuildRejectsUnverifiedCopies(t *testing.T) {
+	for _, preset := range []string{"surface-app", "surface-desk"} {
+		t.Run(preset, func(t *testing.T) {
+			dir := renderSurface(t, preset, map[string]any{"repo_name": "build-gate"})
+			bin := filepath.Join(dir, "node_modules", ".bin")
+			if err := os.MkdirAll(bin, 0o755); err != nil {
+				t.Fatal(err)
+			}
+			for name, script := range map[string]string{
+				"surface-ui": "#!/bin/sh\necho 'registry mismatch' >&2\nexit 31\n",
+				"npx":        "#!/bin/sh\necho 'registry mismatch' >&2\nexit 31\n",
+				"vite":       "#!/bin/sh\ntouch compiled-assets\n",
+			} {
+				if err := os.WriteFile(filepath.Join(bin, name), []byte(script), 0o755); err != nil {
+					t.Fatal(err)
+				}
+			}
+			for _, command := range [][]string{{"make", "build"}, {"npm", "run", "build"}} {
+				cmd := exec.Command(command[0], command[1:]...)
+				cmd.Dir = dir
+				cmd.Env = append(os.Environ(), "PATH="+bin+string(os.PathListSeparator)+os.Getenv("PATH"))
+				out, err := cmd.CombinedOutput()
+				if err == nil || !strings.Contains(string(out), "registry mismatch") {
+					t.Fatalf("%v did not reject mismatched copies: %v\n%s", command, err, out)
+				}
+				if _, err := os.Stat(filepath.Join(dir, "compiled-assets")); !os.IsNotExist(err) {
+					t.Fatalf("%v compiled assets despite failed verification", command)
+				}
+			}
+		})
+	}
+}
+
 // TestSurfacePresets_Acceptance installs, builds and checks rendered apps against the published Surface
 // release: npm, GitHub and the Go proxy. Opt in with FOLIO_SURFACE_ACCEPTANCE=1 (plain) or =all (and desk).
 func TestSurfacePresets_Acceptance(t *testing.T) {

@@ -2,7 +2,7 @@
   "$schema": "https://biomejs.dev/schemas/2.5.14/schema.json",
   "files": {
     "ignoreUnknown": true,
-    "includes": ["web/**", "modules/**", "packages/**", "!web/src/generated", "!**/dist", "!web/src/components/ui", "!packages/genui/src/validators.js", "!packages/genui/src/generated.ts", "!packages/genui/contract", "!packages/chat/src/pipeline.gen.ts"]
+    "includes": ["web/**", "modules/**", "packages/**", "!web/src/generated", "!**/dist", "!web/src/components/ui", "!web/src/components/surface.css", "!packages/genui/src/validators.js", "!packages/genui/src/generated.ts", "!packages/genui/contract", "!packages/chat/src/pipeline.gen.ts"]
   },
   "formatter": {
     "enabled": true,

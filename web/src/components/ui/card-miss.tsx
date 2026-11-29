@@ -15,6 +15,7 @@ interface CardMissProps {
   /** The card's content, shown as it came. */
   payload?: unknown
   detail?: string
+  density?: "default" | "inline"
   className?: string
 }
 
@@ -24,9 +25,10 @@ const WHY = {
   failed: "This card could not be drawn.",
 }
 
-function CardMiss({ kind, version, reason, title, payload, detail, className }: CardMissProps) {
+function CardMiss({ kind, version, reason, title, payload, detail, className, density }: CardMissProps) {
   return (
     <CardFrame
+      density={density}
       data-slot="card-miss"
       title={title ?? kind}
       icon={<PuzzleIcon />}

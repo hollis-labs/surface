@@ -1,4 +1,5 @@
-import { existsSync, writeFileSync } from "node:fs"
+import { createHash } from "node:crypto"
+import { existsSync, readFileSync, writeFileSync } from "node:fs"
 import { resolve } from "node:path"
 import tailwindcss from "@tailwindcss/vite"
 import { defineConfig } from "vite"
@@ -20,6 +21,21 @@ export default defineConfig({
   base: "/",
   plugins: [
     tailwindcss(),
+    {
+      name: "surface-build-evidence",
+      generateBundle() {
+        const pkg = JSON.parse(readFileSync(resolve(root, "../packages/page/package.json"), "utf8"))
+        const theme = readFileSync(resolve(root, "../registry/theme/surface.css"))
+        this.emitFile({
+          type: "asset",
+          fileName: "surface-build.json",
+          source: `${JSON.stringify({
+            surface_version: pkg.version,
+            theme_sha256: createHash("sha256").update(theme).digest("hex"),
+          })}\n`,
+        })
+      },
+    },
     {
       // emptyOutDir removes dist/.gitkeep, which the Go embed needs to compile when unbuilt.
       name: "keep-gitkeep",

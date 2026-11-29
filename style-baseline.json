@@ -1,0 +1,1430 @@
+{
+  "files": {
+    "modules/approvals/web/index.tsx": {
+      "module-font": {
+        "font-mono": 2
+      }
+    },
+    "modules/assist/web/index.tsx": {
+      "component-restyle": {
+        "Markdown:font-medium": 1
+      }
+    },
+    "modules/browser/web/index.tsx": {
+      "component-restyle": {
+        "Collapsible:text-xs": 1
+      }
+    },
+    "modules/builder/web/index.tsx": {
+      "component-restyle": {
+        "Badge:font-mono": 1,
+        "Button:px-0": 1,
+        "ItemDescription:text-xs": 1,
+        "ItemTitle:text-primary": 1
+      },
+      "module-font": {
+        "font-mono": 1
+      }
+    },
+    "modules/chat/web/activity.tsx": {
+      "component-restyle": {
+        "Button:border-border": 1,
+        "Button:text-muted-foreground": 1,
+        "CollapsibleTrigger:hover:bg-accent/70": 1,
+        "CollapsibleTrigger:rounded-sm": 1,
+        "CollapsibleTrigger:text-left": 1,
+        "CollapsibleTrigger:text-muted-foreground": 1,
+        "Spinner:text-chart-2": 1
+      }
+    },
+    "modules/chat/web/approvals.tsx": {
+      "browser-storage": {
+        "localStorage": 2
+      },
+      "component-restyle": {
+        "Button:bg-card": 1,
+        "Button:bg-card/80": 1
+      },
+      "fixed-palette": {
+        "text-red-500": 1
+      },
+      "raw-variable": {
+        "bg-[var(--color-muted)]": 1,
+        "border-[var(--color-border)]": 2,
+        "text-[var(--color-muted-foreground)]": 3
+      }
+    },
+    "modules/chat/web/index.tsx": {
+      "browser-storage": {
+        "localStorage": 3
+      },
+      "component-restyle": {
+        "Button:size-6": 1,
+        "Button:text-left": 1,
+        "Button:text-muted-foreground": 2
+      },
+      "raw-variable": {
+        "ring-[var(--color-primary)]": 2
+      }
+    },
+    "modules/chat/web/manage.tsx": {
+      "component-restyle": {
+        "Button:text-muted-foreground": 1
+      }
+    },
+    "modules/design/web/index.tsx": {
+      "component-restyle": {
+        "Input:font-mono": 2,
+        "Input:h-7": 3,
+        "Input:text-xs": 3,
+        "ItemDescription:font-mono": 1,
+        "ItemDescription:text-xs": 2,
+        "Markdown:text-xs": 1,
+        "Textarea:text-sm": 1
+      },
+      "module-font": {
+        "font-mono": 6
+      }
+    },
+    "modules/diagram/web/index.tsx": {
+      "component-restyle": {
+        "Input:h-8": 1
+      }
+    },
+    "modules/drafts/web/index.tsx": {
+      "component-restyle": {
+        "Markdown:text-xs": 2
+      },
+      "module-font": {
+        "font-mono": 2
+      }
+    },
+    "modules/files/web/index.tsx": {
+      "arbitrary-type": {
+        "text-[11.5px]": 2,
+        "text-[12.5px]": 1
+      },
+      "component-restyle": {
+        "Breadcrumb:font-mono": 1,
+        "Breadcrumb:text-xs": 1,
+        "Button:font-normal": 1,
+        "Button:font-sans": 1,
+        "Button:h-6": 1,
+        "Button:px-1.5": 1,
+        "Button:text-[12.5px]": 1,
+        "Input:h-6": 1,
+        "Input:text-xs": 1,
+        "SelectTrigger:text-xs": 1,
+        "TableCell:font-mono": 4,
+        "TableCell:text-[11.5px]": 4,
+        "TableCell:text-muted-foreground": 4,
+        "TableCell:text-right": 2,
+        "TableHead:text-right": 1
+      },
+      "module-font": {
+        "font-mono": 4,
+        "font-sans": 1
+      }
+    },
+    "modules/frag/web/index.tsx": {
+      "component-restyle": {
+        "Textarea:font-mono": 1
+      },
+      "icon-name": {
+        "Button:icon": 2
+      },
+      "module-font": {
+        "font-mono": 1
+      }
+    },
+    "modules/inbox/web/index.tsx": {
+      "component-restyle": {
+        "Markdown:text-sm": 1
+      },
+      "module-font": {
+        "font-mono": 1
+      }
+    },
+    "modules/notes/web/index.tsx": {
+      "component-restyle": {
+        "EmptyDescription:text-destructive": 1
+      },
+      "module-font": {
+        "font-mono": 1
+      }
+    },
+    "modules/ops/web/actions.tsx": {
+      "component-restyle": {
+        "Button:hover:text-foreground": 1,
+        "Button:hover:text-primary": 1,
+        "Button:hover:text-warning": 1,
+        "Button:size-6": 1,
+        "Button:text-muted-foreground": 1,
+        "Button:text-primary": 1,
+        "Button:text-warning": 1
+      }
+    },
+    "modules/ops/web/activity.tsx": {
+      "component-restyle": {
+        "Label:text-muted-foreground": 1
+      }
+    },
+    "modules/ops/web/agents.tsx": {
+      "component-restyle": {
+        "Button:h-auto": 1
+      }
+    },
+    "modules/ops/web/fleet.tsx": {
+      "arbitrary-style": {
+        "rounded-[1px]": 2
+      },
+      "component-restyle": {
+        "Badge:bg-destructive/10": 3,
+        "Badge:bg-primary/10": 1,
+        "Badge:bg-success/10": 4,
+        "Badge:bg-warning/10": 1,
+        "Badge:border-border": 3,
+        "Badge:border-destructive/40": 3,
+        "Badge:border-primary/40": 1,
+        "Badge:border-success/40": 4,
+        "Badge:border-warning/40": 1,
+        "Badge:h-4.5": 1,
+        "Badge:px-1.5": 1,
+        "Badge:py-0": 1,
+        "Badge:text-destructive": 3,
+        "Badge:text-muted-foreground": 3,
+        "Badge:text-primary": 1,
+        "Badge:text-success": 4,
+        "Badge:text-warning": 1,
+        "TabsList:border-border/70": 1
+      },
+      "raw-variable": {
+        "var(--color-destructive)": 2,
+        "var(--color-muted-foreground)": 1,
+        "var(--color-primary)": 2,
+        "var(--color-success)": 1,
+        "var(--color-warning)": 3
+      }
+    },
+    "modules/ops/web/followups.tsx": {
+      "component-restyle": {
+        "Badge:bg-chart-2/15": 4,
+        "Badge:bg-chart-3/15": 4,
+        "Badge:bg-destructive/15": 4,
+        "Badge:bg-primary/15": 4,
+        "Badge:bg-success/15": 4,
+        "Badge:bg-warning/15": 4,
+        "Badge:border-chart-2/30": 4,
+        "Badge:border-chart-3/30": 4,
+        "Badge:border-destructive/30": 4,
+        "Badge:border-primary/30": 4,
+        "Badge:border-success/30": 4,
+        "Badge:border-warning/30": 4,
+        "Badge:h-4.5": 1,
+        "Badge:h-5": 1,
+        "Badge:px-1.5": 1,
+        "Badge:px-2": 1,
+        "Badge:text-chart-2": 6,
+        "Badge:text-chart-3": 6,
+        "Badge:text-destructive": 6,
+        "Badge:text-primary": 6,
+        "Badge:text-success": 6,
+        "Badge:text-warning": 6,
+        "Button:h-auto": 1
+      }
+    },
+    "modules/ops/web/parts.tsx": {
+      "component-restyle": {
+        "Button:h-auto": 1
+      },
+      "raw-variable": {
+        "var(--color-muted-foreground)": 1,
+        "var(--color-primary)": 2,
+        "var(--color-success)": 1,
+        "var(--color-warning)": 1
+      }
+    },
+    "modules/ops/web/plan-tasks.tsx": {
+      "component-restyle": {
+        "TableCell:text-muted-foreground": 1
+      }
+    },
+    "modules/ops/web/session-row.tsx": {
+      "component-restyle": {
+        "Badge:bg-primary/10": 1,
+        "Badge:bg-success/15": 1,
+        "Badge:border-primary/35": 1,
+        "Badge:border-success/40": 1,
+        "Badge:h-4.5": 1,
+        "Badge:hover:bg-success/20": 1,
+        "Badge:px-1.5": 1,
+        "Badge:py-0": 1,
+        "Badge:text-primary": 1,
+        "Badge:text-success": 1,
+        "Button:h-auto": 1
+      },
+      "raw-variable": {
+        "var(--color-muted-foreground)": 3,
+        "var(--color-primary)": 3,
+        "var(--color-success)": 3,
+        "var(--color-warning)": 2
+      }
+    },
+    "modules/ops/web/usage.tsx": {
+      "component-restyle": {
+        "Button:h-auto": 1,
+        "TableCell:text-foreground": 1,
+        "TableCell:text-muted-foreground": 1,
+        "TableCell:text-warning": 2
+      },
+      "raw-variable": {
+        "var(--color-destructive)": 2,
+        "var(--color-muted-foreground)": 2,
+        "var(--color-primary)": 1,
+        "var(--color-success)": 1,
+        "var(--color-warning)": 2
+      }
+    },
+    "modules/reader/web/index.tsx": {
+      "component-restyle": {
+        "Input:h-8": 1,
+        "ItemDescription:text-xs": 1,
+        "ItemTitle:font-normal": 1,
+        "ItemTitle:text-muted-foreground": 1
+      }
+    },
+    "modules/registry/web/emblems.tsx": {
+      "arbitrary-style": {
+        "shadow-[0_0_8px_#22d3ee]": 1
+      },
+      "fixed-palette": {
+        "bg-amber-400": 1,
+        "bg-cyan-400": 2,
+        "bg-emerald-400": 1,
+        "bg-violet-400": 1
+      }
+    },
+    "modules/registry/web/index.tsx": {
+      "component-restyle": {
+        "Badge:px-1.5": 2,
+        "Badge:py-0": 2,
+        "Button:bg-cyan-500/15": 1,
+        "Button:bg-cyan-500/20": 1,
+        "Button:border-cyan-500/40": 1,
+        "Button:border-cyan-500/50": 1,
+        "Button:h-5": 1,
+        "Button:h-auto": 1,
+        "Button:p-0": 1,
+        "Button:px-1.5": 1,
+        "Button:size-7": 1,
+        "Button:text-cyan-200": 2,
+        "Button:text-muted-foreground": 1,
+        "Input:pr-7": 1
+      },
+      "fixed-palette": {
+        "bg-amber-400": 2,
+        "bg-cyan-400": 2,
+        "bg-cyan-500/10": 1,
+        "bg-cyan-500/15": 1,
+        "bg-cyan-500/20": 1,
+        "bg-cyan-500/5": 1,
+        "bg-emerald-400": 2,
+        "bg-emerald-500/5": 1,
+        "bg-rose-400": 1,
+        "bg-slate-400": 1,
+        "bg-violet-400": 1,
+        "border-cyan-500/40": 2,
+        "border-cyan-500/50": 1,
+        "border-cyan-500/60": 1,
+        "border-emerald-500/25": 1,
+        "hover:border-cyan-500/40": 1,
+        "text-amber-300": 1,
+        "text-amber-400": 2,
+        "text-cyan-200": 2,
+        "text-cyan-400": 5,
+        "text-emerald-300": 2,
+        "text-emerald-400": 2,
+        "text-violet-400": 2
+      }
+    },
+    "modules/registry/web/inspectors.tsx": {
+      "component-restyle": {
+        "TableCell:text-cyan-300": 2,
+        "TableCell:text-muted-foreground": 4,
+        "TableCell:text-right": 1,
+        "TableHead:text-right": 1,
+        "TabsList:border-border/60": 3
+      },
+      "fixed-palette": {
+        "text-cyan-300": 2
+      }
+    },
+    "modules/registry/web/overlay.ts": {
+      "browser-storage": {
+        "localStorage": 2
+      }
+    },
+    "modules/registry/web/relationship-picker.tsx": {
+      "component-restyle": {
+        "Badge:px-1.5": 1,
+        "Badge:py-0": 1,
+        "Input:pr-8": 1,
+        "TabsList:border-border/60": 1
+      },
+      "fixed-palette": {
+        "bg-cyan-500/10": 1,
+        "border-cyan-500/50": 1
+      }
+    },
+    "modules/registry/web/types.ts": {
+      "fixed-palette": {
+        "bg-amber-500/10": 4,
+        "bg-blue-500/10": 1,
+        "bg-cyan-500/10": 5,
+        "bg-emerald-500/10": 4,
+        "bg-fuchsia-500/10": 1,
+        "bg-indigo-500/10": 1,
+        "bg-orange-500/10": 1,
+        "bg-purple-500/10": 1,
+        "bg-sky-500/10": 1,
+        "bg-teal-500/10": 1,
+        "bg-violet-500/10": 3,
+        "border-amber-500/30": 4,
+        "border-blue-500/30": 1,
+        "border-cyan-500/30": 5,
+        "border-emerald-500/30": 4,
+        "border-fuchsia-500/30": 1,
+        "border-indigo-500/30": 1,
+        "border-orange-500/30": 1,
+        "border-purple-500/30": 1,
+        "border-sky-500/30": 1,
+        "border-teal-500/30": 1,
+        "border-violet-500/30": 3,
+        "text-amber-300": 2,
+        "text-amber-400": 2,
+        "text-blue-300": 1,
+        "text-cyan-300": 3,
+        "text-cyan-400": 2,
+        "text-emerald-300": 2,
+        "text-emerald-400": 2,
+        "text-fuchsia-300": 1,
+        "text-indigo-300": 1,
+        "text-orange-300": 1,
+        "text-purple-300": 1,
+        "text-sky-300": 1,
+        "text-teal-300": 1,
+        "text-violet-300": 1,
+        "text-violet-400": 2
+      }
+    },
+    "modules/scratch/web/index.tsx": {
+      "component-restyle": {
+        "Markdown:font-normal": 1,
+        "Markdown:text-muted-foreground": 1
+      },
+      "icon-name": {
+        "Button:icon": 2
+      }
+    },
+    "modules/usage/web/intelligence.tsx": {
+      "component-restyle": {
+        "Badge:bg-chart-2/10": 2,
+        "Badge:bg-destructive/10": 1,
+        "Badge:bg-destructive/15": 2,
+        "Badge:bg-muted/40": 1,
+        "Badge:bg-primary/10": 1,
+        "Badge:bg-primary/15": 1,
+        "Badge:bg-success/10": 2,
+        "Badge:bg-success/15": 1,
+        "Badge:bg-warning/10": 1,
+        "Badge:bg-warning/15": 2,
+        "Badge:border-border": 1,
+        "Badge:border-chart-2/40": 2,
+        "Badge:border-destructive/45": 1,
+        "Badge:border-destructive/50": 2,
+        "Badge:border-primary/40": 2,
+        "Badge:border-success/40": 3,
+        "Badge:border-warning/45": 3,
+        "Badge:h-4.5": 1,
+        "Badge:h-5": 1,
+        "Badge:px-1.5": 1,
+        "Badge:px-2": 1,
+        "Badge:text-chart-2": 2,
+        "Badge:text-destructive": 2,
+        "Badge:text-muted-foreground": 1,
+        "Badge:text-primary": 1,
+        "Badge:text-success": 3,
+        "Badge:text-warning": 2
+      }
+    },
+    "modules/usage/web/now.tsx": {
+      "component-restyle": {
+        "Badge:bg-destructive/15": 1,
+        "Badge:bg-success/10": 1,
+        "Badge:border-destructive/45": 1,
+        "Badge:border-success/40": 1,
+        "Badge:text-destructive": 1,
+        "Badge:text-success": 1
+      }
+    },
+    "modules/usage/web/trends.tsx": {
+      "component-restyle": {
+        "Badge:bg-chart-2/10": 3,
+        "Badge:bg-success/10": 3,
+        "Badge:border-chart-2/40": 3,
+        "Badge:border-success/40": 3,
+        "Badge:text-chart-2": 3,
+        "Badge:text-success": 3
+      },
+      "raw-variable": {
+        "var(--color-chart-2)": 1,
+        "var(--color-muted-foreground)": 1,
+        "var(--color-primary)": 1
+      }
+    },
+    "modules/viewer/web/index.tsx": {
+      "arbitrary-type": {
+        "text-[10px]": 1
+      },
+      "component-restyle": {
+        "Markdown:text-muted-foreground": 1
+      },
+      "fixed-palette": {
+        "bg-white": 1
+      },
+      "module-font": {
+        "font-mono": 4
+      }
+    },
+    "modules/work/web/canvas.tsx": {
+      "component-restyle": {
+        "Input:h-7": 1
+      }
+    },
+    "modules/work/web/detail.tsx": {
+      "component-restyle": {
+        "Button:h-auto": 1,
+        "Button:px-0": 1,
+        "Input:h-6": 1,
+        "Input:h-7": 8
+      }
+    },
+    "modules/work/web/flow.tsx": {
+      "raw-variable": {
+        "var(--border))": 1,
+        "var(--work-color,": 1
+      }
+    },
+    "modules/work/web/index.tsx": {
+      "component-restyle": {
+        "Input:h-8": 3
+      }
+    },
+    "modules/work/web/parts.tsx": {
+      "component-restyle": {
+        "Markdown:text-muted-foreground": 1,
+        "Markdown:text-xs": 1
+      }
+    },
+    "modules/work/web/review.tsx": {
+      "component-restyle": {
+        "Collapsible:rounded-md": 1,
+        "Input:h-7": 1,
+        "Markdown:text-xs": 1
+      }
+    },
+    "modules/workbench/web/index.tsx": {
+      "component-restyle": {
+        "Tabs:border-border": 1,
+        "Textarea:font-mono": 1
+      },
+      "module-font": {
+        "font-mono": 10
+      }
+    },
+    "registry/ui/alert-dialog.tsx": {
+      "arbitrary-style": {
+        "shadow-[0_30px_80px_rgb(0_0_0/0.6)]": 1
+      },
+      "fixed-palette": {
+        "bg-black/40": 1
+      }
+    },
+    "registry/ui/button.tsx": {
+      "raw-variable": {
+        "hover:bg-[color-mix(in_oklch,var(--secondary),var(--foreground)_5%)]": 1
+      }
+    },
+    "registry/ui/card-approval.tsx": {
+      "arbitrary-type": {
+        "text-[10.5px]": 2,
+        "text-[10px]": 10,
+        "text-[11px]": 5,
+        "text-[9px]": 9
+      },
+      "component-restyle": {
+        "Badge:before:bg-border": 3,
+        "Badge:before:bg-destructive": 3,
+        "Badge:before:bg-warning": 3,
+        "Badge:bg-destructive/10": 9,
+        "Badge:bg-destructive/15": 5,
+        "Badge:bg-primary/10": 3,
+        "Badge:bg-primary/15": 4,
+        "Badge:bg-success/10": 1,
+        "Badge:bg-success/15": 2,
+        "Badge:bg-warning/10": 5,
+        "Badge:bg-warning/15": 3,
+        "Badge:border-border": 3,
+        "Badge:border-destructive/40": 10,
+        "Badge:border-destructive/45": 2,
+        "Badge:border-destructive/50": 2,
+        "Badge:border-primary/40": 7,
+        "Badge:border-success/40": 3,
+        "Badge:border-warning/40": 6,
+        "Badge:border-warning/45": 2,
+        "Badge:font-mono": 9,
+        "Badge:h-4": 7,
+        "Badge:px-1": 4,
+        "Badge:px-1.5": 3,
+        "Badge:text-[9px]": 9,
+        "Badge:text-destructive": 17,
+        "Badge:text-muted-foreground": 8,
+        "Badge:text-primary": 7,
+        "Badge:text-success": 3,
+        "Badge:text-warning": 11,
+        "Button:font-mono": 3,
+        "Button:h-5": 4,
+        "Button:hover:text-foreground": 1,
+        "Button:px-1": 1,
+        "Button:px-1.5": 3,
+        "Button:text-[10px]": 3,
+        "Button:text-muted-foreground": 1,
+        "Button:text-xs": 1,
+        "CardBody:text-foreground": 1,
+        "CardFrame:before:bg-border": 1,
+        "CardFrame:before:bg-destructive": 1,
+        "CardFrame:before:bg-transparent": 1,
+        "CardFrame:before:bg-warning": 1,
+        "CardFrame:bg-destructive/10": 1,
+        "CardFrame:bg-warning/10": 1,
+        "CardFrame:border-border": 1,
+        "CardFrame:border-destructive/40": 1,
+        "CardFrame:border-warning/40": 1,
+        "CardFrame:text-destructive": 2,
+        "CardFrame:text-muted-foreground": 2,
+        "CardFrame:text-warning": 2
+      }
+    },
+    "registry/ui/card-choice.tsx": {
+      "arbitrary-style": {
+        "rounded-[4px]": 1
+      },
+      "arbitrary-type": {
+        "text-[10px]": 1,
+        "text-[11px]": 1,
+        "text-[13px]": 1
+      },
+      "component-restyle": {
+        "Button:bg-muted/25": 1,
+        "Button:bg-primary/12": 1,
+        "Button:border-border/80": 1,
+        "Button:border-primary/70": 1,
+        "Button:h-auto": 1,
+        "Button:hover:bg-accent/35": 1,
+        "Button:hover:bg-primary/15": 1,
+        "Button:hover:border-primary/45": 1,
+        "Button:hover:border-primary/80": 1,
+        "Button:px-3": 1,
+        "Button:py-2": 1,
+        "Button:rounded-sm": 1,
+        "Button:shadow-2xs": 1,
+        "Button:text-foreground": 1,
+        "Button:text-left": 1
+      }
+    },
+    "registry/ui/card-confirm.tsx": {
+      "component-restyle": {
+        "CardBody:text-foreground": 1
+      }
+    },
+    "registry/ui/card-frame.tsx": {
+      "component-restyle": {
+        "Card:before:bg-destructive": 1,
+        "Card:before:bg-primary/80": 1,
+        "Card:before:bg-success": 1,
+        "Card:before:bg-warning": 1,
+        "Card:bg-card/95": 1,
+        "Card:border-border/90": 1,
+        "Card:data-[tone=danger]:border-destructive/45": 1,
+        "Card:data-[tone=success]:border-success/45": 1,
+        "Card:data-[tone=warning]:border-warning/50": 1,
+        "Card:shadow-xs": 1,
+        "CardFooter:bg-muted/20": 1,
+        "CardFooter:border-border/65": 1,
+        "CardHeader:bg-muted/35": 1,
+        "CardHeader:border-border/65": 1,
+        "CardTitle:text-foreground": 1,
+        "Markdown:text-muted-foreground": 1
+      }
+    },
+    "registry/ui/card-notice.tsx": {
+      "component-restyle": {
+        "CardBody:text-foreground": 1
+      }
+    },
+    "registry/ui/checkbox.tsx": {
+      "arbitrary-style": {
+        "rounded-[4px]": 1
+      }
+    },
+    "registry/ui/cite-card.tsx": {
+      "arbitrary-style": {
+        "leading-[1.35]": 1,
+        "leading-[1.45]": 2,
+        "tracking-[0.12em]": 2
+      },
+      "arbitrary-type": {
+        "text-[10.5px]": 4,
+        "text-[11px]": 6,
+        "text-[12.5px]": 1,
+        "text-[13px]": 1,
+        "text-[14px]": 1,
+        "text-[15px]": 1
+      },
+      "component-restyle": {
+        "Badge:bg-transparent": 1,
+        "Badge:border-current": 1,
+        "Badge:font-mono": 1,
+        "Badge:font-normal": 1,
+        "Badge:h-4.5": 1,
+        "Badge:px-2": 1,
+        "Badge:py-px": 1,
+        "Badge:rounded-full": 1,
+        "Badge:text-[10.5px]": 1,
+        "Badge:text-destructive": 2,
+        "Badge:text-muted-foreground": 2,
+        "Badge:text-primary": 2,
+        "Badge:text-success": 2,
+        "Badge:text-warning": 2
+      }
+    },
+    "registry/ui/cite-chip.tsx": {
+      "arbitrary-style": {
+        "leading-[1.5]": 1
+      },
+      "arbitrary-type": {
+        "text-[0.86em]": 3
+      }
+    },
+    "registry/ui/command.tsx": {
+      "arbitrary-style": {
+        "**:[[cmdk-group-heading]]:tracking-[0.12em]": 1,
+        "shadow-[0_24px_64px_rgb(0_0_0/0.6)]": 1
+      },
+      "arbitrary-type": {
+        "**:[[cmdk-group-heading]]:text-[10px]": 1,
+        "text-[11px]": 1,
+        "text-[13px]": 1
+      },
+      "component-restyle": {
+        "DialogContent:border-transparent": 1,
+        "DialogContent:rounded-lg!": 1,
+        "DialogContent:shadow-[0_24px_64px_rgb(0_0_0/0.6)]": 1
+      },
+      "raw-variable": {
+        "[background:linear-gradient(var(--card),var(--card))_padding-box,linear-gradient(135deg,var(--p-accent,var(--primary)),var(--p-accent-2,var(--chart-2)))_border-box]": 1
+      }
+    },
+    "registry/ui/conversation.tsx": {
+      "component-restyle": {
+        "Button:rounded-sm": 1,
+        "Button:shadow-sm": 1
+      }
+    },
+    "registry/ui/dialog.tsx": {
+      "icon-name": {
+        "Button:icon": 1
+      }
+    },
+    "registry/ui/dropdown-menu.tsx": {
+      "arbitrary-style": {
+        "shadow-[0_0_0_1px_rgb(0_0_0/0.35),0_18px_40px_rgb(0_0_0/0.5)]": 2,
+        "tracking-[0.14em]": 1
+      },
+      "arbitrary-type": {
+        "text-[10.5px]": 1,
+        "text-[11px]": 1,
+        "text-[12.5px]": 4
+      }
+    },
+    "registry/ui/field.tsx": {
+      "component-restyle": {
+        "Label:dark:has-data-checked:bg-primary/10": 1,
+        "Label:dark:has-data-checked:border-primary/20": 1,
+        "Label:has-[>[data-slot=field]]:has-[:focus-visible]:border-ring": 1,
+        "Label:has-[>[data-slot=field]]:not-has-[:disabled,[data-disabled]]:hover:bg-muted/50": 1,
+        "Label:has-[>[data-slot=field]]:rounded-lg": 1,
+        "Label:has-data-checked:bg-primary/5": 1,
+        "Label:has-data-checked:border-primary/30": 1
+      }
+    },
+    "registry/ui/genui-surface.tsx": {
+      "component-restyle": {
+        "Button:h-auto": 1,
+        "Button:px-2": 1,
+        "Button:py-1.5": 1,
+        "Button:text-left": 1
+      }
+    },
+    "registry/ui/hover-card.tsx": {
+      "arbitrary-style": {
+        "shadow-[0_18px_50px_rgb(0_0_0/0.6)]": 1
+      },
+      "arbitrary-type": {
+        "text-[13px]": 1
+      },
+      "raw-variable": {
+        "[background:linear-gradient(var(--card),var(--card))_padding-box,linear-gradient(135deg,var(--p-accent,var(--primary)),var(--p-accent-2,var(--chart-2)))_border-box]": 1
+      }
+    },
+    "registry/ui/input-group.tsx": {
+      "arbitrary-style": {
+        "[&>kbd]:rounded-[calc(var(--radius)-5px)]": 1,
+        "rounded-[calc(var(--radius)-3px)]": 2
+      },
+      "component-restyle": {
+        "Button:[&>svg:not([class*='size-'])]:size-3.5": 1,
+        "Button:h-6": 1,
+        "Button:has-[>svg]:p-0": 2,
+        "Button:p-0": 2,
+        "Button:px-1.5": 1,
+        "Button:rounded-[calc(var(--radius)-3px)]": 2,
+        "Button:shadow-none": 1,
+        "Button:size-6": 1,
+        "Button:size-8": 1,
+        "Button:text-sm": 1,
+        "Input:bg-transparent": 1,
+        "Input:dark:bg-transparent": 1,
+        "Input:dark:disabled:bg-transparent": 1,
+        "Input:disabled:bg-transparent": 1,
+        "Input:rounded-none": 1,
+        "Input:shadow-none": 1,
+        "Textarea:bg-transparent": 1,
+        "Textarea:dark:bg-transparent": 1,
+        "Textarea:dark:disabled:bg-transparent": 1,
+        "Textarea:disabled:bg-transparent": 1,
+        "Textarea:rounded-none": 1,
+        "Textarea:shadow-none": 1
+      }
+    },
+    "registry/ui/message.tsx": {
+      "arbitrary-style": {
+        "group-data-[from=user]/message:rounded-[6px_6px_2px_6px]": 1
+      },
+      "arbitrary-type": {
+        "text-[13px]": 1
+      }
+    },
+    "registry/ui/popover.tsx": {
+      "arbitrary-style": {
+        "shadow-[0_18px_40px_rgb(0_0_0/0.5)]": 1
+      }
+    },
+    "registry/ui/prompt-input.tsx": {
+      "arbitrary-type": {
+        "text-[13px]": 1
+      },
+      "component-restyle": {
+        "InputGroup:bg-card/90": 1,
+        "InputGroup:border-border": 1,
+        "InputGroup:dark:has-[textarea:enabled]:has-disabled:bg-card/90": 1,
+        "InputGroup:has-[textarea:enabled]:has-disabled:bg-card/90": 1,
+        "InputGroup:rounded-md": 1,
+        "InputGroupButton:rounded-sm": 1,
+        "InputGroupTextarea:text-[13px]": 1
+      }
+    },
+    "registry/ui/scroll-area.tsx": {
+      "arbitrary-style": {
+        "rounded-[inherit]": 1
+      }
+    },
+    "registry/ui/select.tsx": {
+      "arbitrary-style": {
+        "data-[size=sm]:rounded-[min(var(--radius-md),10px)]": 1
+      }
+    },
+    "registry/ui/sheet.tsx": {
+      "icon-name": {
+        "Button:icon": 1
+      }
+    },
+    "registry/ui/table.tsx": {
+      "arbitrary-type": {
+        "text-[10.5px]": 1
+      }
+    },
+    "registry/ui/toggle-group.tsx": {
+      "arbitrary-style": {
+        "data-[size=sm]:rounded-[min(var(--radius-md),10px)]": 1
+      },
+      "raw-variable": {
+        "gap-[--spacing(var(--gap))]": 1
+      }
+    },
+    "registry/ui/tool.tsx": {
+      "component-restyle": {
+        "Collapsible:border-border": 1,
+        "Collapsible:rounded-md": 1,
+        "CollapsibleContent:border-border": 1,
+        "CollapsibleContent:text-xs": 1,
+        "CollapsibleTrigger:hover:bg-muted/50": 1,
+        "CollapsibleTrigger:rounded-md": 1,
+        "CollapsibleTrigger:text-left": 1,
+        "CollapsibleTrigger:text-xs": 1,
+        "Spinner:text-muted-foreground": 1
+      }
+    },
+    "registry/ui/tooltip.tsx": {
+      "arbitrary-style": {
+        "rounded-[2px]": 1
+      }
+    },
+    "registry/ui/window-manager.css": {
+      "css-style-value": {
+        "border-radius:0": 2,
+        "box-shadow:0 12px 32px rgb(0 0 0 / 0.45)": 1,
+        "font-size:12px": 1
+      }
+    },
+    "registry/ui/window-manager.tsx": {
+      "component-restyle": {
+        "Button:hover:bg-destructive/20": 2,
+        "Button:hover:bg-muted": 2,
+        "Button:hover:text-destructive": 2,
+        "Button:hover:text-foreground": 2,
+        "Button:rounded-sm": 4,
+        "Button:size-5": 4,
+        "Button:text-muted-foreground": 4
+      }
+    },
+    "web/src/agent/ActivityTimeline.tsx": {
+      "arbitrary-type": {
+        "text-[10.5px]": 1,
+        "text-[10px]": 3,
+        "text-[11px]": 5
+      },
+      "component-restyle": {
+        "Badge:bg-chart-2/10": 1,
+        "Badge:bg-primary/15": 1,
+        "Badge:border-chart-2/30": 1,
+        "Badge:border-primary/40": 1,
+        "Badge:font-mono": 5,
+        "Badge:text-[10px]": 1,
+        "Badge:text-chart-2": 1,
+        "Badge:text-primary": 1,
+        "Button:font-normal": 1,
+        "Button:h-auto": 1,
+        "Button:px-3": 1,
+        "Button:py-2": 1,
+        "Button:rounded-none": 1,
+        "Button:text-left": 1,
+        "Input:h-6": 1,
+        "Input:text-xs": 1
+      }
+    },
+    "web/src/agent/AgentInspectorModal.tsx": {
+      "component-restyle": {
+        "Badge:font-mono": 9,
+        "TabsContent:text-xs": 5
+      }
+    },
+    "web/src/agent/AgentPanel.tsx": {
+      "component-restyle": {
+        "Badge:pr-1": 1,
+        "Button:bg-card/50": 1,
+        "Button:border-border/70": 1,
+        "Button:h-auto": 1,
+        "Button:hover:bg-card": 1,
+        "Button:hover:border-primary/40": 1,
+        "Button:hover:text-foreground": 1,
+        "Button:text-left": 1,
+        "Button:text-muted-foreground": 1,
+        "CardContent:text-muted-foreground": 1,
+        "ItemDescription:text-destructive": 1
+      },
+      "raw-kbd": {
+        "kbd": 2
+      }
+    },
+    "web/src/agent/items.tsx": {
+      "arbitrary-type": {
+        "text-[10.5px]": 4,
+        "text-[10px]": 2,
+        "text-[11px]": 3
+      },
+      "component-restyle": {
+        "Badge:bg-chart-2/10": 1,
+        "Badge:border-chart-2/30": 1,
+        "Badge:font-mono": 2,
+        "Badge:h-4": 2,
+        "Badge:px-1.5": 2,
+        "Badge:py-0": 2,
+        "Badge:text-[10px]": 2,
+        "Badge:text-chart-2": 1,
+        "Badge:text-muted-foreground": 1,
+        "Button:bg-background/80": 1,
+        "Button:border-primary/35": 1,
+        "Button:font-mono": 3,
+        "Button:h-5": 2,
+        "Button:h-5.5": 1,
+        "Button:hover:bg-primary/15": 1,
+        "Button:hover:text-foreground": 1,
+        "Button:px-1.5": 2,
+        "Button:px-2": 1,
+        "Button:size-5": 1,
+        "Button:text-[10.5px]": 3,
+        "Button:text-muted-foreground": 1,
+        "Button:text-primary": 1,
+        "Spinner:text-primary": 1
+      }
+    },
+    "web/src/agent/SmallPieces.tsx": {
+      "component-restyle": {
+        "Button:hover:border-chart-2/50": 1,
+        "Button:hover:text-foreground": 1,
+        "Button:rounded-full": 1,
+        "Button:text-muted-foreground": 1,
+        "Spinner:text-primary": 1
+      }
+    },
+    "web/src/auth/AccountMenu.tsx": {
+      "component-restyle": {
+        "Button:h-5.5": 1,
+        "Button:px-1.5": 1,
+        "Button:rounded-sm": 1
+      },
+      "icon-name": {
+        "Button:icon": 1
+      }
+    },
+    "web/src/auth/gate.tsx": {
+      "component-restyle": {
+        "FieldDescription:text-destructive": 3
+      }
+    },
+    "web/src/auth/TwoStep.tsx": {
+      "component-restyle": {
+        "Input:font-mono": 1
+      },
+      "fixed-palette": {
+        "bg-white": 1,
+        "text-green-600": 1
+      }
+    },
+    "web/src/cards/EntityCard.tsx": {
+      "arbitrary-style": {
+        "shadow-[0_0_6px_var(--color-success)]": 2
+      },
+      "arbitrary-type": {
+        "text-[10.5px]": 4,
+        "text-[10px]": 8,
+        "text-[11px]": 1,
+        "text-[9.5px]": 2,
+        "text-[9px]": 7
+      },
+      "component-restyle": {
+        "Badge:bg-primary/10": 1,
+        "Badge:border-primary/40": 1,
+        "Badge:font-mono": 8,
+        "Badge:h-4": 6,
+        "Badge:px-1": 4,
+        "Badge:px-1.5": 2,
+        "Badge:text-[10px]": 2,
+        "Badge:text-[9.5px]": 2,
+        "Badge:text-[9px]": 4,
+        "Badge:text-primary": 1,
+        "CardBody:font-medium": 1,
+        "CardBody:text-foreground": 1,
+        "Input:h-7": 1,
+        "Input:text-xs": 1
+      },
+      "icon-name": {
+        "Button:icon": 4
+      }
+    },
+    "web/src/cards/views.tsx": {
+      "arbitrary-type": {
+        "text-[10px]": 1,
+        "text-[11px]": 1
+      },
+      "component-restyle": {
+        "Button:bg-background": 1,
+        "Button:bg-card": 1,
+        "Button:h-6": 1,
+        "Button:shadow-sm": 1
+      }
+    },
+    "web/src/cite/record.tsx": {
+      "component-restyle": {
+        "Button:hover:text-foreground": 1,
+        "Button:size-6": 1,
+        "Button:text-muted-foreground": 1,
+        "SheetContent:bg-background": 1,
+        "SheetContent:border-border": 1
+      },
+      "icon-name": {
+        "Button:icon": 1
+      }
+    },
+    "web/src/cite/templates.tsx": {
+      "arbitrary-type": {
+        "text-[11px]": 4,
+        "text-[9.5px]": 1
+      },
+      "component-restyle": {
+        "Badge:font-mono": 1,
+        "Badge:h-4": 1,
+        "Badge:px-1": 1,
+        "Badge:text-[9.5px]": 1,
+        "TabsList:border-border": 1
+      }
+    },
+    "web/src/cite/terminal.tsx": {
+      "arbitrary-style": {
+        "shadow-[0_18px_50px_rgb(0_0_0/0.6)]": 1
+      },
+      "arbitrary-type": {
+        "text-[13px]": 1
+      },
+      "raw-variable": {
+        "[background:linear-gradient(var(--card),var(--card))_padding-box,linear-gradient(135deg,var(--p-accent,var(--primary)),var(--p-accent-2,var(--chart-2)))_border-box]": 1
+      }
+    },
+    "web/src/cite/ui.tsx": {
+      "arbitrary-type": {
+        "text-[11px]": 2
+      },
+      "component-restyle": {
+        "Button:bg-transparent": 3,
+        "Button:border-border": 1,
+        "Button:border-primary": 2,
+        "Button:font-mono": 2,
+        "Button:h-6": 2,
+        "Button:hover:bg-accent": 2,
+        "Button:hover:bg-transparent": 1,
+        "Button:hover:border-primary": 3,
+        "Button:hover:text-foreground": 1,
+        "Button:px-2": 2,
+        "Button:rounded-sm": 2,
+        "Button:text-[11px]": 2,
+        "Button:text-foreground": 2,
+        "Button:text-foreground/85": 1
+      }
+    },
+    "web/src/desk/AlignWorkbench.tsx": {
+      "arbitrary-style": {
+        "shadow-[0_0_6px_var(--color-primary)]": 1,
+        "shadow-[inset_2px_0_0_var(--color-primary)]": 2,
+        "shadow-[inset_2px_0_0_var(--color-success)]": 1
+      },
+      "component-restyle": {
+        "Badge:bg-primary/10": 1,
+        "Badge:bg-primary/15": 1,
+        "Badge:bg-success/10": 1,
+        "Badge:bg-success/15": 1,
+        "Badge:border-primary/40": 2,
+        "Badge:border-success/40": 2,
+        "Badge:text-muted-foreground": 1,
+        "Badge:text-primary": 2,
+        "Badge:text-success": 2,
+        "Button:bg-background/40": 1,
+        "Button:bg-primary/10": 1,
+        "Button:border-border/60": 1,
+        "Button:border-primary/50": 1,
+        "Button:h-auto": 1,
+        "Button:hover:border-border": 1,
+        "Button:shadow-[inset_2px_0_0_var(--color-primary)]": 1,
+        "Button:text-left": 1,
+        "Button:text-primary": 1,
+        "CardBody:text-foreground": 1
+      }
+    },
+    "web/src/desk/coreViews.tsx": {
+      "component-restyle": {
+        "Badge:text-primary": 1,
+        "Button:h-auto": 1,
+        "Button:hover:text-foreground": 1,
+        "Button:text-left": 1,
+        "Button:text-muted-foreground": 1,
+        "Input:pl-2": 1,
+        "Input:text-right": 1
+      }
+    },
+    "web/src/desk/Desktop.tsx": {
+      "browser-storage": {
+        "localStorage": 2
+      },
+      "component-restyle": {
+        "Button:bg-primary": 1,
+        "Button:focus-visible:h-6": 1,
+        "Button:focus-visible:px-2": 1,
+        "Button:focus-visible:text-primary-foreground": 1,
+        "Button:h-0.5": 1,
+        "Button:hover:bg-accent": 1,
+        "Button:hover:bg-primary": 1,
+        "Button:p-0": 1,
+        "Button:text-foreground": 1
+      }
+    },
+    "web/src/desk/DropPadOverlay.tsx": {
+      "arbitrary-style": {
+        "rounded-[4px]": 1,
+        "rounded-[6px]": 2,
+        "rounded-b-[8px]": 1,
+        "rounded-r-[8px]": 1,
+        "rounded-t-[8px]": 1,
+        "shadow-[var(--glow)]": 2
+      },
+      "browser-storage": {
+        "localStorage": 2
+      },
+      "component-restyle": {
+        "Badge:bg-transparent": 1,
+        "Badge:border-border": 1,
+        "Badge:text-muted-foreground": 1,
+        "Button:bg-[color-mix(in_oklab,var(--p-bg),var(--p-fg)_9%)]": 1,
+        "Button:border-[color-mix(in_oklab,var(--p-cyan)_40%,var(--border))]": 1,
+        "Button:border-primary": 1,
+        "Button:hover:bg-[color-mix(in_oklab,var(--p-bg),var(--p-fg)_12%)]": 1,
+        "Button:hover:bg-accent": 3,
+        "Button:hover:text-foreground": 2,
+        "Button:shadow-[var(--glow)]": 1,
+        "Button:text-foreground": 2,
+        "Button:text-muted-foreground": 2,
+        "Button:text-primary": 1
+      },
+      "icon-name": {
+        "Button:icon": 1
+      },
+      "raw-variable": {
+        "bg-[color-mix(in_oklab,var(--p-bg),var(--p-fg)_4%)]": 1,
+        "bg-[color-mix(in_oklab,var(--p-bg),var(--p-fg)_7%)]": 1,
+        "bg-[color-mix(in_oklab,var(--p-bg),var(--p-fg)_9%)]": 1,
+        "border-[color-mix(in_oklab,var(--p-accent)_70%,transparent)]": 1,
+        "border-[color-mix(in_oklab,var(--p-cyan)_30%,color-mix(in_oklab,var(--p-fg)_16%,var(--p-bg)))]": 1,
+        "border-[color-mix(in_oklab,var(--p-cyan)_40%,var(--border))]": 2,
+        "hover:bg-[color-mix(in_oklab,var(--p-bg),var(--p-fg)_12%)]": 1
+      }
+    },
+    "web/src/desk/GhostCursor.tsx": {
+      "raw-variable": {
+        "drop-shadow-[0_0_6px_var(--p-accent)]": 1
+      }
+    },
+    "web/src/desk/navGroups.ts": {
+      "browser-storage": {
+        "localStorage": 3
+      }
+    },
+    "web/src/desk/ObjectActionsMenu.tsx": {
+      "component-restyle": {
+        "DropdownMenuItem:focus:text-destructive": 1,
+        "DropdownMenuItem:text-destructive": 1,
+        "DropdownMenuLabel:text-muted-foreground": 1
+      }
+    },
+    "web/src/desk/Palette.tsx": {
+      "browser-storage": {
+        "localStorage": 2
+      },
+      "component-restyle": {
+        "Button:bg-accent": 2,
+        "Button:bg-card": 2,
+        "Button:border-border": 2,
+        "Button:border-primary/50": 2,
+        "Button:hover:text-foreground": 2,
+        "Button:text-muted-foreground": 2,
+        "Button:text-primary": 2
+      }
+    },
+    "web/src/desk/RequestsWindow.tsx": {
+      "arbitrary-style": {
+        "shadow-[inset_2px_0_0_var(--primary)]": 1
+      },
+      "browser-storage": {
+        "localStorage": 2
+      },
+      "component-restyle": {
+        "Button:size-7": 1
+      },
+      "icon-name": {
+        "Button:icon": 1
+      }
+    },
+    "web/src/desk/topBar.ts": {
+      "browser-storage": {
+        "localStorage": 2
+      }
+    },
+    "web/src/desk/TrackersWorkbench.tsx": {
+      "arbitrary-style": {
+        "shadow-[0_0_6px_var(--color-primary)]": 1
+      },
+      "component-restyle": {
+        "Badge:text-primary": 1,
+        "Button:size-5": 1,
+        "Input:pl-7": 1
+      },
+      "icon-name": {
+        "Button:icon": 1
+      }
+    },
+    "web/src/desk/WindowPane.tsx": {
+      "component-restyle": {
+        "BreadcrumbPage:font-semibold": 1,
+        "BreadcrumbPage:text-foreground": 1,
+        "BreadcrumbSeparator:text-muted-foreground/60": 1,
+        "Button:hover:text-foreground": 1,
+        "Button:text-muted-foreground": 1
+      }
+    },
+    "web/src/desk/WindowTabs.tsx": {
+      "component-restyle": {
+        "Button:bg-transparent": 1,
+        "Button:dark:hover:bg-transparent": 1,
+        "Button:hover:bg-transparent": 1,
+        "Button:hover:text-inherit": 1,
+        "Button:pl-2": 1,
+        "Button:pr-6": 1,
+        "Button:text-inherit": 1
+      }
+    },
+    "web/src/gallery/ade.tsx": {
+      "component-restyle": {
+        "Label:text-xs": 1
+      }
+    },
+    "web/src/gallery/chat.tsx": {
+      "arbitrary-style": {
+        "tracking-[0.08em]": 1
+      },
+      "arbitrary-type": {
+        "text-[10.5px]": 1
+      }
+    },
+    "web/src/gallery/controls.tsx": {
+      "component-restyle": {
+        "TabsContent:text-muted-foreground": 1,
+        "TabsContent:text-sm": 1
+      }
+    },
+    "web/src/gallery/display.tsx": {
+      "component-restyle": {
+        "CardContent:text-sm": 1,
+        "CollapsibleContent:text-muted-foreground": 1,
+        "CollapsibleContent:text-sm": 1,
+        "Empty:border-border": 1,
+        "Empty:border-dashed": 1,
+        "ResizablePanel:text-sm": 2,
+        "ScrollArea:border-border": 1,
+        "ScrollArea:rounded-md": 1,
+        "TableCell:font-medium": 1,
+        "TableCell:text-right": 1,
+        "TableHead:text-right": 1
+      }
+    },
+    "web/src/gallery/overlays.tsx": {
+      "component-restyle": {
+        "Command:border-border": 1,
+        "Command:rounded-lg": 1,
+        "ContextMenuTrigger:border-border": 1,
+        "ContextMenuTrigger:border-dashed": 1,
+        "ContextMenuTrigger:rounded-md": 1,
+        "ContextMenuTrigger:text-muted-foreground": 1,
+        "ContextMenuTrigger:text-xs": 1
+      }
+    },
+    "web/src/gallery/theme.tsx": {
+      "arbitrary-type": {
+        "text-[10px]": 1
+      },
+      "component-restyle": {
+        "Badge:text-destructive": 1,
+        "Badge:text-info": 1,
+        "Badge:text-success": 1,
+        "Badge:text-warning": 1,
+        "CardContent:text-sm": 1,
+        "Textarea:font-mono": 1,
+        "Textarea:text-xs": 1
+      },
+      "raw-variable": {
+        "var(--": 1
+      }
+    },
+    "web/src/gallery/windows.tsx": {
+      "component-restyle": {
+        "Button:bg-accent": 1,
+        "Button:h-6": 6,
+        "Button:px-1.5": 6,
+        "Button:rounded-sm": 6,
+        "Button:text-muted-foreground": 4,
+        "Button:text-primary": 2
+      }
+    },
+    "web/src/gallery/workflows.tsx": {
+      "arbitrary-type": {
+        "text-[10.5px]": 14,
+        "text-[10px]": 8,
+        "text-[11.5px]": 2,
+        "text-[11px]": 12
+      },
+      "component-restyle": {
+        "Badge:bg-chart-2/10": 4,
+        "Badge:bg-primary/15": 3,
+        "Badge:bg-success/10": 1,
+        "Badge:bg-success/15": 8,
+        "Badge:bg-warning/15": 4,
+        "Badge:border-chart-2/40": 4,
+        "Badge:border-primary/40": 3,
+        "Badge:border-success/40": 9,
+        "Badge:border-warning/40": 4,
+        "Badge:font-mono": 28,
+        "Badge:text-[10px]": 5,
+        "Badge:text-chart-2": 4,
+        "Badge:text-muted-foreground": 3,
+        "Badge:text-primary": 4,
+        "Badge:text-success": 9,
+        "Badge:text-warning": 4,
+        "Button:bg-background/60": 1,
+        "Button:bg-card": 3,
+        "Button:bg-card/50": 1,
+        "Button:bg-success/5": 1,
+        "Button:bg-warning/5": 1,
+        "Button:border-border/60": 1,
+        "Button:border-border/70": 1,
+        "Button:border-primary": 3,
+        "Button:border-success/35": 1,
+        "Button:border-warning/35": 1,
+        "Button:font-normal": 3,
+        "Button:h-6.5": 4,
+        "Button:h-auto": 3,
+        "Button:hover:border-border": 2,
+        "Button:hover:border-success/60": 1,
+        "Button:hover:border-warning/60": 1,
+        "Button:p-2": 1,
+        "Button:p-2.5": 2,
+        "Button:px-2.5": 4,
+        "Button:rounded-sm": 3,
+        "Button:text-left": 3,
+        "Button:text-xs": 4,
+        "Input:h-6.5": 1,
+        "Input:text-xs": 1
+      },
+      "raw-variable": {
+        "calc(var(--radius)": 1
+      }
+    }
+  },
+  "version": 1
+}

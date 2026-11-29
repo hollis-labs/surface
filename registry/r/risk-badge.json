@@ -1,0 +1,16 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+  "name": "risk-badge",
+  "title": "Risk Badge",
+  "registryDependencies": [
+    "@surface/badge"
+  ],
+  "files": [
+    {
+      "path": "registry/ui/risk-badge.tsx",
+      "content": "import type { ComponentProps } from \"react\"\nimport { Badge, type BadgeTone } from \"@/components/ui/badge\"\n\nconst tones: Record<\"low\" | \"medium\" | \"high\", BadgeTone> = { low: \"neutral\", medium: \"warning\", high: \"destructive\" }\nexport function RiskBadge({ level, ...props }: Omit<ComponentProps<typeof Badge>, \"tone\" | \"children\"> & { level: \"low\" | \"medium\" | \"high\" }) {\n  return <Badge {...props} tone={tones[level]}>{level.charAt(0).toUpperCase() + level.slice(1)} risk</Badge>\n}\n",
+      "type": "registry:ui"
+    }
+  ],
+  "type": "registry:ui"
+}

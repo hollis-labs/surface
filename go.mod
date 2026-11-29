@@ -13,9 +13,9 @@ require (
 	github.com/hollis-labs/libs/core/util v0.11.1
 	github.com/hollis-labs/libs/llm/core v0.5.0
 	github.com/hollis-labs/libs/security/redact v0.2.0
-	github.com/hollis-labs/libs/ui/ui-go v0.4.0
+	github.com/hollis-labs/libs/ui/ui-go v0.5.0
 	github.com/hollis-labs/nanite v0.19.0
-	github.com/hollis-labs/substrate v0.1.1-0.20261123012010-9ce0ebfd5a65
+	github.com/hollis-labs/substrate v0.1.1-0.20261129211305-786189ce2e4c
 	github.com/spf13/cobra v1.10.2
 	github.com/tdewolff/parse/v2 v2.25.0
 	golang.org/x/net v0.62.0
@@ -50,9 +50,9 @@ require (
 	github.com/hollis-labs/libs/core/panics v0.1.0 // indirect
 	github.com/hollis-labs/libs/core/store v0.1.0 // indirect
 	github.com/hollis-labs/libs/harness/core v0.17.1-0.20261119210534-e787671699c2 // indirect
-	github.com/hollis-labs/libs/mcp/plugin-mcp v0.6.0 // indirect
+	github.com/hollis-labs/libs/mcp/plugin-mcp v0.10.0 // indirect
 	github.com/hollis-labs/libs/mesh/core v0.11.0 // indirect
-	github.com/hollis-labs/libs/security/auth v0.3.1 // indirect
+	github.com/hollis-labs/libs/security/auth v0.4.0 // indirect
 	github.com/hollis-labs/libs/security/policy v0.1.0 // indirect
 	github.com/hollis-labs/libs/security/secrets v0.1.0 // indirect
 	github.com/inconshreveable/mousetrap v1.1.0 // indirect

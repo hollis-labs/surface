@@ -1,0 +1,13 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+  "name": "meta-line",
+  "title": "Meta Line",
+  "files": [
+    {
+      "path": "registry/ui/meta-line.tsx",
+      "content": "import type { ReactNode } from \"react\"\nexport function MetaLine({ items, wrap = true }: { items: ReactNode[]; wrap?: boolean }) {\n  return <div data-slot=\"meta-line\" className={`flex min-w-0 items-center gap-x-2 gap-y-1 type-meta text-muted-foreground ${wrap ? \"flex-wrap\" : \"overflow-hidden\"}`}>\n    {items.map((item, index) => <span key={index} className=\"min-w-0 wrap-break-word\">{item}</span>)}\n  </div>\n}\n",
+      "type": "registry:ui"
+    }
+  ],
+  "type": "registry:ui"
+}

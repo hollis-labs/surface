@@ -39,9 +39,10 @@ Every installed component, in every variant and state, is drawn from fixtures in
 ## Building a view
 
 A view is registry components arranged with Tailwind utilities, in the theme's names. `registry/README.md` has
-the table of which component to use for what, and the rules in full. In short:
+the component index. Start with [Building a view](building-a-view.md) for the role and verification contract:
 
 - No raw `<button>`, `<input>`, `<select>` or `<textarea>`. Lint fails the build.
+- Text uses the semantic `type-*` roles; window content defaults to `type-body` (13px/20px). Long-form `Markdown size="document"` uses `type-reading` (15px/24px).
 - Colours only as tokens (`bg-card`, `text-muted-foreground`, `border-border`). No hex, no `rgb()`, no `oklch()`.
 - `className` on a component says where it sits (`w-64`, `flex-1`, `ml-auto`), never how it looks.
 - A stylesheet of a view's own is only for what utilities cannot express (rendered Markdown, a diff), written

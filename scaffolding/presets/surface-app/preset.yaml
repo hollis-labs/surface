@@ -39,7 +39,7 @@ inputs:
   - name: surface_version
     type: string
     default: "0.1.0"
-    pattern: "^[0-9]+\\.[0-9]+\\.[0-9]+$"
+    pattern: "^[0-9]+\\.[0-9]+\\.[0-9]+(-[0-9A-Za-z]+([.-][0-9A-Za-z]+)*)?$"
     description: The Surface release. The registry is read at the tag v<this>; @hollis-labs/surface-* are pinned to it exactly
 
 computed:

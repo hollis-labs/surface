@@ -93,7 +93,7 @@ export function GhostCursor() {
       <span className="block text-primary drop-shadow-[0_0_6px_var(--p-accent)]">
         <Icon name="mouse-pointer-2" size={22} />
       </span>
-      <span className="ml-4 inline-block rounded-md bg-primary px-1.5 py-0.5 font-mono text-[11px] text-primary-foreground">
+      <span className="ml-4 inline-block rounded-md bg-primary px-1.5 py-0.5 type-label text-primary-foreground">
         {at.label}
       </span>
     </div>

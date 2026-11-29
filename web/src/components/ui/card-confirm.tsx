@@ -16,9 +16,10 @@ interface CardConfirmProps extends AnswerableCardProps {
 }
 
 function CardConfirm({ title, body, confirmLabel = "Confirm", cancelLabel = "Cancel", danger, allowOther = true, className, ...a }: CardConfirmProps) {
-  const { disabled, working, respond } = useCardRespond(a)
+  const { disabled, working, respond, error, retry } = useCardRespond(a)
   return (
     <CardFrame
+      density={a.density}
       data-slot="card-confirm"
       title={title ?? "Confirm"}
       icon={<CircleHelpIcon />}
@@ -26,7 +27,7 @@ function CardConfirm({ title, body, confirmLabel = "Confirm", cancelLabel = "Can
       meta={<CardStatus state={a.state} />}
       className={className}
       footer={
-        <CardFoot {...a} allowOther={allowOther} receipt={a.receipt ?? (a.state === "submitted" ? confirmLabel : undefined)}>
+        <CardFoot {...a} busy={working} error={error} onRetry={retry} allowOther={allowOther} receipt={a.receipt ?? (a.state === "submitted" ? confirmLabel : undefined)}>
           <Button variant="outline" size="sm" disabled={disabled} onClick={() => void respond({ status: "canceled" })}>
             {cancelLabel}
           </Button>

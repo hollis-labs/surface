@@ -1,0 +1,18 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+  "name": "bar-button",
+  "title": "Bar Button",
+  "registryDependencies": [
+    "@surface/button",
+    "@surface/kbd",
+    "@surface/tooltip"
+  ],
+  "files": [
+    {
+      "path": "registry/ui/bar-button.tsx",
+      "content": "import type { ComponentProps, ReactNode } from \"react\"\nimport { Button } from \"@/components/ui/button\"\nimport { Kbd } from \"@/components/ui/kbd\"\nimport { Tooltip, TooltipContent, TooltipTrigger } from \"@/components/ui/tooltip\"\n\nexport interface BarButtonProps extends Omit<ComponentProps<typeof Button>, \"children\" | \"variant\" | \"aria-label\"> {\n  label: string\n  icon: ReactNode\n  shortcut?: string\n  on?: boolean\n  pressed?: boolean\n  children?: ReactNode\n}\nexport function BarButton({ label, icon, shortcut, on, pressed, children, size = \"xs\", ...props }: BarButtonProps) {\n  return <Tooltip>\n    <TooltipTrigger render={<Button {...props} variant=\"bar\" size={size} data-on={on || undefined} aria-pressed={pressed} aria-label={label}>{icon}{children}</Button>} />\n    <TooltipContent density=\"compact\" side=\"bottom\"><span>{label}</span>{shortcut && <Kbd size=\"xs\">{shortcut}</Kbd>}</TooltipContent>\n  </Tooltip>\n}\n",
+      "type": "registry:ui"
+    }
+  ],
+  "type": "registry:ui"
+}

@@ -16,16 +16,18 @@ interface CardNoticeProps {
   state?: CardState
   /** Shown as a dismiss button while the card is open. */
   onDismiss?: () => void
+  density?: "default" | "inline"
   className?: string
 }
 
 const ICONS = { info: InfoIcon, success: CircleCheckIcon, warning: TriangleAlertIcon, error: CircleAlertIcon }
 const FRAME = { info: "default", success: "success", warning: "warning", error: "danger" } as const
 
-function CardNotice({ title, body, tone = "info", detail, state = "open", onDismiss, className }: CardNoticeProps) {
+function CardNotice({ title, body, tone = "info", detail, state = "open", onDismiss, className, density }: CardNoticeProps) {
   const Icon = ICONS[tone]
   return (
     <CardFrame
+      density={density}
       data-slot="card-notice"
       title={title ?? (tone === "error" ? "Something failed" : "Notice")}
       icon={<Icon className={tone === "error" ? "text-destructive" : tone === "warning" ? "text-warning" : tone === "success" ? "text-success" : undefined} />}

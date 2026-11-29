@@ -12,6 +12,7 @@
  */
 import { useCallback, useEffect, useRef, useState } from "react"
 import { Button } from "@/components/ui/button"
+import { IconButton } from "@/components/ui/icon-button"
 import { Icon, useSetting } from "../sdk"
 import { BarButton } from "./BarButton"
 import { act, closeWindow, type DeskWin, useDeskState, viewById } from "./store"
@@ -32,7 +33,7 @@ function Tab({ w, active }: { w: DeskWin; active: boolean }) {
       <Button
         variant="ghost"
         size="xs"
-        className="h-6 min-w-0 flex-1 justify-start gap-1.5 rounded-sm bg-transparent pr-6 pl-2 font-mono text-inherit text-xs hover:bg-transparent hover:text-inherit dark:hover:bg-transparent"
+        className=" min-w-0 flex-1 justify-start gap-1.5  bg-transparent pr-6 pl-2 text-inherit hover:bg-transparent hover:text-inherit dark:hover:bg-transparent"
         title={w.title}
         aria-label={`${w.title}${w.dirty ? ", unsaved changes" : ""}`}
         aria-current={active ? "true" : undefined}
@@ -51,26 +52,25 @@ function Tab({ w, active }: { w: DeskWin; active: boolean }) {
         {w.dirty && (
           <span
             aria-hidden
-            className="pointer-events-none absolute text-[9px] text-warning group-focus-within/tab:opacity-0 group-hover/tab:opacity-0"
+            className="pointer-events-none absolute type-label text-warning group-focus-within/tab:opacity-0 group-hover/tab:opacity-0"
           >
             ●
           </span>
         )}
-        <Button
-          variant="ghost"
+        <IconButton
+          variant="chrome-icon"
           size="icon-xs"
-          className={`size-5 rounded-sm text-muted-foreground hover:bg-destructive/20 hover:text-destructive focus-visible:opacity-100 group-focus-within/tab:opacity-100 group-hover/tab:opacity-100 dark:hover:bg-destructive/20 ${
+          className={`size-5  focus-visible:opacity-100 group-focus-within/tab:opacity-100 group-hover/tab:opacity-100 ${
             active && !w.dirty ? "" : "opacity-0"
           }`}
-          aria-label={`Close ${w.title}`}
           title={`Close ${w.title}`}
           onClick={(e) => {
             e.stopPropagation()
             void closeWindow(w.id)
           }}
-        >
-          <Icon name="x" size={12} />
-        </Button>
+          label={`Close ${w.title}`}
+          icon={<Icon name="x" size={12} />}
+        />
       </span>
     </div>
   )

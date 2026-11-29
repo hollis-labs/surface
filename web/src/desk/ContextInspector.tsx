@@ -9,6 +9,8 @@ import { useCallback, useEffect, useState } from "react"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "@/components/ui/empty"
+import { IconButton } from "@/components/ui/icon-button"
+import { Identifier } from "@/components/ui/identifier"
 import { Item, ItemContent, ItemDescription, ItemTitle } from "@/components/ui/item"
 import { Switch } from "@/components/ui/switch"
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group"
@@ -74,8 +76,8 @@ const correction = (s: Signal) => byOwner(s) && (s.kind === "pin" || s.kind === 
 
 function Row({ label, children }: { label: string; children: React.ReactNode }) {
   return (
-    <div className="grid grid-cols-[9rem_1fr] gap-3 py-1.5 text-sm">
-      <span className="text-muted-foreground text-xs">{label}</span>
+    <div className="grid grid-cols-[9rem_1fr] gap-3 py-1.5 type-body">
+      <span className="text-muted-foreground type-chrome">{label}</span>
       <div className="flex min-w-0 flex-wrap items-center gap-1">{children}</div>
     </div>
   )
@@ -83,75 +85,97 @@ function Row({ label, children }: { label: string; children: React.ReactNode }) 
 const chips = (list: string[] | undefined, empty = "none") =>
   list && list.length > 0 ? (
     list.map((x) => (
-      <Badge key={x} variant="outline" className="font-mono">
+      <Badge size="xs" key={x} variant="outline">
         {x}
       </Badge>
     ))
   ) : (
-    <span className="text-muted-foreground text-xs">{empty}</span>
+    <span className="text-muted-foreground type-chrome">{empty}</span>
   )
 
 function TurnDetail({ t }: { t: Turn }) {
   const corrections = (t.signals ?? []).filter(correction)
   return (
     <div className="flex flex-col gap-1 p-4">
-      <p className="text-sm whitespace-pre-wrap">{t.text}</p>
-      <span className="mb-2 text-xs text-muted-foreground">
+      <p className="type-body whitespace-pre-wrap">{t.text}</p>
+      <span className="mb-2 type-chrome text-muted-foreground">
         {when(t.at)}
         {t.run_id ? ` · run ${t.run_id}` : ""}
       </span>
       <Row label="In front">
         {t.view ? (
-          <Badge variant="secondary">{t.view}</Badge>
+          <Badge size="xs" variant="secondary">
+            {t.view}
+          </Badge>
         ) : (
-          <span className="text-xs text-muted-foreground">nothing</span>
+          <span className="type-chrome text-muted-foreground">nothing</span>
         )}
-        {t.mode && <Badge variant="outline">mode {t.mode}</Badge>}
-        {t.layout && <Badge variant="outline">{t.layout}</Badge>}
+        {t.mode && (
+          <Badge size="xs" variant="outline">
+            mode {t.mode}
+          </Badge>
+        )}
+        {t.layout && (
+          <Badge size="xs" variant="outline">
+            {t.layout}
+          </Badge>
+        )}
       </Row>
       <Row label="Open">{chips(t.open_views)}</Row>
       <Row label="Slot">
-        <Badge>{t.slot || "none"}</Badge>
-        <span className="text-xs text-muted-foreground">because {WHY[t.why ?? ""] ?? t.why ?? "?"}</span>
+        <Badge size="xs">{t.slot || "none"}</Badge>
+        <span className="type-chrome text-muted-foreground">because {WHY[t.why ?? ""] ?? t.why ?? "?"}</span>
       </Row>
       <Row label="Slots offered">{chips(t.slots)}</Row>
       <Row label="Tools to mind">{chips(t.top_of_mind)}</Row>
       <Row label="Routed">
         {t.routed ? (
-          <Badge variant="outline">{t.routed}</Badge>
+          <Badge size="xs" variant="outline">
+            {t.routed}
+          </Badge>
         ) : (
-          <span className="text-xs text-muted-foreground">no rule</span>
+          <span className="type-chrome text-muted-foreground">no rule</span>
         )}
       </Row>
       <Row label="Reflexes">
         {chips(t.fired)}
-        {t.halted && <Badge variant="destructive">halted the turn</Badge>}
+        {t.halted && (
+          <Badge size="xs" variant="destructive">
+            halted the turn
+          </Badge>
+        )}
       </Row>
       <Row label="Context size">
-        <span className="font-mono text-xs">{t.block_chars.toLocaleString()} characters</span>
+        <span className="type-chrome">{t.block_chars.toLocaleString()} characters</span>
       </Row>
       <Row label="Budget cut">{chips(t.trimmed, "nothing cut")}</Row>
       <Row label="What followed">
         {(t.signals ?? []).length === 0 ? (
-          <span className="text-xs text-muted-foreground">nothing in the next 15 minutes</span>
+          <span className="type-chrome text-muted-foreground">nothing in the next 15 minutes</span>
         ) : (
           <ul className="flex w-full flex-col gap-1">
             {(t.signals ?? []).map((s) => (
               <li
                 key={`${s.at}-${s.kind}-${s.actor ?? ""}-${JSON.stringify(s.detail ?? {})}`}
-                className="flex flex-wrap items-center gap-1.5 text-xs"
+                className="flex flex-wrap items-center gap-1.5 type-chrome"
               >
                 <span className="text-muted-foreground">{when(s.at)}</span>
-                <Badge variant={correction(s) ? "secondary" : "outline"}>{s.kind}</Badge>
+                <Badge size="xs" variant={correction(s) ? "secondary" : "outline"}>
+                  {s.kind}
+                </Badge>
                 <span className="text-muted-foreground">by {s.actor || "owner"}</span>
-                {s.detail && <code className="font-mono text-muted-foreground">{JSON.stringify(s.detail)}</code>}
+                {s.detail && (
+                  <span className="text-muted-foreground">
+                    <Identifier>{JSON.stringify(s.detail)}</Identifier>
+                  </span>
+                )}
               </li>
             ))}
           </ul>
         )}
       </Row>
       {corrections.length > 0 && (
-        <p className="mt-2 rounded-md border border-warning/40 bg-warning/10 px-3 py-2 text-xs">
+        <p className="mt-2 rounded-md border border-warning/40 bg-warning/10 px-3 py-2 type-chrome">
           You re-pinned the context soon after this turn ({corrections.map((c) => c.kind).join(", ")}): the slot the
           agent chose was probably not the one you meant.
         </p>
@@ -173,38 +197,40 @@ function Now() {
   }, [])
   useEffect(load, [load])
   useEvent("desk.changed", load)
-  if (error) return <p className="p-4 text-xs text-destructive">{error}</p>
-  if (!p) return <p className="p-4 text-xs text-muted-foreground">Reading…</p>
+  if (error) return <p className="p-4 type-chrome text-destructive">{error}</p>
+  if (!p) return <p className="p-4 type-chrome text-muted-foreground">Reading…</p>
   return (
     <div className="flex flex-col gap-1 p-4">
-      <p className="text-xs text-muted-foreground">
+      <p className="type-chrome text-muted-foreground">
         What a message sent now would carry. It follows the window in front.
       </p>
       <Row label="In front">
         {p.focused?.view ? (
           <>
-            <Badge variant="secondary">{p.focused.view}</Badge>
-            <span className="truncate text-xs">{p.focused.title}</span>
+            <Badge size="xs" variant="secondary">
+              {p.focused.view}
+            </Badge>
+            <span className="truncate type-chrome">{p.focused.title}</span>
             {p.focused.ref && (
-              <Badge variant="outline" className="font-mono">
+              <Badge size="xs" variant="outline">
                 {p.focused.ref}
               </Badge>
             )}
           </>
         ) : (
-          <span className="text-xs text-muted-foreground">nothing</span>
+          <span className="type-chrome text-muted-foreground">nothing</span>
         )}
       </Row>
       <Row label="Slot">
-        <Badge>{p.slot || "none"}</Badge>
-        <span className="text-xs text-muted-foreground">because {WHY[p.why] ?? p.why}</span>
+        <Badge size="xs">{p.slot || "none"}</Badge>
+        <span className="type-chrome text-muted-foreground">because {WHY[p.why] ?? p.why}</span>
       </Row>
       <Row label="Slots offered">{chips(p.slots.map((s) => s.name))}</Row>
       <Row label="Tools to mind">{chips(p.top_of_mind)}</Row>
       <Row label="The block">
-        <span className="font-mono text-xs">{p.block.length.toLocaleString()} characters</span>
+        <span className="type-chrome">{p.block.length.toLocaleString()} characters</span>
       </Row>
-      <pre className="mt-2 max-h-[50vh] overflow-auto rounded-md border bg-muted/40 p-3 font-mono text-xs whitespace-pre-wrap">
+      <pre className="type-identifier mt-2 max-h-[50vh] overflow-auto rounded-md border bg-muted/40 p-3 type-chrome whitespace-pre-wrap">
         {p.block}
       </pre>
     </div>
@@ -229,7 +255,7 @@ function History() {
   const shown = turns?.find((t) => t.id === open) ?? turns?.[0]
   return (
     <div className="flex min-h-0 flex-1 flex-col">
-      <div className="flex shrink-0 flex-wrap items-center gap-3 border-b px-3 py-2 text-xs">
+      <div className="flex shrink-0 flex-wrap items-center gap-3 border-b px-3 py-2 type-chrome">
         <span className="flex items-center gap-2">
           <Switch
             checked={on}
@@ -244,9 +270,13 @@ function History() {
         </span>
         <span className="text-muted-foreground">On this machine only; the newest 50,000 turns.</span>
         <div className="ml-auto flex items-center gap-1">
-          <Button size="sm" variant="ghost" aria-label="Read the trace again" onClick={load}>
-            <Icon name="refresh-cw" />
-          </Button>
+          <IconButton
+            size="icon-sm"
+            variant="chrome-icon"
+            onClick={load}
+            label="Read the trace again"
+            icon={<Icon name="refresh-cw" />}
+          />
           <Button
             size="sm"
             variant="outline"
@@ -257,7 +287,7 @@ function History() {
           </Button>
         </div>
       </div>
-      {error && <p className="border-b px-3 py-1 text-xs text-destructive">{error}</p>}
+      {error && <p className="border-b px-3 py-1 type-chrome text-destructive">{error}</p>}
       {turns?.length === 0 ? (
         <Empty className="h-full">
           <EmptyHeader>
@@ -283,7 +313,7 @@ function History() {
                 >
                   <ItemContent>
                     <ItemTitle className="w-full">
-                      <Badge variant="outline" className="font-mono">
+                      <Badge size="xs" variant="outline">
                         {t.slot || "none"}
                       </Badge>
                       {fixed && (
@@ -291,8 +321,12 @@ function History() {
                           <Icon name="corner-down-left" size={12} />
                         </span>
                       )}
-                      {t.halted && <Badge variant="destructive">halted</Badge>}
-                      <span className="ml-auto shrink-0 font-normal text-muted-foreground text-xs">{when(t.at)}</span>
+                      {t.halted && (
+                        <Badge size="xs" variant="destructive">
+                          halted
+                        </Badge>
+                      )}
+                      <span className="ml-auto shrink-0 text-muted-foreground type-chrome">{when(t.at)}</span>
                     </ItemTitle>
                     <ItemDescription className="truncate">{t.text}</ItemDescription>
                   </ItemContent>
@@ -312,7 +346,7 @@ export function ContextInspector(_: ViewProps) {
   return (
     <div className="@container flex h-full min-h-0 flex-col bg-background">
       <div className="flex shrink-0 items-center gap-2 border-b px-3 py-2">
-        <span className="text-sm font-semibold">Context</span>
+        <span className="type-body ">Context</span>
         <ToggleGroup
           size="sm"
           spacing={0}
@@ -322,7 +356,7 @@ export function ContextInspector(_: ViewProps) {
           <ToggleGroupItem value="now">Now</ToggleGroupItem>
           <ToggleGroupItem value="history">History</ToggleGroupItem>
         </ToggleGroup>
-        <span className="text-xs text-muted-foreground">Why the agent gets the context it gets.</span>
+        <span className="type-chrome text-muted-foreground">Why the agent gets the context it gets.</span>
       </div>
       {tab === "now" ? (
         <div className="min-h-0 flex-1 overflow-auto">

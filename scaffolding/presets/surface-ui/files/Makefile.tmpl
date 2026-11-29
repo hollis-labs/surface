@@ -8,7 +8,7 @@
 # the Components window (the gallery) draws every item. This list is the registry at {{ .computed.surface_ref }}.
 UI_ITEMS := --for @hollis-labs/surface-page theme avatar breadcrumb card-frame checkbox collapsible \
 	context-menu field input-group popover progress resizable scroll-area separator sheet skeleton \
-	table tabs text-editor textarea toggle toggle-group tooltip
+	table tabs text text-editor textarea toggle toggle-group tooltip meta-line
 {{- else }}
 UI_ITEMS := theme app-frame button input dialog card
 {{- end }}
@@ -25,7 +25,7 @@ setup:
 # What CI runs.
 check: ui-verify lint typecheck build{{ if eq .inputs.kind "desk" }} vet test go-build{{ end }}
 
-build:
+build: ui-verify
 	npm run build
 
 dev:

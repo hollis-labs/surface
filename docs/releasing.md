@@ -17,7 +17,7 @@ So "which Surface is this app on" has one answer. Releases are run by the releas
 2. **Tag the merge commit.** On a clean `main`: `git tag -a vX.Y.Z -m "Surface vX.Y.Z"`, then
    `git push origin refs/tags/vX.Y.Z`. A pushed tag is never moved or reused. Check the registry answers at it:
    `curl -sf https://raw.githubusercontent.com/hollis-labs/surface/vX.Y.Z/registry/r/button.json`.
-3. **Publish to npm.** The local `release-surface` workflow checks a release tag on main with successful CI, resolves its immutable commit, checks package versions, builds and pack-checks all six packages, then publishes in dependency order. `RELEASE_ACTORS` gates the dispatcher and re-run actor. Dry run is the default and requires no npm credential; it checks every package even when its version is already published.
+3. **Publish to npm.** The local `release-surface` workflow checks a release tag on main with successful CI, resolves its immutable commit, checks package versions, builds and pack-checks all six packages, then publishes in dependency order. Stable versions use npm dist-tag `latest`; prereleases use `next` so candidate validation does not move the stable channel. `RELEASE_ACTORS` gates the dispatcher and re-run actor. Dry run is the default and requires no npm credential; it checks every package even when its version is already published.
 
    ```sh
    gh workflow run release-surface -R hollis-labs/surface -f ref=vX.Y.Z -f dry_run=true
@@ -32,3 +32,20 @@ So "which Surface is this app on" has one answer. Releases are run by the releas
 npm names and versions are permanent. A mistake is fixed with a new patch version, never by republishing.
 
 The packages currently publish without npm provenance. Publisher relocation keeps that behavior; provenance can be enabled separately after credential migration.
+
+## Release candidates
+
+Use an exact prerelease version (for example `0.26.0-rc.1`) across all six packages,
+the Go tag and the registry ref (`v0.26.0-rc.1`). The versioned candidate must be
+merged to main with green CI before the release manager tags and publishes it,
+using the same dry-run and publishing workflow as a stable release. Do not reuse
+or move a candidate tag; corrections get the next RC number.
+
+Consumers pin the exact RC in Go and npm, set the same registry ref, sync copies
+and run their normal verification, build and CI commands. A local replacement or
+tarball experiment is useful compatibility evidence but does not satisfy the
+published release-coherence gate. Stable publication requires a new versioned
+commit and tag after candidate acceptance, followed by final consumer verification.
+
+`node --test scripts/publish-packages.test.mjs` checks stable/prerelease routing,
+dry runs, publication order, skips and failure handling without contacting npm.

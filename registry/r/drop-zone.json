@@ -1,0 +1,20 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+  "name": "drop-zone",
+  "title": "Drop Zone",
+  "dependencies": [
+    "lucide-react@1.74.0"
+  ],
+  "registryDependencies": [
+    "@surface/button",
+    "@surface/spinner"
+  ],
+  "files": [
+    {
+      "path": "registry/ui/drop-zone.tsx",
+      "content": "import { useRef, type ReactNode } from \"react\"\nimport { UploadIcon } from \"lucide-react\"\nimport { Button } from \"@/components/ui/button\"\nimport { Spinner } from \"@/components/ui/spinner\"\n\nexport interface DropZoneProps {\n  state: \"idle\" | \"dragging\" | \"accepted\" | \"rejected\" | \"busy\"\n  label: string\n  description?: string\n  disabled?: boolean\n  children?: ReactNode\n  onFiles?: (files: File[]) => void\n}\nexport function DropZone({ state, label, description, disabled, children, onFiles }: DropZoneProps) {\n  const input = useRef<HTMLInputElement>(null)\n  const blocked = disabled || state === \"busy\"\n  return <div data-slot=\"drop-zone\" data-state={state} aria-label={label} aria-busy={state === \"busy\" || undefined} role=\"region\"\n    className=\"flex min-w-0 flex-col items-center gap-2 rounded-md border border-dashed border-border bg-muted/20 p-3 type-body data-[state=dragging]:border-primary data-[state=accepted]:border-success data-[state=rejected]:border-destructive\"\n    onDragOver={event => { if (!blocked) event.preventDefault() }}\n    onDrop={event => { event.preventDefault(); if (!blocked) onFiles?.(Array.from(event.dataTransfer.files)) }}>\n    <input ref={input} type=\"file\" multiple hidden disabled={blocked} onChange={event => { onFiles?.(Array.from(event.target.files ?? [])); event.target.value = \"\" }} />\n    <Button variant=\"outline\" disabled={blocked} onClick={() => input.current?.click()}>{state === \"busy\" ? <Spinner /> : <UploadIcon />}{label}</Button>\n    {description && <p className=\"type-body text-muted-foreground\">{description}</p>}{children}\n  </div>\n}\n",
+      "type": "registry:ui"
+    }
+  ],
+  "type": "registry:ui"
+}

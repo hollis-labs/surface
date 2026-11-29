@@ -23,15 +23,16 @@ import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "@/components/u
 import { Input } from "@/components/ui/input"
 import { Kbd } from "@/components/ui/kbd"
 import { MessageNotice } from "@/components/ui/message"
+import { RiskBadge } from "@/components/ui/risk-badge"
+import { SectionLabel } from "@/components/ui/section-label"
 import { Spinner } from "@/components/ui/spinner"
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group"
+import { ViewHeader } from "@/components/ui/view-header"
 import { CardView, describeOutcome } from "../cards/renderers"
 import {
   holdCard,
+  isClaimed,
   isLive,
-  loadDraft,
-  outcomeFromDraft,
-  respond,
   type ServerCard,
   setOpenedFromChat,
   startCards,
@@ -39,8 +40,11 @@ import {
 } from "../cards/store"
 import { Icon, isOwnerTyping, useEvent, useSetting, type ViewProps } from "../sdk"
 import { call } from "../sdk/runtime"
-import { type AlignProposal, AlignWorkbench, type TriageBucket } from "./AlignWorkbench"
+import { AlignWorkbench } from "./AlignWorkbench"
+import { fromServerProposal } from "./align-contract"
 import { ObjectActionsMenu, showObjectActionToast } from "./ObjectActionsMenu"
+import { type AlignDecision, isRequestCard } from "./request-contract"
+import { createRequestLoader } from "./request-loader"
 import { desk } from "./store"
 import { WindowPaneHeader, WindowStage } from "./WindowPane"
 
@@ -62,13 +66,13 @@ interface SeatApproval {
 
 interface ServerAlignProposal {
   id: string
-  kind: string
+  subtype: string
   title: string
-  subtitle?: string
+  summary?: string
   proposed_by: string
   created_at: string
   status: string
-  revision: number
+  rev: number
   target_ref?: string
   payload?: Record<string, unknown>
 }
@@ -168,6 +172,8 @@ export function RequestsWindow({ win, api }: ViewProps) {
           : "",
   )
   const [isMobilePage, setIsMobilePage] = useState(false)
+  const [wideWindow, setWideWindow] = useState(true)
+
   const [fullBoardProposalId, setFullBoardProposalId] = useState<string | null>(null)
   const [otherNote, setOtherNote] = useState("")
   const [heldIds, setHeldIds] = useState<Set<string>>(readHeldIds)
@@ -181,39 +187,52 @@ export function RequestsWindow({ win, api }: ViewProps) {
     else if (typeof win.args?.proposal === "string" && win.args.proposal) setSelectedId(`proposal:${win.args.proposal}`)
   }, [win.args?.id, win.args?.card, win.args?.proposal])
 
-  const loadAll = useCallback(async () => {
-    try {
-      const [cardsRes, seatsRes, alignRes] = await Promise.all([
-        call<ServerCard[]>("GET", "/api/cards?all=1").catch(() => [] as ServerCard[]),
-        call<{ approvals: SeatApproval[] }>("GET", "/api/m/chat/h/approvals").catch(() => ({
-          approvals: [] as SeatApproval[],
-        })),
-        call<{ proposals: ServerAlignProposal[] }>("GET", "/api/m/align/proposals").catch(() => ({
-          proposals: [] as ServerAlignProposal[],
-        })),
-      ])
-      // Exclude pure non-answerable info/progress toasts unless they were explicitly held or are plans/approvals
-      const relevantCards = (cardsRes ?? []).filter(
-        (c) => c.kind !== "info" && c.kind !== "error" && c.kind !== "progress",
-      )
-      setCards(relevantCards)
-      setSeatApprovals(seatsRes?.approvals ?? [])
-      setProposals(alignRes?.proposals ?? [])
-      setError("")
-    } catch (e) {
-      setError(e instanceof Error ? e.message : "Could not load requests.")
-    } finally {
-      setLoading(false)
-    }
-  }, [])
+  const loaderRef = useRef<ReturnType<typeof createRequestLoader> | null>(null)
+  const loadAll = useCallback(() => loaderRef.current?.refresh() ?? Promise.resolve(), [])
 
   useEffect(() => {
-    void loadAll()
+    const loader = createRequestLoader(
+      [
+        {
+          load: async (signal) => {
+            const result = await call<ServerCard[]>("GET", "/api/cards?all=1", undefined, { signal })
+            if (!signal.aborted) setCards((result ?? []).filter((card) => isRequestCard(card) && !isClaimed(card)))
+          },
+        },
+        {
+          load: async (signal) => {
+            const result = await call<{ approvals: SeatApproval[] }>("GET", "/api/m/chat/h/approvals", undefined, {
+              signal,
+            })
+            if (!signal.aborted) setSeatApprovals(result?.approvals ?? [])
+          },
+        },
+        {
+          load: async (signal) => {
+            const result = await call<ServerAlignProposal[]>("GET", "/api/m/align/proposals", undefined, { signal })
+            if (!signal.aborted) setProposals(result ?? [])
+          },
+        },
+      ],
+      (failed) =>
+        setError(
+          failed.length
+            ? `Could not load ${failed.map((index) => ["Cards", "Seat approvals", "Align"][index]).join(", ")}. Available requests are shown; retry to refresh.`
+            : "",
+        ),
+      () => setLoading(false),
+    )
+    loaderRef.current = loader
+    void loader.refresh()
     const timer = window.setInterval(() => {
-      if (document.visibilityState === "visible") void loadAll()
+      if (document.visibilityState === "visible") void loader.refresh()
     }, 3500)
-    return () => window.clearInterval(timer)
-  }, [loadAll])
+    return () => {
+      window.clearInterval(timer)
+      loaderRef.current = null
+      loader.dispose()
+    }
+  }, [])
 
   useEvent("cards.changed", () => void loadAll())
   useEvent("align.changed", () => void loadAll())
@@ -230,99 +249,6 @@ export function RequestsWindow({ win, api }: ViewProps) {
         return next
       })
       showObjectActionToast("Held for later · stays in Requests and stops asking for attention")
-    },
-    [loadAll],
-  )
-
-  const buildCardActions = useCallback(
-    (c: ServerCard): UnifiedRequestAction[] => {
-      if (!isLive(c)) return []
-      const runCard = async (label: string, fn: () => Promise<void>) => {
-        setBusyId(`card:${c.id}`)
-        try {
-          await fn()
-          showObjectActionToast(`${label} · sent to ${c.agent || c.source || "agent"}`)
-          await loadAll()
-        } finally {
-          setBusyId("")
-        }
-      }
-      if (c.kind === "confirm") {
-        const yesLabel = typeof c.payload?.confirm_label === "string" ? c.payload.confirm_label : "Yes"
-        const noLabel = typeof c.payload?.cancel_label === "string" ? c.payload.cancel_label : "No"
-        return [
-          {
-            id: "yes",
-            label: yesLabel,
-            primary: true,
-            danger: c.payload?.danger === true,
-            run: () =>
-              runCard(`Answered: ${yesLabel}`, () =>
-                respond(c.id, { status: "submitted", answers: [{ questionId: "confirm", value: true }] }),
-              ),
-          },
-          {
-            id: "no",
-            label: noLabel,
-            run: () =>
-              runCard(`Answered: ${noLabel}`, () =>
-                respond(c.id, { status: "submitted", answers: [{ questionId: "confirm", value: false }] }),
-              ),
-          },
-        ]
-      }
-      if (c.kind === "approval") {
-        return [
-          {
-            id: "approve",
-            label: "Approve",
-            primary: true,
-            run: () =>
-              runCard("Approved", () =>
-                respond(c.id, { status: "submitted", decisions: [{ itemId: "all", action: "approve" }] }),
-              ),
-          },
-          {
-            id: "deny",
-            label: "Deny",
-            danger: true,
-            run: () =>
-              runCard("Denied", () =>
-                respond(c.id, { status: "submitted", decisions: [{ itemId: "all", action: "reject" }] }),
-              ),
-          },
-        ]
-      }
-      if (c.kind === "choice" && c.payload?.multiple !== true) {
-        const opts = Array.isArray(c.payload?.options) ? (c.payload.options as { id?: string; label?: string }[]) : []
-        if (opts.length > 0 && opts.length <= 4) {
-          return opts.map((o, idx) => {
-            const val = o.id ?? o.label ?? String(idx)
-            const lbl = o.label ?? val
-            return {
-              id: `opt-${idx}`,
-              label: lbl,
-              primary: idx === 0,
-              run: () =>
-                runCard(`Answered: ${lbl}`, () =>
-                  respond(c.id, { status: "submitted", answers: [{ questionId: "choice", value: val }] }),
-                ),
-            }
-          })
-        }
-      }
-      const draftOutcome = outcomeFromDraft(c, loadDraft(c.id))
-      if (draftOutcome) {
-        return [
-          {
-            id: "submit-draft",
-            label: "Submit answer",
-            primary: true,
-            run: () => runCard("Answer submitted", () => respond(c.id, draftOutcome)),
-          },
-        ]
-      }
-      return []
     },
     [loadAll],
   )
@@ -361,6 +287,8 @@ export function RequestsWindow({ win, api }: ViewProps) {
           ])
           showObjectActionToast(`${label} · sent to ${seatTitle}`)
           await loadAll()
+        } catch (error) {
+          setError(error instanceof Error ? error.message : "Could not submit the request. Try again.")
         } finally {
           setBusyId("")
         }
@@ -424,7 +352,8 @@ export function RequestsWindow({ win, api }: ViewProps) {
         p.summary ||
         (isBridge ? "Use an app tool" : `${category.charAt(0).toUpperCase() + category.slice(1)}`)
       const subtitle = p.summary && p.summary !== title ? p.summary : p.body
-      const actions = buildCardActions(c)
+      // CardView owns answers, validation and risk confirmation. Never bypass it.
+      const actions: UnifiedRequestAction[] = []
       const isSmall =
         live &&
         (c.kind === "confirm" ||
@@ -457,7 +386,7 @@ export function RequestsWindow({ win, api }: ViewProps) {
     for (const ap of proposals) {
       const id = `proposal:${ap.id}`
       const isDone = ap.status === "approved" || ap.status === "changes_requested" || ap.status === "parked"
-      const decideProposal = async (decision: "approve" | "request_changes" | "park", outcomeLabel: string) => {
+      const decideProposal = async (decision: AlignDecision, outcomeLabel: string) => {
         setBusyId(id)
         try {
           await call("POST", `/api/m/align/proposals/${encodeURIComponent(ap.id)}/decide`, {
@@ -466,6 +395,8 @@ export function RequestsWindow({ win, api }: ViewProps) {
           })
           showObjectActionToast(`${outcomeLabel} · ${ap.title}`)
           await loadAll()
+        } catch (error) {
+          setError(error instanceof Error ? error.message : "Could not submit the request. Try again.")
         } finally {
           setBusyId("")
         }
@@ -477,17 +408,17 @@ export function RequestsWindow({ win, api }: ViewProps) {
               id: "approve",
               label: "Approve as proposed",
               primary: true,
-              run: () => decideProposal("approve", "Approved"),
+              run: () => decideProposal("approved", "Approved"),
             },
             {
               id: "changes",
               label: "Send back",
-              run: () => decideProposal("request_changes", "Changes requested"),
+              run: () => decideProposal("changes_requested", "Changes requested"),
             },
             {
               id: "park",
               label: "Park",
-              run: () => decideProposal("park", "Parked"),
+              run: () => decideProposal("parked", "Parked"),
             },
           ]
 
@@ -496,7 +427,7 @@ export function RequestsWindow({ win, api }: ViewProps) {
         source: "align_proposal",
         category: "proposal",
         title: ap.title,
-        subtitle: ap.subtitle || `${ap.kind} proposal`,
+        subtitle: ap.summary || `${ap.subtype} proposal`,
         agent: ap.proposed_by || "Planning Agent",
         created: ap.created_at,
         ageText: shortAge(ap.created_at),
@@ -519,7 +450,7 @@ export function RequestsWindow({ win, api }: ViewProps) {
       if (a.done !== b.done) return a.done ? 1 : -1
       return (b.created ?? "").localeCompare(a.created ?? "")
     })
-  }, [seatApprovals, answeredSeatApprovals, cards, proposals, seatNames, heldIds, buildCardActions, loadAll])
+  }, [seatApprovals, answeredSeatApprovals, cards, proposals, seatNames, heldIds, loadAll])
 
   const waitingItems = useMemo(() => items.filter((i) => !i.done), [items])
   const doneItems = useMemo(() => items.filter((i) => i.done), [items])
@@ -551,6 +482,19 @@ export function RequestsWindow({ win, api }: ViewProps) {
     [showDone, filteredWaiting, filteredDone],
   )
 
+  const previousOrder = useRef<string[]>([])
+  useEffect(() => {
+    const remaining = waitingItems.map((item) => item.id)
+    const selected = items.find((item) => item.id === selectedId)
+    if (!selectedId || !selected || (workThrough && selected.done)) {
+      const previous = previousOrder.current
+      const index = previous.indexOf(selectedId)
+      const next = previous.slice(index + 1).find((id) => remaining.includes(id)) ?? remaining[0]
+      if (next) setSelectedId(next)
+    }
+    previousOrder.current = remaining
+  }, [items, waitingItems, selectedId, workThrough])
+
   const currentItem = useMemo(
     () => visibleRows.find((r) => r.id === selectedId) ?? visibleRows[0] ?? null,
     [visibleRows, selectedId],
@@ -558,6 +502,13 @@ export function RequestsWindow({ win, api }: ViewProps) {
 
   // Keyboard shortcuts: v (switch view), w (work through), j/k (move), d (show done), s (skip in work through), 1..9 / Enter (act)
   const rootRef = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    const el = rootRef.current
+    if (!el) return
+    const observer = new ResizeObserver(([entry]) => entry && setWideWindow(entry.contentRect.width >= 768))
+    observer.observe(el)
+    return () => observer.disconnect()
+  }, [])
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (isOwnerTyping(e) || e.metaKey || e.ctrlKey || e.altKey || fullBoardProposalId) return
@@ -609,17 +560,12 @@ export function RequestsWindow({ win, api }: ViewProps) {
 
   const submitOtherNote = async (item: UnifiedRequestItem) => {
     const note = otherNote.trim()
-    if (!note) return
+    if (!note || !item.proposal) return
     setBusyId(item.id)
     try {
-      if (item.card) {
-        await respond(item.card.id, {
-          status: "submitted",
-          answers: [{ questionId: "other", value: "other", note }],
-        })
-      } else if (item.proposal) {
+      if (item.proposal) {
         await call("POST", `/api/m/align/proposals/${encodeURIComponent(item.proposal.id)}/decide`, {
-          decision: "request_changes",
+          decision: "changes_requested",
           note,
           decided_by: "owner",
         })
@@ -627,6 +573,8 @@ export function RequestsWindow({ win, api }: ViewProps) {
       setOtherNote("")
       showObjectActionToast(`Sent note to ${item.agent}`)
       await loadAll()
+    } catch (error) {
+      setError(error instanceof Error ? error.message : "Could not send the note. Try again.")
     } finally {
       setBusyId("")
     }
@@ -721,16 +669,11 @@ export function RequestsWindow({ win, api }: ViewProps) {
 
   const renderRiskBadge = (risk?: string) => {
     if (!risk) return null
-    const cls =
-      risk === "high" || risk === "critical"
-        ? "border-destructive/40 bg-destructive/10 text-destructive"
-        : risk === "medium"
-          ? "border-warning/40 bg-warning/10 text-warning"
-          : "border-success/40 bg-success/10 text-success"
     return (
-      <Badge variant="outline" className={`h-4.5 shrink-0 px-1.5 font-mono text-[10px] ${cls}`}>
-        {risk} risk
-      </Badge>
+      <RiskBadge
+        size="xs"
+        level={risk === "high" || risk === "critical" ? "high" : risk === "medium" ? "medium" : "low"}
+      />
     )
   }
 
@@ -742,14 +685,14 @@ export function RequestsWindow({ win, api }: ViewProps) {
       const sa = item.seatApproval
       return (
         <div className="flex flex-col gap-3">
-          <h2 className="font-semibold text-base text-foreground">{item.title}</h2>
-          {sa.description && <p className="text-muted-foreground text-xs">{sa.description}</p>}
+          <h2 className="type-body text-foreground">{item.title}</h2>
+          {sa.description && <p className="text-muted-foreground type-chrome">{sa.description}</p>}
           {sa.input !== undefined && (
             <div className="rounded-md border border-border/80 bg-muted/35 p-3">
-              <div className="mb-1 font-mono text-[10px] text-muted-foreground uppercase tracking-wider">
-                Tool Input
+              <div className="mb-1">
+                <SectionLabel>Tool Input</SectionLabel>
               </div>
-              <pre className="overflow-x-auto font-mono text-foreground text-xs whitespace-pre-wrap">
+              <pre className="type-identifier overflow-x-auto text-foreground type-chrome whitespace-pre-wrap">
                 {typeof sa.input === "string" ? sa.input : JSON.stringify(sa.input, null, 2)}
               </pre>
             </div>
@@ -759,46 +702,41 @@ export function RequestsWindow({ win, api }: ViewProps) {
     }
     if (item.proposal) {
       const ap = item.proposal
-      const p = (ap.payload ?? {}) as Partial<AlignProposal> & { triageBuckets?: TriageBucket[] }
-      const buckets = Array.isArray(p.buckets) ? p.buckets : Array.isArray(p.triageBuckets) ? p.triageBuckets : []
-      const triageItems = Array.isArray(p.triageItems) ? p.triageItems : []
+      const p = fromServerProposal({ ...ap })
+      const buckets = p.buckets ?? []
+      const triageItems = p.triageItems ?? []
       const activeItems = triageItems.filter((ti) => ti.disposition === "active")
       const settledItems = triageItems.filter((ti) => ti.disposition !== "active")
-      const steps = Array.isArray(p.timelineSteps) ? p.timelineSteps : []
-      const nodes = Array.isArray(p.archNodes) ? p.archNodes : []
+      const steps = p.timelineSteps ?? []
+      const nodes = p.archNodes ?? []
 
       return (
         <div className="flex flex-col gap-3">
           <div className="flex items-center justify-between gap-2">
             <div>
-              <h2 className="font-semibold text-base text-foreground">{ap.title}</h2>
-              {ap.subtitle && <p className="text-muted-foreground text-xs">{ap.subtitle}</p>}
+              <h2 className="type-body text-foreground">{ap.title}</h2>
+              {ap.summary && <p className="text-muted-foreground type-chrome">{ap.summary}</p>}
             </div>
-            <Button
-              size="xs"
-              variant="outline"
-              className="gap-1 font-mono text-xs"
-              onClick={() => setFullBoardProposalId(ap.id)}
-            >
+            <Button size="xs" variant="outline" className="gap-1 " onClick={() => setFullBoardProposalId(ap.id)}>
               <Icon name="maximize-2" size={12} />
               Open the full board
             </Button>
           </div>
 
           {buckets.length > 0 && (
-            <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
+            <div className="grid grid-cols-1 gap-2 @3xl/stage:grid-cols-3">
               {buckets.map((b) => {
                 const inBucket = activeItems.filter((ti) => (ti.bucketId || ti.proposedBucketId) === b.id)
                 return (
                   <div key={b.id} className="flex flex-col gap-1.5 rounded-md border border-border/80 bg-card/60 p-2.5">
-                    <div className="flex items-center justify-between font-mono text-[11px] font-semibold uppercase">
+                    <div className="flex items-center justify-between type-label uppercase">
                       <span>{b.title}</span>
                       <span className="text-muted-foreground">{inBucket.length}</span>
                     </div>
                     {inBucket.map((ti) => (
                       <div
                         key={ti.id}
-                        className="truncate rounded-xs border border-border/60 bg-muted/40 px-2 py-1 text-xs"
+                        className="truncate rounded-xs border border-border/60 bg-muted/40 px-2 py-1 type-chrome"
                       >
                         {ti.title}
                       </div>
@@ -810,29 +748,55 @@ export function RequestsWindow({ win, api }: ViewProps) {
           )}
 
           {settledItems.length > 0 && (
-            <p className="font-mono text-[11px] text-muted-foreground">
-              {settledItems.length} settled item(s) hidden by default · open the full board to inspect or restore.
-            </p>
+            <details className="type-body">
+              <summary className="type-chrome">Show settled items ({settledItems.length})</summary>
+              <ul className="mt-2 flex flex-col gap-1">
+                {settledItems.map((settled) => (
+                  <li key={settled.id}>
+                    {settled.title} · {settled.disposition} ·{" "}
+                    {buckets.find((bucket) => bucket.id === settled.bucketId)?.title || settled.bucketId}
+                  </li>
+                ))}
+              </ul>
+            </details>
           )}
 
-          {steps.length > 0 && (
-            <ol className="flex flex-col gap-1.5 rounded-md border border-border/80 bg-card/60 p-3 text-xs">
-              {steps.map((s, idx) => (
-                <li key={s.id} className="flex items-center gap-2">
-                  <span className="font-mono text-[11px] text-chart-2">0{idx + 1}</span>
-                  <span className="font-medium text-foreground">{s.title}</span>
-                  {s.owner && <span className="font-mono text-[11px] text-muted-foreground">· {s.owner}</span>}
-                </li>
+          {steps.length > 0 &&
+            (p.phases ?? []).map((phase) => (
+              <section key={phase.id} className="flex flex-col gap-2 rounded-md border border-border p-3">
+                <SectionLabel>{phase.title}</SectionLabel>
+                {(phase.window || phase.subtitle) && (
+                  <p className="type-body text-muted-foreground">
+                    {phase.window} {phase.subtitle}
+                  </p>
+                )}
+                <ol className="flex flex-col gap-1.5 type-body">
+                  {steps
+                    .filter((step) => step.phaseId === phase.id)
+                    .map((step) => (
+                      <li key={step.id}>
+                        {step.title}
+                        {step.owner ? ` · ${step.owner}` : ""}
+                        {step.status !== "planned" ? ` · ${step.status}` : ""}
+                      </li>
+                    ))}
+                </ol>
+              </section>
+            ))}
+          {nodes.length > 0 && (
+            <div className="flex flex-col gap-2 rounded-md border border-border p-3 type-body">
+              {nodes.map((node) => (
+                <div key={node.id}>
+                  {node.label}
+                  {node.subtitle ? ` · ${node.subtitle}` : ""}
+                </div>
               ))}
-            </ol>
-          )}
-
-          {nodes.length > 0 && buckets.length === 0 && steps.length === 0 && (
-            <div className="flex flex-wrap gap-1.5 rounded-md border border-border/80 bg-card/60 p-3">
-              {nodes.map((n) => (
-                <Badge key={n.id} variant="outline" className="font-mono text-xs">
-                  {n.label} ({n.lane})
-                </Badge>
+              {(p.archEdges ?? []).map((edge) => (
+                <div key={edge.id} className="type-label text-muted-foreground">
+                  {nodes.find((node) => node.id === edge.from)?.label || edge.from} →{" "}
+                  {nodes.find((node) => node.id === edge.to)?.label || edge.to}
+                  {edge.label ? ` · ${edge.label}` : ""}
+                </div>
               ))}
             </div>
           )}
@@ -843,7 +807,7 @@ export function RequestsWindow({ win, api }: ViewProps) {
   }
 
   const renderDecisionBar = (item: UnifiedRequestItem) => {
-    if (item.done) return null
+    if (item.done || item.card) return null
     return (
       <div className="flex flex-col gap-2 border-t border-border bg-card/60 px-3.5 py-2.5">
         {item.actions.length > 0 && (
@@ -858,31 +822,34 @@ export function RequestsWindow({ win, api }: ViewProps) {
                 className="gap-1.5"
               >
                 <span>{act.label}</span>
-                <Kbd className="text-[10px]">{act.primary ? "⏎" : idx + 1}</Kbd>
+                <Kbd size="xs">{act.primary ? "⏎" : idx + 1}</Kbd>
               </Button>
             ))}
           </div>
         )}
         <div className="flex items-center gap-1.5">
-          <form
-            className="flex flex-1 items-center gap-1.5"
-            onSubmit={(e) => {
-              e.preventDefault()
-              void submitOtherNote(item)
-            }}
-          >
-            <Input
-              value={otherNote}
-              onChange={(e) => setOtherNote(e.target.value)}
-              placeholder={`Other: tell ${item.agent} something else…`}
-              className="h-7 flex-1 text-xs"
-            />
-            {otherNote.trim() && (
-              <Button type="submit" size="xs" variant="secondary" disabled={busyId === item.id}>
-                Send
-              </Button>
-            )}
-          </form>
+          {item.proposal && (
+            <form
+              className="flex flex-1 items-center gap-1.5"
+              onSubmit={(e) => {
+                e.preventDefault()
+                void submitOtherNote(item)
+              }}
+            >
+              <Input
+                controlSize="xs"
+                value={otherNote}
+                onChange={(e) => setOtherNote(e.target.value)}
+                placeholder={`Other: tell ${item.agent} something else…`}
+                className=" flex-1 "
+              />
+              {otherNote.trim() && (
+                <Button type="submit" size="xs" variant="secondary" disabled={busyId === item.id}>
+                  Send
+                </Button>
+              )}
+            </form>
+          )}
           <Button
             type="button"
             size="xs"
@@ -900,7 +867,7 @@ export function RequestsWindow({ win, api }: ViewProps) {
   const renderItemHeader = (item: UnifiedRequestItem) => (
     <div className="flex flex-wrap items-center gap-2 border-b border-border/70 px-3.5 py-2">
       {renderCategoryBadge(item.category)}
-      <div className="flex min-w-0 flex-1 flex-wrap items-center gap-1.5 font-mono text-[11px] text-muted-foreground">
+      <div className="flex min-w-0 flex-1 flex-wrap items-center gap-1.5 type-label text-muted-foreground">
         <span className="font-semibold text-foreground">{item.agent}</span>
         <span>·</span>
         <span className="capitalize">{item.category}</span>
@@ -911,7 +878,7 @@ export function RequestsWindow({ win, api }: ViewProps) {
           </>
         )}
         {item.held && !item.done && (
-          <Badge variant="outline" className="h-4 px-1 font-mono text-[9.5px]">
+          <Badge size="xs" variant="outline">
             held
           </Badge>
         )}
@@ -935,67 +902,90 @@ export function RequestsWindow({ win, api }: ViewProps) {
     </div>
   )
 
-  return (
-    <div ref={rootRef} tabIndex={-1} className="flex h-full min-h-0 flex-col bg-background text-xs outline-none">
-      {/* Top Requests Bar */}
-      <div className="flex h-10 shrink-0 items-center justify-between gap-2 border-b border-border bg-card/40 px-3">
-        <div className="flex min-w-0 items-center gap-2">
-          <Icon name="inbox" size={15} className="shrink-0 text-primary" />
-          <span className="font-semibold text-sm tracking-tight">Requests</span>
-          <Badge variant={waitingItems.length > 0 ? "default" : "secondary"} className="h-5 px-2 font-mono text-[11px]">
-            {waitingItems.length > 0 ? `${waitingItems.length} waiting` : "all clear"}
-          </Badge>
-          {waitingItems.length > 0 && (
-            <span className="hidden truncate font-mono text-[11px] text-muted-foreground sm:inline">
-              {qCount} questions · {aCount} approvals · {pCount} proposals
-            </span>
-          )}
-        </div>
-
-        <div className="flex items-center gap-2">
-          {!workThrough && (
-            <ToggleGroup
-              size="sm"
-              spacing={0}
-              value={[viewMode]}
-              onValueChange={(v: string[]) => v[0] && setViewMode(v[0] as "queue" | "agent")}
-              aria-label="Requests view"
-            >
-              <ToggleGroupItem value="queue" className="h-6 px-2.5 font-mono text-[11px]">
-                Queue
-              </ToggleGroupItem>
-              <ToggleGroupItem value="agent" className="h-6 px-2.5 font-mono text-[11px]">
-                By agent
-              </ToggleGroupItem>
-            </ToggleGroup>
-          )}
-          {bulkApprovable.length > 1 && !workThrough && (
-            <Button
-              size="xs"
-              variant="outline"
-              className="h-6 px-2 font-mono text-[11px]"
-              onClick={() => void bulkApproveAllApprovals()}
-            >
-              Approve all ({bulkApprovable.length})
-            </Button>
-          )}
-          <Button
-            size="xs"
-            variant={workThrough ? "secondary" : "outline"}
-            className="h-6 gap-1.5 px-2.5 font-mono text-[11px]"
-            disabled={waitingItems.length === 0 && !workThrough}
-            onClick={() => setWorkThrough((w) => !w)}
-          >
-            <Icon name={workThrough ? "arrow-left" : "play"} size={11} />
-            {workThrough ? (viewMode === "agent" ? "Back to By agent" : "Back to Queue") : "Work through"}
-            <Kbd className="text-[10px]">w</Kbd>
+  const requestDetail = currentItem ? (
+    <div className="flex h-full min-h-0 flex-col">
+      {!wideWindow && isMobilePage && (
+        <div className="border-b border-border px-3 py-1.5">
+          <Button size="xs" variant="ghost" onClick={() => setIsMobilePage(false)}>
+            <Icon name="chevron-left" size={13} />
+            Requests
           </Button>
         </div>
-      </div>
+      )}
+      {renderItemHeader(currentItem)}
+      <div className="min-h-0 flex-1 overflow-y-auto p-4">{renderRequestBody(currentItem)}</div>
+      {renderDecisionBar(currentItem)}
+    </div>
+  ) : (
+    <Empty className="h-full">
+      <EmptyHeader>
+        <EmptyTitle>Nothing is waiting on you</EmptyTitle>
+        <EmptyDescription>Questions, approvals and proposals from every agent land here.</EmptyDescription>
+      </EmptyHeader>
+      {doneItems.length > 0 && (
+        <Button size="xs" variant="outline" onClick={() => setShowDone((v) => !v)}>
+          {showDone ? "Hide" : "Show"} done ({doneItems.length})
+        </Button>
+      )}
+    </Empty>
+  )
+
+  return (
+    <div ref={rootRef} tabIndex={-1} className="flex h-full min-h-0 flex-col bg-background type-chrome outline-none">
+      <ViewHeader
+        title="Requests"
+        icon={<Icon name="inbox" size={16} />}
+        description={
+          waitingItems.length > 0 ? `${qCount} questions · ${aCount} approvals · ${pCount} proposals` : undefined
+        }
+        primaryAction={{
+          id: "work-through",
+          label: workThrough ? (viewMode === "agent" ? "Back to By agent" : "Back to Queue") : "Work through",
+          icon: <Icon name={workThrough ? "arrow-left" : "play"} size={14} />,
+          disabled: waitingItems.length === 0 && !workThrough,
+          onSelect: () => setWorkThrough((w) => !w),
+        }}
+        actions={
+          bulkApprovable.length > 1 && !workThrough
+            ? [
+                {
+                  id: "approve-all",
+                  label: `Approve all (${bulkApprovable.length})`,
+                  icon: <Icon name="check" size={14} />,
+                  onSelect: () => void bulkApproveAllApprovals(),
+                },
+              ]
+            : []
+        }
+      >
+        <Badge size="xs" tone={waitingItems.length > 0 ? "attention" : error ? "destructive" : "neutral"}>
+          {waitingItems.length > 0
+            ? `${waitingItems.length} waiting`
+            : loading
+              ? "loading"
+              : error
+                ? "unavailable"
+                : "all clear"}
+        </Badge>
+        {!workThrough && (
+          <ToggleGroup
+            size="sm"
+            spacing={0}
+            value={[viewMode]}
+            onValueChange={(v: string[]) => v[0] && setViewMode(v[0] as "queue" | "agent")}
+            aria-label="Requests view"
+          >
+            <ToggleGroupItem value="queue">Queue</ToggleGroupItem>
+            <ToggleGroupItem value="agent">By agent</ToggleGroupItem>
+          </ToggleGroup>
+        )}
+      </ViewHeader>
 
       {error && (
         <div className="flex shrink-0 items-center justify-between border-b bg-destructive/10 px-3 py-1.5">
-          <MessageNotice tone="error">{error}</MessageNotice>
+          <MessageNotice tone="error" role="alert">
+            {error}
+          </MessageNotice>
           <Button size="xs" variant="outline" onClick={() => void loadAll()}>
             Retry
           </Button>
@@ -1049,7 +1039,7 @@ export function RequestsWindow({ win, api }: ViewProps) {
 
               {/* Guided Single Item Canvas */}
               <div className="flex min-h-0 flex-1 flex-col">
-                <div className="flex items-center gap-3 border-b border-border bg-card/30 px-4 py-2 font-mono text-xs">
+                <div className="flex items-center gap-3 border-b border-border bg-card/30 px-4 py-2 type-chrome">
                   <span className="font-semibold text-foreground">
                     {idx + 1} of {w.length} waiting
                   </span>
@@ -1066,14 +1056,9 @@ export function RequestsWindow({ win, api }: ViewProps) {
                   <span className="text-muted-foreground">{doneItems.length} done</span>
                   <span className="flex-1" />
                   {w.length > 1 && (
-                    <Button
-                      size="xs"
-                      variant="ghost"
-                      className="gap-1 font-mono text-[11px]"
-                      onClick={() => next && setSelectedId(next.id)}
-                    >
+                    <Button size="xs" variant="ghost" className="gap-1 " onClick={() => next && setSelectedId(next.id)}>
                       Skip for now
-                      <Kbd className="text-[10px]">s</Kbd>
+                      <Kbd size="xs">s</Kbd>
                     </Button>
                   )}
                 </div>
@@ -1088,8 +1073,10 @@ export function RequestsWindow({ win, api }: ViewProps) {
                 {renderDecisionBar(cur)}
 
                 {next && next.id !== cur.id && (
-                  <div className="flex items-center gap-2 border-t border-border/60 bg-muted/20 px-4 py-1.5 font-mono text-[11px] text-muted-foreground">
-                    <span className="uppercase tracking-wider">Next</span>
+                  <div className="flex items-center gap-2 border-t border-border/60 bg-muted/20 px-4 py-1.5 type-label text-muted-foreground">
+                    <div>
+                      <SectionLabel>Next</SectionLabel>
+                    </div>
                     {renderCategoryBadge(next.category)}
                     <span className="truncate">
                       {next.agent}: {next.title}
@@ -1122,21 +1109,16 @@ export function RequestsWindow({ win, api }: ViewProps) {
                 const openCount = agentRows.filter((r) => !r.done).length
                 return (
                   <section key={agentName} className="flex flex-col gap-2.5">
-                    <header className="sticky top-0 z-10 flex items-center gap-2 bg-background/95 py-1 font-mono text-xs backdrop-blur-xs">
-                      <span className="grid size-5 place-items-center rounded-sm bg-secondary font-bold text-[10px] text-chart-2">
+                    <header className="sticky top-0 z-10 flex items-center gap-2 bg-background/95 py-1 type-chrome backdrop-blur-xs">
+                      <span className="grid size-5 place-items-center rounded-sm bg-secondary type-label text-chart-2">
                         {agentName[0]?.toUpperCase() ?? "A"}
                       </span>
                       <span className="font-semibold text-foreground">{agentName}</span>
-                      <Badge variant={openCount > 0 ? "default" : "secondary"} className="h-4.5 px-1.5 text-[10px]">
+                      <Badge size="xs" variant={openCount > 0 ? "default" : "secondary"}>
                         {openCount > 0 ? `${openCount} waiting` : "nothing waiting"}
                       </Badge>
                       <span className="flex-1" />
-                      <Button
-                        size="xs"
-                        variant="ghost"
-                        className="h-6 font-mono text-[11px]"
-                        onClick={() => void desk.open("chat")}
-                      >
+                      <Button size="xs" variant="ghost" onClick={() => void desk.open("chat")}>
                         Open chat
                       </Button>
                     </header>
@@ -1188,10 +1170,13 @@ export function RequestsWindow({ win, api }: ViewProps) {
               })
             )}
 
-            <div className="flex items-center justify-between border-t border-border/60 pt-2 font-mono text-[11px] text-muted-foreground">
+            <div className="flex items-center justify-between border-t border-border/60 pt-2 type-label text-muted-foreground">
               <span>{doneItems.length} done, hidden by default</span>
               <Button size="xs" variant="ghost" onClick={() => setShowDone((v) => !v)}>
-                {showDone ? "Hide" : "Show"} done ({doneItems.length})<Kbd className="ml-1 text-[10px]">d</Kbd>
+                {showDone ? "Hide" : "Show"} done ({doneItems.length})
+                <Kbd size="xs" className="ml-1 ">
+                  d
+                </Kbd>
               </Button>
             </div>
           </div>
@@ -1216,7 +1201,7 @@ export function RequestsWindow({ win, api }: ViewProps) {
                     key={f.id}
                     size="xs"
                     variant={filterKind === f.id ? "secondary" : "ghost"}
-                    className="h-6 gap-1 px-2 font-mono text-[11px]"
+                    className=" gap-1  "
                     onClick={() => setFilterKind(f.id)}
                   >
                     <span>{f.label}</span>
@@ -1228,7 +1213,7 @@ export function RequestsWindow({ win, api }: ViewProps) {
               {/* Queue Listbox */}
               <div role="listbox" aria-label="Requests" className="min-h-0 flex-1 overflow-y-auto">
                 {visibleRows.length === 0 ? (
-                  <div className="py-12 text-center text-muted-foreground text-xs">
+                  <div className="py-12 text-center text-muted-foreground type-chrome">
                     <strong>Nothing waiting</strong>
                   </div>
                 ) : (
@@ -1250,8 +1235,8 @@ export function RequestsWindow({ win, api }: ViewProps) {
                       >
                         {renderCategoryBadge(r.category)}
                         <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-                          <div className="truncate font-semibold text-foreground text-xs">{r.title}</div>
-                          <div className="flex flex-wrap items-center gap-1 font-mono text-[10.5px] text-muted-foreground">
+                          <div className="truncate text-foreground type-chrome">{r.title}</div>
+                          <div className="flex flex-wrap items-center gap-1 type-label text-muted-foreground">
                             <span className="truncate">{r.agent}</span>
                             <span>·</span>
                             <span className="capitalize">{r.category}</span>
@@ -1278,7 +1263,6 @@ export function RequestsWindow({ win, api }: ViewProps) {
                                   key={act.id}
                                   size="xs"
                                   variant={act.danger ? "destructive" : act.primary ? "default" : "outline"}
-                                  className="h-5.5 px-2 text-[10.5px]"
                                   disabled={busyId === r.id}
                                   onClick={() => void act.run()}
                                 >
@@ -1296,49 +1280,22 @@ export function RequestsWindow({ win, api }: ViewProps) {
               </div>
 
               {/* Done Bar Footer */}
-              <div className="flex shrink-0 items-center justify-between border-t border-border bg-card/30 px-3 py-1.5 font-mono text-[11px] text-muted-foreground">
+              <div className="flex shrink-0 items-center justify-between border-t border-border bg-card/30 px-3 py-1.5 type-label text-muted-foreground">
                 <span>{doneItems.length} done, hidden by default</span>
                 <Button
                   size="xs"
                   variant={showDone ? "secondary" : "ghost"}
-                  className="h-6 gap-1 px-2 text-[11px]"
+                  className=" gap-1  "
                   onClick={() => setShowDone((v) => !v)}
                 >
                   <Icon name={showDone ? "eye-off" : "eye"} size={11} />
-                  {showDone ? "Hide" : "Show"} done ({doneItems.length})<Kbd className="text-[10px]">d</Kbd>
+                  {showDone ? "Hide" : "Show"} done ({doneItems.length})<Kbd size="xs">d</Kbd>
                 </Button>
               </div>
             </div>
           }
-          aside={
-            currentItem ? (
-              <div className="flex h-full min-h-0 flex-col">
-                {isMobilePage && (
-                  <div className="border-b border-border px-3 py-1.5 md:hidden">
-                    <Button size="xs" variant="ghost" onClick={() => setIsMobilePage(false)}>
-                      <Icon name="chevron-left" size={13} />
-                      Requests
-                    </Button>
-                  </div>
-                )}
-                {renderItemHeader(currentItem)}
-                <div className="min-h-0 flex-1 overflow-y-auto p-4">{renderRequestBody(currentItem)}</div>
-                {renderDecisionBar(currentItem)}
-              </div>
-            ) : (
-              <Empty className="h-full">
-                <EmptyHeader>
-                  <EmptyTitle>Nothing is waiting on you</EmptyTitle>
-                  <EmptyDescription>Questions, approvals and proposals from every agent land here.</EmptyDescription>
-                </EmptyHeader>
-                {doneItems.length > 0 && (
-                  <Button size="xs" variant="outline" onClick={() => setShowDone((v) => !v)}>
-                    {showDone ? "Hide" : "Show"} done ({doneItems.length})
-                  </Button>
-                )}
-              </Empty>
-            )
-          }
+          aside={wideWindow ? requestDetail : undefined}
+          page={!wideWindow && isMobilePage ? requestDetail : undefined}
           onEscape={() => {
             if (isMobilePage) {
               setIsMobilePage(false)

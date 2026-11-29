@@ -1,0 +1,6 @@
+/* xterm 6 draws DOM scrollbars independently of native browser scrollbars. Keep this
+   third-party adaptation beside its wrapper; scrolling and selection remain enabled. */
+[data-slot="terminal"] .xterm .scrollbar,
+[data-slot="terminal"] .xterm .scrollbar .slider {
+  display: none;
+}

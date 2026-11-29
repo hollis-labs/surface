@@ -22,6 +22,7 @@ import { execFileSync } from "node:child_process"
 import { createHash } from "node:crypto"
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs"
 import { dirname, join, resolve, sep } from "node:path"
+import { isCSSRequest, preprocessCSS } from "vite"
 
 const SPECIFIER = "@surface/modules/"
 const SURFACE_MODULE = "github.com/hollis-labs/surface"
@@ -42,6 +43,7 @@ export function surfacePage({ theme } = {}) {
   let surfaceDir = null
   let appRoot = null
   let themeFile = null
+  let resolvedConfig = null
   const findSurface = () => {
     if (surfaceDir !== null) return surfaceDir
     const root = goRoot(appRoot ?? process.cwd())
@@ -103,6 +105,7 @@ export function surfacePage({ theme } = {}) {
       }
     },
     configResolved(config) {
+      resolvedConfig = config
       appRoot = config.root
       const aliased = config.resolve.alias.some((a) => a.find === "@" || String(a.find) === "/^@\\//")
       if (!aliased) {
@@ -113,10 +116,26 @@ export function surfacePage({ theme } = {}) {
       const source = config.resolve.alias.find((a) => a.find === "@")?.replacement ?? join(appRoot, "src")
       themeFile = theme ? resolve(appRoot, theme) : join(source, "components", "surface.css")
     },
+    // CSS imports can be flattened by Tailwind before becoming bundler modules.
+    // Audit actual CSS inputs before those transforms using Vite's own dependency
+    // resolver, then keep the result in module metadata (also retained in watch caches).
+    // Rolldown, used by Vite 8, does not expose Rollup's getWatchFiles().
+    transform: {
+      order: "pre",
+      async handler(code, id) {
+        if (resolvedConfig?.command !== "build" || !isCSSRequest(id) || /[?&](?:raw|url|inline)\b/.test(id)) return null
+        let consumed = resolve(id.split("?")[0]) === resolve(themeFile)
+        if (!consumed && code.includes("@import")) {
+          const { deps } = await preprocessCSS(code, id, resolvedConfig)
+          consumed = [...(deps ?? [])].some((file) => resolve(file) === resolve(themeFile))
+        }
+        return { meta: { surfaceThemeFile: consumed ? themeFile : null } }
+      },
+    },
     generateBundle() {
       if (!themeFile || !existsSync(themeFile))
         this.error("surface-page: installed theme is missing; sync the registry or set surfacePage({ theme })")
-      if (!this.getWatchFiles().some((file) => resolve(file) === resolve(themeFile)))
+      if (![...this.getModuleIds()].some((id) => this.getModuleInfo(id)?.meta.surfaceThemeFile === themeFile))
         this.error("surface-page: the configured theme was not consumed by this page build")
       const pkg = JSON.parse(readFileSync(new URL("./package.json", import.meta.url), "utf8"))
       this.emitFile({

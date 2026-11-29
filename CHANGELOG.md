@@ -5,7 +5,7 @@ One version for the whole of Surface: the registry at the tag, the Go module and
 
 ## Unreleased
 
-## [0.26.0] - 2026-11-29
+## [0.26.0-rc.1] - 2026-11-29
 
 - Shared semantic typography with a 13px window-body default, seven named roles,
   document Markdown sizing, all-mono support and text scaling. Compact controls,

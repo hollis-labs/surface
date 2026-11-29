@@ -27,7 +27,7 @@ function ruleFor(token) {
 }
 const styleOverride = (token) =>
   /(?:^|:)(?:type-|text-|font-|bg-|rounded(?:-|$)|shadow(?:-|$)|border-(?![0-9]+(?:$|\/)|[trblxyse](?:-|$)))/.test(token)
-const densityOverride = (token) => /(?:^|:)(?:h-|size-|p[xy]-)/.test(token)
+const densityOverride = (token) => /(?:^|:)(?:h-|size-|p(?:[xytrblse])?-)/.test(token)
 
 export function scanSource(path, text) {
   const findings = []

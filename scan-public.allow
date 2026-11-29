@@ -8,6 +8,7 @@ credentials-in-url modules/browser/guard_test.go CW-20261121-0024: literal user:
 tailscale-host modules/browser/guard_test.go CW-20261121-0024: invented example-tailnet hostname is expected in denied-host testing; no real host
 secret-assignment modules/registry/web/overlay.ts sample registry data: version_token values are content-hash fixtures for the overlay demo, not credentials
 generic-api-key modules/registry/web/overlay.ts gitleaks matches the same public content-hash version_token fixtures as secret-assignment above; these identify demo revisions and cannot authenticate
+generic-api-key ui.lock.json registry component SHA-256 content hashes (not credentials); the key-value-strip path triggers the generic key-assignment heuristic and ui verify checks every hash against registry content
 generic-api-key web/src/desk/AlignWorkbench.tsx gitleaks matches the literal localStorage key surface.align.proposals.v1; this is a browser storage namespace, not an API credential
 
 # Owner reviewed 2026-11-22: previous demo values only; current examples sanitized.

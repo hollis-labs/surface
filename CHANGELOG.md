@@ -5,6 +5,14 @@ One version for the whole of Surface: the registry at the tag, the Go module and
 
 ## Unreleased
 
+- **Agent chat: usage at API prices, and subscription windows.** The session usage strip shows what its tokens
+  would have cost at API rates, priced per model from llm-gateway's catalog (models.dev prices), and its
+  runtime's subscription window from usage-monitor (for example "Claude max weekly 4% used · this seat ~25% of
+  seat use"; the share is an estimate over the seat host's own use). Seat details show the last 7 days.
+  Routes `GET /api/m/chat/usage/sessions/{id}`, `/usage/seats?since=`, `/usage/subscriptions`; settings
+  `chat.gateway_key_file` (llm-gateway.models.read) and `chat.usage_monitor_key_file` (usage-monitor.read), off
+  until set. Needs seat-host with per-model usage (`GET /usage`).
+
 - Saved owner Context definitions: revision-checked CRUD, transactional backups,
   history reads, and agent authoring tools that require fresh owner approval.
   This is the authoring backend; context activation and hard tool enforcement

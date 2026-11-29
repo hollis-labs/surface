@@ -20,6 +20,7 @@ import { Icon, type Mark, type ModuleWeb, replyMark, resolveMark, useEvent, type
 import { type SavedObjectItem, toggleObjectBookmark, toggleObjectPin, useSavedObjects } from "../sdk/objectActions"
 import { allSettings, call, loadSettings, type SettingEntry, setSetting } from "../sdk/runtime"
 import { AlignWorkbench } from "./AlignWorkbench"
+import { BuildEvidence } from "./BuildEvidence"
 import { ContextInspector } from "./ContextInspector"
 import {
   MAX_NAV_DEPTH,
@@ -583,9 +584,9 @@ function Settings({ win, desk }: ViewProps) {
   const activeMeta = SETTINGS_SECTIONS.find((s) => s.id === section) ?? SETTINGS_SECTIONS[0]
 
   return (
-    <div className="flex h-full min-h-0 bg-background text-xs">
+    <div className="flex h-full min-h-0 flex-col bg-background text-xs sm:flex-row">
       {/* Left Navigation Sidebar */}
-      <aside className="flex w-52 shrink-0 flex-col gap-2 border-r border-border bg-card/40 p-2.5">
+      <aside className="flex w-full shrink-0 flex-col gap-2 border-border border-b bg-card/40 p-2.5 sm:w-52 sm:border-r sm:border-b-0">
         <div className="px-1 pt-0.5">
           <div className="font-semibold text-foreground text-xs">Settings Workbench</div>
           <p className="text-[11px] text-muted-foreground">Live database config — zero restart.</p>
@@ -610,7 +611,7 @@ function Settings({ win, desk }: ViewProps) {
             </Button>
           )}
         </div>
-        <nav aria-label="Settings categories" className="flex flex-col gap-0.5">
+        <nav aria-label="Settings categories" className="grid grid-cols-2 gap-0.5 sm:flex sm:flex-col">
           {SETTINGS_SECTIONS.map((s) => {
             const active = !q && section === s.id
             return (
@@ -645,6 +646,7 @@ function Settings({ win, desk }: ViewProps) {
       {/* Main Content Area */}
       <div className="min-h-0 flex-1 overflow-y-auto p-4">
         <div className="mx-auto flex max-w-2xl flex-col gap-4">
+          <BuildEvidence />
           {error && (
             <div className="rounded-md border border-destructive/50 bg-destructive/10 px-3 py-2 text-destructive text-xs">
               {error}

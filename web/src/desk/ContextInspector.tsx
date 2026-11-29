@@ -165,7 +165,9 @@ function TurnDetail({ t }: { t: Turn }) {
                 </Badge>
                 <span className="text-muted-foreground">by {s.actor || "owner"}</span>
                 {s.detail && (
-                  <Identifier className="type-identifier text-muted-foreground">{JSON.stringify(s.detail)}</Identifier>
+                  <span className="text-muted-foreground">
+                    <Identifier>{JSON.stringify(s.detail)}</Identifier>
+                  </span>
                 )}
               </li>
             ))}

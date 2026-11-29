@@ -63,7 +63,7 @@ export function WindowBreadcrumbs({ crumbs, className }: { crumbs: WindowCrumb[]
   if (crumbs.length === 0) return null
   return (
     <Breadcrumb className={className}>
-      <BreadcrumbList className="gap-1 type-chrome">
+      <BreadcrumbList className="gap-1 ">
         {crumbs.map((c, idx) => {
           const isLast = idx === crumbs.length - 1
           return (

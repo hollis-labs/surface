@@ -105,8 +105,8 @@ export function ObjectActionToastHost() {
       >
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
-            <DialogTitle className="type-body">Add note to {promptReq?.obj.title || promptReq?.ref}</DialogTitle>
-            <DialogDescription className="type-chrome">{promptReq?.ref}</DialogDescription>
+            <DialogTitle>Add note to {promptReq?.obj.title || promptReq?.ref}</DialogTitle>
+            <DialogDescription>{promptReq?.ref}</DialogDescription>
           </DialogHeader>
           <Textarea
             autoFocus
@@ -114,7 +114,6 @@ export function ObjectActionToastHost() {
             placeholder="Write a note or mark pinned to this object…"
             value={noteBody}
             onChange={(e) => setNoteBody(e.target.value)}
-            className="type-chrome"
           />
           <DialogFooter>
             <Button
@@ -263,7 +262,7 @@ export function ObjectActionsMenu({
       />
       <DropdownMenuContent align={align} className="min-w-56" onClick={(e) => e.stopPropagation()}>
         <DropdownMenuGroup>
-          <DropdownMenuLabel className="flex items-center gap-1.5 truncate type-label text-muted-foreground">
+          <DropdownMenuLabel className="flex items-center gap-1.5 truncate  text-muted-foreground">
             <span className="truncate">{obj.title || refText}</span>
           </DropdownMenuLabel>
         </DropdownMenuGroup>

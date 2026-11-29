@@ -450,7 +450,7 @@ export function Desktop({ modules }: DesktopProps) {
                 <IconButton
                   variant="chrome-icon"
                   size="icon-xs"
-                  className="min-w-6 aria-expanded:bg-accent aria-expanded:text-foreground"
+                  className="min-w-6 "
                   label="Menu"
                   icon={<Icon name="layout-grid" size={15} />}
                 />
@@ -578,7 +578,7 @@ export function Desktop({ modules }: DesktopProps) {
   return (
     <>
       <AppFrame
-        className="fixed inset-0 type-body"
+        className="fixed inset-0 "
         data-layout={state.layout}
         bar={bar}
         barFloating={topBar.floating}

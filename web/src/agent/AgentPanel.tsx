@@ -676,7 +676,7 @@ function InputHolder({ store }: { store: ChatStore }) {
       <Item variant="muted" size="sm">
         <ItemContent className="min-w-0">
           <ItemTitle>{elsewhere ? "Another window has the input" : "This window is watching"}</ItemTitle>
-          <ItemDescription className="type-chrome">
+          <ItemDescription>
             {watching
               ? "It shows the conversation. Take over to type here."
               : "What you send here is refused until you take over."}
@@ -702,7 +702,7 @@ function ApprovalBar({ store }: { store: ChatStore }) {
       <Item variant="outline" size="sm">
         <ItemContent className="min-w-0">
           <ItemTitle>{q.description || `Allow ${q.tool}?`}</ItemTitle>
-          {!q.description && input && <ItemDescription className="type-chrome">{input}</ItemDescription>}
+          {!q.description && input && <ItemDescription>{input}</ItemDescription>}
         </ItemContent>
         <ItemFooter className="flex-wrap justify-start">
           <Button size="xs" onClick={() => void store.answer("once")}>
@@ -753,8 +753,8 @@ function InterruptedBar({ store }: { store: ChatStore }) {
       <Item variant="outline" size="sm">
         <ItemContent className="min-w-0">
           <ItemTitle>{blocked ? "This conversation needs a reset" : "The agent was interrupted"}</ItemTitle>
-          <ItemDescription className="type-chrome">{interruptedReason(offer)}</ItemDescription>
-          {error && <ItemDescription className="type-chrome text-destructive">{error}</ItemDescription>}
+          <ItemDescription>{interruptedReason(offer)}</ItemDescription>
+          {error && <ItemDescription className=" text-destructive">{error}</ItemDescription>}
         </ItemContent>
         <ItemFooter className="flex-wrap justify-start">
           {interruptedActions(offer).map((action) => (
@@ -931,7 +931,10 @@ function SetupCard({ path, reason }: { path: string; reason?: string }) {
         {reason && <p className="type-body text-destructive">{reason}</p>}
         <CardDescription>
           Everything else works by hand. To talk to the agent, write{" "}
-          <Identifier className="type-identifier break-all">{path}</Identifier>:
+          <span className="break-all">
+            <Identifier>{path}</Identifier>
+          </span>
+          :
         </CardDescription>
       </CardHeader>
       <CardContent className="flex flex-col gap-2 text-muted-foreground">

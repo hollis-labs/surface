@@ -43,7 +43,7 @@ export function ThemePicker() {
             <IconButton
               variant="chrome-icon"
               size="icon-xs"
-              className="min-w-6 aria-expanded:bg-accent aria-expanded:text-foreground"
+              className="min-w-6 "
               label={`Theme: ${palette.name}. Change the palette or the type.`}
               icon={<Icon name="palette" size={14} />}
             />

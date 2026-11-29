@@ -7,15 +7,21 @@ import { CardPrompt } from "@/components/ui/card-prompt"
 import { Dialog, DialogContent, DialogTitle, DialogTrigger } from "@/components/ui/dialog"
 import { DockHandle } from "@/components/ui/dock-handle"
 import { DropZone } from "@/components/ui/drop-zone"
+import { Identifier } from "@/components/ui/identifier"
 import { Input } from "@/components/ui/input"
+import { InputGroup, InputGroupInput } from "@/components/ui/input-group"
 import { Item, ItemContent, ItemDescription, ItemGroup, ItemTitle } from "@/components/ui/item"
 import { Kbd } from "@/components/ui/kbd"
 import { KeyValueStrip } from "@/components/ui/key-value-strip"
 import { MetaLine } from "@/components/ui/meta-line"
 import { Progress } from "@/components/ui/progress"
+import { RiskBadge } from "@/components/ui/risk-badge"
 import { SectionLabel } from "@/components/ui/section-label"
 import { Sheet, SheetContent, SheetTitle, SheetTrigger } from "@/components/ui/sheet"
+import { Text, type TypeRole } from "@/components/ui/text"
 import { Toast } from "@/components/ui/toast"
+import { Toggle } from "@/components/ui/toggle"
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
 import { ViewHeader } from "@/components/ui/view-header"
 import { WindowScope } from "@/components/ui/window-scope"
 import { Section, Specimen } from "./Specimen"
@@ -89,6 +95,41 @@ export function ViewKit() {
   const [selected, setSelected] = useState(0)
   return (
     <div className="flex flex-col gap-4">
+      <Section title="Type roles and variants">
+        <Specimen label="Semantic roles preserve HTML meaning" wide>
+          <div className="flex w-full flex-col gap-2">
+            {(["meta", "label", "chrome", "body", "title", "heading", "reading"] as TypeRole[]).map((role) => (
+              <Text as="p" key={role} variant={role}>
+                The {role} role: readable text with <Identifier>record/example-001</Identifier>.
+              </Text>
+            ))}
+            <SectionLabel>Eyebrow section label</SectionLabel>
+          </div>
+        </Specimen>
+        <Specimen label="Default and compact control geometry">
+          <div className="flex w-full flex-col gap-2">
+            <Input aria-label="Default input" placeholder="Default input" />
+            <InputGroup controlSize="xs">
+              <InputGroupInput aria-label="Grouped compact input" placeholder="Compact group" />
+            </InputGroup>
+            <div className="flex flex-wrap items-center gap-2">
+              <Badge>Default badge</Badge>
+              <Kbd>Enter</Kbd>
+              <Toggle size="xs" aria-label="Pin item">
+                Pin
+              </Toggle>
+              <RiskBadge level="low" />
+              <RiskBadge level="medium" />
+              <RiskBadge level="high" />
+            </div>
+            <Progress value={40} aria-label="Default progress" />
+            <Tooltip>
+              <TooltipTrigger render={<Button size="xs" variant="outline" />}>Focus for hint</TooltipTrigger>
+              <TooltipContent density="compact">Keyboard and pointer hint</TooltipContent>
+            </Tooltip>
+          </div>
+        </Specimen>
+      </Section>
       <Section title="Shared view composition">
         <Specimen label="Header with responsive action overflow" wide>
           <div className="w-full">

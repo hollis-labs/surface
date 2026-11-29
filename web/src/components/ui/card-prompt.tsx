@@ -18,7 +18,7 @@ interface CardPromptProps extends AnswerableCardProps {
 }
 
 function CardPrompt({ title, question, body, placeholder, multiline, draft, onDraft, className, ...a }: CardPromptProps) {
-  const { disabled, working, respond } = useCardRespond(a)
+  const { disabled, working, respond, error, retry } = useCardRespond(a)
   const [text, setText] = React.useState(() => (typeof draft?.text === "string" ? draft.text : ""))
   useCardDraft({ text }, onDraft)
   const id = React.useId()
@@ -27,13 +27,14 @@ function CardPrompt({ title, question, body, placeholder, multiline, draft, onDr
   }
   return (
     <CardFrame
+      density={a.density}
       data-slot="card-prompt"
       title={title ?? "A question"}
       icon={<MessageCircleQuestionIcon />}
       meta={<CardStatus state={a.state} />}
       className={className}
       footer={
-        <CardFoot {...a}>
+        <CardFoot {...a} draft={draft} onDraft={onDraft} busy={working} error={error} onRetry={retry}>
           <Button variant="outline" size="sm" disabled={disabled} onClick={() => void respond({ status: "canceled" })}>
             Skip
           </Button>
@@ -45,7 +46,7 @@ function CardPrompt({ title, question, body, placeholder, multiline, draft, onDr
       }
     >
       <CardBody>{body}</CardBody>
-      <label htmlFor={id} className="text-sm font-medium">
+      <label htmlFor={id} className="type-label">
         {question}
       </label>
       {a.state === "open" || a.state === "pending" ? (

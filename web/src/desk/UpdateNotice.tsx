@@ -45,7 +45,7 @@ export function UpdateNotice() {
     <div
       role="status"
       data-slot="update-notice"
-      className="fixed top-10 left-1/2 z-50 flex -translate-x-1/2 items-center gap-2 rounded-md border bg-card px-3 py-1.5 text-xs shadow-md"
+      className="fixed top-10 left-1/2 z-50 flex -translate-x-1/2 items-center gap-2 rounded-md border bg-card px-3 py-1.5 type-chrome shadow-md"
     >
       <span>A new version of this app is running.</span>
       <Button size="xs" onClick={() => location.reload()}>

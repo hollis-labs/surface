@@ -34,6 +34,8 @@ func Handler(a *kernel.App, assets fs.FS, services ...Mounter) http.Handler {
 	s := &server{a: a}
 
 	mux.HandleFunc("GET /api/app", s.app)
+	version := readVersion(assets)
+	mux.HandleFunc("GET /api/version", func(w http.ResponseWriter, _ *http.Request) { ok(w, version) })
 	mux.HandleFunc("GET /api/desk", s.deskState)
 	mux.HandleFunc("POST /api/desk/actions", s.deskAction)
 	mux.HandleFunc("GET /api/context", s.context)

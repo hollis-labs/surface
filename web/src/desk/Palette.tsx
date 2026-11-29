@@ -10,6 +10,7 @@ import {
   CommandList,
   CommandShortcut,
 } from "@/components/ui/command"
+import { IconButton } from "@/components/ui/icon-button"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { openCite } from "../cite"
 import { Icon } from "../sdk"
@@ -239,7 +240,7 @@ export function Palette({ open, onOpenChange, commands }: PaletteProps) {
             size="xs"
             tabIndex={-1}
             aria-pressed={mode === "tabs"}
-            className={`h-6 rounded-sm px-2.5 font-mono text-xs ${
+            className={`   ${
               mode === "tabs"
                 ? "border-primary/50 bg-accent text-primary"
                 : "border-border bg-card text-muted-foreground hover:text-foreground"
@@ -253,7 +254,7 @@ export function Palette({ open, onOpenChange, commands }: PaletteProps) {
             size="xs"
             tabIndex={-1}
             aria-pressed={mode === "commands"}
-            className={`h-6 rounded-sm px-2.5 font-mono text-xs ${
+            className={`   ${
               mode === "commands"
                 ? "border-primary/50 bg-accent text-primary"
                 : "border-border bg-card text-muted-foreground hover:text-foreground"
@@ -276,7 +277,7 @@ export function Palette({ open, onOpenChange, commands }: PaletteProps) {
                 { value: "focused", label: "Focused window" },
               ]}
             >
-              <SelectTrigger tabIndex={-1} size="sm" aria-label="Tab scope" className="ml-auto h-6 text-xs">
+              <SelectTrigger tabIndex={-1} size="sm" aria-label="Tab scope" className="ml-auto h-6 ">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
@@ -303,19 +304,19 @@ export function Palette({ open, onOpenChange, commands }: PaletteProps) {
           }}
         />
         {error && (
-          <p role="alert" className="px-3 py-1 text-destructive text-xs">
+          <p role="alert" className="px-3 py-1 text-destructive type-chrome">
             {error}
           </p>
         )}
         {loading && (
-          <p role="status" className="px-3 py-1 text-muted-foreground text-xs">
+          <p role="status" className="px-3 py-1 text-muted-foreground type-chrome">
             Searching…
           </p>
         )}
         {activeProviders.map(
           (p) =>
             groups[p.id]?.error && (
-              <p key={p.id} role="status" className="px-3 py-1 text-destructive text-xs">
+              <p key={p.id} role="status" className="px-3 py-1 text-destructive type-chrome">
                 {p.title}: {groups[p.id].error}
               </p>
             ),
@@ -337,22 +338,21 @@ export function Palette({ open, onOpenChange, commands }: PaletteProps) {
                     <Icon name={r.icon ?? "chevron-right"} />
                     <span className="truncate font-medium text-foreground">{r.title}</span>
                     {r.subtitle && (
-                      <span className="min-w-0 flex-1 truncate text-xs text-muted-foreground">{r.subtitle}</span>
+                      <span className="min-w-0 flex-1 truncate type-chrome text-muted-foreground">{r.subtitle}</span>
                     )}
                     {r.hint && <CommandShortcut>{r.hint}</CommandShortcut>}
                     {mode === "tabs" && r.close && (
-                      <Button
-                        variant="ghost"
+                      <IconButton
+                        variant="chrome-icon"
                         size="icon-xs"
-                        className="ml-auto size-5 text-muted-foreground hover:bg-destructive/20 hover:text-destructive"
-                        aria-label={`Close ${r.title}`}
+                        className="ml-auto"
                         onClick={(e) => {
                           e.stopPropagation()
                           r.close?.()
                         }}
-                      >
-                        <Icon name="x" size={12} />
-                      </Button>
+                        label={`Close ${r.title}`}
+                        icon={<Icon name="x" size={12} />}
+                      />
                     )}
                   </CommandItem>
                 ))}
@@ -368,14 +368,13 @@ export function Palette({ open, onOpenChange, commands }: PaletteProps) {
                       <span className="min-w-0 flex-1">
                         <span className="block truncate">{row.title}</span>
                         {row.description && (
-                          <span className="block truncate text-muted-foreground text-xs">{row.description}</span>
+                          <span className="block truncate text-muted-foreground type-chrome">{row.description}</span>
                         )}
                       </span>
                       {row.window && row.close && (
-                        <Button
+                        <IconButton
                           size="icon-xs"
-                          variant="ghost"
-                          aria-label={`Close ${row.title}`}
+                          variant="chrome-icon"
                           onKeyDown={(e) => {
                             if (e.key === "Enter" || e.key === " ") e.stopPropagation()
                           }}
@@ -383,9 +382,9 @@ export function Palette({ open, onOpenChange, commands }: PaletteProps) {
                             e.stopPropagation()
                             void closeWindow(row.window as string).catch((err: Error) => setError(err.message))
                           }}
-                        >
-                          <Icon name="x" />
-                        </Button>
+                          label={`Close ${row.title}`}
+                          icon={<Icon name="x" />}
+                        />
                       )}
                     </CommandItem>
                   ))}
@@ -394,7 +393,7 @@ export function Palette({ open, onOpenChange, commands }: PaletteProps) {
           )}
         </CommandList>
 
-        <footer className="flex items-center justify-end gap-3.5 border-t border-border px-3.5 py-1.5 font-mono text-[11px] text-muted-foreground">
+        <footer className="flex items-center justify-end gap-3.5 border-t border-border px-3.5 py-1.5 type-label text-muted-foreground">
           <span>↑↓ move</span>
           <span>↩ {mode === "tabs" ? "switch" : "run"}</span>
           <span>esc close</span>

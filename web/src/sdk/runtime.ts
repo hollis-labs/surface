@@ -16,8 +16,14 @@ export class ApiError extends Error {
 }
 
 /** A JSON call to the app's server. Throws ApiError with the server's own words. */
-export async function call<T = unknown>(method: string, path: string, body?: unknown): Promise<T> {
+export async function call<T = unknown>(
+  method: string,
+  path: string,
+  body?: unknown,
+  options?: { signal?: AbortSignal },
+): Promise<T> {
   const res = await fetch(path, {
+    signal: options?.signal,
     method,
     headers: body === undefined ? undefined : { "Content-Type": "application/json" },
     body: body === undefined ? undefined : JSON.stringify(body),

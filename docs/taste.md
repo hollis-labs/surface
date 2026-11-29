@@ -74,11 +74,11 @@ Avoid bubbly, consumer-web pill shapes (`rounded-full` / `rounded-4xl`) and over
 
 ### 2.3 Typography, Markdown & Module Density
 - **UI Chrome (`--type-ui`):** Monospace (`CaskaydiaMono Nerd Font` / `JetBrains Mono`) for window titlebars, buttons, badges, table column headers, kbd shortcuts, and eyebrow labels.
-- **Body Copy (`--type-body`):** Crisp sans-serif (`Inter`, `13px–14px`) for prose, or full monospace when `data-type="mono"` is active.
+- **Body Copy (`--type-body`):** Sans-serif (`Inter`) at the body role (13px/20px) for prose, or monospace when `data-type="mono"` is active. Dedicated documents use reading (15px/24px). All role metrics live in `registry/theme/surface.css`; see [Building a view](building-a-view.md).
 - **Rich Markdown Hierarchy:**
-  - `h1`: Left accent border (`3px solid var(--primary)`), bold, warm primary tint.
+  - `h1`: Heading role (20px/28px), warm primary tint and section divider.
   - `h2`: Clean bottom border divider, structured section break.
-  - `h3`: Monospace uppercase eyebrow in `--chart-2` (cyan).
+  - `h2`–`h6`: Title role (15px/20px), with semantic heading levels and spacing retained. Section eyebrows are a separate shared component.
   - Inline `code`: Tinted pill (`color-mix(in srgb, var(--chart-2) 12%, var(--muted))`) with subtle border and cyan text.
   - Blockquotes & Tables: Left amber accent callout bar on blockquotes; uppercase mono headers and hover-highlighted rows on tables.
 - **Top Application Header Bar (Basalisk Parity):**
@@ -116,9 +116,9 @@ Avoid bubbly, consumer-web pill shapes (`rounded-full` / `rounded-4xl`) and over
 ## 4. Core Interaction Patterns
 
 ### 4.1 Conversation Thread, Context Chips & Turn Framing
-- **Clear Turn Separation:** Assistant responses render inside distinct framed turn cards (`border-border/80 bg-card/75 rounded-md`) rather than floating as raw text on the background.
+- **Clear Turn Separation:** Assistant turns use `Message variant="flat"` inside the framed conversation container, in the chat window and side panel. User turns remain framed; the default Message card remains available to other consumers.
 - **Vertical-Only Scroll Lock:** The conversation viewport enforces `overflow-x-hidden` and `min-w-0 max-w-full` on turn frames so trackpad gestures never cause horizontal wobble.
-- **Topic / Slot Labeling:** Each assistant turn header displays a compact mono topic chip (`#slot` / tracked subject in `--chart-2`) so multi-threaded work remains scannable.
+- **Turn Identity:** Name and time belong to the turn header; continuation pieces share that identity. Do not invent per-turn topic chips.
 - **Folded Activity Line:** Consecutive tool calls never flood the chat stream. They collapse into a single compact activity bar showing a live spinner/status dot, step count (`4 steps`), and mono tool trail (`files_list → notes_read → ...`). Clicking the bar opens the **Activity Timeline Window (`surface.activity`)**.
 - **Composer Context Chips:** Any object sent via `Add to agent context` or `Request status` attaches as a removable mono badge above the composer input and is prepended to the next turn.
 

@@ -12,14 +12,16 @@ interface CardProgressProps {
   max?: number
   status?: "running" | "done" | "failed"
   detail?: string
+  density?: "default" | "inline"
   className?: string
 }
 
-function CardProgress({ title, label, value, max = 100, status = "running", detail, className }: CardProgressProps) {
+function CardProgress({ title, label, value, max = 100, status = "running", detail, className, density }: CardProgressProps) {
   const known = typeof value === "number" && max > 0
   const percent = known ? Math.round((Math.min(Math.max(value, 0), max) / max) * 100) : null
   return (
     <CardFrame
+      density={density}
       data-slot="card-progress"
       title={title ?? label ?? "Working"}
       icon={status === "done" ? <CircleCheckIcon className="text-success" /> : status === "failed" ? <CircleXIcon className="text-destructive" /> : <Spinner />}

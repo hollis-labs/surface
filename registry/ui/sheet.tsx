@@ -3,10 +3,11 @@ import { Dialog as SheetPrimitive } from "@base-ui/react/dialog"
 import { cn } from "cn"
 
 import { Button } from "@/components/ui/button"
+import { ScopedOverlayRoot, useOverlayBoundary } from "@/components/ui/window-scope"
 import { XIcon } from "lucide-react"
 
-function Sheet({ ...props }: SheetPrimitive.Root.Props) {
-  return <SheetPrimitive.Root data-slot="sheet" {...props} />
+function Sheet({ ...props }: SheetPrimitive.Root.Props & { scope?: "desk" | "window" }) {
+  return <ScopedOverlayRoot {...props} />
 }
 
 function SheetTrigger({ ...props }: SheetPrimitive.Trigger.Props) {
@@ -26,7 +27,7 @@ function SheetOverlay({ className, ...props }: SheetPrimitive.Backdrop.Props) {
     <SheetPrimitive.Backdrop
       data-slot="sheet-overlay"
       className={cn(
-        "fixed inset-0 z-50 bg-black/10 transition-opacity duration-150 data-ending-style:opacity-0 data-starting-style:opacity-0 supports-backdrop-filter:backdrop-blur-xs",
+        "fixed inset-0 z-50 bg-scrim transition-opacity duration-150 data-ending-style:opacity-0 data-starting-style:opacity-0",
         className
       )}
       {...props}
@@ -39,22 +40,49 @@ function SheetContent({
   children,
   side = "right",
   showCloseButton = true,
+  scope,
+  width = "md",
+  responsiveSide,
   ...props
 }: SheetPrimitive.Popup.Props & {
   side?: "top" | "right" | "bottom" | "left"
   showCloseButton?: boolean
+  scope?: "desk" | "window"
+  width?: "sm" | "md" | "lg"
+  responsiveSide?: "right-to-bottom"
 }) {
+  const { container, modal, popup, finalFocus } = useOverlayBoundary(scope, props.ref)
+  const [narrow, setNarrow] = React.useState(false)
+  React.useLayoutEffect(() => {
+    const measure = () => setNarrow((container?.clientWidth ?? window.innerWidth) < 480)
+    measure()
+    const observer = new ResizeObserver(measure)
+    observer.observe(container ?? document.documentElement)
+    return () => observer.disconnect()
+  }, [container])
+  const effectiveSide = responsiveSide === "right-to-bottom" && narrow ? "bottom" : side
   return (
-    <SheetPortal>
-      <SheetOverlay />
+    <SheetPortal container={container ?? undefined}>
+      {modal && <SheetPrimitive.Backdrop data-scope-scrim="" forceRender className="bg-scrim" style={{ position: container ? "absolute" : "fixed", inset: 0, zIndex: 50 }} />}
       <SheetPrimitive.Popup
-        data-slot="sheet-content"
-        data-side={side}
-        className={cn(
-          "fixed z-50 flex flex-col gap-4 bg-popover bg-clip-padding text-sm text-popover-foreground shadow-lg transition duration-200 ease-in-out data-ending-style:opacity-0 data-starting-style:opacity-0 data-[side=bottom]:inset-x-0 data-[side=bottom]:bottom-0 data-[side=bottom]:h-auto data-[side=bottom]:border-t data-[side=bottom]:data-ending-style:translate-y-[2.5rem] data-[side=bottom]:data-starting-style:translate-y-[2.5rem] data-[side=left]:inset-y-0 data-[side=left]:left-0 data-[side=left]:h-full data-[side=left]:w-3/4 data-[side=left]:border-r data-[side=left]:data-ending-style:translate-x-[-2.5rem] data-[side=left]:data-starting-style:translate-x-[-2.5rem] data-[side=right]:inset-y-0 data-[side=right]:right-0 data-[side=right]:h-full data-[side=right]:w-3/4 data-[side=right]:border-l data-[side=right]:data-ending-style:translate-x-[2.5rem] data-[side=right]:data-starting-style:translate-x-[2.5rem] data-[side=top]:inset-x-0 data-[side=top]:top-0 data-[side=top]:h-auto data-[side=top]:border-b data-[side=top]:data-ending-style:translate-y-[-2.5rem] data-[side=top]:data-starting-style:translate-y-[-2.5rem] data-[side=left]:sm:max-w-sm data-[side=right]:sm:max-w-sm",
-          className
-        )}
         {...props}
+        ref={popup}
+        finalFocus={props.finalFocus ?? finalFocus}
+        onKeyDown={(event) => {
+          props.onKeyDown?.(event)
+          if (!container || !modal || event.key !== "Tab" || event.defaultPrevented) return
+          const nodes = [...event.currentTarget.querySelectorAll<HTMLElement>('button:not([disabled]), input:not([disabled]), textarea:not([disabled]), select:not([disabled]), a[href], [tabindex="0"]')].filter(el => el.getClientRects().length > 0 && !el.closest("[inert]"))
+          const next = event.shiftKey ? nodes.at(-1) : nodes[0]
+          if (!nodes.length || document.activeElement === (event.shiftKey ? nodes[0] : nodes.at(-1))) {
+            event.preventDefault()
+            next?.focus()
+          }
+        }}
+        data-slot="sheet-content"
+        data-scope={container ? "window" : "desk"}
+        data-side={effectiveSide}
+        className={cn("z-50 shadow-surface-overlay flex flex-col gap-4 overflow-auto border border-border bg-popover type-body text-popover-foreground outline-none", className)}
+        style={{ position: container ? "absolute" : "fixed", maxHeight: "calc(100% - 16px)", maxWidth: "calc(100% - 16px)", width: { sm: 320, md: 448, lg: 640 }[width], ...(effectiveSide === "right" ? { right: 0, top: 0, bottom: 0 } : effectiveSide === "left" ? { left: 0, top: 0, bottom: 0 } : effectiveSide === "top" ? { left: 0, right: 0, top: 0, width: "100%" } : { left: 0, right: 0, bottom: 0, width: "100%" }), ...props.style }}
       >
         {children}
         {showCloseButton && (
@@ -103,7 +131,7 @@ function SheetTitle({ className, ...props }: SheetPrimitive.Title.Props) {
     <SheetPrimitive.Title
       data-slot="sheet-title"
       className={cn(
-        "font-heading text-base font-medium text-foreground",
+        "type-title text-foreground",
         className
       )}
       {...props}
@@ -118,7 +146,7 @@ function SheetDescription({
   return (
     <SheetPrimitive.Description
       data-slot="sheet-description"
-      className={cn("text-sm text-muted-foreground", className)}
+      className={cn("type-body text-muted-foreground", className)}
       {...props}
     />
   )

@@ -8,11 +8,15 @@
     "dev": "vite --config web/vite.config.ts",
     "build": "vite build --config web/vite.config.ts",
     "typecheck": "tsc --noEmit -p web/tsconfig.json && tsc --noEmit -p packages/chat/tsconfig.json && tsc --noEmit -p packages/cards/tsconfig.json && tsc --noEmit -p packages/genui/tsconfig.json && tsc --noEmit -p packages/theme/tsconfig.json",
-    "lint": "biome check web modules packages",
+    "lint": "node scripts/style-check.mjs && biome check web modules packages",
     "test": "node --test packages/*/src/*.test.ts web/src/cite/*.test.ts web/src/cite/core/*.test.ts web/src/desk/*.test.ts web/src/agent/*.test.ts modules/chat/web/*.test.ts",
     "lint:fix": "biome check --write web modules packages",
     "build:packages": "for p in chat cards genui theme page; do npm run build --prefix packages/$p || exit 1; done",
-    "pack-check": "node scripts/pack-check.mjs"
+    "pack-check": "node scripts/pack-check.mjs",
+    "style:check": "node scripts/style-check.mjs",
+    "style:update": "node scripts/style-check.mjs --update",
+    "test:style": "node --test scripts/style-check.test.mjs scripts/rendered-contract.test.mjs",
+    "audit:rendered": "node scripts/rendered-audit.mjs"
   },
   "dependencies": {
     "@base-ui/react": "^1.9.0",

@@ -1,0 +1,16 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+  "name": "view-header",
+  "title": "View Header",
+  "registryDependencies": [
+    "@surface/view-toolbar"
+  ],
+  "files": [
+    {
+      "path": "registry/ui/view-header.tsx",
+      "content": "import type { ReactNode } from \"react\"\nimport { ViewToolbar, type ViewToolbarProps } from \"@/components/ui/view-toolbar\"\n\nexport interface ViewHeaderProps extends ViewToolbarProps {\n  title: ReactNode\n  description?: ReactNode\n  icon?: ReactNode\n  breadcrumbs?: ReactNode\n}\nexport function ViewHeader({ title, description, icon, breadcrumbs, primaryAction, actions, children }: ViewHeaderProps) {\n  return <header data-slot=\"view-header\" className=\"flex min-w-0 flex-col gap-2 border-b border-border px-3 py-2\">\n    {breadcrumbs && <nav aria-label=\"Breadcrumbs\" className=\"min-w-0 type-label text-muted-foreground\">{breadcrumbs}</nav>}\n    <div className=\"flex min-w-0 items-start gap-2\">\n      {icon && <span aria-hidden=\"true\" className=\"mt-0.5 shrink-0 text-muted-foreground [&_svg]:size-4\">{icon}</span>}\n      <div className=\"min-w-0 flex-1\"><h2 className=\"type-title wrap-break-word\">{title}</h2>{description && <p className=\"type-body text-muted-foreground wrap-break-word\">{description}</p>}</div>\n    </div>\n    {(primaryAction || actions?.length || children) && <ViewToolbar primaryAction={primaryAction} actions={actions}>{children}</ViewToolbar>}\n  </header>\n}\n",
+      "type": "registry:ui"
+    }
+  ],
+  "type": "registry:ui"
+}

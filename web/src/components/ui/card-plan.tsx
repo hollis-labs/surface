@@ -15,13 +15,15 @@ interface CardPlanStep {
 interface CardPlanProps {
   title?: string
   steps: CardPlanStep[]
+  density?: "default" | "inline"
   className?: string
 }
 
-function CardPlan({ title, steps, className }: CardPlanProps) {
+function CardPlan({ title, steps, className, density }: CardPlanProps) {
   const done = steps.filter((s) => s.status === "done").length
   return (
     <CardFrame
+      density={density}
       data-slot="card-plan"
       title={title ?? "Plan"}
       icon={<ListTodoIcon />}

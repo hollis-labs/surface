@@ -1,4 +1,4 @@
-.PHONY: all generate build demo web-install typecheck lint-web ui-build ui-verify ui-shots design-preview design-gallery packages pack-check test vet lint scan pins clean
+.PHONY: all generate build demo web-install typecheck lint-web ui-build ui-verify ui-shots design-preview design-gallery packages pack-check style-check style-update rendered-audit test vet lint scan pins clean
 
 SURFACE := go run ./cmd/surface
 APPS    := demo
@@ -62,7 +62,16 @@ test:
 vet:
 	go vet ./...
 
-lint:
+style-check:
+	npm run style:check
+
+style-update:
+	npm run style:update
+
+rendered-audit:
+	node scripts/rendered-audit.mjs $(if $(OUT),--out $(OUT))
+
+lint: style-check
 	golangci-lint run
 
 # The go.mod pins must match the Substrate BOM; edit the BOM (in Substrate), never go.mod.

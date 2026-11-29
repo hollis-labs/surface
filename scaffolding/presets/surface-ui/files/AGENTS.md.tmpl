@@ -10,14 +10,15 @@ An app whose interface is built on Surface's registry: the frame and views, from
 
 ## The interface
 
-Its rules are Surface's. Read `docs/gui.md` in github.com/hollis-labs/surface before you style anything.
+Its rules are Surface's. Read `docs/building-a-view.md` and `docs/gui.md` in github.com/hollis-labs/surface before you style anything.
 
 - **Anything that draws comes from the registry.** Build views from `@/components/ui/*`, arranged with Tailwind
   utilities. No raw `<button>`, `<input>`, `<select>` or `<textarea>`: lint fails.
+- **Use the shared type roles.** Body is 13px by default. Choose `meta`, `label`, `chrome`, `body`, `title`, `heading`, or document-only `reading` through `Text variant` or a `type-*` utility on native text. Keep the native ARIA `role` intact. Change component density and tone through its variants; no arbitrary text sizes or component padding/font overrides.
 - **Colours only as the theme's tokens** (`bg-card`, `text-muted-foreground`, `border-border`). No hex, `rgb()` or `oklch()`
   in a view. `className` on a component says where it sits (`w-64`, `flex-1`, `ml-auto`), never how it looks.
 - **Never edit a file under `src/components/`.** Those are installed copies of the registry at the ref in `ui.lock.json`
-  ({{ .computed.surface_ref }}). `npx surface-ui verify` fails CI when one differs.
+  ({{ .computed.surface_ref }}). `npx surface-ui verify` fails CI and both build entry points when one differs.
 - **A look is changed in the registry or the theme, never in this app.** A different colour, radius or font everywhere, a
   component that looks different, a new variant, a component the registry lacks: all of these are changes in the Surface
   repository (`registry/ui/`, `registry/theme/surface.css`), released with a Surface tag and then synced here.

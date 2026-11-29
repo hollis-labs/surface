@@ -516,7 +516,7 @@ function CardApproval({
   receipt,
   ...a
 }: CardApprovalProps) {
-  const { disabled, working, respond } = useCardRespond(a)
+  const { disabled, working, respond, error, retry } = useCardRespond(a)
   const level: Level = risk === "low" || risk === "medium" ? risk : "high"
   const r = RISK[level]
   const split = perChange && changes.length > 1
@@ -555,6 +555,7 @@ function CardApproval({
 
   return (
     <CardFrame
+      density={a.density}
       data-slot="card-approval"
       data-risk={level}
       title={title ?? "Approval needed"}
@@ -575,7 +576,7 @@ function CardApproval({
         className,
       )}
       footer={
-        <CardFoot {...a} allowOther={allowOther} receipt={decision ? <DecisionReceipt decision={decision} /> : receipt}>
+        <CardFoot {...a} busy={working} error={error} onRetry={retry} allowOther={allowOther} receipt={decision ? <DecisionReceipt decision={decision} /> : receipt}>
           {confirming ? (
             <div
               className="flex w-full flex-col gap-2 rounded-md border border-destructive/40 bg-destructive/5 p-2"
@@ -606,7 +607,7 @@ function CardApproval({
                 <Button
                   variant="destructive"
                   size="sm"
-                  disabled={disabled || !typedOk || count === 0}
+                  disabled={disabled || !typedOk || (split && count === 0)}
                   onClick={() => decide("approve")}
                 >
                   {working && <Spinner />}
@@ -622,7 +623,7 @@ function CardApproval({
               <Button
                 variant={level === "high" ? "destructive" : "default"}
                 size="sm"
-                disabled={disabled || count === 0}
+                disabled={disabled || (split && count === 0)}
                 onClick={() => (level === "high" ? setConfirming(true) : decide("approve"))}
               >
                 {working && <Spinner />}

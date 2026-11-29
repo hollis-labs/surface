@@ -1,0 +1,22 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+  "name": "view-toolbar",
+  "title": "View Toolbar",
+  "dependencies": [
+    "lucide-react@1.74.0"
+  ],
+  "registryDependencies": [
+    "@surface/button",
+    "@surface/dropdown-menu",
+    "@surface/icon-button",
+    "@surface/spinner"
+  ],
+  "files": [
+    {
+      "path": "registry/ui/view-toolbar.tsx",
+      "content": "import type { ReactNode } from \"react\"\nimport { MoreHorizontalIcon } from \"lucide-react\"\nimport { Button } from \"@/components/ui/button\"\nimport { IconButton } from \"@/components/ui/icon-button\"\nimport { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from \"@/components/ui/dropdown-menu\"\nimport { Spinner } from \"@/components/ui/spinner\"\n\nexport interface ViewAction {\n  id: string\n  label: string\n  icon?: ReactNode\n  shortcut?: string\n  onSelect: () => void\n  disabled?: boolean\n  pending?: boolean\n}\nexport interface ViewToolbarProps {\n  primaryAction?: ViewAction\n  actions?: ViewAction[]\n  children?: ReactNode\n}\n/** One labelled primary action. Secondary actions are named icons, with menu overflow. */\nexport function ViewToolbar({ primaryAction, actions = [], children }: ViewToolbarProps) {\n  for (const action of actions) if (!action.icon) throw new Error(`Secondary action ${action.id} needs an icon and label`)\n  const primary = primaryAction\n  return <div data-slot=\"view-toolbar\" className=\"@container/view-toolbar flex w-full min-w-0 flex-wrap items-center gap-2\" role=\"group\" aria-label=\"View actions\">\n    {children && <div className=\"flex min-w-0 flex-1 flex-wrap items-center gap-2\">{children}</div>}\n    <div className=\"ml-auto flex min-w-0 items-center gap-1\">\n      {primary && <Button size=\"sm\" onClick={primary.onSelect} disabled={primary.disabled || primary.pending} aria-busy={primary.pending || undefined}>\n        {primary.pending ? <Spinner /> : primary.icon}{primary.label}\n      </Button>}\n      <div className=\"hidden items-center gap-1 @sm/view-toolbar:flex\">\n        {actions.slice(0, 3).map(action => <IconButton key={action.id} label={action.label} icon={action.pending ? <Spinner /> : action.icon} shortcut={action.shortcut} disabled={action.disabled || action.pending} aria-busy={action.pending || undefined} onClick={action.onSelect} />)}\n      </div>\n      {actions.length > 0 && <div className={actions.length <= 3 ? \"@sm/view-toolbar:hidden\" : undefined}>\n        <DropdownMenu>\n          <DropdownMenuTrigger render={<Button variant=\"chrome-icon\" size=\"icon-sm\" aria-label=\"More actions\"><MoreHorizontalIcon /></Button>} />\n          <DropdownMenuContent align=\"end\">\n            {actions.map(action => <DropdownMenuItem key={action.id} disabled={action.disabled || action.pending} onClick={action.onSelect}>{action.pending ? <Spinner /> : action.icon}{action.label}</DropdownMenuItem>)}\n          </DropdownMenuContent>\n        </DropdownMenu>\n      </div>}\n    </div>\n  </div>\n}\n",
+      "type": "registry:ui"
+    }
+  ],
+  "type": "registry:ui"
+}

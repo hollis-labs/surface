@@ -1,0 +1,13 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+  "name": "section-label",
+  "title": "Section Label",
+  "files": [
+    {
+      "path": "registry/ui/section-label.tsx",
+      "content": "import type { ReactNode } from \"react\"\nexport function SectionLabel({ children, trailing }: { children: ReactNode; trailing?: ReactNode }) {\n  return <div data-slot=\"section-label\" className=\"flex min-w-0 items-center justify-between gap-2 type-label type-eyebrow text-muted-foreground\"><span className=\"min-w-0 wrap-break-word\">{children}</span>{trailing && <span className=\"shrink-0\">{trailing}</span>}</div>\n}\n",
+      "type": "registry:ui"
+    }
+  ],
+  "type": "registry:ui"
+}

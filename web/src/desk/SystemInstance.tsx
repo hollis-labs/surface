@@ -182,9 +182,10 @@ function FileInstancePane({
     try {
       const res = await call<{ text: string }>(
         "GET",
-        `/api/m/files/text?place=${encodeURIComponent(place)}&path=${encodeURIComponent(path)}`,
+        `/api/m/files/read?place=${encodeURIComponent(place)}&path=${encodeURIComponent(path)}`,
       )
-      setText(res.text ?? "")
+      if (typeof res.text !== "string") throw new Error("The files service returned an invalid text response.")
+      setText(res.text)
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not read file.")
     } finally {
@@ -245,6 +246,8 @@ function FileInstancePane({
           <div className="grid place-items-center">
             <img src={rawUrl} alt={displayTitle} className="max-h-full max-w-full rounded border border-border" />
           </div>
+        ) : !text ? (
+          <MessageNotice>This file is empty.</MessageNotice>
         ) : isMarkdown ? (
           <article className="mx-auto max-w-2xl">
             <Markdown size="document" {...citeMarkdownExtensions}>
@@ -252,7 +255,7 @@ function FileInstancePane({
             </Markdown>
           </article>
         ) : (
-          <pre className="m-0 overflow-x-auto whitespace-pre-wrap rounded-sm bg-muted/40 p-3 font-mono text-xs text-foreground">
+          <pre className="type-identifier m-0 overflow-x-auto whitespace-pre-wrap rounded-sm bg-muted/40 p-3 type-body text-foreground">
             {text}
           </pre>
         )}

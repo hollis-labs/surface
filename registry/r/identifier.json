@@ -1,0 +1,16 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+  "name": "identifier",
+  "title": "Identifier",
+  "dependencies": [
+    "cn@0.5.2"
+  ],
+  "files": [
+    {
+      "path": "registry/ui/identifier.tsx",
+      "content": "import * as React from \"react\"\nimport { cn } from \"cn\"\n\n/** A code/path identifier keeps its surrounding size and leading. */\nfunction Identifier({ className, ...props }: React.ComponentProps<\"code\">) {\n  return <code data-slot=\"identifier\" className={cn(\"type-identifier\", className)} {...props} />\n}\n\nexport { Identifier }\n",
+      "type": "registry:ui"
+    }
+  ],
+  "type": "registry:ui"
+}

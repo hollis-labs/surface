@@ -1,0 +1,16 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+  "name": "text",
+  "title": "Text",
+  "dependencies": [
+    "cn@0.5.2"
+  ],
+  "files": [
+    {
+      "path": "registry/ui/text.tsx",
+      "content": "import * as React from \"react\"\nimport { cn } from \"cn\"\n\nexport type TypeRole = \"meta\" | \"label\" | \"chrome\" | \"body\" | \"title\" | \"heading\" | \"reading\"\nconst roles: Record<TypeRole, string> = {\n  meta: \"type-meta\",\n  label: \"type-label\",\n  chrome: \"type-chrome\",\n  body: \"type-body\",\n  title: \"type-title\",\n  heading: \"type-heading\",\n  reading: \"type-reading\",\n}\n\n/** Semantic HTML and native ARIA role remain independent of visual typography. */\nfunction Text<T extends React.ElementType = \"span\">({\n  as,\n  variant = \"body\",\n  tone = \"default\",\n  className,\n  ...props\n}: {\n  as?: T\n  variant?: TypeRole\n  tone?: \"default\" | \"muted\"\n  className?: string\n} & Omit<React.ComponentPropsWithoutRef<T>, \"as\" | \"variant\" | \"tone\" | \"className\">) {\n  const Tag = as ?? \"span\"\n  return (\n    <Tag\n      data-slot=\"text\"\n      data-type-role={variant}\n      className={cn(roles[variant], tone === \"muted\" && \"text-muted-foreground\", className)}\n      {...props}\n    />\n  )\n}\n\nexport { Text }\n",
+      "type": "registry:ui"
+    }
+  ],
+  "type": "registry:ui"
+}

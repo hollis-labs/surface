@@ -41,6 +41,7 @@ import {
 import { IconButton } from "@/components/ui/icon-button"
 import { Input } from "@/components/ui/input"
 import { Textarea } from "@/components/ui/textarea"
+import { Toast } from "@/components/ui/toast"
 import { Icon } from "../sdk/icon"
 import {
   type CanonicalActionGroup,
@@ -88,10 +89,9 @@ export function ObjectActionToastHost() {
         <div
           role="status"
           data-slot="object-action-toast"
-          className="pointer-events-none fixed right-3 bottom-3 z-50 flex items-center gap-1.5 rounded-sm border border-border bg-card px-2.5 py-1.5 text-foreground type-chrome shadow-md"
+          className="pointer-events-none fixed right-3 bottom-3 z-50 max-w-[calc(100%-24px)]"
         >
-          <Icon name="check" className="size-3.5 text-success" />
-          <span>{msg}</span>
+          <Toast title={msg} />
         </div>
       )}
       <Dialog

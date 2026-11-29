@@ -31,6 +31,7 @@ import {
   useNavTree,
 } from "./navGroups"
 import { ObjectActionsMenu } from "./ObjectActionsMenu"
+import { RequestsWindow } from "./RequestsWindow"
 import { app, deleteLayout, deskState, type LayoutDef, listLayouts, loadLayout, saveLayout } from "./store"
 import { TrackersWorkbench } from "./TrackersWorkbench"
 
@@ -1093,7 +1094,9 @@ export const coreWeb: ModuleWeb = {
     "surface/settings": Settings,
     "surface/layouts": Layouts,
     "surface/marks": Marks,
-    "surface/cards": CardsWindow,
+    "surface/requests": RequestsWindow,
+    "surface/cards": RequestsWindow,
+    "surface/cards-legacy": CardsWindow,
     "surface/activity": ActivityTimelineWindow,
     "surface/workflows": (props) => <Workflows {...props} />,
     "surface/align": AlignWorkbench,

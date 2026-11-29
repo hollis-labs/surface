@@ -50,6 +50,7 @@ import { AgentInspectorModal } from "./AgentInspectorModal"
 import { type Assembly, agentApi, type ProfileState, type RecoverAction, type Setup, type SlotInfo } from "./api"
 import { interruptedActions, interruptedReason } from "./interrupted"
 import { ItemView, type ToolItem, toolCards } from "./items"
+import { handleComposerSmallPieceShortcut, useCurrentSmallPiece } from "./SmallPieces"
 import { type AgentSession, createAgentSession } from "./session"
 
 type ChatStore = AgentSession
@@ -208,11 +209,11 @@ function ChatHeader({ store, desk, title }: { store: ChatStore; desk: Desk; titl
         <Button
           variant={openCardsCount > 0 ? "secondary" : "ghost"}
           size="xs"
-          title="Open Cards window"
-          aria-label="Open Cards window"
-          onClick={() => void desk.open("surface.cards")}
+          title="Open Requests window"
+          aria-label="Open Requests window"
+          onClick={() => void desk.open("surface.requests")}
         >
-          <Icon name="gallery-vertical-end" size={13} className={openCardsCount > 0 ? "text-primary" : ""} />
+          <Icon name="inbox" size={13} className={openCardsCount > 0 ? "text-primary" : ""} />
           {openCardsCount > 0 && <span>{openCardsCount}</span>}
         </Button>
 
@@ -592,11 +593,18 @@ const Thread = memo(function Thread({ store, desk }: { store: ChatStore; desk: D
               description="It sees the window in front and can work the desk for you."
             />
           )}
-          {entries.map((entry) =>
+          {entries.map((entry, idx) =>
             entry.kind === "activity_fold" ? (
               <ActivityFoldRow key={entry.id} store={store} toolIds={entry.toolIds} topic={entry.topic} desk={desk} />
             ) : (
-              <Row key={entry.id} store={store} id={entry.id} topic={entry.topic} slot={activeSlot} />
+              <Row
+                key={entry.id}
+                store={store}
+                id={entry.id}
+                topic={entry.topic}
+                slot={activeSlot}
+                isLatest={idx === entries.length - 1}
+              />
             ),
           )}
           {error && <MessageNotice tone="error">{error}</MessageNotice>}
@@ -613,15 +621,19 @@ const Row = memo(function Row({
   id,
   topic,
   slot,
+  isLatest,
 }: {
   store: ChatStore
   id: string
   topic: string
   slot: string
+  isLatest?: boolean
 }) {
   const item = useChatItem(store, id)
   useCommits(`row:${id}`)
-  return item ? <ItemView item={item} topic={topic} slot={slot} /> : null
+  return item ? (
+    <ItemView item={item} topic={topic} slot={slot} isLatest={isLatest} onSendReply={(text) => void store.send(text)} />
+  ) : null
 })
 
 /**
@@ -766,6 +778,7 @@ const Composer = memo(function Composer({ store }: { store: ChatStore }) {
   }
   const [attached, setAttached] = useState<{ ref: string; title: string }[]>([])
   const busy = useChatBusy(store)
+  const waitingPiece = useCurrentSmallPiece()
   useCommits("composer")
 
   useEffect(() => {
@@ -795,7 +808,43 @@ const Composer = memo(function Composer({ store }: { store: ChatStore }) {
     })
   }
   return (
-    <div className="border-t border-border bg-card/40 px-2.5 py-2">
+    <div
+      className="border-t border-border bg-card/40 px-2.5 py-2"
+      onDragOver={(e) => {
+        if (e.dataTransfer.types.includes("application/x-surface-cite")) {
+          e.preventDefault()
+          e.dataTransfer.dropEffect = "copy"
+        }
+      }}
+      onDrop={(e) => {
+        const raw = e.dataTransfer.getData("application/x-surface-cite")
+        if (!raw) return
+        e.preventDefault()
+        try {
+          const parsed = JSON.parse(raw) as { ref?: string; title?: string }
+          const ref = parsed.ref
+          if (!ref) return
+          setAttached((prev) =>
+            prev.some((x) => x.ref === ref) ? prev : [...prev, { ref, title: parsed.title || ref }],
+          )
+        } catch {
+          // ignore malformed drag payload
+        }
+      }}
+    >
+      {waitingPiece && (
+        <div
+          data-slot="composer-waiting-piece"
+          className="mb-1.5 flex items-center justify-between gap-2 font-mono text-[10px] text-muted-foreground"
+        >
+          <span className="truncate">
+            Waiting on you: <strong className="text-chart-3">{waitingPiece.label}</strong> ·{" "}
+            <kbd className="rounded-xs border border-border bg-muted px-1 py-0.5 text-[9px]">⌥1–⌥9</kbd> /{" "}
+            <kbd className="rounded-xs border border-border bg-muted px-1 py-0.5 text-[9px]">⌥⏎</kbd> answer without
+            leaving this box
+          </span>
+        </div>
+      )}
       {attached.length > 0 && (
         <div className="mb-1.5 flex flex-wrap items-center gap-1">
           <span className="font-mono text-[10px] text-muted-foreground uppercase tracking-wider">Context:</span>
@@ -823,6 +872,9 @@ const Composer = memo(function Composer({ store }: { store: ChatStore }) {
           aria-label="Message"
           placeholder="Ask, or /open, /layout, /run…"
           onChange={(e) => setDraft(e.target.value)}
+          onKeyDown={(e) => {
+            handleComposerSmallPieceShortcut(e)
+          }}
         />
         <PromptInputSubmit
           status={busy ? "streaming" : "ready"}

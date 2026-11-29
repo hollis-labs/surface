@@ -4,6 +4,7 @@
 
 export { describeToolCall } from "../agent/ActivityTimeline"
 export { baseToolName, ItemView as ChatItemView } from "../agent/items"
+export { handleComposerSmallPieceShortcut, useCurrentSmallPiece } from "../agent/SmallPieces"
 export { claimCards, type ServerCard } from "../cards/store"
 export { RecordBody } from "../cite/record.tsx"
 export {

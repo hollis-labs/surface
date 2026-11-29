@@ -75,7 +75,7 @@ export function CardDock() {
   const moveToWindow = async (id: string) => {
     setOpenedFromChat(true)
     await holdCard(id).catch(() => {})
-    void desk.open("surface.cards", { args: { from_chat: true } })
+    void desk.open("surface.requests", { args: { from_chat: true, card: id } })
   }
   return (
     <div
@@ -104,11 +104,11 @@ export function CardDock() {
               <Button
                 variant="ghost"
                 size="xs"
-                title="Move this question to the Cards window and free the chat composer"
+                title="Move this request to the Requests window and free the chat composer"
                 onClick={() => void moveToWindow(s.card.id)}
               >
                 <Icon name="external-link" size={11} />
-                Hold &amp; open in Cards window
+                Hold &amp; open in Requests
               </Button>
             </div>
           )}

@@ -5,6 +5,28 @@ One version for the whole of Surface: the registry at the tag, the Go module and
 
 ## Unreleased
 
+## [0.25.1] - 2026-11-29
+
+- **Agent chat and side panel polish.** The session header is one 40px row (`@container/head`): a fixed leading
+  slot (hide/show the seats in a wide window, back to the seats below 560px), the seat's name first so its left edge
+  never shifts across sessions, `/` and the session title (omitted on untitled continuity seats), the state badge,
+  and a `Start` button beside stopped or crashed states. On the right: runtime, the usage meter (context bar and
+  price at API rates, with the subscription window joining inline from 75% used and full breakdown on hover/focus),
+  the `asks`/`auto` toggle, search, and the session actions menu (`Open in its own window` first, destructive last;
+  the app's own local seats get only `Open in its own window` and `Rename session`). Assistant turns in both the
+  Agent chat window and `AgentPanel` use `Message` `variant="flat"` (`card` remains the default), and the thread,
+  search bar, activity line, and composer share one centred 58rem column.
+- **Drop Pad polish and reference alignment.** Three visibility states: `hidden` (nothing on the desk; the default
+  on a fresh profile), `minimised` (floating puck or docked edge tab), and `open`. The top bar button and
+  `Ctrl+Alt+D` (`droppad.toggle`) hide everything when the pad is open or minimised, and open the full pad (moving
+  keyboard focus into it) when hidden; while hidden, the top bar button shows an item count badge and takes drops
+  during a drag. The pad's own `–` button and `Esc` inside the pad minimise to the puck/tab. Drawn coordinates clamp
+  to measured desk and element bounds (8px clear of edges) without mutating the saved anchor position. The pad and
+  drawer use opaque layered surfaces with a 10px top-edge shadow on the drawer, a concentric-ring and crosshair
+  target pattern that lights in the accent on carry, kind-specific item icons (`file`, the reference kind's cite
+  icon, `link-2`, `text-align-start`), and a docked strip inside the desk canvas between the windows and the agent
+  panel.
+
 ## [0.25.0] - 2026-11-28
 
 - Git previews use only the `surface.github_token_file` token (no `GITHUB_TOKEN`/`GH_TOKEN` from the server's

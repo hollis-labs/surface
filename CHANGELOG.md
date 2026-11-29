@@ -5,6 +5,11 @@ One version for the whole of Surface: the registry at the tag, the Go module and
 
 ## Unreleased
 
+## [0.25.0] - 2026-11-28
+
+- Git previews use only the `surface.github_token_file` token (no `GITHUB_TOKEN`/`GH_TOKEN` from the server's
+  environment); without one, previews are of public repositories.
+
 - Upgrade the embedded Nanite runtime to v0.19.0, providing durable per-turn tool-policy
   support for the context integration. Surface context activation and enforcement remain pending.
 
@@ -59,6 +64,9 @@ One version for the whole of Surface: the registry at the tag, the Go module and
   outside seat MCP cards, seat-host tool approvals, MCP bridge approvals, Gatecrasher approvals, and Align proposals
   into one stream (`web/src/desk/RequestsWindow.tsx`) with `Queue` and `By agent` views, `Work through` guided mode,
   `"Show done (n)"` hidden by default, `"Later"`, bulk `"Approve all (n)"`, and inline Align proposal review.
+  Approve all covers only the approvals shown that are waiting and not held, never high-risk or dangerous ones
+  (those are answered one by one), and asks first. The window's single-key shortcuts work only inside it, never
+  in a field or on a button.
   `<ChatInlineCardPiece>` and `<ReplyChipsRow>` (`web/src/agent/SmallPieces.tsx`) render compact inline confirms,
   pick-one, checklist, one-field, reference trays, receipts, and `⌥1–⌥9` / `⌥⏎` composer keyboard shortcuts.
 - **Shared object action menu, Cite slot templates, and Git previews.** `<ObjectActionsMenu>` now renders a 3-icon

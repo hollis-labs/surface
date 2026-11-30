@@ -20,7 +20,7 @@ import {
   DropdownMenuSubTrigger,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
-import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "@/components/ui/empty"
+import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyTitle } from "@/components/ui/empty"
 import { IconButton } from "@/components/ui/icon-button"
 import { Kbd } from "@/components/ui/kbd"
 import { type WindowInfo, WindowManager, type WindowTree } from "@/components/ui/window-manager"
@@ -54,12 +54,12 @@ import { narrowProjection, useNarrow } from "./narrow"
 import { type NavItemDef, type NavTreeNode, useNavTree } from "./navGroups"
 import { ObjectActionToastHost } from "./ObjectActionsMenu"
 import { Palette } from "./Palette"
+import { projectActiveModuleTree } from "./project"
 import {
   act,
   app,
   type CommandDef,
   closeWindow,
-  type DeskWin,
   desk,
   notYetKept,
   runCommand,
@@ -71,107 +71,6 @@ import {
 import { ThemePicker } from "./ThemePicker"
 import { useTopBar } from "./topBar"
 import { WindowTabs } from "./WindowTabs"
-
-/**
- * Filter a WindowNode tree to only include window ids in `allowed`.
- * Used so that the active module opens full-frame by default, while autotiling multiple
- * windows within the active module (e.g. Terminal or popped-out module windows).
- */
-function filterTreeToIds(node: WindowTree["root"], allowed: Set<string>): WindowTree["root"] | null {
-  if (node.type === "stack") {
-    const wins = (node.wins ?? []).filter((id) => allowed.has(id))
-    if (wins.length === 0) return null
-    return {
-      ...node,
-      wins,
-      selected: Math.min(node.selected ?? 0, wins.length - 1),
-    }
-  }
-  const children = (node.children ?? []).flatMap((c) => {
-    const f = filterTreeToIds(c, allowed)
-    return f ? [f] : []
-  })
-  if (children.length === 0) return null
-  if (children.length === 1 && children[0].type === "stack") {
-    return { type: "row", children: [{ ...children[0], weight: 100 }] }
-  }
-  return { ...node, children }
-}
-
-/**
- * Project the server's WindowTree to the active module's workspace:
- * - Modules open full by default, even when other modules are open in the background.
- * - Selecting or opening a different module replaces the active module full-screen.
- * - Within the active module, if multiple windows of that module are open (e.g. Terminal
- *   autotiling or an explicit pop-out in-module window), they tile together within the module.
- * - When the active module's window is closed, focus returns to the previous module (via
- *   server Owned/Trail fallback), which immediately takes the full frame again.
- */
-function projectActiveModuleTree(
-  tree: WindowTree,
-  wins: DeskWin[],
-  focus: string,
-  layoutMode: "tile" | "float",
-): { projectedTree: WindowTree; visibleIds: Set<string>; backgroundIds: string[] } {
-  if (layoutMode === "float" || wins.length <= 1) {
-    return {
-      projectedTree: tree,
-      visibleIds: new Set(wins.map((w) => w.id)),
-      backgroundIds: [],
-    }
-  }
-  const focusedWin = wins.find((w) => w.id === focus) ?? wins[wins.length - 1]
-  if (!focusedWin) {
-    return { projectedTree: tree, visibleIds: new Set(), backgroundIds: [] }
-  }
-
-  // Floating windows are always visible over the workspace.
-  const floatIds = new Set<string>()
-  const collectIds = (n: WindowTree["root"]) => {
-    if (n.type === "stack") {
-      for (const id of n.wins ?? []) floatIds.add(id)
-    } else {
-      for (const c of n.children ?? []) collectIds(c)
-    }
-  }
-  for (const f of tree.floats ?? []) collectIds(f.root)
-
-  // Determine which tiled windows belong to the active module.
-  // Core utility views ("surface.*") are treated individually by view id so Settings doesn't
-  // tile alongside Workflows or Activity unless floated.
-  const activeGroupKey = focusedWin.module === "surface" ? focusedWin.view : focusedWin.module
-  const groupKeyOf = (w: DeskWin) => (w.module === "surface" ? w.view : w.module)
-
-  const viewDef = viewById(focusedWin.view)
-  const moduleTiling = viewDef?.tiling ?? "full"
-
-  const sameModuleWins = wins.filter((w) => !floatIds.has(w.id) && groupKeyOf(w) === activeGroupKey)
-  // If the module's tiling behavior is "tile" (e.g. Terminal) or the user explicitly opened multiple
-  // windows within this same module, tile them together; otherwise show the focused window full-frame.
-  const allowedTiled =
-    moduleTiling === "tile" || sameModuleWins.length > 1
-      ? new Set(sameModuleWins.map((w) => w.id))
-      : new Set([focusedWin.id])
-
-  const filteredRoot = filterTreeToIds(tree.root, allowedTiled) ?? {
-    type: "row" as const,
-    children:
-      allowedTiled.size > 0
-        ? [{ type: "stack" as const, id: "stack-active", wins: [...allowedTiled], selected: 0 }]
-        : [],
-  }
-  const root: WindowTree["root"] =
-    filteredRoot.type === "row" ? filteredRoot : { type: "row", children: [filteredRoot] }
-
-  const visibleIds = new Set([...allowedTiled, ...floatIds])
-  const backgroundIds = wins.filter((w) => !visibleIds.has(w.id)).map((w) => w.id)
-
-  return {
-    projectedTree: tree.floats?.length ? { root, floats: tree.floats } : { root },
-    visibleIds,
-    backgroundIds,
-  }
-}
 
 /** Recursive 3-level navigation menu renderer. */
 function NavMenuBranch({ nodes, onSelectItem }: { nodes: NavTreeNode[]; onSelectItem: (item: NavItemDef) => void }) {
@@ -381,7 +280,7 @@ export function Desktop({ modules }: DesktopProps) {
     () =>
       narrow
         ? narrowProjection(state.wins, state.focus)
-        : projectActiveModuleTree(state.tree, state.wins, state.focus, state.layout),
+        : projectActiveModuleTree(state.tree, state.wins, state.focus, state.layout, (view) => viewById(view)?.tiling),
     [narrow, state.tree, state.wins, state.focus, state.layout],
   )
   const visibleWindows = useMemo(() => windows.filter((w) => visibleIds.has(w.id)), [windows, visibleIds])
@@ -608,26 +507,28 @@ export function Desktop({ modules }: DesktopProps) {
           }`}
           style={{ "--window-gap": `${gap}px` } as React.CSSProperties}
         >
-          <WindowManager
-            tree={projectedTree}
-            windows={visibleWindows}
-            focus={state.focus}
-            onArrange={arrange}
-            onClose={(id) => void closeWindow(id)}
-            empty={
-              <Empty className="size-full">
-                <EmptyHeader>
-                  <EmptyTitle>{manifest.title}</EmptyTitle>
-                  <EmptyDescription>
-                    Open something from the menu, press <Kbd size="xs">{showKeys("cmd+k")}</Kbd> for the palette, or ask
-                    the agent.
-                  </EmptyDescription>
-                </EmptyHeader>
-              </Empty>
-            }
-          >
-            {(id) => <WindowBody id={id} modules={modules} />}
-          </WindowManager>
+          <DeskBoundary rev={state.rev} onReset={() => act({ type: "layout", layout: state.layout })}>
+            <WindowManager
+              tree={projectedTree}
+              windows={visibleWindows}
+              focus={state.focus}
+              onArrange={arrange}
+              onClose={(id) => void closeWindow(id)}
+              empty={
+                <Empty className="size-full">
+                  <EmptyHeader>
+                    <EmptyTitle>{manifest.title}</EmptyTitle>
+                    <EmptyDescription>
+                      Open something from the menu, press <Kbd size="xs">{showKeys("cmd+k")}</Kbd> for the palette, or
+                      ask the agent.
+                    </EmptyDescription>
+                  </EmptyHeader>
+                </Empty>
+              }
+            >
+              {(id) => <WindowBody id={id} modules={modules} />}
+            </WindowManager>
+          </DeskBoundary>
           <DropPadOverlay narrow={narrow} onDockStripChange={setDropPadDock} onStatusChange={setDropPadStatus} />
         </div>
         <AdeGuide />
@@ -776,6 +677,46 @@ class Boundary extends Component<{ children: ReactNode }, { error: Error | null 
             Try again
           </Button>
         </div>
+      )
+    }
+    return this.props.children
+  }
+}
+
+/**
+ * An arrangement the window manager cannot draw takes down the tiling, not the page: the bar
+ * and the agent stay, and the owner can lay the windows out again from scratch. A new desk
+ * state (another client, the agent, a reset) clears it and tries again.
+ */
+class DeskBoundary extends Component<
+  { rev: number; onReset: () => unknown; children: ReactNode },
+  { error: Error | null; rev: number }
+> {
+  state = { error: null as Error | null, rev: this.props.rev }
+  static getDerivedStateFromError(error: Error) {
+    return { error }
+  }
+  static getDerivedStateFromProps(props: { rev: number }, state: { error: Error | null; rev: number }) {
+    return props.rev !== state.rev ? { error: null, rev: props.rev } : null
+  }
+  render() {
+    if (this.state.error) {
+      return (
+        <Empty className="size-full" role="alert">
+          <EmptyHeader>
+            <EmptyTitle>The windows could not be arranged</EmptyTitle>
+            <EmptyDescription>
+              The saved arrangement could not be drawn. Your windows are still open. Reset the arrangement to lay them
+              out again.
+            </EmptyDescription>
+          </EmptyHeader>
+          <EmptyContent>
+            <Button variant="outline" size="sm" onClick={() => void this.props.onReset()}>
+              Reset arrangement
+            </Button>
+            <pre className="type-identifier whitespace-pre-wrap text-muted-foreground">{this.state.error.message}</pre>
+          </EmptyContent>
+        </Empty>
       )
     }
     return this.props.children

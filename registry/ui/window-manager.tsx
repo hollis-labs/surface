@@ -108,12 +108,20 @@ const GLOBAL: IJsonModel["global"] = {
 type FlexNode = IJsonRowNode | IJsonTabSetNode
 const isTabset = (n: FlexNode): n is IJsonTabSetNode => n.type === "tabset"
 
-function toFlexNode(n: WindowNode, titles: Map<string, string>, focus: string | undefined): FlexNode {
+/**
+ * flexlayout refuses a model in which two nodes share an id, and the whole desk would fail to
+ * draw. `seen` holds the ids already placed: a window placed twice is drawn only where it is
+ * first met (the tiling, then floats in order), and a stack whose id is taken gets a fresh one.
+ */
+function toFlexNode(n: WindowNode, titles: Map<string, string>, focus: string | undefined, seen: Set<string>): FlexNode {
   if (n.type === "stack") {
-    const wins = n.wins ?? []
+    const wins = (n.wins ?? []).filter((id) => !seen.has(id))
+    for (const id of wins) seen.add(id)
+    const id = n.id && !seen.has(n.id) ? n.id : undefined
+    if (id) seen.add(id)
     return {
       type: "tabset",
-      id: n.id,
+      ...(id ? { id } : {}),
       weight: n.weight || 100,
       selected: Math.min(n.selected ?? 0, Math.max(0, wins.length - 1)),
       ...(n.maximized ? { maximized: true } : {}),
@@ -124,22 +132,25 @@ function toFlexNode(n: WindowNode, titles: Map<string, string>, focus: string | 
   return {
     type: "row",
     weight: n.weight || 100,
-    children: (n.children ?? []).map((c) => toFlexNode(c, titles, focus)),
+    children: (n.children ?? []).map((c) => toFlexNode(c, titles, focus, seen)),
   }
 }
 
 function toFlex(tree: WindowTree, windows: WindowInfo[], focus: string | undefined): IJsonModel {
   const titles = new Map(windows.map((w) => [w.id, w.title]))
+  const seen = new Set<string>()
+  const layout = toFlexNode(tree.root, titles, focus, seen) as IJsonRowNode
   const subLayouts: NonNullable<IJsonModel["subLayouts"]> = {}
   for (const f of tree.floats ?? []) {
+    if (subLayouts[f.id]) continue
     subLayouts[f.id] = {
       type: "float",
       rect: { x: f.rect.x, y: f.rect.y, width: f.rect.w, height: f.rect.h },
       // A float holds a row; a bare stack is wrapped in one.
-      layout: toFlexNode(f.root.type === "row" ? f.root : { type: "row", children: [f.root] }, titles, focus) as IJsonRowNode,
+      layout: toFlexNode(f.root.type === "row" ? f.root : { type: "row", children: [f.root] }, titles, focus, seen) as IJsonRowNode,
     }
   }
-  return { global: GLOBAL, layout: toFlexNode(tree.root, titles, focus) as IJsonRowNode, subLayouts }
+  return { global: GLOBAL, layout, subLayouts }
 }
 
 function fromFlexNode(n: FlexNode): WindowNode | null {

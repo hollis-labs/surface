@@ -32,20 +32,23 @@ test("openPage waits for a page target, and gives Chrome far longer than 10 seco
   }
 })
 
-test("stopAndRemove waits for a process that keeps writing after it is told to stop", async () => {
+test("stopAndRemove stops a detached process's whole group, so nothing writes into the directory afterwards", async () => {
   const { mkdtempSync, existsSync } = await import("node:fs")
   const { spawn } = await import("node:child_process")
   const { tmpdir } = await import("node:os")
   const { join } = await import("node:path")
-  const { stopAndRemove } = await import("./rendered-browser.mjs")
+  const { stopAndRemove, sleep } = await import("./rendered-browser.mjs")
   const dir = mkdtempSync(join(tmpdir(), "surface-stop-"))
-  // Like Chrome: on SIGTERM it goes on writing its profile for a while, then exits.
-  const child = spawn(process.execPath, [
-    "-e",
-    `const fs=require("fs"),p=require("path");const d=${JSON.stringify(join(dir, "Default"))};fs.mkdirSync(d,{recursive:true});let n=0;const w=()=>fs.writeFileSync(p.join(d,"f"+(n++)),"x");const t=setInterval(w,5);process.on("SIGTERM",()=>{setTimeout(()=>{clearInterval(t);process.exit(0)},400)});console.log("ready")`,
-  ])
-  await new Promise((r) => child.stdout.once("data", r))
-  await stopAndRemove([child, undefined], dir)
-  assert.notEqual(child.exitCode, null, "the process has exited")
-  assert.equal(existsSync(dir), false, "the directory is gone")
+  const profile = join(dir, "Default")
+  // Like Chrome: the main process exits at once on SIGTERM, while a helper it started goes on
+  // writing the profile.
+  const helper = `const fs=require("fs"),p=require("path");const d=${JSON.stringify(profile)};let n=0;setInterval(()=>{try{fs.mkdirSync(d,{recursive:true});fs.writeFileSync(p.join(d,"f"+(n++)),"x")}catch{}},5)`
+  const main = `const {spawn}=require("child_process");spawn(process.execPath,["-e",${JSON.stringify(helper)}],{stdio:"ignore"});process.on("SIGTERM",()=>process.exit(0));console.log("ready");setInterval(()=>{},1000)`
+  const browser = spawn(process.execPath, ["-e", main], { stdio: ["ignore", "pipe", "ignore"], detached: true })
+  await new Promise((r) => browser.stdout.once("data", r))
+  await sleep(100)
+  await stopAndRemove([browser, undefined], dir)
+  await sleep(300)
+  assert.notEqual(browser.exitCode ?? browser.signalCode, null, "the main process has exited")
+  assert.equal(existsSync(dir), false, "the directory is gone and nothing wrote it back")
 })

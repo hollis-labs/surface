@@ -102,7 +102,7 @@ try {
       `--user-data-dir=${join(temp, "chrome")}`,
       "about:blank",
     ],
-    { stdio: "ignore" },
+    { stdio: "ignore", detached: true },
   )
   page = await openPage(cdp)
   await page.send("Page.enable")

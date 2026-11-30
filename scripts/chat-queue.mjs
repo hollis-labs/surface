@@ -377,7 +377,7 @@ try {
   const status = await api("/api/m/chat/status")
   assert(status.reachable, `the chat module reaches the fake seat host: ${JSON.stringify(status)}`)
 
-  browser = spawn(chrome, ["--headless=new", "--no-sandbox", "--disable-gpu", "--disable-dev-shm-usage", "--no-first-run", `--remote-debugging-port=${cdp}`, `--user-data-dir=${join(temp, "chrome")}`, "about:blank"], { stdio: "ignore" })
+  browser = spawn(chrome, ["--headless=new", "--no-sandbox", "--disable-gpu", "--disable-dev-shm-usage", "--no-first-run", `--remote-debugging-port=${cdp}`, `--user-data-dir=${join(temp, "chrome")}`, "about:blank"], { stdio: "ignore", detached: true })
   page = await openPage(cdp)
   await page.send("Page.enable")
   const ev = (s) => page.evaluate(s)

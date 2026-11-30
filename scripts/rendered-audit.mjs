@@ -67,7 +67,7 @@ try {
       `--user-data-dir=${join(dir, "chrome")}`,
       "about:blank",
     ],
-    { stdio: ["ignore", "ignore", "pipe"] },
+    { stdio: ["ignore", "ignore", "pipe"], detached: true },
   )
   let browserLog = ""
   browser.stderr.on("data", (chunk) => { browserLog = (browserLog + chunk).slice(-8000) })

@@ -17,24 +17,45 @@ export const CHROME_START_MS = 60000
 
 /**
  * Stop the processes a check started (Chrome, the app, a dev server), wait until each has
- * exited, then remove the check's temporary directory. Chrome keeps writing its profile for a
- * moment after it is told to stop, so removing the directory after a fixed sleep failed now and
- * then (ENOTEMPTY) and turned a passing check red.
+ * exited, then remove the check's temporary directory. Chrome's helper processes outlive its
+ * main process and keep writing its profile, so removing the directory after a fixed sleep, or
+ * even once the main process had exited, failed now and then (ENOTEMPTY) and turned a passing
+ * check red. Start Chrome with `detached: true` so it leads its own process group, and the
+ * whole group is stopped. A directory that still cannot be removed is reported, not thrown:
+ * cleanup is not what a check checks.
  */
 export async function stopAndRemove(procs, dir, { grace = 2000 } = {}) {
+  const signal = (proc, sig) => {
+    // A process started detached leads its own group: signal the whole group. Any other has
+    // no group of that id (ESRCH), and is signalled alone.
+    try {
+      process.kill(-proc.pid, sig)
+    } catch {
+      try {
+        proc.kill(sig)
+      } catch {}
+    }
+  }
   await Promise.all(
     procs.filter(Boolean).map(async (proc) => {
-      if (proc.exitCode !== null || proc.signalCode !== null) return
-      const done = new Promise((r) => proc.once("exit", r))
-      proc.kill("SIGTERM")
-      if (!(await Promise.race([done.then(() => true), sleep(grace).then(() => false)]))) {
-        proc.kill("SIGKILL")
-        await done
+      if (proc.exitCode === null && proc.signalCode === null) {
+        const done = new Promise((r) => proc.once("exit", r))
+        signal(proc, "SIGTERM")
+        if (!(await Promise.race([done.then(() => true), sleep(grace).then(() => false)]))) {
+          signal(proc, "SIGKILL")
+          await done
+        }
       }
+      // What is left of its group (Chrome's helpers) goes too.
+      signal(proc, "SIGKILL")
     }),
   )
-  // A child of a stopped process can still let go of a file a moment later.
-  if (dir) rmSync(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 })
+  if (!dir) return
+  try {
+    rmSync(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 })
+  } catch (err) {
+    console.warn(`cleanup: could not remove ${dir}: ${err.code ?? err}`)
+  }
 }
 export async function waitFor(url, { timeout = 10000, interval = 100, ready = () => true } = {}) {
   const deadline = Date.now() + timeout

@@ -10,6 +10,8 @@ One version for the whole of Surface: the registry at the tag, the Go module and
 - Make Workbench use library-to-editor navigation in narrow windows while
   preserving the selected agent and unsaved draft. Wide windows keep the
   library and editor side by side; nested editor panes stack at narrow widths.
+  Switching away from a dirty agent asks before discarding its edits. Focus
+  moves to the visible pane when resizing hides the focused control.
 - Keep Workbench tabs on one scrolling row and reveal keyboard-focused tabs.
   A compiled-demo CI check covers all ten tabs, draft retention, navigation
   focus and narrow floating windows.

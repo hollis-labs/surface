@@ -16,12 +16,12 @@
 import assert from "node:assert/strict"
 import { spawn } from "node:child_process"
 import { randomUUID } from "node:crypto"
-import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs"
+import { existsSync, mkdirSync, mkdtempSync, writeFileSync } from "node:fs"
 import { createServer } from "node:http"
 import { tmpdir } from "node:os"
 import { join, resolve } from "node:path"
 import { paletteCSS } from "../packages/theme/src/palette.ts"
-import { freePort, openPage, sleep, waitFor } from "./rendered-browser.mjs"
+import { freePort, openPage, sleep, stopAndRemove, waitFor } from "./rendered-browser.mjs"
 
 const root = resolve(import.meta.dirname, "..")
 const arg = process.argv.indexOf("--out")
@@ -468,7 +468,7 @@ try {
 
   // Headless Chrome says it has no pointer that hovers; a desk is used with a mouse, so it is given one
   // (hover reveals on the chips are checked as a person with a mouse sees them).
-  browser = spawn(chrome, ["--headless=new", "--no-sandbox", "--disable-gpu", "--disable-dev-shm-usage", "--blink-settings=primaryHoverType=2,availableHoverTypes=2,primaryPointerType=4,availablePointerTypes=4", "--no-first-run", `--remote-debugging-port=${cdp}`, `--user-data-dir=${join(temp, "chrome")}`, "about:blank"], { stdio: "ignore" })
+  browser = spawn(chrome, ["--headless=new", "--no-sandbox", "--disable-gpu", "--disable-dev-shm-usage", "--blink-settings=primaryHoverType=2,availableHoverTypes=2,primaryPointerType=4,availablePointerTypes=4", "--no-first-run", `--remote-debugging-port=${cdp}`, `--user-data-dir=${join(temp, "chrome")}`, "about:blank"], { stdio: "ignore", detached: true })
   page = await openPage(cdp)
   await page.send("Page.enable")
   const ev = (s) => page.evaluate(s)
@@ -1085,9 +1085,6 @@ try {
 } finally {
   await tabB?.close()
   page?.close()
-  browser?.kill()
-  app?.kill()
   host?.close()
-  await sleep(200)
-  rmSync(temp, { recursive: true, force: true })
+  await stopAndRemove([browser, app], temp)
 }

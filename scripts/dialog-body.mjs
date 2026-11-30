@@ -7,11 +7,11 @@
  * Writes report.json and one capture per state to --out.
  */
 import { spawn } from "node:child_process"
-import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs"
+import { existsSync, mkdirSync, mkdtempSync, writeFileSync } from "node:fs"
 import { tmpdir } from "node:os"
 import { join, resolve } from "node:path"
 import { inflateSync } from "node:zlib"
-import { freePort, openPage, sleep, waitFor } from "./rendered-browser.mjs"
+import { freePort, openPage, sleep, stopAndRemove, waitFor } from "./rendered-browser.mjs"
 
 const root = resolve(import.meta.dirname, "..")
 const arg = process.argv.indexOf("--out")
@@ -102,7 +102,7 @@ try {
       `--user-data-dir=${join(temp, "chrome")}`,
       "about:blank",
     ],
-    { stdio: "ignore" },
+    { stdio: "ignore", detached: true },
   )
   page = await openPage(cdp)
   await page.send("Page.enable")
@@ -342,10 +342,7 @@ try {
   } catch {}
 } finally {
   page?.close()
-  browser?.kill()
-  vite?.kill()
-  await sleep(250)
-  rmSync(temp, { recursive: true, force: true })
+  await stopAndRemove([browser, vite], temp)
 }
 if (failures.length) {
   console.error(`dialog body: ${failures.length} failed of ${checks.length}\n${failures.join("\n")}`)

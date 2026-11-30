@@ -5,10 +5,10 @@
 // Optional --out keeps captures and the report.
 import assert from "node:assert/strict"
 import { spawn } from "node:child_process"
-import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs"
+import { existsSync, mkdirSync, mkdtempSync, writeFileSync } from "node:fs"
 import { tmpdir } from "node:os"
 import { join, resolve } from "node:path"
-import { freePort, openPage, sleep, waitFor } from "./rendered-browser.mjs"
+import { freePort, openPage, sleep, stopAndRemove, waitFor } from "./rendered-browser.mjs"
 
 const root = resolve(import.meta.dirname, "..")
 const arg = process.argv.indexOf("--out")
@@ -47,7 +47,7 @@ try {
   const floated = (st) => (st.tree.floats ?? []).flatMap((f) => JSON.stringify(f.root).match(/"wins":\[[^\]]*\]/g) ?? []).join()
   const open = async (view, key) => (await act({ type: "open", view, ...(key ? { key } : {}) })).window
 
-  browser = spawn(chrome, ["--headless=new", "--no-sandbox", "--disable-gpu", "--disable-dev-shm-usage", "--no-first-run", `--remote-debugging-port=${cdp}`, `--user-data-dir=${join(temp, "chrome")}`, "about:blank"], { stdio: "ignore" })
+  browser = spawn(chrome, ["--headless=new", "--no-sandbox", "--disable-gpu", "--disable-dev-shm-usage", "--no-first-run", `--remote-debugging-port=${cdp}`, `--user-data-dir=${join(temp, "chrome")}`, "about:blank"], { stdio: "ignore", detached: true })
   page = await openPage(cdp)
   await page.send("Page.enable")
   const ev = (s) => page.evaluate(s)
@@ -169,8 +169,5 @@ try {
   throw err
 } finally {
   page?.close()
-  browser?.kill()
-  app?.kill()
-  await sleep(200)
-  rmSync(temp, { recursive: true, force: true })
+  await stopAndRemove([browser, app], temp)
 }

@@ -81,6 +81,7 @@ import {
   SessionMenu,
   UsageMeter,
 } from "./manage"
+import { kindOf, OrgManager, RosterOrgNotes, RosterScopeControls, refreshAll, useRosterOrg } from "./org"
 import { movePin, orderRoster, parsePins } from "./roster"
 import { createSessionQueue, createSessionRuntimeRegistry, type SessionQueue } from "./session-queue"
 
@@ -124,6 +125,8 @@ interface Seat {
   display_name?: string
   /** The seat's own name when the owner renamed it here (chat.seat_names). */
   defined_name?: string
+  /** The part it plays (lead, specialist, orchestrator, reviewer, worker), from its definition. */
+  kind?: string
   sessions: Session[]
 }
 
@@ -343,7 +346,25 @@ function ChatView({ win, desk, api }: ViewProps) {
   useEffect(() => setForwardSeats(every.map((s) => ({ seat: s.seat, name: s.name }))), [every])
   const hidden = parsePins(useSetting<string>("chat.hidden_seats"))
   const [showHidden, setShowHidden] = useState(false)
-  const all = showHidden ? every : every.filter((s) => !hidden.includes(s.seat))
+  const shown = showHidden ? every : every.filter((s) => !hidden.includes(s.seat))
+
+  // Agency, division or cell, and kinds: the window's own view of the roster (org.tsx).
+  const org = useRosterOrg(api, desk, win, every, shown)
+  const all = org.listed
+  // The manager takes the conversation's place, in a slim window too, with or without a session;
+  // closing it goes back to where it was opened from. The session's runtime stays with the window.
+  const openManager = () => {
+    org.openManager(slim ? "roster" : "thread")
+    setShowRoster(false)
+  }
+  const closeManager = () => {
+    setShowRoster(org.closeManager() === "roster")
+    // Focus goes back to the roster's picker unless the roster or composer took it.
+    requestAnimationFrame(() => {
+      if (!rootRef.current?.contains(document.activeElement))
+        rootRef.current?.querySelector<HTMLElement>("[data-scope-picker]")?.focus()
+    })
+  }
   const toggleHide = (seat: string) =>
     void setSetting(
       "chat.hidden_seats",
@@ -358,7 +379,8 @@ function ChatView({ win, desk, api }: ViewProps) {
   const pins = parsePins(useSetting<string>("chat.pinned_seats"))
   const recentMin = useSetting<number>("chat.recent_minutes") ?? 15
   const now = Date.now()
-  const roster = orderRoster(all, pins, recentMin * 60_000, now)
+  // In a cell the lead comes first, ahead of pins; pins and recency order the rest.
+  const roster = org.leadFirst(orderRoster(all, pins, recentMin * 60_000, now))
   const savePins = (next: string[]) => void setSetting("chat.pinned_seats", next.join(","))
   const togglePin = (seat: string) => savePins(pins.includes(seat) ? pins.filter((p) => p !== seat) : [...pins, seat])
   const [dragging, setDragging] = useState("")
@@ -426,6 +448,7 @@ function ChatView({ win, desk, api }: ViewProps) {
     onPin: togglePin,
     onHide: () => toggleHide(s.seat),
     onDetails: () => setDetails(s),
+    tag: org.lead === s.seat ? "Lead" : undefined,
     onRename: (name: string) => renameSeat(s.seat, name),
     onChanged: reload,
     pinned: pins.includes(s.seat),
@@ -441,15 +464,23 @@ function ChatView({ win, desk, api }: ViewProps) {
   const rosterEl = (
     <aside className="flex size-full min-h-0 flex-col">
       {/* The same height and rule as the session header beside it, so one line runs across the window. */}
-      <div className="flex h-10 shrink-0 items-center gap-2 border-b border-border pr-1.5 pl-3">
-        <SectionLabel>Seats</SectionLabel>
-        <span className="min-w-0 flex-1 truncate type-label text-muted-foreground">{reply ? reply.host : ""}</span>
+      <div
+        className={`flex h-10 shrink-0 items-center border-b border-border pr-1.5 ${org.supported ? "gap-1 pl-1.5" : "gap-2 pl-3"}`}
+      >
+        {org.supported ? (
+          <RosterScopeControls org={org} host={reply?.host ?? ""} onManage={openManager} />
+        ) : (
+          <>
+            <SectionLabel>Seats</SectionLabel>
+            <span className="min-w-0 flex-1 truncate type-label text-muted-foreground">{reply ? reply.host : ""}</span>
+          </>
+        )}
         <IconButton
           type="button"
           variant="chrome-icon"
           size="icon-xs"
           title="Refresh"
-          onClick={() => void reload()}
+          onClick={() => void refreshAll(reload, org.reload)}
           label="Refresh the roster"
           icon={<Icon name="refresh-cw" size={12} />}
         />
@@ -460,6 +491,7 @@ function ChatView({ win, desk, api }: ViewProps) {
             {error}
           </MessageNotice>
         )}
+        {roster.lead && <SeatRow {...rowProps(roster.lead)} recent={roster.recent.has(roster.lead.seat)} />}
         {roster.pinned.length > 0 && (
           <div
             className="flex flex-col gap-px"
@@ -492,6 +524,7 @@ function ChatView({ win, desk, api }: ViewProps) {
         {reply && every.length === 0 && (
           <p className="px-2 py-1 type-chrome text-muted-foreground">No seats on this host.</p>
         )}
+        <RosterOrgNotes org={org} hasSeats={!!reply && every.length > 0} onManage={openManager} />
         {hidden.length > 0 && (
           <Button
             variant="ghost"
@@ -520,7 +553,24 @@ function ChatView({ win, desk, api }: ViewProps) {
   const [rosterCollapsed, setRosterCollapsed] = useState(false)
   const threadEl = (
     <main className="flex size-full min-w-0 flex-col">
-      {session && seat && runtime?.sessionId === selected ? (
+      {org.managing ? (
+        <OrgManager
+          api={api}
+          desk={desk}
+          agencies={org.agencies}
+          status={org.status}
+          error={org.error}
+          agents={every.map((s) => ({ seat: s.seat, name: s.name, kind: kindOf(s.kind) }))}
+          state={org.manager}
+          setState={org.setManager}
+          onChanged={org.reload}
+          onClose={closeManager}
+          onShow={(next) => {
+            org.pickScope(next)
+            closeManager()
+          }}
+        />
+      ) : session && seat && runtime?.sessionId === selected ? (
         <SessionPane
           key={`${session.id}:${session.conversation_id ?? ""}`}
           store={runtime.store}
@@ -534,6 +584,7 @@ function ChatView({ win, desk, api }: ViewProps) {
           onChanged={reload}
           onSelect={select}
           onBack={slim ? () => setShowRoster(true) : undefined}
+          scopeNote={org.outside(seat.seat)}
         />
       ) : (
         <ConversationEmptyState
@@ -550,7 +601,7 @@ function ChatView({ win, desk, api }: ViewProps) {
   if (slim) {
     return (
       <div ref={rootRef} className="h-full min-h-0 type-body">
-        {session && seat && !showRoster ? threadEl : rosterEl}
+        {(org.managing || (session && seat)) && !showRoster ? threadEl : rosterEl}
       </div>
     )
   }
@@ -617,6 +668,7 @@ function SeatRow({
   pinned = false,
   hidden = false,
   recent = false,
+  tag,
   now,
   onPin,
   onHide,
@@ -633,6 +685,8 @@ function SeatRow({
   pinned?: boolean
   hidden?: boolean
   recent?: boolean
+  /** A word shown beside the name: "Lead" in a cell's roster. */
+  tag?: string
   now: number
   onPin: (seat: string) => void
   onHide: () => void
@@ -705,6 +759,7 @@ function SeatRow({
           >
             <span className="grid size-4 shrink-0 place-items-center">{lead}</span>
             <span className="min-w-0 flex-1 truncate font-medium">{seat.name}</span>
+            {tag && <Badge variant="outline">{tag}</Badge>}
           </Item>
           {only && (
             <span className={`${rowTime} ${recent ? "text-chart-2" : "text-muted-foreground"}`}>
@@ -810,6 +865,7 @@ function SessionPane({
   onChanged,
   onSelect,
   onBack,
+  scopeNote,
 }: {
   store: ConversationStore
   queue: SessionQueue
@@ -823,6 +879,8 @@ function SessionPane({
   onSelect: (id: string) => void
   /** Set in a slim window: back to the roster. */
   onBack?: () => void
+  /** "Outside Build cell": the roster's scope leaves this agent out. */
+  scopeNote?: string
 }) {
   const [searching, setSearching] = useState(false)
   const [focus, setFocus] = useState("")
@@ -905,7 +963,9 @@ function SessionPane({
             onLogs={() => void showLogs()}
             onPopOut={() => void desk.open("chat", { key: session.id, args: { session: session.id } })}
           />
-          <MetaLine items={[[seat.model || seat.adapter, seat.effort].filter(Boolean).join(" · ")]} />
+          <MetaLine
+            items={[[seat.model || seat.adapter, seat.effort].filter(Boolean).join(" · "), scopeNote].filter(Boolean)}
+          />
         </ViewHeader>
         {renaming && (
           <div className="px-3 py-2">

@@ -5,6 +5,8 @@ One version for the whole of Surface: the registry at the tag, the Go module and
 
 ## Unreleased
 
+## [0.27.5] - 2026-11-30
+
 - Let an agent revise or withdraw a question it asked with hold (card_ask
   hold: true, a batch, or the Cards window) while it waits for the answer.
   A held card was marked abandoned as soon as it was shown, so card_update
@@ -12,6 +14,12 @@ One version for the whole of Surface: the registry at the tag, the Go module and
   duplicate card; ending it did nothing while saying it had. A card with a
   final answer, or withdrawn, is still not changed. A question past its
   expiry still takes a late answer, so it can still be revised too.
+- Agent chat: the roster keeps a width only when the owner resizes it; a
+  window keeps its roster scope across remounts and reloads; consecutive text
+  parts of one message draw as one text, so a reference or bold span cut
+  across parts renders; each Make lead button names its agent.
+- The taste guide (docs/taste.md) is the 30 November design direction, with a
+  Status section listing what is not built yet.
 
 ## [0.27.4] - 2026-11-30
 

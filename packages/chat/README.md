@@ -56,11 +56,16 @@ type. `createConversationStore` is the panel's transport.
 | The agent's side replaced (409 `stale_attachment`) | Attaches again and keeps its cursor |
 | The conversation reset (410 `conversation_closed`) | Moves to the new conversation |
 | Another window typing | A refused send says so; `takeover()` takes the input |
+| Why a send failed | `trySend()` returns `{ok, run}` or `{ok: false, reason, message}`: a run going here, connecting, watching, another window has the input (403), the host still finishing a run (409), the host not answering (network, 502, 503, 504), or another refusal; `send()` answers the same as a boolean |
+| A second message right after a send | The page is busy from the turn's acceptance (the 202 names its run), not from the run's first event, so the second waits instead of being refused |
 | A turn the host refuses (422) | The message stays, with the reason under it |
 
 It assumes nothing about which agent runs the turns, only the wire (`github.com/hollis-labs/libs/agent/chat`),
 at any base URL. The tests run it against an in-memory host (`test/fake-host.ts`) that follows the wire's
 rules and event shapes. Surface's panel uses it for every configured agent.
+
+`sessionDraft(session)` is a session's unsent text, one value shared by every composer of that session in
+the page and followed in other tabs (kept in `localStorage` as `chat.draft.<session>`).
 
 A window that only watches (`role: "viewer"`) becomes a controller when it takes over. A page that is going
 away should call `dispose()`: it detaches, which releases the input for the next page.

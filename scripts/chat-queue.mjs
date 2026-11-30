@@ -13,6 +13,11 @@
 // from a send's acceptance (the host answers 202 before its run's first event), the line that says
 // why queued messages wait (four cases), Edit, one draft shared by two chat windows, and the chips
 // from the keyboard. Light screenshots apply the gallery's light audit palette to the page.
+//
+// Checks 15 to 17 are the busy wire (Part 2): a run that ends at the reply while background work
+// goes on (the composer is free; the background line counts the tasks), a turn the agent starts
+// by itself (its own run, no owner message, "Started by"), and Send now where the host offers it
+// (capabilities.steer; delivery "now" into the running run, drawn from its chat.steer activity).
 import assert from "node:assert/strict"
 import { spawn } from "node:child_process"
 import { randomUUID } from "node:crypto"
@@ -77,8 +82,10 @@ function fakeSeatHost(token) {
    * How the host takes a turn. `gapMs`: it answers 202 at once and the run's first event follows
    * this long after (busy from acceptance); with `hold` the agent then works until endRun.
    * `unreachable`: the connection drops, as a seat host that is down does (the app answers 502).
+   * `steer`: the conversation takes a message into the running run (capabilities.steer, delivery
+   * "now"); `steerRefused`: it says so but then refuses it (409 steer_unsupported).
    */
-  const mode = { gapMs: 0, hold: false, unreachable: false }
+  const mode = { gapMs: 0, hold: false, unreachable: false, steer: false, steerRefused: false }
   /** A run the host is working on that it has not told the page about (the page thinks it free). */
   let hidden = null
   /** Runs whose run.start has gone out. */
@@ -191,6 +198,7 @@ function fakeSeatHost(token) {
         active_run: conv.activeRun,
         lease: conv.holder ? { attachment: conv.holder } : null,
         generation: 1,
+        capabilities: { deltas: true, steer: mode.steer },
       })
     if (seg[2] === "attachments" && !seg[3] && method === "POST") {
       const a = id("att-")
@@ -259,7 +267,7 @@ function fakeSeatHost(token) {
       return send(res, 200, { attachment: conv.holder })
     }
     if (seg[2] === "turns" && method === "POST") {
-      const turn = { text: body.text, request_id: body.request_id, at: Date.now() }
+      const turn = { text: body.text, request_id: body.request_id, delivery: body.delivery ?? "queue", at: Date.now() }
       if (mode.unreachable) {
         refused.push({ ...turn, code: "unreachable" })
         req.socket.destroy()
@@ -268,6 +276,17 @@ function fakeSeatHost(token) {
       if (conv.holder && conv.holder !== body.attachment) {
         refused.push({ ...turn, code: "lease_required" })
         return send(res, 403, { code: "lease_required", message: "another attachment holds the input" })
+      }
+      if (conv.activeRun && body.delivery === "now") {
+        if (!mode.steer || mode.steerRefused) {
+          refused.push({ ...turn, code: "steer_unsupported" })
+          return send(res, 409, { code: "steer_unsupported", message: "this conversation cannot take a message now" })
+        }
+        // Send now: into the running run, which goes on; the message comes as a chat.steer activity.
+        const run = conv.activeRun
+        turns.push({ ...turn, run })
+        publish([{ verb: "activity", kind: "chat.steer", run_id: run, value: { text: body.text, attachment: body.attachment, request_id: body.request_id } }])
+        return send(res, 202, { run_id: run, cursor: conv.log.length })
       }
       if (conv.activeRun) {
         refused.push({ ...turn, code: "run_active" })
@@ -335,6 +354,33 @@ function fakeSeatHost(token) {
       ])
       return run
     },
+    /**
+     * The agent takes a turn by itself (a background command reported back): a run with no
+     * owner message, whose run.start says who started it and why. It works until endRun.
+     */
+    agentRun(cause) {
+      assert(!conv.activeRun, "fake host: a run is already going")
+      const run = id("run-agent-")
+      publish([
+        {
+          verb: "run.start",
+          run_id: run,
+          meta: { origin: "runner", started_by: "agent", auto: "The agent went on by itself after a background task.", ...(cause ? { cause } : {}) },
+        },
+        { verb: "message.start", run_id: run, role: "assistant", message_id: `${run}-a` },
+        { verb: "part.start", run_id: run, part_id: `${run}-p`, kind: "text", message_id: `${run}-a` },
+        { verb: "part.delta", run_id: run, part_id: `${run}-p`, text: "The build finished; reading its output" },
+      ])
+      return run
+    },
+    /** What the agent runs in the background now (agent.background: the latest replaces the rest). */
+    background(tasks) {
+      publish([{ verb: "activity", kind: "agent.background", value: { tasks } }])
+    },
+    /** The run going now, or null. */
+    activeRun: () => conv.activeRun,
+    /** Whether the stream ever said this run was stopped. */
+    aborted: (run) => conv.log.some((e) => e.verb === "run.abort" && e.run_id === run),
     /** The run in progress finishes. */
     endRun() {
       const run = conv.activeRun
@@ -1064,6 +1110,169 @@ try {
     }
     await until(s14.map(queuedNowhere).join(" && "), at("14. the chips are removed"), 20)
     host.endRun()
+
+    // 15. Free once the agent has replied: the host ends the run at the reply while background
+    // work goes on. The composer is idle, a message posts at once, and the background line counts.
+    const bgLine = `[...document.querySelectorAll('[data-slot="composer-background"]')].filter(${visible})`
+    await until(`!(${working})`, at("15. the agent is free"))
+    check(at("15. before the host says anything of background work there is no background line"), await ev(`${bgLine}.length===0`))
+    const f15 = msg("15 start the build")
+    await typeAndSend(f15)
+    await waitHost(() => sentCount(f15) === 1, at("15. the turn is taken"))
+    // While that turn runs, the agent puts two tasks in the background; its reply ends the run.
+    host.background([
+      { id: "bg-1", label: "Run the build", kind: "shell", state: "running" },
+      { id: "bg-2", label: "Watch the deploy log", kind: "monitor", state: "running" },
+    ])
+    await until(`!(${working}) && ${inThread("Noted (")}`, at("15. the run ended at the reply"), 50)
+    await until(`${bgLine}.some(l=>l.textContent.includes('2 background tasks running'))`, at("15. the background line counts two"), 30)
+    check(at("15. run ended at the reply with background work live: the placeholder is the idle one"), await ev(`${composers}.every(t=>t.placeholder==='Message Queue agent…')`))
+    check(at("15. the background line reads '2 background tasks running', in the composer's waiting slot"), await ev(`${bgLine}.every(l=>l.closest('form')===null && !!l.querySelector('[data-slot="badge-dot"]'))`))
+    await sleep(400)
+    await shot(`f-background-${width}-dark`)
+    await inLight(() => shot(`f-background-${width}-light`))
+    // Its labels are a click away.
+    await clickAt(`${bgLine}[0].querySelector('button[aria-label="Show the background tasks"]')`)
+    await until(`[...document.querySelectorAll('[data-slot="background-tasks"] li')].map(l=>l.textContent).join('|').includes('Run the build') && [...document.querySelectorAll('[data-slot="background-tasks"] li')].length===2`, at("15. the popover lists the tasks"), 20)
+    check(at("15. selecting the line lists the two tasks by label"), true)
+    await shot(`f-background-labels-${width}-dark`)
+    await inLight(() => shot(`f-background-labels-${width}-light`))
+    await pressKey("Escape")
+    await until(`!document.querySelector('[data-slot="background-tasks"]')`, at("15. the popover closes"), 20)
+    const g15 = msg("15 while the build runs")
+    const postedBefore = Date.now()
+    await typeAndSend(g15)
+    await waitHost(() => sentCount(g15) === 1, at("15. the next message posts at once"))
+    check(at(`15. with background work live, Send posts at once (${Date.now() - postedBefore} ms, never queued, never refused)`), attempts(g15) === 1 && (await ev(queuedNowhere(g15))))
+    await until(`!(${working})`, at("15. the reply ends that run too"), 50)
+    host.background([])
+    await until(`${bgLine}.length===0`, at("15. zero tasks: the line goes"), 30)
+    check(at("15. with zero background tasks the line is absent"), true)
+
+    // 16. A turn the agent takes by itself: its own run, no owner message, and its header says why.
+    await until(`!(${working})`, at("16. the agent is free"))
+    const cause = 'Background command "Run the build" completed (exit code 0)'
+    const agentRunId = host.agentRun(cause)
+    const startedRow = `document.querySelector('[data-turn-start]')`
+    await until(`!!${startedRow} && ${startedRow}.textContent.includes(${JSON.stringify(`Started by Queue agent: ${cause}`)})`, at("16. the agent-started turn shows who started it"), 50)
+    check(at("16. the agent-started turn's header meta reads 'Started by Queue agent: <cause>'"), true)
+    check(
+      at("16. no owner message comes before it in its run"),
+      await ev(`(()=>{const rows=[...document.querySelectorAll('[data-slot="conversation-content"] [data-row]')].filter(${visible}); const at=rows.findIndex(r=>r.hasAttribute('data-turn-start')); return at>0 && rows[at].getAttribute('data-item').startsWith(${JSON.stringify(`${agentRunId}:`)}) && rows[at-1].dataset.row!=='user' && !rows.some(r=>r.dataset.row==='user' && r.getAttribute('data-item').startsWith(${JSON.stringify(`${agentRunId}:`)}))})()`),
+    )
+    check(at("16. while it runs the composer is busy like any run"), await ev(working))
+    await shot(`g-agent-started-${width}-dark`)
+    await inLight(() => shot(`g-agent-started-${width}-light`))
+    const g16 = msg("16 sent during the agent's own turn")
+    await typeAndSend(g16)
+    await until(queuedEverywhere(g16), at("16. a message sent during it queues"), 20)
+    check(at("16. a message sent during an agent-started run is queued, not sent"), attempts(g16) === 0)
+    host.endRun()
+    await sentOnce(g16, at("16. it goes after the agent's own run ends"))
+    await until(`${inThread(g16)} && ${queuedNowhere(g16)}`, at("16. in the thread"), 30)
+    check(
+      at("16. it is drawn after the agent's turn"),
+      await ev(`(()=>{const rows=[...document.querySelectorAll('[data-slot="conversation-content"] [data-row]')].filter(${visible}); const a=rows.findIndex(r=>r.hasAttribute('data-turn-start')); const m=rows.findIndex(r=>r.textContent.includes(${JSON.stringify(g16)})); return a>=0 && m>a})()`),
+    )
+    await until(`!(${working})`, at("16. its reply ends that run"), 50)
+
+    // 17. Send now: only where the host takes a message into the running run.
+    const nowHint = `/sends now|⌘|Ctrl/.test(${composers}.map(t=>t.placeholder).join(' '))`
+    const nowControls = `[...document.querySelectorAll('[aria-label="Send now"]')].length + [...document.querySelectorAll('[role="menuitem"]')].filter(i=>/Send now/.test(i.textContent)).length`
+    await startWorking()
+    await until(working, at("17. the agent is working"))
+    const q17 = msg("17 queued, no steer")
+    await typeAndSend(q17)
+    await until(queuedEverywhere(q17), at("17. queued without steer"))
+    await typeOnly("a draft")
+    if (narrow) {
+      await clickAt(`${chipOf(q17)}.querySelector('[data-slot="queued-message-menu"] button')`)
+      await until(`!!document.querySelector('[data-slot="dropdown-menu-content"]')`, at("17. the chip's menu opens without steer"), 20)
+    } else {
+      const chipBox = await ev(`(()=>{const r=${chipOf(q17)}.getBoundingClientRect(); return {x:r.x+r.width/2,y:r.y+r.height/2}})()`)
+      await page.send("Input.dispatchMouseEvent", { type: "mouseMoved", ...chipBox })
+      await until(`getComputedStyle(${chipOf(q17)}.querySelector('[data-chip-actions]')).display!=='none'`, at("17. the chip's actions are out"), 20)
+    }
+    check(at("17. steer false: no Send now control, menu item or key hint anywhere in the page"), (await ev(nowControls)) === 0 && !(await ev(nowHint)))
+    if (narrow) await pressKey("Escape")
+    await clearComposer()
+    await chipAction(q17, "Remove")
+    await until(queuedNowhere(q17), at("17. removed"), 20)
+    host.endRun()
+    await until(`!(${working})`, at("17. free"))
+    // The host takes it from now on: a reload reads its capabilities.
+    host.mode.steer = true
+    await reload()
+    await until(chatShown, at("17. the chat after the reload"))
+    const run17 = host.startRun()
+    await until(working, at("17. the agent is working, with steer"))
+    const steerPlaceholder = `Queue agent is working. Enter queues; ${"Ctrl+Enter"} sends now.`
+    check(at("17. with steer the placeholder says Enter queues and Ctrl+Enter sends now"), await ev(`${composers}.every(t=>t.placeholder===${JSON.stringify(steerPlaceholder)})`))
+    const runRow = `document.querySelector('[data-item=${JSON.stringify(`${run17}:${run17}-p`)}]')`
+    /** Sent now exactly once, into the running run: one request with delivery now, drawn once after the run's own text, not queued, the run not stopped. */
+    const sentNowOnce = async (text, label) => {
+      await waitHost(() => host.turns.some((t) => t.text === text), `${label}: the host receives it`)
+      await until(`${inThread(text)} && ${queuedNowhere(text)}`, `${label}: in the thread, not queued`, 30)
+      await sleep(SETTLE_MS)
+      const t = host.turns.filter((x) => x.text === text)
+      const once = await ev(`[...document.querySelectorAll('[data-slot="conversation-content"] [data-row="user"]')].filter(${visible}).filter(r=>r.textContent.includes(${JSON.stringify(text)})).length`)
+      const after = await ev(`(()=>{const r=${runRow}; const m=[...document.querySelectorAll('[data-slot="conversation-content"] [data-row="user"]')].find(r=>r.textContent.includes(${JSON.stringify(text)})); return !!r && !!m && !!(r.compareDocumentPosition(m) & Node.DOCUMENT_POSITION_FOLLOWING)})()`)
+      check(
+        `${label}: one request with delivery now into the running run (${t.map((x) => x.delivery).join(",")}), drawn once (${once}) inside it, not queued, the run not stopped`,
+        t.length === 1 && attempts(text) === 1 && t[0].delivery === "now" && t[0].run === run17 && once === 1 && after && host.activeRun() === run17 && !host.aborted(run17),
+      )
+    }
+    // From the composer, with the key.
+    const k17 = msg("17 now by key")
+    await typeOnly(k17)
+    await pressKey("Enter", 2)
+    await sentNowOnce(k17, at("17. Ctrl+Enter in the composer"))
+    // From the composer, with the control beside Send.
+    const c17 = msg("17 now by the control")
+    await typeOnly(c17)
+    await until(`[...document.querySelectorAll('form [aria-label="Send now"]')].filter(${visible}).length===1`, at("17. the Send now control is beside Send while drafting"), 20)
+    // Pointing at it shows its name and key; then it is clicked.
+    const nowBox = await ev(`(()=>{const b=[...document.querySelectorAll('form [aria-label="Send now"]')].find(${visible}).getBoundingClientRect(); return {x:b.x+b.width/2,y:b.y+b.height/2}})()`)
+    await page.send("Input.dispatchMouseEvent", { type: "mouseMoved", ...nowBox })
+    await until(`[...document.querySelectorAll('[data-slot="tooltip-content"]')].some(t=>t.textContent.includes('Send now') && t.textContent.includes('Ctrl⏎'))`, at("17. the control names its key"), 20)
+    await sleep(400)
+    await shot(`h-send-now-composer-${width}-dark`)
+    await inLight(() => shot(`h-send-now-composer-${width}-light`))
+    await clickAt(`[...document.querySelectorAll('form [aria-label="Send now"]')].find(${visible})`)
+    await sentNowOnce(c17, at("17. the Send now control in the composer"))
+    // From a chip: queued with Enter, then Send now on the chip (its overlay, or its menu at 390).
+    const p17 = msg("17 now from a chip")
+    await typeAndSend(p17)
+    await until(queuedEverywhere(p17), at("17. queued first"), 20)
+    check(at("17. Enter still queues while the agent works"), attempts(p17) === 0)
+    if (narrow) {
+      await clickAt(`${chipOf(p17)}.querySelector('[data-slot="queued-message-menu"] button')`)
+      await until(`[...document.querySelectorAll('[data-slot="dropdown-menu-content"] [role="menuitem"]')].map(i=>i.textContent.trim()).join('|')==='Send now|Edit|Remove'`, at("17. the chip's menu offers Send now"), 20)
+      await shot(`h-send-now-chip-menu-${width}-dark`)
+      await inLight(() => shot(`h-send-now-chip-menu-${width}-light`))
+      await clickAt(`[...document.querySelectorAll('[data-slot="dropdown-menu-content"] [role="menuitem"]')].find(i=>i.textContent.trim()==='Send now')`)
+    } else {
+      await chipAction(p17, "Send now", `h-send-now-chip-${width}`)
+    }
+    await sentNowOnce(p17, at(`17. Send now from a chip${narrow ? "'s menu" : ""}`))
+    // A host that says it can, then cannot: the reason line, and the message stays queued.
+    host.mode.steerRefused = true
+    const r17 = msg("17 now, refused")
+    await typeAndSend(r17)
+    await until(queuedEverywhere(r17), at("17. queued for the refusal"), 20)
+    if (narrow) {
+      await clickAt(`${chipOf(r17)}.querySelector('[data-slot="queued-message-menu"] button')`)
+      await until(`!!document.querySelector('[data-slot="dropdown-menu-content"]')`, at("17. menu"), 20)
+      await clickAt(`[...document.querySelectorAll('[data-slot="dropdown-menu-content"] [role="menuitem"]')].find(i=>i.textContent.trim()==='Send now')`)
+    } else await chipAction(r17, "Send now")
+    await until(reasonIs("Not sent now. Queue agent cannot take a message while it works; it goes when it finishes."), at("17. steer refused: the line"), 30)
+    check(at("17. steer_unsupported: the reason line says so with Retry, and the message stays queued"), (await ev(hasRetry)) && (await ev(queuedEverywhere(r17))) && sentCount(r17) === 0)
+    host.mode.steerRefused = false
+    host.endRun()
+    await sentOnce(r17, at("17. the refused one goes when the run ends"), 1)
+    check(at("17. the run was never stopped by Send now"), !host.aborted(run17))
+    await until(`!(${working})`, at("17. free again"))
+    host.mode.steer = false
   }
 
   check("the fake seat host was only reached with the token", host.unauthorized() === 0)

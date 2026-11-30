@@ -80,15 +80,19 @@ const ev = (e: Omit<StreamEvent, "seq">): StreamEvent => ({ ...e, seq: ++seq })
 /** Pieces of a text cut at the given offsets. */
 const cut = (s: string, at: number[]) => [...at, s.length].map((n, i) => s.slice(i ? at[i - 1] : 0, n))
 
-/** One assistant message of text parts. Live: every delta. History: no deltas, as the host replays it. */
-function wire(texts: string[], how: "live" | "history" | "streaming"): StreamEvent[] {
+/**
+ * A turn of assistant messages, one text part each (or, with `parts`, one message of consecutive
+ * text parts, which the chat draws as one text). Live: every delta. History: no deltas, as the
+ * host replays it.
+ */
+function wire(texts: string[], how: "live" | "history" | "streaming", parts = false): StreamEvent[] {
   const run = `run-${seq}`
-  const out = [
-    ev({ verb: "run.start", run_id: run }),
-    ev({ verb: "message.start", run_id: run, role: "assistant", message_id: `m-${run}` }),
-  ]
+  const out = [ev({ verb: "run.start", run_id: run })]
+  const message = (i: number) => (parts ? `m-${run}` : `m-${run}-${i}`)
   texts.forEach((text, i) => {
     const part = `text-${i}`
+    if (!parts || i === 0)
+      out.push(ev({ verb: "message.start", run_id: run, role: "assistant", message_id: message(i) }))
     out.push(ev({ verb: "part.start", run_id: run, part_id: part, kind: "text" }))
     // Cuts inside the scheme, the ULID, the link's label and its address.
     if (how !== "history")
@@ -96,19 +100,17 @@ function wire(texts: string[], how: "live" | "history" | "streaming"): StreamEve
         out.push(ev({ verb: "part.delta", run_id: run, part_id: part, text: piece }))
     const open = how === "streaming" && i === texts.length - 1
     if (!open) out.push(ev({ verb: "part.end", run_id: run, part_id: part, final: { text } }))
+    if (!open && (!parts || i === texts.length - 1))
+      out.push(ev({ verb: "message.end", run_id: run, message_id: message(i) }))
   })
-  if (how !== "streaming")
-    out.push(
-      ev({ verb: "message.end", run_id: run, message_id: `m-${run}` }),
-      ev({ verb: "run.finish", run_id: run, reason: "stop" }),
-    )
+  if (how !== "streaming") out.push(ev({ verb: "run.finish", run_id: run, reason: "stop" }))
   return out
 }
 
 /** The text items the chat would draw for those events. */
-function items(texts: string[], how: "live" | "history" | "streaming"): ChatItem[] {
+function items(texts: string[], how: "live" | "history" | "streaming", parts = false): ChatItem[] {
   let state = initialState
-  for (const e of wire(texts, how)) state = reduceConversation(state, e)
+  for (const e of wire(texts, how, parts)) state = reduceConversation(state, e)
   return state.ids.map((id) => state.items[id] as ChatItem).filter((it) => it.kind === "text")
 }
 
@@ -247,6 +249,52 @@ describe("references in the Agent chat (server render of the chat's own componen
     const text = words(fx.renderItems(list))
     assert.match(text, /Your decision is recorded at 01M8…N6Q8\./)
     assert.match(text, /Updated and merged PR #46; remote main is 4d584dc\./)
+  })
+
+  it("draws a message the host cut into text parts as one text: one chip, and bold that is bold", async () => {
+    // As the owner's chat stored it: a reference and a bold label each cut across two parts.
+    const SPLIT = [
+      "I wrote the evidence up as tesseract:01M8",
+      "N6MY3REK6DRRT2S3CNZQ0V and replied.\n\n- **Message c",
+      "leanup:** the routing",
+    ]
+    for (const how of ["live", "history", "streaming"] as const) {
+      const list = items(SPLIT, how, true)
+      assert.equal(list.length, 1, `${how}: one text item`)
+      const html = fx.renderItems(list)
+      const c = chips(html)
+      assert.deepEqual(
+        c.map(({ kind, copy }) => [kind, copy]),
+        [["tesseract.item", "tesseract:01M8N6MY3REK6DRRT2S3CNZQ0V"]],
+        `${how}: the reference is one chip`,
+      )
+      assert.match(html, /<strong[^>]*>Message cleanup:<\/strong>/, `${how}: the bold label is bold`)
+      assert.doesNotMatch(words(html), /\*\*/, `${how}: no literal asterisks`)
+      assert.match(words(html), /I wrote the evidence up as 01M8…ZQ0V and replied\./, `${how}: prose intact`)
+    }
+  })
+
+  it("keeps text parts with a tool call between them apart", () => {
+    let state = initialState
+    const run = `run-${seq}`
+    for (const e of [
+      ev({ verb: "run.start", run_id: run }),
+      ev({ verb: "message.start", run_id: run, role: "assistant", message_id: `m-${run}` }),
+      ev({ verb: "part.start", run_id: run, part_id: "a", kind: "text" }),
+      ev({ verb: "part.end", run_id: run, part_id: "a", final: { text: "Before the **call" } }),
+      ev({ verb: "part.start", run_id: run, part_id: "t", kind: "tool_call", meta: { name: "Bash" } }),
+      ev({ verb: "part.end", run_id: run, part_id: "t", final: {} }),
+      ev({ verb: "part.start", run_id: run, part_id: "b", kind: "text" }),
+      ev({ verb: "part.end", run_id: run, part_id: "b", final: { text: "** after it." } }),
+    ])
+      state = reduceConversation(state, e)
+    const list = state.ids.map((id) => state.items[id] as ChatItem).filter((it) => it.kind === "text")
+    assert.deepEqual(
+      list.map((it) => it.kind === "text" && it.text),
+      ["Before the **call", "** after it."],
+    )
+    const html = fx.renderItems(list)
+    assert.doesNotMatch(html, /<strong/, "nothing is joined across the call")
   })
 
   it("keeps the reference and says so when the lookup hangs, fails or finds nothing", async () => {

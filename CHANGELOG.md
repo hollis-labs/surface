@@ -5,6 +5,24 @@ One version for the whole of Surface: the registry at the tag, the Go module and
 
 ## Unreleased
 
+- Gallery specimens have addresses, and one can be drawn on a page of its
+  own from the published packages. Every specimen has a stable id,
+  `<section>/<name>` (`controls/button-outline`, `cards/card-approval-open`),
+  written to the DOM as `data-gallery-specimen`. `@hollis-labs/surface-page/gallery`
+  now also exports the catalogue, `SPECIMENS` (id, section, item, variant,
+  state, title) and `specimenById`; `GALLERY_SECTIONS` and `GALLERY_PALETTES`;
+  `InPalette`, `Section` and `Specimen` (which now takes the `id`);
+  `SpecimenView`, one specimen alone at the width it is given; and
+  `mountSpecimen(root)`, the page of one specimen,
+  `?specimen=<id>&palette=<id>&theme=light|dark&type=mixed|mono`, which tells a
+  page that frames it the specimen's height. An app builds that page with a
+  three-line entry (registry/README.md, "One specimen on its own page"); it
+  needs every registry item installed (`surface-ui add --all`). In this
+  repository it is `gallery.html?specimen=<id>`. The ids are kept in
+  `web/src/gallery/specimen-ids.json`: renaming or removing one is a change to a
+  published address. `npm run test:gallery-specimens` checks that every id is
+  drawn once and alone; `npm run pack-check` builds the page in an app from the
+  tarballs and frames it at 390 and 1280, in two palettes and both modes.
 - Agent chat on the busy wire (libs agent/chat v0.4.0). A run ends at the
   agent's reply, so the composer is free while background work goes on; that
   work is one quiet line above the composer ("2 background tasks running"),

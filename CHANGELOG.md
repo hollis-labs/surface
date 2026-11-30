@@ -5,6 +5,8 @@ One version for the whole of Surface: the registry at the tag, the Go module and
 
 ## Unreleased
 
+## [0.27.4] - 2026-11-30
+
 - Keep a chat message queued while the agent works until it is sent. Bringing
   another window to the front, closing the chat window or reloading the page
   no longer drops it: it still goes, once, when the run ends. The queue is

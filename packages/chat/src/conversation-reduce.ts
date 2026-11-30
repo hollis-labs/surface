@@ -11,6 +11,7 @@
  */
 import {
   append,
+  type BackgroundTask,
   type ChatItem,
   type ChatState,
   endRun,
@@ -48,6 +49,21 @@ const record = (v: unknown): Record<string, unknown> =>
 function finalText(final: unknown): string | undefined {
   const text = record(final).text
   return typeof text === "string" ? text : undefined
+}
+
+const text = (v: unknown): string | undefined => (typeof v === "string" && v ? v : undefined)
+
+/** The tasks of an agent.background activity; anything malformed is left out. */
+function backgroundTasks(value: Record<string, unknown>): BackgroundTask[] {
+  const tasks = Array.isArray(value.tasks) ? value.tasks : []
+  const out: BackgroundTask[] = []
+  for (const t of tasks) {
+    const r = record(t)
+    const id = text(r.id) ?? text(r.label)
+    if (!id) continue
+    out.push({ id, label: text(r.label) ?? id, kind: text(r.kind) ?? "task", state: text(r.state) ?? "running" })
+  }
+  return out
 }
 
 /** The label of a message the app wrote and nobody typed, from the turn's meta. */
@@ -118,8 +134,21 @@ export function reduceConversation(state: ChatState, ev: StreamEvent): ChatState
     if (ev.kind === "chat.generation" && typeof value.generation === "number") {
       return { ...s, generation: value.generation, holder: null }
     }
+    if (ev.kind === "chat.steer") {
+      // A message the owner sent into the running run ("send now"): drawn as the owner's
+      // message at this point of the run. The page that sent it already shows it (by request id).
+      const said = text(value.text) ?? ""
+      const request = text(value.request_id)
+      const id = request ? userItemId(request) : `${ev.run_id || "run"}:steer:${ev.seq}`
+      const had = s.items[id]
+      if (had?.kind === "user") return said && !had.text ? patch(s, id, () => ({ ...had, text: said })) : s
+      return append(s, { kind: "user", id, text: said })
+    }
     if (ev.kind !== "chat.approval") return s
   }
+  // What the agent runs in the background: the latest says it all.
+  if (ev.verb === "activity" && ev.kind === "agent.background")
+    return { ...s, background: backgroundTasks(record(ev.value)) }
   if (ev.verb === "gap") {
     // What was being drawn of the run in progress cannot be trusted: drop it and say so.
     // A joined text keeps its finished parts: only the open ones are dropped.
@@ -151,7 +180,17 @@ export function reduceConversation(state: ChatState, ev: StreamEvent): ChatState
   if (ev.verb === "run.start" || (cur.run !== ev.run_id && !TERMINAL.has(ev.verb))) {
     if (cur.run && cur.run !== ev.run_id) cur = endRun(cur)
     cur = { ...startRun(unjoined(cur), ev.run_id), error: "" }
-    if (ev.verb === "run.start") return cur
+    if (ev.verb === "run.start") {
+      // A turn the agent took by itself: no owner message, and its header says so.
+      const meta = record(ev.meta)
+      if (meta.started_by === "agent" && !cur.agentRuns?.[ev.run_id]) {
+        const auto = text(meta.auto)
+        const cause = text(meta.cause)
+        const start = { ...(auto ? { auto } : {}), ...(cause ? { cause } : {}) }
+        cur = { ...cur, agentRuns: { ...cur.agentRuns, [ev.run_id]: start } }
+      }
+      return cur
+    }
   }
   if (cur.run !== ev.run_id) return cur
   const run = ev.run_id
@@ -204,7 +243,12 @@ export function reduceConversation(state: ChatState, ev: StreamEvent): ChatState
         const parts = { ...base.parts, [first]: `${JOIN}${prior.id}`, [ev.part_id]: `${JOIN}${prior.id}` }
         return withSegments({ ...base, parts }, prior.id, [...segments, { part: ev.part_id, text: "", open: true }])
       }
-      return reduceEvent(cur, ev)
+      const next = reduceEvent(cur, ev)
+      // An agent-started run's header goes on its first text.
+      const start = next.agentRuns?.[run]
+      if (start && !start.first && ev.kind === "text" && ev.part_id && next.items[key(ev.part_id)])
+        return { ...next, agentRuns: { ...next.agentRuns, [run]: { ...start, first: key(ev.part_id) } } }
+      return next
     }
     case "part.delta": {
       const kind = ev.part_id ? cur.parts[ev.part_id] : undefined

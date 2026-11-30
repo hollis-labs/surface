@@ -50,12 +50,14 @@ test("a reload shows the history without replaying deltas, and a second tab sees
   await until(() => reloaded.get().loaded && reloaded.get().ids.length === 4)
   assert.deepEqual(shown(reloaded.get()), shown(first.get()))
   assert.deepEqual(shown(reloaded.get()), ["user: one", "agent: You said one.", "user: two", "agent: You said two."])
-  // History is one window read, drawn at once; the stream is followed after its head.
+  // History is one window read, drawn at once; the stream is followed after its head. What the
+  // conversation can do (capabilities.steer) is read once, beside it.
   const head = host.conversation().log.length
   const paths = host.requests.slice(before).map((r) => `${r.method} ${r.path.replace(/att-\d+/, "att")}`)
   assert.deepEqual(paths, [
     "POST /agents/desk/conversation",
     `POST /conversations/${host.conversation().id}/attachments`,
+    `GET /conversations/${host.conversation().id}`,
     `GET /conversations/${host.conversation().id}/history?runs=13`,
     `GET /conversations/${host.conversation().id}/events?attachment=att&after=${head}`,
   ])

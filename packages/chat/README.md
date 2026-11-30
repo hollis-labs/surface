@@ -57,6 +57,9 @@ type. `createConversationStore` is the panel's transport.
 | The conversation reset (410 `conversation_closed`) | Moves to the new conversation |
 | Another window typing | A refused send says so; `takeover()` takes the input |
 | Why a send failed | `trySend()` returns `{ok, run}` or `{ok: false, reason, message}`: a run going here, connecting, watching, another window has the input (403), the host still finishing a run (409), the host not answering (network, 502, 503, 504), or another refusal; `send()` answers the same as a boolean |
+| A message into the running run | `trySend(text, {now: true})` posts delivery "now" where `state.steer` (the conversation's `capabilities.steer`) is true; the 202 names the active run, which goes on, and the message is drawn from its `chat.steer` activity once (by request id). 409 `steer_unsupported` is the reason `unsupported` |
+| Background work | `state.background` is the latest `agent.background` activity's tasks (`[]`: none; undefined: the host never said), from the stream or history |
+| A turn the agent started by itself | `state.agentRuns[run]` holds `run.start.meta`'s `auto` and `cause`, and `first`, the run's first text item |
 | A second message right after a send | The page is busy from the turn's acceptance (the 202 names its run), not from the run's first event, so the second waits instead of being refused |
 | A turn the host refuses (422) | The message stays, with the reason under it |
 

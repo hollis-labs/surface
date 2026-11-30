@@ -40,6 +40,11 @@ export interface FakeHost {
   dropStreams: () => void
   requests: { method: string; path: string; body: unknown; headers: Record<string, string> }[]
   conversation: () => Conv
+  /**
+   * Whether the conversation takes a message into the running run (capabilities.steer, and
+   * delivery "now"). undefined: GET /conversations/{id} is not served, as on an older host.
+   */
+  steer: (on: boolean | undefined) => void
 }
 
 const json = (status: number, body: unknown) =>
@@ -52,6 +57,7 @@ export function fakeHost(): FakeHost {
   let current = ""
   let scripted: (run: string, text: string) => Ev[] = () => []
   let refusal: { code: string; message: string } | null = null
+  let steer: boolean | undefined
   const requests: FakeHost["requests"] = []
 
   const make = (): Conv => {
@@ -207,6 +213,16 @@ export function fakeHost(): FakeHost {
       })
       return new Response(stream, { status: 200, headers: { "Content-Type": "text/event-stream" } })
     }
+    if (!seg[2] && method === "GET") {
+      if (steer === undefined) return json(404, { code: "not_found", message: "no such route" })
+      return json(200, {
+        conversation_id: c.id,
+        head: c.log.length,
+        active_run: c.activeRun,
+        generation: c.generation,
+        capabilities: { deltas: true, steer },
+      })
+    }
     if (!known(body?.attachment)) return stale(c)
     if (seg[2] === "lease" && seg[3] === "takeover") {
       const previous = c.holder
@@ -236,6 +252,19 @@ export function fakeHost(): FakeHost {
     if (seg[2] === "turns") {
       if (c.holder && c.holder !== body.attachment)
         return json(403, { code: "lease_required", message: "another attachment holds the input" })
+      if (c.activeRun && body.delivery === "now") {
+        if (!steer) return json(409, { code: "steer_unsupported", message: "this conversation cannot take it now" })
+        // Into the running run, which goes on: the message comes on the stream as an activity.
+        publishTo(c, [
+          {
+            verb: "activity",
+            run_id: c.activeRun,
+            kind: "chat.steer",
+            value: { text: body.text, attachment: body.attachment, request_id: body.request_id },
+          },
+        ])
+        return json(202, { run_id: c.activeRun, cursor: c.log.length })
+      }
       if (c.activeRun) return json(409, { code: "run_active", message: "a run is going" })
       if (refusal) {
         const r = refusal
@@ -319,6 +348,9 @@ export function fakeHost(): FakeHost {
     },
     requests,
     conversation: () => convs.get(current) as Conv,
+    steer: (on) => {
+      steer = on
+    },
   }
 }
 

@@ -60,6 +60,26 @@ export interface InterruptedOffer {
   reason: string
 }
 
+/** One thing the agent runs in the background (agent.background): a command, a workflow, a monitor. */
+export interface BackgroundTask {
+  id: string
+  label: string
+  /** "shell", "workflow", "monitor" or "task". */
+  kind: string
+  /** "running" or "paused". */
+  state: string
+}
+
+/** A run the agent started by itself (run.start meta started_by "agent"): why, and its first text. */
+export interface AgentStart {
+  /** The host's sentence for it. */
+  auto?: string
+  /** What prompted it, in the adapter's words, when known. */
+  cause?: string
+  /** The run's first text item: where its header says who started it. */
+  first?: string
+}
+
 export interface ChatState {
   /** Whether the host has an agent and a model, once asked. */
   host: { available: boolean; ready: boolean; model: string } | null
@@ -88,6 +108,15 @@ export interface ChatState {
   older?: { more: boolean; loading: boolean }
   /** On the conversation wire: the first item each run drew, by run id (to scroll to a search hit). */
   runItems?: Readonly<Record<string, string>>
+  /**
+   * On the conversation wire: what the agent runs in the background, as the host last said
+   * (agent.background; the latest replaces the rest, [] is none). Undefined while the host never said.
+   */
+  background?: readonly BackgroundTask[]
+  /** On the conversation wire: the runs the agent started by itself, by run id. */
+  agentRuns?: Readonly<Record<string, AgentStart>>
+  /** On the conversation wire: the host takes a message into a running run (capabilities.steer). */
+  steer?: boolean
   /**
    * On the conversation wire, while its run is followed: the text parts a joined text item is
    * made of, in order, by item id. The item's text is their texts, one after another.

@@ -49,6 +49,7 @@ import {
 import { GhostCursor } from "./GhostCursor"
 import { InboxBadge } from "./InboxBadge"
 import { matches, parseKeys, showKeys } from "./keys"
+import { menuPins } from "./menuPins"
 import { moduleApi } from "./moduleApi"
 import { narrowProjection, useNarrow } from "./narrow"
 import { type NavItemDef, type NavTreeNode, useNavTree } from "./navGroups"
@@ -359,26 +360,15 @@ export function Desktop({ modules }: DesktopProps) {
           <DropdownMenuContent className="min-w-60" sideOffset={8}>
             <NavMenuBranch nodes={navTree} onSelectItem={handleNavSelect} />
             <DropdownMenuSeparator />
-            <DropdownMenuItem onClick={() => void desk.open("surface.gallery", { args: { section: "cards" } })}>
-              <Icon name="swatch-book" size={15} />
-              <span>Cards &amp; Components Preview</span>
-            </DropdownMenuItem>
-            <DropdownMenuItem onClick={() => void desk.open("align")}>
-              <Icon name="git-compare-arrows" size={15} />
-              <span>Visual Alignment &amp; Drop Pad</span>
-            </DropdownMenuItem>
-            <DropdownMenuItem onClick={() => void desk.open("trackers")}>
-              <Icon name="list-checks" size={15} />
-              <span>Native Trackers</span>
-            </DropdownMenuItem>
-            <DropdownMenuItem onClick={() => void desk.open("usage")}>
-              <Icon name="gauge" size={15} />
-              <span>Usage Monitor</span>
-            </DropdownMenuItem>
-            <DropdownMenuItem onClick={() => void desk.open("surface.workflows", { args: { tab: "samples" } })}>
-              <Icon name="sparkles" size={15} />
-              <span>Workflow Golden Samples</span>
-            </DropdownMenuItem>
+            {menuPins((view) => !!viewById(view)).map((pin) => (
+              <DropdownMenuItem
+                key={pin.view}
+                onClick={() => void desk.open(pin.view, pin.args ? { args: pin.args } : undefined)}
+              >
+                <Icon name={pin.icon} size={15} />
+                <span>{pin.label}</span>
+              </DropdownMenuItem>
+            ))}
             <DropdownMenuSeparator />
             <DropdownMenuItem onClick={() => void desk.open("surface.settings", { args: { section: "navigation" } })}>
               <Icon name="folder-tree" size={15} />

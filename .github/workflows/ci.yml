@@ -52,6 +52,15 @@ jobs:
           git diff --exit-code -- examples web/src/generated
       - name: Build the demo preset (page, then binary)
         run: make all
+      - name: Workbench at narrow and wide window sizes
+        run: npm run test:workbench -- --out artifacts/workbench-responsive
+      - name: Workbench report and screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: workbench-responsive
+          path: artifacts/workbench-responsive
+          if-no-files-found: ignore
       - run: go vet ./...
       - run: go test -race ./...
       - uses: golangci/golangci-lint-action@v7

@@ -130,10 +130,10 @@ export function Diff() {
       title="Diff"
       about="DiffView: a modified file with two hunks, collapsed context and a note; an added file; a removed one ending without a newline; a moved one with a long path; a long unbroken line; binary and too-large summaries. It draws no surface or scroller of its own: on the page, in a Card, in a narrow container (one number column) and in a Dialog."
     >
-      <Specimen label="DiffView on the page" wide>
+      <Specimen id="display/diff-view" label="DiffView on the page" wide>
         <DiffView files={FILES} data-testid="diff-view-inline" className="w-full" />
       </Specimen>
-      <Specimen label="DiffView in a Card" wide>
+      <Specimen id="display/diff-view-card" label="DiffView in a Card" wide>
         <Card className="w-full">
           <CardHeader>
             <CardTitle>Definition review</CardTitle>
@@ -144,15 +144,15 @@ export function Diff() {
           </CardContent>
         </Card>
       </Specimen>
-      <Specimen label="DiffView in a narrow container: one number column">
+      <Specimen id="display/diff-view-narrow" label="DiffView in a narrow container: one number column">
         <div className="w-full max-w-xs">
           <DiffView files={[FILES[0], FILES[2], FILES[3]]} data-testid="diff-view-narrow" />
         </div>
       </Specimen>
-      <Specimen label="DiffView in a Dialog: the DialogBody scrolls">
+      <Specimen id="display/diff-view-dialog" label="DiffView in a Dialog: the DialogBody scrolls">
         <DiffDialog />
       </Specimen>
-      <Specimen label="DiffView with no files">
+      <Specimen id="display/diff-view-empty" label="DiffView with no files">
         <DiffView files={[]} className="w-full" />
       </Specimen>
     </Section>

@@ -35,7 +35,7 @@ export function Display() {
     <>
       <Section title="Rows" about="Item in each variant and size; a Table.">
         {(["default", "outline", "muted"] as const).map((v) => (
-          <Specimen key={v} label={`Item variant="${v}"`}>
+          <Specimen key={v} id={`display/item-${v}`} label={`Item variant="${v}"`}>
             <Item variant={v}>
               <ItemMedia variant="icon">
                 <FileText />
@@ -52,7 +52,7 @@ export function Display() {
             </Item>
           </Specimen>
         ))}
-        <Specimen label='Item size="sm" and "xs"'>
+        <Specimen id="display/item-sizes" label='Item size="sm" and "xs"'>
           <div className="flex w-full flex-col gap-1">
             <Item size="sm" variant="outline">
               <ItemContent>
@@ -66,7 +66,7 @@ export function Display() {
             </Item>
           </div>
         </Specimen>
-        <Specimen label="Table" wide>
+        <Specimen id="display/table" label="Table" wide>
           <Table>
             <TableCaption>The modules of this app.</TableCaption>
             <TableHeader>
@@ -89,7 +89,7 @@ export function Display() {
         </Specimen>
       </Section>
       <Section title="Regions">
-        <Specimen label="Card: default and sm">
+        <Specimen id="display/card" label="Card: default and sm">
           <Card className="w-full">
             <CardHeader>
               <CardTitle>A card</CardTitle>
@@ -112,7 +112,7 @@ export function Display() {
             </CardHeader>
           </Card>
         </Specimen>
-        <Specimen label="Empty">
+        <Specimen id="display/empty" label="Empty">
           <Empty className="border border-dashed border-border">
             <EmptyHeader>
               <EmptyMedia variant="icon">
@@ -126,7 +126,7 @@ export function Display() {
             </EmptyContent>
           </Empty>
         </Specimen>
-        <Specimen label="ScrollArea">
+        <Specimen id="display/scroll-area" label="ScrollArea">
           <ScrollArea className="h-28 w-full rounded-md border border-border">
             <div className="flex flex-col gap-1 p-2 text-sm">
               {Array.from({ length: 12 }, (_, i) => `Line ${i + 1}`).map((l) => (
@@ -135,7 +135,7 @@ export function Display() {
             </div>
           </ScrollArea>
         </Specimen>
-        <Specimen label="ResizablePanelGroup">
+        <Specimen id="display/resizable" label="ResizablePanelGroup">
           <div className="h-28 w-full rounded-md border border-border">
             <ResizablePanelGroup orientation="horizontal">
               <ResizablePanel defaultSize="40" className="grid place-items-center text-sm">
@@ -146,7 +146,7 @@ export function Display() {
             </ResizablePanelGroup>
           </div>
         </Specimen>
-        <Specimen label="Collapsible (open)">
+        <Specimen id="display/collapsible" label="Collapsible (open)">
           <Collapsible defaultOpen className="w-full">
             <CollapsibleTrigger render={<Button variant="ghost" size="sm" />}>
               <Folder /> Details
@@ -156,7 +156,7 @@ export function Display() {
             </CollapsibleContent>
           </Collapsible>
         </Specimen>
-        <Specimen label="Breadcrumb and Separator">
+        <Specimen id="display/breadcrumb" label="Breadcrumb and Separator">
           <Breadcrumb>
             <BreadcrumbList>
               <BreadcrumbItem>
@@ -176,7 +176,7 @@ export function Display() {
         </Specimen>
       </Section>
       <Section title="Status">
-        <Specimen label="Spinner, Skeleton, Progress">
+        <Specimen id="display/status" label="Spinner, Skeleton, Progress">
           <Spinner />
           <div className="flex w-40 flex-col gap-1.5">
             <Skeleton className="h-3 w-full" />
@@ -184,7 +184,7 @@ export function Display() {
           </div>
           <Progress value={62} className="w-40" aria-label="62 percent" />
         </Specimen>
-        <Specimen label="Avatar: sizes and a group">
+        <Specimen id="display/avatar" label="Avatar: sizes and a group">
           <Avatar size="sm">
             <AvatarFallback>AL</AvatarFallback>
           </Avatar>

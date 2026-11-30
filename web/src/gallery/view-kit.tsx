@@ -130,7 +130,7 @@ export function ViewKit() {
   return (
     <div className="flex flex-col gap-4">
       <Section title="Type roles and variants">
-        <Specimen label="Semantic roles preserve HTML meaning" wide>
+        <Specimen id="view-kit/type-roles" label="Semantic roles preserve HTML meaning" wide>
           <div className="flex w-full flex-col gap-2">
             {(["meta", "label", "chrome", "body", "title", "heading", "reading"] as TypeRole[]).map((role) => (
               <Text as="p" key={role} variant={role}>
@@ -140,7 +140,7 @@ export function ViewKit() {
             <SectionLabel>Eyebrow section label</SectionLabel>
           </div>
         </Specimen>
-        <Specimen label="Default and compact control geometry">
+        <Specimen id="view-kit/control-geometry" label="Default and compact control geometry">
           <div className="flex w-full flex-col gap-2">
             <Input aria-label="Default input" placeholder="Default input" />
             <InputGroup controlSize="xs">
@@ -165,7 +165,7 @@ export function ViewKit() {
         </Specimen>
       </Section>
       <Section title="Shared view composition">
-        <Specimen label="Header with responsive action overflow" wide>
+        <Specimen id="view-kit/view-header" label="Header with responsive action overflow" wide>
           <div className="w-full">
             <ViewHeader
               title="Registry records"
@@ -186,7 +186,7 @@ export function ViewKit() {
             />
           </div>
         </Specimen>
-        <Specimen label="Dense native interactive rows">
+        <Specimen id="view-kit/item-dense" label="Dense native interactive rows">
           <ItemGroup density="dense">
             {[
               "Selected record",
@@ -212,7 +212,7 @@ export function ViewKit() {
             ))}
           </ItemGroup>
         </Specimen>
-        <Specimen label="Compact controls">
+        <Specimen id="view-kit/compact-controls" label="Compact controls">
           <Input controlSize="xs" aria-label="Compact input" placeholder="Filter records" />
           <Kbd size="xs">⌘ K</Kbd>
           <Button size="xs">Action</Button>
@@ -221,7 +221,7 @@ export function ViewKit() {
           </Button>
           <DockHandle side="left" expanded onToggle={() => {}} label="Collapse details" />
         </Specimen>
-        <Specimen label="Semantic status and progress">
+        <Specimen id="view-kit/status-tones" label="Semantic status and progress">
           <div className="flex w-full flex-col gap-2">
             {tones.map((tone) => (
               <div key={tone} className="flex items-center gap-2">
@@ -233,7 +233,7 @@ export function ViewKit() {
             ))}
           </div>
         </Specimen>
-        <Specimen label="Inline answerable card">
+        <Specimen id="view-kit/card-confirm-inline" label="Inline answerable card">
           <CardConfirm
             density="inline"
             title="Confirm action"
@@ -242,7 +242,7 @@ export function ViewKit() {
             onRespond={() => {}}
           />
         </Specimen>
-        <Specimen label="Renderer-only feedback">
+        <Specimen id="view-kit/feedback" label="Renderer-only feedback">
           <div className="flex w-full flex-col gap-2">
             <Toast title="Saved" description="Your record is ready." tone="success" onDismiss={() => {}} />
             {(["idle", "dragging", "accepted", "rejected", "busy"] as const).map((state) => (
@@ -252,10 +252,10 @@ export function ViewKit() {
         </Specimen>
       </Section>
       <Section title="Response failure and retry">
-        <Specimen label="Rejected standard response retains input">
+        <Specimen id="view-kit/response-rejected" label="Rejected standard response retains input">
           <FailureCard />
         </Specimen>
-        <Specimen label="Rejected Other response retains input">
+        <Specimen id="view-kit/response-rejected-other" label="Rejected Other response retains input">
           <FailureCard other />
         </Specimen>
       </Section>
@@ -263,10 +263,10 @@ export function ViewKit() {
         title="Window overlay boundaries"
         about="Open one window’s dialog, then use its sibling. Escape affects the active scope."
       >
-        <Specimen label="Two modals opened together; only the top is active" wide>
+        <Specimen id="view-kit/window-scope-stacked" label="Two modals opened together; only the top is active" wide>
           <SimultaneousOverlays />
         </Specimen>
-        <Specimen label="Two independent window owners" wide>
+        <Specimen id="view-kit/window-scope-siblings" label="Two independent window owners" wide>
           <div className="flex w-full flex-col gap-3 md:flex-row">
             <OverlayWindow name="A" />
             <OverlayWindow name="B" />

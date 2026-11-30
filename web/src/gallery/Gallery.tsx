@@ -40,7 +40,8 @@ const LIGHT_FIXTURE: Palette = {
   magenta: "#943d87",
   cyan: "#00727a",
 }
-const GALLERY_PALETTES = [...PALETTES, LIGHT_FIXTURE]
+/** The palettes the gallery offers: every shipped palette, then a light fixture (`audit-light`). */
+export const GALLERY_PALETTES: readonly Palette[] = [...PALETTES, LIGHT_FIXTURE]
 const galleryPaletteById = (id: string) => GALLERY_PALETTES.find((p) => p.id === id)
 
 /** The sections, in order. Their ids name the screenshots. */
@@ -58,6 +59,12 @@ export const SECTIONS = [
   { id: "ade", title: "ADE", draw: Ade },
   { id: "windows", title: "Windows", draw: Windows },
 ] as const
+
+/** The gallery's tabs, in order: a specimen's `section` is one of these ids. */
+export const GALLERY_SECTIONS: readonly { id: string; title: string }[] = SECTIONS.map(({ id, title }) => ({
+  id,
+  title,
+}))
 
 /**
  * A design job's draft on its own: every section marked as the job's draft (`<Section

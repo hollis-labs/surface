@@ -206,7 +206,7 @@ function ReviewWindow() {
 export function Overlays() {
   return (
     <Section title="Over the page" about="Open each from its trigger. Command is shown inline as well.">
-      <Specimen label="Dialog and AlertDialog">
+      <Specimen id="overlays/dialog" label="Dialog and AlertDialog">
         <Dialog>
           <DialogTrigger render={<Button variant="outline">Open dialog</Button>} />
           <DialogContent>
@@ -234,7 +234,7 @@ export function Overlays() {
           </AlertDialogContent>
         </AlertDialog>
       </Specimen>
-      <Specimen label="Sheet, Popover, Tooltip">
+      <Specimen id="overlays/sheet-popover-tooltip" label="Sheet, Popover, Tooltip">
         <Sheet>
           <SheetTrigger render={<Button variant="outline">Open sheet</Button>} />
           <SheetContent>
@@ -263,7 +263,7 @@ export function Overlays() {
           <TooltipContent>Settings</TooltipContent>
         </Tooltip>
       </Specimen>
-      <Specimen label="DropdownMenu and ContextMenu">
+      <Specimen id="overlays/menus" label="DropdownMenu and ContextMenu">
         <DropdownMenu>
           <DropdownMenuTrigger render={<Button variant="outline">Open menu</Button>} />
           <DropdownMenuContent>
@@ -289,7 +289,7 @@ export function Overlays() {
           </ContextMenuContent>
         </ContextMenu>
       </Specimen>
-      <Specimen label="Command (inline)">
+      <Specimen id="overlays/command" label="Command (inline)">
         <Command className="w-full rounded-lg border border-border">
           <CommandInput placeholder="Run a command…" />
           <CommandList>
@@ -304,7 +304,7 @@ export function Overlays() {
           </CommandList>
         </Command>
       </Specimen>
-      <Specimen label="Dialog with a scrolling body, over the desk and inside a window" wide>
+      <Specimen id="overlays/dialog-body" label="Dialog with a scrolling body, over the desk and inside a window" wide>
         <div className="flex w-full flex-col gap-3">
           <div>
             <ReviewDialog id="review-desk" label="Open review" />

@@ -148,24 +148,24 @@ export function Theme() {
         about="Thirteen colours a Linux theme names. Everything else is derived from them by the theme. Pick another in the header."
         draft={JOB}
       >
-        <Specimen label={`palette: ${palette.name}`} wide>
+        <Specimen id="theme/palette-in-use" label={`palette: ${palette.name}`} wide>
           <div className="grid w-full grid-cols-2 gap-3 @lg:grid-cols-4 @3xl:grid-cols-7">
             {Object.entries(paletteCSS(palette)).map(([name, v]) => (
               <Swatch key={name} color={v} label={name.replace("--p-", "")} detail={v} />
             ))}
           </div>
         </Specimen>
-        <Specimen label="derived tokens" wide>
+        <Specimen id="theme/derived-tokens" label="derived tokens" wide>
           <div className="grid w-full grid-cols-2 gap-3 @lg:grid-cols-4 @3xl:grid-cols-8">
             {TOKENS.map((t) => (
               <Swatch key={t} color={`var(--${t})`} label={t} />
             ))}
           </div>
         </Specimen>
-        <Specimen label="how it reads (WCAG contrast)">
+        <Specimen id="theme/contrast" label="how it reads (WCAG contrast)">
           <Checks palette={palette} />
         </Specimen>
-        <Specimen label="a piece of interface">
+        <Specimen id="theme/sample" label="a piece of interface">
           <Sample palette={palette} />
         </Specimen>
       </Section>
@@ -178,7 +178,11 @@ export function Theme() {
         {PALETTES.map((p) => {
           const fails = checkPalette(p).filter((r) => !r.ok).length
           return (
-            <Specimen key={p.id} label={`${p.id}${fails ? ` · ${fails} contrast warning(s)` : ""}`}>
+            <Specimen
+              key={p.id}
+              id={`theme/palette-${p.id}`}
+              label={`${p.id}${fails ? ` · ${fails} contrast warning(s)` : ""}`}
+            >
               <InPalette palette={p} className="flex w-full flex-col gap-2 rounded-lg p-2">
                 <Sample palette={p} />
                 <Button size="xs" variant={p.id === palette.id ? "secondary" : "ghost"} onClick={() => setPalette(p)}>
@@ -198,6 +202,7 @@ export function Theme() {
         {(["mixed", "mono"] as const).map((t) => (
           <Specimen
             key={t}
+            id={`theme/type-${t}`}
             label={t === "mixed" ? "mixed: mono chrome, sans body" : "mono: everything in the mono font"}
           >
             <InPalette palette={palette} type={t} className="w-full rounded-lg p-2">
@@ -234,7 +239,7 @@ function ImportSpecimen({ onUse }: { onUse: (p: Palette) => void }) {
   }
   return (
     <>
-      <Specimen label="the file">
+      <Specimen id="theme/import-file" label="the file">
         <div className="flex w-full flex-col gap-2">
           <Input placeholder="Name (optional)" value={name} onChange={(e) => setName(e.target.value)} />
           <Textarea
@@ -254,7 +259,7 @@ function ImportSpecimen({ onUse }: { onUse: (p: Palette) => void }) {
           </div>
         </div>
       </Specimen>
-      <Specimen label={read ? `read as ${read.source}: ${read.name}` : "nothing read yet"}>
+      <Specimen id="theme/import-result" label={read ? `read as ${read.source}: ${read.name}` : "nothing read yet"}>
         {read ? (
           <InPalette palette={read} className="flex w-full flex-col gap-2 rounded-lg p-2">
             <Sample palette={read} />

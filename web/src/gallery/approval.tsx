@@ -31,9 +31,9 @@ const SEVERAL: CardApprovalChange[] = [
   { label: "Share it", after: "with the design team" },
 ]
 
-function Wide({ label, children }: { label: string; children: React.ReactNode }) {
+function Wide({ id, label, children }: { id: string; label: string; children: React.ReactNode }) {
   return (
-    <Specimen label={label}>
+    <Specimen id={id} label={label}>
       <div className="w-full">{children}</div>
     </Specimen>
   )
@@ -47,7 +47,7 @@ export function Approval() {
         title="Approval card: Visual Now vs After Diff, Architecture Topology & Callouts"
         about="Visual change approvals compare what settings, config, or architecture look like Now (Before) vs After the Change, highlight added/modified/removed items, and surface callouts for concerns, warnings, security, and info."
       >
-        <Wide label="Side-by-Side Now vs After Settings & Config Diff with Callouts">
+        <Wide id="cards/approval-side-by-side" label="Side-by-Side Now vs After Settings & Config Diff with Callouts">
           <CardApproval
             {...open}
             title="Promote Surface Agent Bus to Tailscale mTLS"
@@ -113,7 +113,7 @@ export function Approval() {
             ]}
           />
         </Wide>
-        <Wide label="Architecture Topology Now vs After Comparison">
+        <Wide id="cards/approval-topology" label="Architecture Topology Now vs After Comparison">
           <CardApproval
             {...open}
             title="Insert Drop Pad & Alignment Store into Cite Pipeline"
@@ -184,7 +184,7 @@ export function Approval() {
         about="Proposal for job d_d065599e. Risk shows in the left edge, the icon and the badge. High risk is the only red, and its Approve leads to a second confirm."
       >
         {(["low", "medium", "high"] as const).map((risk) => (
-          <Wide key={risk} label={`risk="${risk}"`}>
+          <Wide key={risk} id={`cards/approval-risk-${risk}`} label={`risk="${risk}"`}>
             <CardApproval
               {...open}
               title={{ low: "Rename a note", medium: "Approve the design", high: "Delete 14 notes" }[risk]}
@@ -207,7 +207,7 @@ export function Approval() {
             />
           </Wide>
         ))}
-        <Wide label="high, after Approve…: the second confirm (with a typed phrase)">
+        <Wide id="cards/approval-confirm-phrase" label="high, after Approve…: the second confirm (with a typed phrase)">
           <ConfirmStep />
         </Wide>
       </Section>
@@ -216,7 +216,7 @@ export function Approval() {
         title="Approval card: before and after"
         about="Short values sit on one line. Long ones stack as before and after blocks, clipped until opened."
       >
-        <Wide label="short values">
+        <Wide id="cards/approval-short-values" label="short values">
           <CardApproval
             {...open}
             title="Write the draft"
@@ -228,7 +228,7 @@ export function Approval() {
             ]}
           />
         </Wide>
-        <Wide label="a longer text">
+        <Wide id="cards/approval-long-text" label="a longer text">
           <CardApproval
             {...open}
             title="Rewrite the draft"
@@ -244,7 +244,7 @@ export function Approval() {
         title="Approval card: several changes"
         about="With perChange, each change is approved or declined on its own. The button says how many are approved, and each change is answered as its own decision."
       >
-        <Wide label="perChange, all approved">
+        <Wide id="cards/approval-per-change" label="perChange, all approved">
           <CardApproval
             {...open}
             title="Tidy the launch draft"
@@ -254,7 +254,7 @@ export function Approval() {
             changes={SEVERAL}
           />
         </Wide>
-        <Wide label="perChange, answered: 2 of 3">
+        <Wide id="cards/approval-per-change-partial" label="perChange, answered: 2 of 3">
           <CardApproval
             state="submitted"
             onRespond={() => {}}
@@ -271,7 +271,7 @@ export function Approval() {
         title="Approval card: states"
         about="Waiting shows when it expires. Once closed, the edge and colour go quiet and the foot says what happened."
       >
-        <Wide label="waiting for an answer">
+        <Wide id="cards/approval-open" label="waiting for an answer">
           <CardApproval
             {...open}
             title="Approve the design"
@@ -280,7 +280,7 @@ export function Approval() {
             changes={SHORT.slice(0, 2)}
           />
         </Wide>
-        <Wide label="working (answer being sent)">
+        <Wide id="cards/approval-pending" label="working (answer being sent)">
           <CardApproval
             state="pending"
             busy
@@ -291,7 +291,7 @@ export function Approval() {
             changes={SHORT.slice(0, 2)}
           />
         </Wide>
-        <Wide label="approved">
+        <Wide id="cards/approval-approved" label="approved">
           <CardApproval
             state="submitted"
             decision="approved"
@@ -302,7 +302,7 @@ export function Approval() {
             changes={SHORT.slice(0, 2)}
           />
         </Wide>
-        <Wide label="declined">
+        <Wide id="cards/approval-declined" label="declined">
           <CardApproval
             state="submitted"
             decision="declined"
@@ -312,7 +312,7 @@ export function Approval() {
             risk="high"
           />
         </Wide>
-        <Wide label="expired">
+        <Wide id="cards/approval-expired" label="expired">
           <CardApproval
             state="expired"
             onRespond={() => {}}
@@ -321,7 +321,7 @@ export function Approval() {
             risk="medium"
           />
         </Wide>
-        <Wide label="replaced by a newer card">
+        <Wide id="cards/approval-superseded" label="replaced by a newer card">
           <CardApproval
             state="superseded"
             onRespond={() => {}}
@@ -336,7 +336,7 @@ export function Approval() {
         title="Approval card: next to the other cards"
         about="In a column of cards, the approval is the one with an edge and a decision. Notices, progress and plans stay flat."
       >
-        <Specimen label="a column of cards" wide>
+        <Specimen id="cards/approval-in-column" label="a column of cards" wide>
           <div className="mx-auto flex w-full max-w-md flex-col gap-2">
             <CardNotice
               title="Ready to review"

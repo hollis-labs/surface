@@ -126,19 +126,19 @@ function ComposerFixture({ initial }: { initial: State }) {
 export function ComposerSpecimens() {
   return (
     <>
-      <Specimen label="Composer · empty">
+      <Specimen id="chat/composer-empty" label="Composer · empty">
         <ComposerFixture initial="empty" />
       </Specimen>
-      <Specimen label="Composer · typing with attachment">
+      <Specimen id="chat/composer-typing" label="Composer · typing with attachment">
         <ComposerFixture initial="typing" />
       </Specimen>
-      <Specimen label="Composer · sending">
+      <Specimen id="chat/composer-sending" label="Composer · sending">
         <ComposerFixture initial="sending" />
       </Specimen>
-      <Specimen label="Composer · disabled">
+      <Specimen id="chat/composer-disabled" label="Composer · disabled">
         <ComposerFixture initial="disabled" />
       </Specimen>
-      <Specimen label="Composer · streaming / stop">
+      <Specimen id="chat/composer-streaming" label="Composer · streaming / stop">
         <ComposerFixture initial="streaming" />
       </Specimen>
     </>

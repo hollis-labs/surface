@@ -38,7 +38,7 @@ export function Cite() {
   return (
     <>
       <Section title="Cite chip" about="A reference inline in text, in each state it is drawn in.">
-        <Specimen label="states" wide>
+        <Specimen id="cite/chip-states" label="states" wide>
           <p className="text-sm leading-relaxed">
             Found <CiteChip state="found" icon={<ListChecks />} label="Task: Port Cite to Surface" />, loading{" "}
             <CiteChip state="loading" icon={<Brain />} label="01M7…EN4Q" />, not found{" "}
@@ -50,12 +50,12 @@ export function Cite() {
         </Specimen>
       </Section>
       <Section title="Cite card" about="What a reference stands for; one card for every kind.">
-        <Specimen label="ready">
+        <Specimen id="cite/card-ready" label="ready">
           <div className="w-92 rounded-lg p-2.5 ring-1 ring-foreground/10">
             <CiteCard icon={<ListChecks />} {...TASK} actions={actions} />
           </div>
         </Specimen>
-        <Specimen label="loading, not found, error">
+        <Specimen id="cite/card-states" label="loading, not found, error">
           <div className="flex w-92 flex-col gap-3">
             <div className="rounded-lg p-2.5 ring-1 ring-foreground/10">
               <CiteCard
@@ -90,12 +90,12 @@ export function Cite() {
         </Specimen>
       </Section>
       <Section title="Cite record header" about="The head of a record read whole, in the record window.">
-        <Specimen label="a task" wide>
+        <Specimen id="cite/record-header" label="a task" wide>
           <CiteRecordHeader icon={<ListChecks />} {...TASK} actions={actions} />
         </Specimen>
       </Section>
       <Section title="Hover card" about="A card shown while the pointer rests on its trigger.">
-        <Specimen label="a chip with its card">
+        <Specimen id="cite/hover-card" label="a chip with its card">
           <p className="text-sm">
             Hover{" "}
             <HoverCard>

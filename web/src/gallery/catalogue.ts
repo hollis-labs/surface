@@ -1,0 +1,257 @@
+/**
+ * The gallery's catalogue: every specimen, by its address. An id is `<section>/<name>`: the gallery
+ * tab it is in, then a name unique in that tab, in lower case with hyphens. It is what tools use
+ * (`data-gallery-specimen` in the DOM, `?specimen=<id>` for the page of one specimen), so it does not
+ * change when a label does. Renaming or removing one is a change to a published address: update
+ * specimen-ids.json, which the tests compare with this list, and say so in the changelog.
+ *
+ * `item` is the registry item the specimen is about (absent for a composition of many); `variant` and
+ * `state` say which of the item's variants and states it shows, when it shows one.
+ *
+ * Plain data with no imports, so it can be read without drawing anything. Every `<Specimen id>` in the
+ * gallery is listed here and every entry here is drawn (scripts/gallery-specimens.mjs checks both).
+ */
+
+export interface SpecimenEntry {
+  /** `<section>/<name>`. */
+  id: string
+  /** The gallery tab: view-kit, cards, workflows, theme, controls, display, overlays, chat, cite, genui, ade, windows. */
+  section: string
+  /** The registry item it shows, when it is about one. */
+  item?: string
+  variant?: string
+  state?: string
+  /** What it shows, in a few words. */
+  title: string
+}
+
+type Facets = { item?: string; variant?: string; state?: string }
+const entry = (id: string, title: string, facets: Facets = {}): SpecimenEntry => ({
+  id,
+  section: id.slice(0, id.indexOf("/")),
+  ...facets,
+  title,
+})
+
+/** The palettes the Theme tab draws one specimen for (PALETTES in @hollis-labs/surface-theme). */
+const PALETTE_IDS = [
+  "blade-runner",
+  "aura",
+  "moodpeak",
+  "cyberphunk",
+  "tokyo-night",
+  "catppuccin",
+  "gruvbox",
+  "nord",
+  "kanagawa",
+  "everforest",
+  "matte-black",
+  "hackerman",
+  "retro-82",
+] as const
+
+/** The states every answerable card kind is drawn in (cards.tsx). */
+const CARD_STATES = [
+  "open",
+  "pending",
+  "submitted",
+  "canceled",
+  "expired",
+  "abandoned",
+  "superseded",
+  "failed",
+  "stale",
+  "draft-restored",
+] as const
+
+const GENUI_PHASES = ["ready", "busy", "pending", "confirmation", "unknown", "accepted", "refused", "stale"] as const
+
+export const SPECIMENS: readonly SpecimenEntry[] = [
+  // View kit
+  entry("view-kit/type-roles", "Type roles: semantic roles keep their HTML meaning", { item: "text" }),
+  entry("view-kit/control-geometry", "Default and compact control geometry", { item: "input" }),
+  entry("view-kit/view-header", "View header with responsive action overflow", { item: "view-header" }),
+  entry("view-kit/item-dense", "Dense interactive rows", { item: "item", variant: "dense" }),
+  entry("view-kit/compact-controls", "Compact controls", { variant: "xs" }),
+  entry("view-kit/status-tones", "Status tones on badges and progress", { item: "badge", variant: "tone" }),
+  entry("view-kit/card-confirm-inline", "Inline answerable card", { item: "card-confirm", variant: "inline" }),
+  entry("view-kit/feedback", "Toast and drop zone states", { item: "toast" }),
+  entry("view-kit/response-rejected", "A rejected response keeps its input", { item: "card-prompt", state: "failed" }),
+  entry("view-kit/response-rejected-other", "A rejected Other response keeps its input", {
+    item: "card-prompt",
+    state: "failed",
+  }),
+  entry("view-kit/window-scope-stacked", "Two modals opened together; only the top is active", {
+    item: "window-scope",
+  }),
+  entry("view-kit/window-scope-siblings", "Two independent window owners", { item: "window-scope" }),
+
+  // Cards
+  entry("cards/entity-workstream", "Entity card: an Ops workstream", { item: "card-frame", variant: "ops.workstream" }),
+  entry("cards/entity-agent", "Entity card: an agent session", { item: "card-frame", variant: "ops.agent" }),
+  entry("cards/entity-host", "Entity card: a fleet host", { item: "card-frame", variant: "ops.host" }),
+  entry("cards/entity-tracker", "Entity card: a tracker item", { item: "card-frame", variant: "tracker.item" }),
+  entry("cards/align-proposal", "Alignment proposal card in chat", { item: "card-frame", variant: "align" }),
+  entry("cards/approval-side-by-side", "Approval: now and after, side by side, with callouts", {
+    item: "card-approval",
+    variant: "side-by-side",
+  }),
+  entry("cards/approval-topology", "Approval: architecture now and after", {
+    item: "card-approval",
+    variant: "topology",
+  }),
+  ...(["low", "medium", "high"] as const).map((risk) =>
+    entry(`cards/approval-risk-${risk}`, `Approval: ${risk} risk`, { item: "card-approval", variant: risk }),
+  ),
+  entry("cards/approval-confirm-phrase", "Approval: high risk, the second confirm with a typed phrase", {
+    item: "card-approval",
+    variant: "high",
+    state: "confirming",
+  }),
+  entry("cards/approval-short-values", "Approval: before and after, short values", { item: "card-approval" }),
+  entry("cards/approval-long-text", "Approval: before and after, a longer text", { item: "card-approval" }),
+  entry("cards/approval-per-change", "Approval per change, all approved", {
+    item: "card-approval",
+    variant: "per-change",
+  }),
+  entry("cards/approval-per-change-partial", "Approval per change, 2 of 3 answered", {
+    item: "card-approval",
+    variant: "per-change",
+    state: "partial",
+  }),
+  entry("cards/approval-open", "Approval waiting for an answer", { item: "card-approval", state: "open" }),
+  entry("cards/approval-pending", "Approval while the answer is sent", { item: "card-approval", state: "pending" }),
+  entry("cards/approval-approved", "Approval, approved", { item: "card-approval", state: "approved" }),
+  entry("cards/approval-declined", "Approval, declined", { item: "card-approval", state: "declined" }),
+  entry("cards/approval-expired", "Approval, expired", { item: "card-approval", state: "expired" }),
+  entry("cards/approval-superseded", "Approval replaced by a newer card", {
+    item: "card-approval",
+    state: "superseded",
+  }),
+  entry("cards/approval-in-column", "Approval in a column of other cards", { item: "card-approval" }),
+  ...(["card-confirm", "card-prompt", "card-choice", "card-form", "card-approval"] as const).flatMap((item) =>
+    CARD_STATES.map((state) => entry(`cards/${item}-${state}`, `${item}, ${state.replace("-", " ")}`, { item, state })),
+  ),
+  ...(["info", "success", "warning", "error"] as const).map((tone) =>
+    entry(`cards/card-notice-${tone}`, `Notice, ${tone}`, { item: "card-notice", variant: tone }),
+  ),
+  entry("cards/card-notice-dismissed", "Notice, dismissed", { item: "card-notice", state: "canceled" }),
+  ...(["running", "done", "failed"] as const).map((state) =>
+    entry(`cards/card-progress-${state}`, `Progress, ${state}`, { item: "card-progress", state }),
+  ),
+  entry("cards/card-progress-indeterminate", "Progress with no value", { item: "card-progress", state: "running" }),
+  entry("cards/card-plan", "Plan with steps in every status", { item: "card-plan" }),
+  ...(["unknown-kind", "version-skew", "failed"] as const).map((reason) =>
+    entry(`cards/card-miss-${reason}`, `No renderer: ${reason.replace("-", " ")}`, {
+      item: "card-miss",
+      state: reason,
+    }),
+  ),
+
+  // Workflows
+  entry("workflows/golden-samples", "Workflow golden samples: architecture, guided review, operations pipeline"),
+
+  // Theme
+  entry("theme/palette-in-use", "The palette in use, colour by colour", { item: "theme" }),
+  entry("theme/derived-tokens", "The tokens derived from the palette", { item: "theme" }),
+  entry("theme/contrast", "How the palette reads (WCAG contrast)", { item: "theme" }),
+  entry("theme/sample", "A piece of interface in the palette", { item: "theme" }),
+  ...PALETTE_IDS.map((id) => entry(`theme/palette-${id}`, `The ${id} palette`, { item: "theme", variant: id })),
+  entry("theme/type-mixed", "Type: mono chrome, sans body", { item: "theme", variant: "mixed" }),
+  entry("theme/type-mono", "Type: mono everywhere", { item: "theme", variant: "mono" }),
+  entry("theme/import-file", "Reading a theme file: the file", { item: "theme" }),
+  entry("theme/import-result", "Reading a theme file: what was read", { item: "theme", state: "empty" }),
+
+  // Controls
+  ...(["default", "outline", "secondary", "ghost", "destructive", "link"] as const).map((variant) =>
+    entry(`controls/button-${variant}`, `Button, ${variant}, in every size`, { item: "button", variant }),
+  ),
+  entry("controls/button-icon-sizes", "Icon buttons in every size", { item: "button", variant: "icon" }),
+  entry("controls/badge-variants", "Badge in every variant", { item: "badge" }),
+  entry("controls/kbd", "Key caps", { item: "kbd" }),
+  entry("controls/input-states", "Input: default, disabled, invalid", { item: "input" }),
+  entry("controls/input-group", "Input group with an icon and a button", { item: "input-group" }),
+  entry("controls/textarea", "Textarea", { item: "textarea" }),
+  entry("controls/text-editor", "Text editor for a document's source", { item: "text-editor" }),
+  entry("controls/field", "Field: label, description, error", { item: "field" }),
+  entry("controls/select", "Select: default, sm, disabled", { item: "select" }),
+  entry("controls/checkbox-switch", "Checkbox and switch: off, on, disabled", { item: "checkbox" }),
+  entry("controls/toggle", "Toggle and toggle group", { item: "toggle-group" }),
+  entry("controls/tabs", "Tabs: default and line", { item: "tabs" }),
+
+  // Display
+  ...(["default", "outline", "muted"] as const).map((variant) =>
+    entry(`display/item-${variant}`, `Item row, ${variant}`, { item: "item", variant }),
+  ),
+  entry("display/item-sizes", "Item rows, sm and xs", { item: "item", variant: "sm" }),
+  entry("display/table", "Table", { item: "table" }),
+  entry("display/card", "Card, default and sm", { item: "card" }),
+  entry("display/empty", "Empty state", { item: "empty" }),
+  entry("display/scroll-area", "Scroll area", { item: "scroll-area" }),
+  entry("display/resizable", "Resizable panels", { item: "resizable" }),
+  entry("display/collapsible", "Collapsible, open", { item: "collapsible", state: "open" }),
+  entry("display/breadcrumb", "Breadcrumb and separator", { item: "breadcrumb" }),
+  entry("display/status", "Spinner, skeleton, progress", { item: "progress" }),
+  entry("display/avatar", "Avatar sizes and a group", { item: "avatar" }),
+  entry("display/diff-view", "Diff on the page", { item: "diff-view" }),
+  entry("display/diff-view-card", "Diff in a card", { item: "diff-view" }),
+  entry("display/diff-view-narrow", "Diff in a narrow container", { item: "diff-view", variant: "narrow" }),
+  entry("display/diff-view-dialog", "Diff in a dialog", { item: "diff-view" }),
+  entry("display/diff-view-empty", "Diff with no files", { item: "diff-view", state: "empty" }),
+
+  // Overlays
+  entry("overlays/dialog", "Dialog and alert dialog", { item: "dialog" }),
+  entry("overlays/sheet-popover-tooltip", "Sheet, popover, tooltip", { item: "sheet" }),
+  entry("overlays/menus", "Dropdown menu and context menu", { item: "dropdown-menu" }),
+  entry("overlays/command", "Command list, inline", { item: "command" }),
+  entry("overlays/dialog-body", "Dialog with a scrolling body, over the desk and in a window", { item: "dialog" }),
+
+  // Chat
+  entry("chat/conversation", "A conversation: messages, Markdown, tools, a notice", { item: "conversation" }),
+  entry("chat/message-variants", "Message, card and flat", { item: "message" }),
+  entry("chat/conversation-empty", "Empty conversation", { item: "conversation", state: "empty" }),
+  entry("chat/markdown-document", "Markdown, document size", { item: "markdown", variant: "document" }),
+  entry("chat/markdown", "Markdown, default size", { item: "markdown" }),
+  entry("chat/markdown-extensions", "Markdown extensions: links as chips", { item: "markdown" }),
+  entry("chat/composer-empty", "Composer, empty", { item: "prompt-input", state: "empty" }),
+  entry("chat/composer-typing", "Composer, typing with an attachment", { item: "prompt-input", state: "typing" }),
+  entry("chat/composer-sending", "Composer, sending", { item: "prompt-input", state: "sending" }),
+  entry("chat/composer-disabled", "Composer, disabled", { item: "prompt-input", state: "disabled" }),
+  entry("chat/composer-streaming", "Composer while the reply streams", { item: "prompt-input", state: "streaming" }),
+
+  // Cite
+  entry("cite/chip-states", "Cite chip in every state", { item: "cite-chip" }),
+  entry("cite/card-ready", "Cite card, ready", { item: "cite-card", state: "ready" }),
+  entry("cite/card-states", "Cite card: loading, not found, error", { item: "cite-card" }),
+  entry("cite/record-header", "Cite record header", { item: "cite-card", variant: "record-header" }),
+  entry("cite/hover-card", "A chip with its hover card", { item: "hover-card" }),
+
+  // GenUI
+  ...(["approval", "form", "list-detail"] as const).flatMap((pattern) =>
+    GENUI_PHASES.map((phase) =>
+      entry(`genui/${pattern}-${phase}`, `Generated ${pattern.replace("-", " ")}, ${phase}`, {
+        item: "genui-surface",
+        variant: pattern,
+        state: phase,
+      }),
+    ),
+  ),
+
+  // ADE
+  ...(["highlight", "spotlight", "arrow", "select"] as const).map((style) =>
+    entry(`ade/attention-layer-${style}`, `Attention layer, ${style}`, { item: "attention-layer", variant: style }),
+  ),
+  entry("ade/guide-bar-next", "Guide bar, waiting for Next", { item: "guide-bar", state: "running" }),
+  entry("ade/guide-bar-action", "Guide bar, waiting for something to be done", { item: "guide-bar", state: "running" }),
+  entry("ade/guide-bar-paused", "Guide bar, paused", { item: "guide-bar", state: "paused" }),
+  entry("ade/guide-bar-done", "Guide bar, done", { item: "guide-bar", state: "done" }),
+
+  // Windows
+  entry("windows/app-frame-bar-modes", "App frame: docked and floating bar", { item: "app-frame" }),
+  entry("windows/window-manager", "Window manager: two stacks and a float", { item: "window-manager" }),
+]
+
+/** One specimen's entry, by id. */
+export function specimenById(id: string): SpecimenEntry | undefined {
+  return SPECIMENS.find((s) => s.id === id)
+}

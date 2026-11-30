@@ -31,7 +31,7 @@ export function Controls() {
     <>
       <Section title="Button" about="variant × size; icon sizes; disabled.">
         {VARIANTS.map((v) => (
-          <Specimen key={v} label={`variant="${v}"`}>
+          <Specimen key={v} id={`controls/button-${v}`} label={`variant="${v}"`}>
             {SIZES.map((s) => (
               <Button key={s} variant={v} size={s}>
                 {s}
@@ -42,7 +42,7 @@ export function Controls() {
             </Button>
           </Specimen>
         ))}
-        <Specimen label="icon sizes, with an icon and text">
+        <Specimen id="controls/button-icon-sizes" label="icon sizes, with an icon and text">
           {ICON_SIZES.map((s) => (
             <Button key={s} variant="outline" size={s} aria-label={s}>
               <Plus />
@@ -54,14 +54,14 @@ export function Controls() {
         </Specimen>
       </Section>
       <Section title="Badge and Kbd">
-        <Specimen label="Badge variants">
+        <Specimen id="controls/badge-variants" label="Badge variants">
           {(["default", "secondary", "outline", "destructive", "ghost", "link"] as const).map((v) => (
             <Badge key={v} variant={v}>
               {v}
             </Badge>
           ))}
         </Specimen>
-        <Specimen label="Kbd">
+        <Specimen id="controls/kbd" label="Kbd">
           <Kbd>⌘K</Kbd>
           <KbdGroup>
             <Kbd>Shift</Kbd>
@@ -70,12 +70,12 @@ export function Controls() {
         </Specimen>
       </Section>
       <Section title="Text entry">
-        <Specimen label="Input: default, disabled, invalid">
+        <Specimen id="controls/input-states" label="Input: default, disabled, invalid">
           <Input placeholder="Placeholder" aria-label="default" />
           <Input placeholder="Disabled" disabled aria-label="disabled" />
           <Input defaultValue="Not an email" aria-invalid aria-label="invalid" />
         </Specimen>
-        <Specimen label="InputGroup">
+        <Specimen id="controls/input-group" label="InputGroup">
           <InputGroup>
             <InputGroupAddon>
               <Search />
@@ -86,15 +86,15 @@ export function Controls() {
             </InputGroupAddon>
           </InputGroup>
         </Specimen>
-        <Specimen label="Textarea">
+        <Specimen id="controls/textarea" label="Textarea">
           <Textarea placeholder="Write something" aria-label="Textarea" />
         </Specimen>
-        <Specimen label="TextEditor (a document's source)">
+        <Specimen id="controls/text-editor" label="TextEditor (a document's source)">
           <div className="h-24 w-full rounded-md border border-border">
             <TextEditor aria-label="Source" defaultValue={"# A heading\n\nSome **Markdown**, in the monospace face."} />
           </div>
         </Specimen>
-        <Specimen label="Field: label, description, error" wide>
+        <Specimen id="controls/field" label="Field: label, description, error" wide>
           <Field>
             <FieldLabel htmlFor="g-name">Name</FieldLabel>
             <Input id="g-name" placeholder="Ada" />
@@ -108,7 +108,7 @@ export function Controls() {
         </Specimen>
       </Section>
       <Section title="Choices">
-        <Specimen label="Select: default, sm, disabled">
+        <Specimen id="controls/select" label="Select: default, sm, disabled">
           <Select defaultValue="pear" items={FRUIT}>
             <SelectTrigger aria-label="Fruit">
               <SelectValue />
@@ -140,7 +140,7 @@ export function Controls() {
             <SelectContent />
           </Select>
         </Specimen>
-        <Specimen label="Checkbox and Switch: off, on, disabled">
+        <Specimen id="controls/checkbox-switch" label="Checkbox and Switch: off, on, disabled">
           <Label className="gap-2">
             <Checkbox /> off
           </Label>
@@ -154,7 +154,7 @@ export function Controls() {
           <Switch defaultChecked aria-label="on" />
           <Switch disabled aria-label="disabled" />
         </Specimen>
-        <Specimen label="Toggle and ToggleGroup (default, outline, sm)">
+        <Specimen id="controls/toggle" label="Toggle and ToggleGroup (default, outline, sm)">
           <Toggle aria-label="Bold" defaultPressed>
             <Bold />
           </Toggle>
@@ -175,7 +175,7 @@ export function Controls() {
             <ToggleGroupItem value="compare">Compare</ToggleGroupItem>
           </ToggleGroup>
         </Specimen>
-        <Specimen label="Tabs: default and line">
+        <Specimen id="controls/tabs" label="Tabs: default and line">
           <Tabs defaultValue="one">
             <TabsList>
               <TabsTrigger value="one">One</TabsTrigger>

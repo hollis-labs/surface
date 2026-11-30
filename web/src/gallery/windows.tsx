@@ -93,7 +93,7 @@ export function Windows() {
         title="app-frame"
         about="The top bar, optional rail and side panel, and content area. The bar can dock in its own row or float over the top edge and slide out of sight."
       >
-        <Specimen label="docked and floating bar modes" wide>
+        <Specimen id="windows/app-frame-bar-modes" label="docked and floating bar modes" wide>
           <div className="flex flex-col gap-2">
             <div className="flex items-center gap-2 text-xs">
               <Button
@@ -143,7 +143,7 @@ export function Windows() {
         title="window-manager"
         about="Drag a tab to move, split, tab or float a window. The tree is local to this window."
       >
-        <Specimen label="two stacks and a float" wide>
+        <Specimen id="windows/window-manager" label="two stacks and a float" wide>
           <div
             className="relative h-80 w-full overflow-hidden rounded-md border border-border bg-desk"
             style={{ "--window-gap": "6px" } as React.CSSProperties}

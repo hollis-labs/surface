@@ -135,7 +135,7 @@ A card is one object or one decision. It is never a layout box.
 - One primary action per card.
 - A decision card says why it is in front of you, the reason in a well, directly above its actions. It can always be answered with something other than the offered choices, and it can be set aside without blocking the conversation it came from.
 - State on a card is a small chip in the header or one tone edge, not a filled card.
-- One size vocabulary everywhere: `sm`, `md`, `lg`.
+- One size vocabulary everywhere. A size steps `xs`, `sm` and `lg` around `default`; a width is `sm`, `md` or `lg`. No component invents its own names.
 - Not cards: form sections, settings groups, panes, empty states, toolbars. Use a section label and spacing.
 - A statistic on its own is not a card. If it leads to an action it is a widget; otherwise it is a line of text.
 
@@ -145,7 +145,7 @@ A widget is a small live view of one module, shown outside that module, that tel
 
 - It is there because you act from it. A widget with no action is a report and does not ship. No charts or totals for their own sake.
 - It is a composition of `Card`: a header (icon tile, name, and a meta line saying what it shows and over what period or scope), one body that is a well holding the headline figure or up to five rows, and a footer with the facts or the one action. Its rows are `Item` rows, its dots are `Badge` dots, its facts are a meta line. Figures are monospace and tabular.
-- Sizes: `sm` (one fact or one field and one action), `md` (up to five rows and one action), `lg` (a short working view). A count in the top bar is a bar button with a badge, not a widget.
+- Sizes: `sm` (one fact or one field and one action), `default` (up to five rows and one action), `lg` (a short working view). A count in the top bar is a bar button with a badge, not a widget.
 - States: ready, loading, empty, error. An app without the module does not show the widget.
 - Selecting a row, or the widget, opens the module at that item. It is readable in two seconds and usable from the keyboard.
 - Places: an app's Start, an overlay panel, the agent panel, and the chat stream when an agent puts one in front of you.

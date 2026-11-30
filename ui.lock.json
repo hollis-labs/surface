@@ -134,7 +134,7 @@
     },
     "dialog": {
       "files": {
-        "web/src/components/ui/dialog.tsx": "953058dbd8267f4ec27ba6bb876ef40acce7cb3ef9a031d8103a277408e61670"
+        "web/src/components/ui/dialog.tsx": "2aaa530d966cc4f106d5fbea2ef6ca00ac0f46a1d115ade41eceaf4c33f267ff"
       }
     },
     "dock-handle": {

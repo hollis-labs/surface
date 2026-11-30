@@ -101,3 +101,12 @@ jobs:
           name: rendered-audit
           path: artifacts/rendered-audit
           if-no-files-found: error
+      - name: Dialog body by keyboard at 1280 and 390, light and dark
+        run: npm run test:dialog-body -- --out artifacts/dialog-body
+      - name: Dialog body report and screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: dialog-body
+          path: artifacts/dialog-body
+          if-no-files-found: ignore

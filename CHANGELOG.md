@@ -34,6 +34,18 @@ One version for the whole of Surface: the registry at the tag, the Go module and
 - Name the "Open in new window" icon `square-arrow-up-right-exit` in
   `docs/writing-a-module.md`. lucide 1.x dropped `square-arrow-out-up-right`
   from the names `<Icon name>` looks up.
+- Make queued chat messages explain themselves. The composer is busy from the
+  moment a send is accepted, so a second message sent at once queues instead
+  of being refused. One line beside the queue says why its messages wait
+  (the seat is working; another window has the input; the seat is still
+  finishing; the seat host is not answering), with Retry when a send was
+  refused, or Take over when another window has the input. Each queued chip shows its whole text in a tooltip and can be
+  edited (back into the composer, before any draft) or removed, from the
+  pointer (over the chip's end, moving nothing), the keyboard, or a menu in a
+  narrow composer. The placeholder says
+  what Enter does. Two chat windows (or tabs) on one session share one draft
+  as it is typed. In @hollis-labs/surface-chat: `trySend` says why a send
+  failed, and `sessionDraft` is the shared draft.
 
 ## [0.27.5] - 2026-11-30
 

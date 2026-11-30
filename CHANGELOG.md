@@ -5,6 +5,16 @@ One version for the whole of Surface: the registry at the tag, the Go module and
 
 ## Unreleased
 
+- Cite resolves through the artifacts service: new settings `surface.artifacts_url`,
+  `surface.storage_machine` and `surface.preview_domain`, and `module.ArtifactsOf(h)` for modules.
+  `artifact:<id>` and the service's own `/a/…` and `/fs/…` links are Artifact references, with the
+  title, version (and whether a newer one exists), path, the first lines of text, and the text or
+  file list in the drawer. A path on the storage machine resolves through the service, and Files'
+  places are asked when the service does not serve it. A bare path does so only when this machine
+  is the storage machine. An address under the preview domain is a Live preview reference: live or
+  expired, who registered it and what it serves, with nothing fetched from it. Moved paths are the
+  service's to map, so neither storage root is special here.
+
 - File references name their machine: `<machine>:/absolute/path`, with an optional `:line`,
   `:line:col` or `:start-end`, letters of any script, and spaces inside backticks. The new
   settings `surface.machines` (`name` or `name=alias|alias`, comma separated) and

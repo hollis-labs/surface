@@ -4,6 +4,7 @@
 // (plugins/console/ui/src/refs, MIT, same owner) by way of Basalisk (frontend/src/cite/core),
 // with the kinds Surface's modules resolve. Keep the syntax in step with the Tether skill
 // `cite-references`, which teaches it to agents.
+import { type ArtifactSettings, createArtifactKinds } from "./kinds/artifact.ts"
 import { createCasterKind } from "./kinds/caster.ts"
 import { createForgeKinds, type RepoShortcuts } from "./kinds/forge.ts"
 import { createFragmentKind } from "./kinds/fragment.ts"
@@ -44,6 +45,13 @@ function createPrefixKind(id: string, label: string, icon: string, prefix: strin
 }
 
 export { codeRanges, detect, detectRefs, refKey, uniqueRefs } from "./detect.ts"
+export {
+  ARTIFACT_KIND,
+  ARTIFACT_PREVIEW_KIND,
+  type ArtifactSettings,
+  artifactLabel,
+  createArtifactKinds,
+} from "./kinds/artifact.ts"
 export { CASTER_KIND } from "./kinds/caster.ts"
 export {
   createForgeKinds,
@@ -73,6 +81,8 @@ export interface DefaultKindOptions {
   repoShortcuts?: RepoShortcuts
   /** The machines files are cited on (surface.machines, surface.this_machine). */
   machines?: () => Machines
+  /** The artifacts service (surface.artifacts_url, surface.preview_domain). */
+  artifacts?: () => ArtifactSettings
 }
 
 /** A registry with every kind Surface knows. */
@@ -80,6 +90,7 @@ export function createDefaultRefRegistry(opts: DefaultKindOptions = {}): RefRegi
   const r = createRefRegistry()
   for (const k of [
     ...createForgeKinds({ repoShortcuts: opts.repoShortcuts }),
+    ...createArtifactKinds(opts.artifacts),
     createUrlKind(),
     createFragmentKind(),
     ...createTesseractKinds(),

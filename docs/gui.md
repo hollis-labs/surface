@@ -196,7 +196,7 @@ built.
 
 ## Taste, theme and interaction standards
 
-The baseline visual and interaction standard is documented in **[`docs/taste.md`](taste.md)** (*Surface Taste & Design System*):
+The standing design direction is **[`docs/taste.md`](taste.md)** (*Surface taste*). It was replaced on 30 November 2026 and much of it is not built yet; its Status section lists what is still only a direction. What ships today is the earlier baseline:
 
 1. **Evolved Blade Runner Theme (`registry/theme/surface.css`):**
    - Dark recessed slate surfaces (`--desk: #06090b`, `--background: #0c1215`), warm amber primary (`--primary: #e5a463`), cyan secondary accent (`--chart-2: #7ecfd4`), magenta decision accent (`--chart-3: #c984b2`), and semantic status tokens (`--success`, `--warning`, `--destructive`).

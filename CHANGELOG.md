@@ -22,8 +22,8 @@ One version for the whole of Surface: the registry at the tag, the Go module and
   needs. It now ignores `src/generated/surface-modules.css`, which holds this
   machine's path, and the stylesheet imports it so the views of Surface's own
   modules get their classes.
-- Pin the presets to this release. `surface_version` defaults to 0.27.4 (it
-  was 0.1.0), and a desk app's `go.mod` requires the Substrate and Go this
+- Pin the presets to this release. `surface_version` defaults to the release (it
+  was 0.1.0), and `scripts/version.mjs` moves it with every release, and a desk app's `go.mod` requires the Substrate and Go this
   repository uses, with `surface` and `substrate` as Go tools. A test fails
   when a release moves Surface's version or its Substrate without the
   presets.
@@ -34,6 +34,22 @@ One version for the whole of Surface: the registry at the tag, the Go module and
 - Name the "Open in new window" icon `square-arrow-up-right-exit` in
   `docs/writing-a-module.md`. lucide 1.x dropped `square-arrow-out-up-right`
   from the names `<Icon name>` looks up.
+
+## [0.27.5] - 2026-11-30
+
+- Let an agent revise or withdraw a question it asked with hold (card_ask
+  hold: true, a batch, or the Cards window) while it waits for the answer.
+  A held card was marked abandoned as soon as it was shown, so card_update
+  refused it ("the card is no longer open") and agents asked again with a
+  duplicate card; ending it did nothing while saying it had. A card with a
+  final answer, or withdrawn, is still not changed. A question past its
+  expiry still takes a late answer, so it can still be revised too.
+- Agent chat: the roster keeps a width only when the owner resizes it; a
+  window keeps its roster scope across remounts and reloads; consecutive text
+  parts of one message draw as one text, so a reference or bold span cut
+  across parts renders; each Make lead button names its agent.
+- The taste guide (docs/taste.md) is the 30 November design direction, with a
+  Status section listing what is not built yet.
 
 ## [0.27.4] - 2026-11-30
 

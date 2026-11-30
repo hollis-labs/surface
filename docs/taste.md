@@ -12,7 +12,8 @@ This is the direction set on 30 November 2026. It replaces the earlier "Linux ri
 - sans type for chrome, corners one step rounder, and the thin focus line on text fields;
 - a full-frame window without a title bar row, and its corner controls;
 - the registry parts named here that do not exist yet: `OverlayPanel`, `OverlayRegion`, `Sidebar`, `Widget`, `CardWell`, `CardLead`, the Card tone edge, `ItemTrailing`, `WindowControls`, and the theme roles `--well`, `--placeholder` and `--border-raised`;
-- the Start board.
+- the Start board;
+- section 12, content not forms: the views that manage things were built as forms and have not been redone.
 
 Until a part lands, build with what the registry has and do not hand-make the missing part in a module. `CHANGELOG.md` records each piece as it ships; delete its line here when it does.
 
@@ -37,6 +38,7 @@ It has to fit every app built on it, not one: a personal desk that mounts every 
 7. **Everything can be acted on in place.** Any object that can be referenced has the standard action menu. See section 10.
 8. **The agent is a co-driver.** It shares the desk: it can open, arrange, show and ask. It never takes focus from someone typing, and its presence is a quiet line, not a bar.
 9. **Keyboard and narrow are first class.** Every flow works from the keyboard and in a narrow window. Nothing is reachable by hover alone.
+10. **Show the thing, not a form about it.** A view that manages something shows that thing as it reads or is used, with create, edit and remove placed on it where they apply. A page of labelled fields is the last resort. See section 12.
 
 ## 3. Theme
 
@@ -113,7 +115,7 @@ Things that sit above a window's content come in five kinds. Nothing else is inv
 - It takes focus only when the person opened it. One opened by an agent or by the app opens without taking focus.
 - At most one per window, plus the desk's own. Opening a second replaces the first.
 - In a narrow window it becomes a bottom sheet.
-- It replaces the edge-attached drawer for things you glance at, starting with a record opened from a cite chip. The edge drawer (`Sheet`) stays for forms that block.
+- It replaces the edge-attached drawer for things you glance at, starting with a record opened from a cite chip. The edge drawer (`Sheet`) stays for a step that blocks and is too long for a dialog.
 - It is not movable.
 - A different look, for example a HUD over a game, is a theme or a registry variant, never a restyle at the call site.
 
@@ -136,7 +138,7 @@ A card is one object or one decision. It is never a layout box.
 - A decision card says why it is in front of you, the reason in a well, directly above its actions. It can always be answered with something other than the offered choices, and it can be set aside without blocking the conversation it came from.
 - State on a card is a small chip in the header or one tone edge, not a filled card.
 - One size vocabulary everywhere. A size steps `xs`, `sm` and `lg` around `default`; a width is `sm`, `md` or `lg`. No component invents its own names.
-- Not cards: form sections, settings groups, panes, empty states, toolbars. Use a section label and spacing.
+- Not cards: the sections of a record, settings groups, panes, empty states, toolbars. Use a section label and spacing.
 - A statistic on its own is not a card. If it leads to an action it is a widget; otherwise it is a line of text.
 
 ## 8. Widgets
@@ -184,23 +186,43 @@ Every view is one of a few kinds and gets that kind's skeleton: the same header,
 
 | Kind | What it is | Examples |
 |---|---|---|
-| Collection and detail | A list and the selected thing | Notes, Drafts, Scratch, Registry, Inbox |
+| Library and object | A list of things beside the selected one, shown as content | Notes, Drafts, Scratch, Registry, Inbox, Agent Workbench |
 | Queue | A collection worked through one at a time | Requests, Approvals, Align |
 | Board | Groups of cards you move or act on | Planner, Operations |
+| Overview | A summary line, a filter and a grid of cards, one per thing; a card opens its detail | An app's Start; Usage, Fleet and Follow-ups in Operations |
 | Browser | Navigating a place, then opening something | Files, Browser, Viewer |
 | Conversation | Turns and a composer | Agent chat, the embedded agent |
 | Document | One long text | Reader, Writer, a draft being read |
 | Canvas | Free placement | Diagram, Workflows, Design |
 | Console | A stream | Terminal, Activity |
-| Settings | Categories and fields | Settings, any form workbench |
-| Start | A board of widgets | An app's home |
+| Settings | Categories and fields | Settings |
 
 - The header is the shared `ViewHeader`. A view does not build its own bar.
+- **Content fills its container.** A view's content takes the full width it is given, inside the standard margins. A fixed-width column with blank space at its sides reads as unfinished and is not used. Where a line of prose would run too long, the layout uses the width, with a second column or a side list, and does not leave it empty.
 - Switching how the same data is shown or grouped uses one control everywhere: a single-select `ToggleGroup` in the header's view-switch slot. `Tabs` are for different content, each with its own panel, and are not used to switch views.
-- Settings is a category list beside a bounded column of fields, never one long wide form.
+- **Library and object.** The library is a sidebar (section 6): search, the rows, and the one way to add. The object has the compact record header (section 10) and its content beneath, at the full width of its pane. A second thing beside it, such as history or an inspector, is an overlay panel. Different facets of one object are `Tabs` only when they are too different or too long to be sections of one page.
+- **Overview.** One line that sums up, one filter, then the cards, each built as section 7 says. A card opens its detail in a dialog or an overlay panel, and that is where the thing is managed. An app's Start is an overview whose cards are widgets (section 8).
+- Settings is a category list beside its fields, never one long wide form: a field keeps a sensible length and its description sits beside it, so the width is used. It is the one kind of view where fields are the content.
 - A view that needs something its skeleton lacks asks for it in the registry; it does not build its own.
 
-## 12. Conversation, activity and history
+## 12. Managing things: content, not forms
+
+A view that lets you create, change and remove things shows the things, not a form for them.
+
+- **The view of a thing is the thing.** A prompt reads as a document, a skill as its instructions, a roster as its tree, a record as its sections. There is no separate edit page and no Edit and Preview pair.
+- **Edit where it stands.** Selecting a value, or pressing Enter or F2 on it, turns it into a field in place. Enter or leaving the field commits; Escape cancels. A value that can be edited shows it on hover and on focus, not all the time.
+- **On or off is a `Switch` on the row.** A choice among a few is a quiet picker in the row's trailing slot or in the meta line. Neither is a labelled select box.
+- **Add where the new thing will appear:** an add control at the head of its section or a quiet row at its end. Choosing from what exists is a picker, not a form.
+- **Remove, duplicate, move and export are in the action menu** of the row or the object (section 10). Removing asks first.
+- **Long text is edited as a document,** in place, with the text editor. It is never a text box in a form.
+- **A dialog is for a step that needs several answers at once or a confirmation:** creating something that needs a name and a starting point, importing, removing. It asks only for what cannot be defaulted; everything else is edited in place afterwards.
+- **A value that is wrong says so where it stands,** in one line beneath it. A whole thing that is not valid shows one chip in its header.
+- **One way to save per view.** Either each change applies as it is made and can be undone, or changes are held: the header then shows how many, a way to review them one by one, and the one Apply. Held changes are for things that are versioned or take effect somewhere else.
+- **Forms remain in two places:** Settings, where the fields are the content, and the short dialog that creates a thing.
+- **Narrow and keyboard.** Every control that appears on hover is also on focus, and is always shown in a narrow window or on touch. Tab reaches every value.
+- **It stays calm.** Management controls are quiet until wanted: icons at rest are muted, a section has one add control, a row has its trailing slot and its menu. A view where every line carries three visible controls is as hard to read as a form.
+
+## 13. Conversation, activity and history
 
 - **Turns.** Assistant turns are flat inside the conversation; the person's turns are set apart. Name and time belong to the turn header. The conversation scrolls vertically only.
 - **Activity is a line.** A turn's tool calls fold into one quiet line of text with a status, a step count and the trail of tools. Selecting it opens that turn's activity in an overlay panel beside the conversation.
@@ -212,14 +234,14 @@ Every view is one of a few kinds and gets that kind's skeleton: the same header,
   - A run of similar events folds to "N more".
   - Times are in one column; durations sit between events when they matter.
 
-## 13. Controls
+## 14. Controls
 
 - A text field shows focus with one thin line in a stronger step of the foreground, on its own border, and nothing outside it. Buttons and other controls keep their ring.
 - A field can hold its own small control: a picker, an add button, a shortcut hint. The primary action sits beside the field, not inside it.
 - A filter is a quiet pill that opens a menu. A tag is a plain chip with a remove.
 - Hover, focus, selected, disabled and busy are designed for every control. An enabled primary button must be plainly different from a disabled one without relying on a hue.
 
-## 14. Polish
+## 15. Polish
 
 - What makes a screen good here is polish, a clear hierarchy that can be scanned, and the right density. Originality for its own sake is not a goal.
 - A view is not done until it has been rendered, looked at in both themes at 1280 and 390, and revised at least twice. Looking at the result and fixing what is seen is where most of the quality comes from.

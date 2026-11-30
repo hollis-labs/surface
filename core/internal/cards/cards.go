@@ -169,7 +169,10 @@ func (s *Store) Show(ctx context.Context, c module.Card) (module.Card, error) {
 	return c, nil
 }
 
-// Update replaces an open card's payload, and its title when one is given.
+// Update replaces a card's payload, and its title when one is given, while it still waits for
+// the user's answer: an open card, or an agent's question that stopped blocking the agent and
+// still takes the answer (LateAnswerable: held in the Cards window, or past its expiry). A card
+// with a final answer, or one withdrawn, is not changed.
 func (s *Store) Update(ctx context.Context, id, title string, payload json.RawMessage) (module.Card, error) {
 	c, ok, err := s.Get(ctx, id)
 	if err != nil {
@@ -178,7 +181,7 @@ func (s *Store) Update(ctx context.Context, id, title string, payload json.RawMe
 	if !ok {
 		return c, ErrNotFound
 	}
-	if c.Status != "" {
+	if c.Status != "" && !LateAnswerable(c) {
 		return c, ErrClosed
 	}
 	if len(payload) > 0 {
@@ -195,8 +198,9 @@ func (s *Store) Update(ctx context.Context, id, title string, payload json.RawMe
 	}
 	c.Revision++
 	c.Updated = stamp(s.now())
-	res, err := s.db.ExecContext(ctx, `UPDATE cards SET title=?, payload=?, revision=?, updated_at=? WHERE id=? AND status=''`,
-		c.Title, string(c.Payload), c.Revision, c.Updated, id)
+	res, err := s.db.ExecContext(ctx, `UPDATE cards SET title=?, payload=?, revision=?, updated_at=?
+		WHERE id=? AND (status='' OR (late=0 AND source='agent' AND status IN (?, 'expired')))`,
+		c.Title, string(c.Payload), c.Revision, c.Updated, id, Abandoned)
 	if err != nil {
 		return c, err
 	}
@@ -247,6 +251,11 @@ func (s *Store) End(ctx context.Context, id, status string) (module.Card, error)
 		return module.Card{}, fmt.Errorf("cards: a card cannot end as %q", status)
 	}
 	c, err := s.close(ctx, id, status, nil, "")
+	if errors.Is(err, ErrClosed) && LateAnswerable(c) && status != Abandoned && status != "expired" {
+		// The agent withdraws a question that still takes a late answer (held in the Cards
+		// window, or past its expiry): it takes none after this.
+		c, err = s.withdraw(ctx, id, status)
+	}
 	if errors.Is(err, ErrClosed) {
 		return c, nil
 	}
@@ -254,6 +263,28 @@ func (s *Store) End(ctx context.Context, id, status string) (module.Card, error)
 		return c, err
 	}
 	s.changed(c)
+	return c, nil
+}
+
+// withdraw closes an agent's question that still takes a late answer, so it takes none. Of a
+// withdrawal and a late answer, only the first is taken.
+func (s *Store) withdraw(ctx context.Context, id, status string) (module.Card, error) {
+	t := stamp(s.now())
+	res, err := s.db.ExecContext(ctx, `UPDATE cards SET status=?, revision=revision+1, updated_at=?
+		WHERE id=? AND late=0 AND source='agent' AND status IN (?, 'expired')`, status, t, id, Abandoned)
+	if err != nil {
+		return module.Card{}, err
+	}
+	c, ok, err := s.get(ctx, id)
+	if err != nil {
+		return c, err
+	}
+	if !ok {
+		return c, ErrNotFound
+	}
+	if n, _ := res.RowsAffected(); n == 0 {
+		return c, ErrClosed
+	}
 	return c, nil
 }
 

@@ -70,6 +70,15 @@ jobs:
           name: desk-float
           path: artifacts/desk-float
           if-no-files-found: ignore
+      - name: A chat message queued while the agent works is never lost
+        run: npm run test:chat-queue -- --out artifacts/chat-queue
+      - name: Chat queue report and screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: chat-queue
+          path: artifacts/chat-queue
+          if-no-files-found: ignore
       - run: go vet ./...
       - run: go test -race ./...
       - uses: golangci/golangci-lint-action@v7

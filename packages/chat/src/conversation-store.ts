@@ -14,6 +14,7 @@
  */
 import {
   type Attachment,
+  type Conversation,
   type ConversationApi,
   type ConversationOptions,
   conversationApi,
@@ -64,6 +65,7 @@ export interface CompletedMessage {
  * - "elsewhere": another window has the input (403)
  * - "busy": the host is still working on a run this page has not seen (409)
  * - "unreachable": the host did not answer (a network error, or a gateway's 502, 503 or 504)
+ * - "unsupported": the host cannot take a message into the running run (409 steer_unsupported)
  * - "refused": the host refused it for another reason, given in `message`
  */
 export type SendRefusal =
@@ -74,13 +76,14 @@ export type SendRefusal =
   | "elsewhere"
   | "busy"
   | "unreachable"
+  | "unsupported"
   | "refused"
 
 /** What became of a send. `run` is the run the host started for it, when it said. */
 export type SendOutcome = { ok: true; run?: string } | { ok: false; reason: SendRefusal; message: string }
 
 /** Refusals a caller that queues explains itself; the others keep their notice in the thread (a remedy is there). */
-const EXPLAINED_BY_QUEUE: ReadonlySet<SendRefusal> = new Set(["busy", "unreachable", "refused"])
+const EXPLAINED_BY_QUEUE: ReadonlySet<SendRefusal> = new Set(["busy", "unreachable", "unsupported", "refused"])
 
 const newId = () =>
   typeof crypto !== "undefined" && "randomUUID" in crypto
@@ -197,8 +200,9 @@ export function createConversationStore(opts: ConversationStoreOptions) {
         if (control.signal.aborted || disposed) return
         try {
           if (isStale(err)) {
-            // The agent's side was replaced. The log and the cursor are as they were.
+            // The agent's side was replaced. The log and the cursor are as they were; what it can do may not be.
             await attach()
+            void readCapabilities()
             continue
           }
           if (isClosed(err)) {
@@ -288,6 +292,23 @@ export function createConversationStore(opts: ConversationStoreOptions) {
     return state.runItems?.[hit.run_id]
   }
 
+  /**
+   * Whether the host takes a message into the running run (capabilities.steer). From the
+   * conversation as opened when it says, else from GET /conversations/{id}; anything else: no.
+   */
+  async function readCapabilities(conv?: Conversation) {
+    let caps = conv?.capabilities
+    if (!caps || !("steer" in caps)) {
+      try {
+        caps = (await api.get(conversation)).capabilities
+      } catch {
+        caps = undefined
+      }
+    }
+    const steer = caps?.steer === true
+    if (state.steer !== steer) set({ ...state, steer })
+  }
+
   /** The conversation was replaced by a new one: start over on it. */
   async function moveTo(id: string) {
     if (!id) {
@@ -299,6 +320,7 @@ export function createConversationStore(opts: ConversationStoreOptions) {
     historyHead = a.head
     historyFrom = 0
     set({ ...initialState, host: state.host, loaded: a.head === 0 })
+    void readCapabilities()
     await loadLatest().catch(() => false)
   }
 
@@ -322,6 +344,7 @@ export function createConversationStore(opts: ConversationStoreOptions) {
         const a = await attach()
         historyHead = a.head
         set({ ...state, loaded: a.head === 0, holder: conv.lease?.attachment ?? null, generation: conv.generation })
+        void readCapabilities(conv)
         await loadLatest()
         void follow()
       } catch (err) {
@@ -347,10 +370,19 @@ export function createConversationStore(opts: ConversationStoreOptions) {
    * and the person did not type. With `queued`, the caller explains a refusal beside its queue,
    * so only a refusal whose remedy is in the thread (Take over) is also set as the error. A
    * message the host answered itself counts as sent.
+   *
+   * With `now`, a message sent while a run is going goes into that run without stopping it
+   * (delivery "now"; only where the host has capabilities.steer). With no run going it is an
+   * ordinary turn.
    */
-  async function trySend(text: string, how: { auto?: string; queued?: boolean } = {}): Promise<SendOutcome> {
+  async function trySend(
+    text: string,
+    how: { auto?: string; queued?: boolean; now?: boolean } = {},
+  ): Promise<SendOutcome> {
     if (!text.trim()) return { ok: false, reason: "empty", message: "" }
-    if (state.run || sending) return { ok: false, reason: "running", message: "" }
+    if (sending || (state.run && !how.now)) return { ok: false, reason: "running", message: "" }
+    if (state.run && how.now && !state.steer)
+      return { ok: false, reason: "unsupported", message: "This agent cannot take a message while it works." }
     if (!attachment)
       return unreachable
         ? { ok: false, reason: "unreachable", message: state.error || "The agent could not be reached." }
@@ -375,6 +407,7 @@ export function createConversationStore(opts: ConversationStoreOptions) {
         text,
         request_id: request,
         ...(how.auto ? { meta: { auto: how.auto } } : {}),
+        ...(how.now ? { delivery: "now" as const } : {}),
       })
     try {
       let reply: Awaited<ReturnType<typeof turn>> | undefined
@@ -400,7 +433,9 @@ export function createConversationStore(opts: ConversationStoreOptions) {
         : err.status === 403
           ? "elsewhere"
           : err.status === 409
-            ? "busy"
+            ? err.code === "steer_unsupported"
+              ? "unsupported"
+              : "busy"
             : err.status === 502 || err.status === 503 || err.status === 504
               ? "unreachable"
               : "refused"

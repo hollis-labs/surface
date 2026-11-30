@@ -18,8 +18,11 @@ export interface Conversation {
   active_run?: string | null
   lease?: { attachment: string; expires_at?: string } | null
   generation?: number
-  /** What to expect: deltas (false: whole messages only), approvals, always (standing grants are kept). */
-  capabilities?: { deltas?: boolean; approvals?: boolean; always?: boolean }
+  /**
+   * What to expect: deltas (false: whole messages only), approvals, always (standing grants are
+   * kept), steer (a turn with delivery "now" goes into the running run).
+   */
+  capabilities?: { deltas?: boolean; approvals?: boolean; always?: boolean; steer?: boolean }
 }
 
 export interface Attachment {
@@ -127,11 +130,21 @@ export function conversationApi(opts: ConversationOptions = {}) {
       request<void>(`/conversations/${enc(id)}/lease/takeover`, "POST", { attachment }),
     /**
      * Submit a turn. The events come on the event stream, not here. 403 without the right to
-     * type, 409 while a run is going, 422 when the host refuses the turn (with its reason).
+     * type, 409 while a run is going (or steer_unsupported for delivery "now"), 422 when the
+     * host refuses the turn (with its reason). With delivery "now" during a run, the 202 names
+     * the active run and the message comes on the stream as a chat.steer activity.
      */
     submit: (
       id: string,
-      turn: { attachment: string; text: string; request_id: string; meta?: Record<string, unknown>; context?: unknown },
+      turn: {
+        attachment: string
+        text: string
+        request_id: string
+        meta?: Record<string, unknown>
+        context?: unknown
+        /** "now" goes into the active run (capabilities.steer) without stopping it; default "queue". */
+        delivery?: "queue" | "now"
+      },
     ) => request<{ run_id: string; cursor: number }>(`/conversations/${enc(id)}/turns`, "POST", turn),
     cancel: (id: string, run: string, attachment: string) =>
       request<void>(`/conversations/${enc(id)}/runs/${enc(run)}/cancel`, "POST", { attachment }),

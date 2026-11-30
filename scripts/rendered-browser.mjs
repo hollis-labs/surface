@@ -129,6 +129,10 @@ export function measure(rootSelector) {
           }
         }
     }
+    // A list row reads from its start edge, whatever tag renders it. A button row inherits the
+    // browser's centred button text unless the row resets it (DR-001 class).
+    if (directText.length && css.textAlign === "center" && el.closest('[data-slot="item"]'))
+      issues.push(`centered-row-text:${signature(el)}`)
     if ((el.tagName === "BUTTON" || el.getAttribute("role") === "button") && !name(el))
       issues.push(`icon-name:${signature(el)}`)
     if (

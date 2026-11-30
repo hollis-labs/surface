@@ -5,6 +5,9 @@ One version for the whole of Surface: the registry at the tag, the Go module and
 
 ## Unreleased
 
+- Align Item text to the start when the Item renders as a button. A wrapping
+  title used to centre while its description stayed left. The rendered audit
+  now fails on centred text inside an Item row.
 - Fix floating a window on a tiled desk blanking the whole page, which stayed
   blank after reload. The desk's full-frame view also placed the floated
   window in the tiling, and the window manager refused a model with the window

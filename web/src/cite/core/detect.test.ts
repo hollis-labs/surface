@@ -9,6 +9,7 @@ import {
   createRefRegistry,
   detect,
   detectRefs,
+  parseMachines,
   parseTachHref,
   uniqueRefs,
 } from "./index.ts"
@@ -96,6 +97,18 @@ describe("tesseract", () => {
 })
 
 describe("paths", () => {
+  it("names the machine and the cited lines in the chip, and keeps them in meta", () => {
+    const machines = parseMachines("worker-2=w2", "laptop")
+    const r = createDefaultRefRegistry({ machines: () => machines })
+    const [a, b, c] = detectRefs("w2:/data/a.md:10-20 /data/b.md:7:3 worker-2:/data/c.md", r)
+    eq([a.canonical, a.meta], ["worker-2:/data/a.md", { style: "machine", line: 10, end: 20 }])
+    eq([b.canonical, b.meta], ["/data/b.md", { style: "absolute", line: 7, col: 3 }])
+    const kind = r.get("path")
+    eq(
+      [a, b, c].map((x) => kind?.chipLabel?.(x, x.raw)),
+      ["worker-2:a.md:10-20", "b.md:7", "worker-2:c.md"],
+    )
+  })
   it("detects absolute, home and repo-relative paths with line numbers", () => {
     eq(refs("/srv/agentcow/worktrees/x and ~/dev/hollis-labs and apps/gui/src/main.tsx:42:7"), [
       ["path", "/srv/agentcow/worktrees/x"],

@@ -5,6 +5,18 @@ One version for the whole of Surface: the registry at the tag, the Go module and
 
 ## Unreleased
 
+- File references name their machine: `<machine>:/absolute/path`, with an optional `:line`,
+  `:line:col` or `:start-end`, letters of any script, and spaces inside backticks. The new
+  settings `surface.machines` (`name` or `name=alias|alias`, comma separated) and
+  `surface.this_machine` say which machines exist and which one the app runs on, and
+  `module.MachinesOf(h)` gives them to a module. An alias is read as its machine, so the same path
+  on two machines is two references. Files reads this machine's paths in its places, and another
+  machine's through a remote place on it. It never reads the path of a machine the settings do not
+  list. The chip names the machine and the cited lines (`worker-2:report.md:10-20`), and the card
+  shows the machine and the full path. The cited line or range now survives Markdown rendering.
+- `GET /api/cite/resolve` also takes one `id=` per id, so a file name with a comma stays whole.
+  The page uses it.
+
 - Cite says why a reference cannot be shown instead of calling it "not found". A module answers
   `module.Unavailable` with a reason (`outside`, `refused`, `unreadable`, `unreachable`,
   `unsupported`); the chip's accessible name, the hover card and the drawer say it. Files uses it

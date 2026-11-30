@@ -6,10 +6,18 @@
 // Names, hosts and paths are placeholders: this repository is public.
 //
 // A case marked `todo` is a known gap with the slice that closes it. When a slice lands, its
-// cases lose the mark and must pass.
+// cases lose the mark and must pass. Machine names are read with MACHINES below.
 import assert from "node:assert/strict"
 import { describe, it } from "node:test"
-import { createDefaultRefRegistry, detectRefs } from "./index.ts"
+import { createElement } from "react"
+import { renderToStaticMarkup } from "react-dom/server"
+import ReactMarkdown from "react-markdown"
+import remarkGfm from "remark-gfm"
+import { CITE_ATTR, createRemarkCite } from "../remark.ts"
+import { createDefaultRefRegistry, detectRefs, parseMachines } from "./index.ts"
+
+/** The machine settings every case is read with (surface.machines, surface.this_machine). */
+const MACHINES = parseMachines("store=st, worker-1, worker-2=w2, laptop", "laptop")
 
 interface Case {
   /** What the case is, and where it came from when it is a failure seen in use. */
@@ -19,6 +27,8 @@ interface Case {
   want: [string, string][]
   /** Known gap: the slice that closes it. */
   todo?: string
+  /** Read as Markdown (as chat and notes are), not as plain text. */
+  markdown?: boolean
 }
 
 const CASES: Case[] = [
@@ -73,19 +83,54 @@ const CASES: Case[] = [
     name: "machine-qualified absolute path",
     text: "worker-2:/data/example/report.md",
     want: [["path", "worker-2:/data/example/report.md"]],
-    todo: "slice 2: the file reference contract",
+  },
+  {
+    name: "an alias is read as its machine",
+    text: "see w2:/data/example/report.md.",
+    want: [["path", "worker-2:/data/example/report.md"]],
+  },
+  {
+    name: "a machine path with a line range",
+    text: "store:/data/src/main.go:10-20",
+    want: [["path", "store:/data/src/main.go"]],
+  },
+  {
+    name: "an unknown machine is detected as written, never as local",
+    text: "worker-9:/data/example/report.md",
+    want: [["path", "worker-9:/data/example/report.md"]],
+  },
+  {
+    name: "a one-letter drive is not a machine",
+    text: "C:/Work/x/file.txt",
+    want: [],
+  },
+  {
+    name: "prose with a colon and a slash is not a machine path",
+    text: "Note:/x and ratio 3:/4",
+    want: [],
   },
   {
     name: "path with spaces in backticks",
-    text: "`/data/example/My Report.md`",
+    text: "Open `/data/example/My Report.md` now.",
     want: [["path", "/data/example/My Report.md"]],
-    todo: "slice 2: the file reference contract",
+    markdown: true,
+  },
+  {
+    name: "machine path with spaces in backticks",
+    text: "Open `worker-2:/data/example/My Report.md:12` now.",
+    want: [["path", "worker-2:/data/example/My Report.md"]],
+    markdown: true,
+  },
+  {
+    name: "a plain path in backticks stays code",
+    text: "Run `/data/example/run.sh` now.",
+    want: [],
+    markdown: true,
   },
   {
     name: "path with Unicode",
     text: "/data/example/résumé-ü.md",
     want: [["path", "/data/example/résumé-ü.md"]],
-    todo: "slice 2: the file reference contract",
   },
   {
     name: "two machines, the same path, stay distinct",
@@ -94,18 +139,36 @@ const CASES: Case[] = [
       ["path", "worker-1:/data/x.md"],
       ["path", "worker-2:/data/x.md"],
     ],
-    todo: "slice 2: the file reference contract",
   },
 ]
 
+/** The references Markdown rendering makes, as [kind, canonical]. */
+function markdownRefs(md: string, reg: ReturnType<typeof createDefaultRefRegistry>): [string, string][] {
+  const found: [string, string][] = []
+  renderToStaticMarkup(
+    createElement(
+      ReactMarkdown,
+      {
+        remarkPlugins: [remarkGfm, createRemarkCite(reg, { machines: () => MACHINES })],
+        components: {
+          cite: ((p: Record<string, unknown>) => {
+            found.push([String(p[CITE_ATTR.kind]), String(p[CITE_ATTR.id])])
+            return null
+          }) as unknown as "cite",
+        },
+      },
+      md,
+    ),
+  )
+  return found
+}
+
 describe("reference regression set", () => {
-  const reg = createDefaultRefRegistry()
+  const reg = createDefaultRefRegistry({ machines: () => MACHINES })
   for (const c of CASES) {
     it(c.name, { todo: c.todo }, () => {
-      assert.deepStrictEqual(
-        detectRefs(c.text, reg).map((r) => [r.kind, r.canonical]),
-        c.want,
-      )
+      const got = c.markdown ? markdownRefs(c.text, reg) : detectRefs(c.text, reg).map((r) => [r.kind, r.canonical])
+      assert.deepStrictEqual(got, c.want)
     })
   }
 })

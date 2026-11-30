@@ -11,6 +11,8 @@ import {
   createRefResolverClient,
   detect,
   type KindResolver,
+  type Machines,
+  parseMachines,
   type RefEntity,
   type RefIdentity,
   type RefResolverClient,
@@ -37,17 +39,36 @@ export interface ServerKind {
 /** The setting naming the repositories written bare in chat (`app#41`). */
 export const REPO_SHORTCUTS_SETTING = "surface.cite_repo_shortcuts"
 
+/** The settings naming the machines files are cited on, and this one. */
+export const MACHINES_SETTING = "surface.machines"
+export const THIS_MACHINE_SETTING = "surface.this_machine"
+
+let machinesSeen = ["", ""]
+let machinesNow = parseMachines()
+/** The machines as the settings say now; parsed again only when a setting changed. */
+export function machines(): Machines {
+  const spec = (getSetting(MACHINES_SETTING) as string | undefined) ?? ""
+  const self = (getSetting(THIS_MACHINE_SETTING) as string | undefined) ?? ""
+  if (spec !== machinesSeen[0] || self !== machinesSeen[1]) {
+    machinesSeen = [spec, self]
+    machinesNow = parseMachines(spec, self)
+  }
+  return machinesNow
+}
+
 export const registry = createDefaultRefRegistry({
   repoShortcuts: () => getSetting(REPO_SHORTCUTS_SETTING) as string | undefined,
+  machines,
 })
 
 function serverResolver(kind: string): KindResolver {
   return {
     async resolveMany(canonicals) {
-      const ids = canonicals.map(encodeURIComponent).join(",")
+      // One id= each: an id may hold a comma (a file name).
+      const ids = canonicals.map((c) => `&id=${encodeURIComponent(c)}`).join("")
       const out = await call<{ results: Record<string, RefEntity | null> }>(
         "GET",
-        `/api/cite/resolve?kind=${encodeURIComponent(kind)}&ids=${ids}`,
+        `/api/cite/resolve?kind=${encodeURIComponent(kind)}${ids}`,
       )
       const mapped: Record<string, ResolveOutcome | undefined> = {}
       for (const id of canonicals) {

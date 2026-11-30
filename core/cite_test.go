@@ -95,6 +95,16 @@ func TestReferencesResolveThroughTheModuleThatOwnsThem(t *testing.T) {
 	if e := res.Results["nope"]; e == nil || e.Unavailable == nil || e.Unavailable.Reason != module.RefUnsupported {
 		t.Fatalf("nope should be unsupported: %+v", res.Results)
 	}
+	// One id= each keeps an id with a comma whole.
+	var each struct {
+		Results map[string]*module.RefEntity
+	}
+	if code := do(t, srv, "GET", "/api/cite/resolve?kind=test.thing&id=T-1&id=a%2Cb", "", &each); code != 200 {
+		t.Fatalf("resolve by id=: %d", code)
+	}
+	if _, ok := each.Results["a,b"]; !ok || each.Results["T-1"] == nil || len(each.Results) != 2 {
+		t.Fatalf("id= with a comma: %+v", each.Results)
+	}
 	theCiteMod.mu.Lock()
 	first := slices.Clone(theCiteMod.batches)
 	theCiteMod.mu.Unlock()

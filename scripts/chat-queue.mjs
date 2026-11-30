@@ -292,7 +292,53 @@ function fakeSeatHost(token) {
   }
 }
 
-let app, browser, page, host
+/** A second tab in the same browser (same origin, so the same local storage), over its own CDP connection. */
+async function openTab(cdpPort, url) {
+  const r = await fetch(`http://127.0.0.1:${cdpPort}/json/new?${encodeURIComponent(url)}`, { method: "PUT" })
+  assert(r.ok, `open a second tab: ${r.status}`)
+  const target = await r.json()
+  const ws = new WebSocket(target.webSocketDebuggerUrl)
+  await new Promise((ok, no) => {
+    ws.onopen = ok
+    ws.onerror = no
+  })
+  let id = 0
+  const pending = new Map()
+  ws.onmessage = (event) => {
+    const m = JSON.parse(event.data)
+    const p = m.id && pending.get(m.id)
+    if (!p) return
+    pending.delete(m.id)
+    clearTimeout(p.timer)
+    m.error ? p.no(new Error(JSON.stringify(m.error))) : p.ok(m.result)
+  }
+  const send = (method, params = {}) =>
+    new Promise((ok, no) => {
+      const key = ++id
+      const timer = setTimeout(() => {
+        pending.delete(key)
+        no(new Error(`CDP timed out: ${method}`))
+      }, 20000)
+      pending.set(key, { ok, no, timer })
+      ws.send(JSON.stringify({ id: key, method, params }))
+    })
+  const evaluate = async (expression) => {
+    const r = await send("Runtime.evaluate", { expression, awaitPromise: true, returnByValue: true })
+    if (r.exceptionDetails) throw new Error(r.exceptionDetails.exception?.description || "Browser evaluation failed")
+    return r.result.value
+  }
+  return {
+    send,
+    evaluate,
+    /** Close the tab the way a person does: the page goes (pagehide), then the connection. */
+    close: async () => {
+      await send("Page.close").catch(() => undefined)
+      ws.close()
+    },
+  }
+}
+
+let app, browser, page, host, tabB
 let appLog = ""
 const checks = []
 const check = (name, value) => {
@@ -335,13 +381,14 @@ try {
   page = await openPage(cdp)
   await page.send("Page.enable")
   const ev = (s) => page.evaluate(s)
-  const until = async (s, what = s, tries = 100) => {
+  const untilOn = async (tab, s, what = s, tries = 100) => {
     for (let i = 0; i < tries; i++) {
-      if (await ev(s)) return true
+      if (await tab.evaluate(s)) return true
       await sleep(100)
     }
     throw new Error(`Browser condition timed out: ${what}`)
   }
+  const until = (s, what = s, tries = 100) => untilOn(page, s, what, tries)
   const waitHost = async (fn, what) => {
     for (let i = 0; i < 100; i++) {
       if (fn()) return
@@ -349,12 +396,12 @@ try {
     }
     throw new Error(`Fake host condition timed out: ${what}`)
   }
-  const viewport = async (width) => {
-    await page.send("Emulation.setDeviceMetricsOverride", { width, height: 900, deviceScaleFactor: 1, mobile: false })
+  const viewport = async (width, tab = page) => {
+    await tab.send("Emulation.setDeviceMetricsOverride", { width, height: 900, deviceScaleFactor: 1, mobile: false })
     await sleep(200)
   }
-  const shot = async (name) => {
-    const r = await page.send("Page.captureScreenshot", { format: "png" })
+  const shot = async (name, tab = page) => {
+    const r = await tab.send("Page.captureScreenshot", { format: "png" })
     writeFileSync(join(out, `${name}.png`), Buffer.from(r.data, "base64"))
   }
   const draws = `(()=>{const r=document.getElementById('root'); return !!r && r.children.length>0 && !!document.querySelector('.flexlayout__layout') && !document.body.innerText.includes('could not be arranged')})()`
@@ -511,6 +558,47 @@ try {
     await until(`${inThread(msg(7))} && ${queuedNowhere(msg(7))}`, at("7. in the thread, no longer queued"))
     await act({ type: "close", id: twin.id })
     await toFront(chat, at("7. done"))
+
+    // 8. Two tabs of the app (one browser, so one local storage): the queue goes once, from one tab.
+    const a8 = msg("8a"),
+      b8 = msg("8b")
+    await until(`!(${working})`, at("8. the agent is free"))
+    await startWorking()
+    await until(working, at("8. the agent is working"))
+    await typeAndSend(a8)
+    await until(queuedEverywhere(a8), at("8. queued in tab A"))
+    tabB = await openTab(cdp, "about:blank")
+    await tabB.send("Page.enable")
+    await viewport(width, tabB)
+    await tabB.send("Page.navigate", { url: base })
+    await untilOn(tabB, draws, at("8. tab B draws"))
+    await untilOn(tabB, `${chatShown} && ${queuedEverywhere(a8)}`, at("8. tab B shows the message queued in tab A"))
+    check(at("8. tab B loads and shows the message queued in tab A"), attempts(a8) === 0)
+    await typeAndSend(b8)
+    await until(queuedEverywhere(b8), at("8. a second message queued in tab A"))
+    await untilOn(tabB, queuedEverywhere(b8), at("8. tab B shows the second message queued in tab A"), 30)
+    check(at("8. tab B shows a second message queued in tab A while it is open"), attempts(b8) === 0)
+    await shot(`two-tabs-b-${width}`, tabB)
+    // The run ends: each goes once (the first, then the second when the first's run ends).
+    host.endRun()
+    await sentOnce(a8, at("8. run ended with two tabs, first message"))
+    await sentOnce(b8, at("8. run ended with two tabs, second message"))
+    await tabB.close()
+    tabB = undefined
+    for (const n of [1, 2]) {
+      await until(`!(${working})`, at(`8. the agent is free before run ${n} after tab B closed`))
+      host.startRun()
+      await sleep(500)
+      host.endRun()
+      await sleep(SETTLE_MS)
+    }
+    check(
+      at(`8. after tab B closed and two more runs, each message was sent exactly once in all (${attempts(a8)} and ${attempts(b8)} submits)`),
+      sentCount(a8) === 1 && attempts(a8) === 1 && sentCount(b8) === 1 && attempts(b8) === 1,
+    )
+    await until(`${queuedNowhere(a8)} && ${queuedNowhere(b8)}`, at("8. tab A no longer shows them as queued"), 20)
+    check(at("8. tab A no longer shows either message as queued"), true)
+    await shot(`two-tabs-a-${width}`)
   }
 
   check("the fake seat host was only reached with the token", host.unauthorized() === 0)
@@ -523,9 +611,14 @@ try {
       const r = await page.send("Page.captureScreenshot", { format: "png" })
       writeFileSync(join(out, "failure.png"), Buffer.from(r.data, "base64"))
     }
+    if (tabB) {
+      const r = await tabB.send("Page.captureScreenshot", { format: "png" })
+      writeFileSync(join(out, "failure-tab-b.png"), Buffer.from(r.data, "base64"))
+    }
   } catch {}
   throw err
 } finally {
+  await tabB?.close()
   page?.close()
   browser?.kill()
   app?.kill()

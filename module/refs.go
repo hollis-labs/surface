@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"regexp"
+	"strconv"
 	"strings"
 )
 
@@ -70,6 +71,53 @@ type RefEntity struct {
 	// and not a failed lookup of the whole batch (return an error for that). Title and Fields
 	// still describe what is known (the name, the path), so the card can say which thing.
 	Unavailable *RefUnavailable `json:"unavailable,omitempty"`
+	// Preview is a bounded look at the thing itself, for the card's one visual: a few lines of
+	// text (the cited ones marked) or an image. A preview may carry it; it must stay small.
+	Preview *RefPreview `json:"preview,omitempty"`
+}
+
+// RefPreview is a bounded look at a file: text lines or an image.
+type RefPreview struct {
+	// Kind is "text" or "image".
+	Kind string `json:"kind"`
+	// Lines are the text shown, Lines[0] being line Start of the file (counted from 1).
+	Lines []string `json:"lines,omitempty"`
+	Start int      `json:"start,omitempty"`
+	// Total is how many lines the file has; 0 when that is not known.
+	Total int `json:"total,omitempty"`
+	// Truncated says there is more text than Lines, before or after them.
+	Truncated bool `json:"truncated,omitempty"`
+	// MarkStart and MarkEnd are the cited lines (inclusive); 0 when none were cited.
+	MarkStart int `json:"markStart,omitempty"`
+	MarkEnd   int `json:"markEnd,omitempty"`
+	// Image is where the page loads an image's thumbnail; Full is the image at full size.
+	Image  string `json:"image,omitempty"`
+	Full   string `json:"full,omitempty"`
+	Width  int    `json:"width,omitempty"`
+	Height int    `json:"height,omitempty"`
+	// ReadAt is when this was read (RFC 3339), so the card can say how fresh it is.
+	ReadAt string `json:"readAt,omitempty"`
+}
+
+// LineRange is a cited range of lines as a file reference carries it ("#L12" or "#L12-20" at
+// the end of the id). It returns the id without it, and 0, 0 when there is none.
+func LineRange(id string) (rest string, start, end int) {
+	i := strings.LastIndex(id, "#L")
+	if i < 0 {
+		return id, 0, 0
+	}
+	a, b, ranged := strings.Cut(id[i+2:], "-")
+	start, err := strconv.Atoi(a)
+	if err != nil || start < 1 || start > 999999 {
+		return id, 0, 0
+	}
+	end = start
+	if ranged {
+		if end, err = strconv.Atoi(b); err != nil || end < start || end > 999999 {
+			return id, 0, 0
+		}
+	}
+	return id[:i], start, end
 }
 
 // RefUnavailable is why a reference cannot be shown.

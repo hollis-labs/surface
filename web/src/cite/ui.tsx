@@ -105,6 +105,10 @@ export const updatedAgo = (iso?: string) => {
   return a ? `updated ${a}` : undefined
 }
 
+/** "updated 3m ago · read 20s ago": when the thing changed, and when what is shown was read. */
+export const freshness = (updated?: string, readAt?: string) =>
+  [updatedAgo(updated), readAt ? `read ${ago(readAt)}` : undefined].filter(Boolean).join(" · ") || undefined
+
 /** A subtitle worth showing: not the kind's own name again ("Torque task" under "TORQUE TASK"). */
 export const subtitleFor = (kind: string, subtitle?: string) =>
   subtitle && subtitle.trim().toLowerCase() !== kindLabel(kind).toLowerCase() ? subtitle : undefined
@@ -186,7 +190,7 @@ export function RefCard({ refId, onCloseHover }: { refId: RefIdentity; onCloseHo
       description={slots.excerpt ?? card.description}
       status={card.status ? { label: card.status.label, tone: card.status.tone as CiteTone } : undefined}
       fields={slots.facts ?? card.fields}
-      updated={updatedAgo(card.updatedAt)}
+      updated={freshness(card.updatedAt, entity?.preview?.readAt)}
       error={card.phase === "error" ? card.error : undefined}
       actions={
         <>

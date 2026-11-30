@@ -22,12 +22,13 @@ import {
   Target,
   Zap,
 } from "lucide-react"
-import { type ComponentProps, type ReactNode, useState } from "react"
+import { type ComponentProps, type ReactNode, useEffect, useState } from "react"
 import { Button } from "@/components/ui/button"
 import { CiteCard, type CiteTone } from "@/components/ui/cite-card"
 import { CiteChip, type CiteChipState } from "@/components/ui/cite-chip"
 import { HoverCard, HoverCardContent, HoverCardTrigger } from "@/components/ui/hover-card"
 import { ObjectActionsMenu } from "../desk/ObjectActionsMenu"
+import { CITE_COPY_ATTR, CITE_HREF_ATTR, citeCopyText, installCiteCopy } from "./copy.ts"
 import { buildPreviewCard, FORGE_COMMIT_KIND, FORGE_PR_KIND, forgeUrlFor, type RefIdentity } from "./core/index.ts"
 import { CITE_ATTR, CITE_ELEMENT, createRemarkCite } from "./remark.ts"
 import { canResolve, kindLabel, openCiteDrawer, openURL, registry, requestRef, segments, useRefState } from "./store.ts"
@@ -197,6 +198,14 @@ export function RefCard({ refId, onCloseHover }: { refId: RefIdentity; onCloseHo
 const chipState = (s: string): CiteChipState =>
   s === "found" || s === "not-found" || s === "error" || s === "loading" || s === "unsupported" ? s : "idle"
 
+/** The state said in words, for the chip's accessible name; nothing when there is nothing to say. */
+const STATE_WORDS: Partial<Record<CiteChipState, string>> = {
+  loading: "looking it up",
+  "not-found": "not found",
+  error: "could not be looked up",
+  unsupported: "no preview available",
+}
+
 /**
  * A reference, inline: an icon and a label, with a card on hover or focus, opened in the Cite
  * Object Drawer on click. The inline chip keeps its written label and font metrics stable so
@@ -207,13 +216,17 @@ export function CiteRef({
   raw,
   label,
   mono,
+  href,
 }: {
   refId: RefIdentity
   raw?: string
   label?: string
   mono?: boolean
+  /** The address of the link the reference was written as, if it was one. */
+  href?: string
 }) {
   const [hoverOpen, setHoverOpen] = useState(false)
+  useEffect(installCiteCopy, [])
   const resolvable = canResolve(refId.kind)
   const state = useRefState(refId.kind, refId.canonical, resolvable)
   const Icon = iconFor(refId.kind)
@@ -223,6 +236,10 @@ export function CiteRef({
   // layout shift in the source text and hover card when the first fetch resolves.
   const text =
     written || (state.status === "found" && state.entity.chipLabel ? state.entity.chipLabel : refId.canonical)
+  const shown = resolvable ? chipState(state.status) : "unsupported"
+  const words = refId.kind === "url" ? undefined : STATE_WORDS[shown]
+  // What a copy of the surrounding text puts in the chip's place: the reference as written.
+  const copy = citeCopyText(raw ?? text, label, href)
   return (
     <HoverCard
       open={hoverOpen}
@@ -238,10 +255,11 @@ export function CiteRef({
           <CiteChip
             icon={<Icon aria-hidden="true" />}
             label={clip(text, 56)}
-            state={resolvable ? chipState(state.status) : "unsupported"}
+            state={shown}
             mono={Boolean(mono)}
             data-kind={refId.kind}
-            aria-label={`${kindLabel(refId.kind)}: ${text}`}
+            {...{ [CITE_COPY_ATTR]: copy, [CITE_HREF_ATTR]: href }}
+            aria-label={`${kindLabel(refId.kind)}: ${text}${words ? ` (${words})` : ""}`}
             draggable
             onDragStart={(e) => {
               e.stopPropagation()
@@ -333,7 +351,13 @@ function CiteElement({
   if (!kind || !id) return <cite {...props}>{children}</cite>
   const raw = typeof children === "string" ? children : Array.isArray(children) ? children.join("") : id
   return (
-    <CiteRef refId={{ kind, canonical: id }} raw={raw} label={p[CITE_ATTR.label]} mono={p[CITE_ATTR.mono] === "true"} />
+    <CiteRef
+      refId={{ kind, canonical: id }}
+      raw={raw}
+      label={p[CITE_ATTR.label]}
+      mono={p[CITE_ATTR.mono] === "true"}
+      href={p[CITE_ATTR.href]}
+    />
   )
 }
 

@@ -8,6 +8,9 @@
  *   its text the URL itself) becomes a chip, and so does a link that is a reference of another
  *   kind (a fragment's reader link). A labelled link to a web page stays a link.
  * - Code, fenced or inline, is left alone: what is in code is shown as written.
+ *
+ * A chip made from a link keeps the link's target (data-cite-href), so copying the text gives
+ * back what was written (./copy.ts) and not only the chip's short label.
  */
 import { detect, detectRefs, parseTachHref, type RefRegistry } from "./core/index.ts"
 
@@ -26,12 +29,14 @@ export const CITE_ATTR = {
   id: "data-cite-id",
   label: "data-cite-label",
   mono: "data-cite-mono",
+  href: "data-cite-href",
 } as const
 
-function citeNode(kind: string, canonical: string, raw: string, label?: string, mono?: boolean): MdNode {
+function citeNode(kind: string, canonical: string, raw: string, label?: string, mono?: boolean, href?: string): MdNode {
   const props: Record<string, string> = { dataCiteKind: kind, dataCiteId: canonical }
   if (label) props.dataCiteLabel = label
   if (mono) props.dataCiteMono = "true"
+  if (href) props.dataCiteHref = href
   return { type: "cite", data: { hName: CITE_ELEMENT, hProperties: props }, children: [{ type: "text", value: raw }] }
 }
 
@@ -63,7 +68,7 @@ export function citeTransform(registry: RefRegistry, tree: MdNode): void {
         const label = textOf(n).trim()
         const tach = parseTachHref(n.url)
         if (tach) {
-          out.push(citeNode(tach.kind, tach.canonical, label || tach.canonical, label || undefined))
+          out.push(citeNode(tach.kind, tach.canonical, label || tach.canonical, label || undefined, false, n.url))
           continue
         }
         const url = n.url ?? ""
@@ -76,7 +81,7 @@ export function citeTransform(registry: RefRegistry, tree: MdNode): void {
           `https://${label}` === url ||
           `http://${label}` === url
         if (whole && (whole.kind !== "url" || bare)) {
-          out.push(citeNode(whole.kind, whole.canonical, label || whole.raw, bare ? undefined : label))
+          out.push(citeNode(whole.kind, whole.canonical, label || whole.raw, bare ? undefined : label, false, url))
           continue
         }
         out.push(n) // a labelled link to a page: a link; its text is left alone

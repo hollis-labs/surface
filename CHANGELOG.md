@@ -5,6 +5,8 @@ One version for the whole of Surface: the registry at the tag, the Go module and
 
 ## Unreleased
 
+## [0.27.6] - 2026-11-30
+
 - Scaffold `surface-desk` apps in the layout every Surface app uses.
   `cmd/<app>/surface.yaml` names the app and its modules. The wiring
   `go tool surface generate` writes from it is rendered beside it, and so is

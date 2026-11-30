@@ -1,0 +1,99 @@
+package main
+
+import (
+	"go/parser"
+	"go/token"
+	"os"
+	"path/filepath"
+	"strconv"
+	"testing"
+)
+
+// repo writes a repository with go.mod, a local module modules/start (so load needs no go
+// command), and surface.yaml in dir (relative to the root).
+func repo(t *testing.T, dir string) (root, manifest string) {
+	t.Helper()
+	root = t.TempDir()
+	files := map[string]string{
+		"go.mod":                           "module example.com/acme\n\ngo 1.26\n",
+		"modules/start/start.go":           "package start\n",
+		filepath.Join(dir, "surface.yaml"): "app: acme\nmodules:\n  - start\n",
+	}
+	for name, body := range files {
+		p := filepath.Join(root, name)
+		if err := os.MkdirAll(filepath.Dir(p), 0o750); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(p, []byte(body), 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	return root, filepath.Join(root, dir, "surface.yaml")
+}
+
+// webuiImport parses the generated main.go and returns the import ending in /webui.
+func webuiImport(t *testing.T, src string) string {
+	t.Helper()
+	f, err := parser.ParseFile(token.NewFileSet(), "main.go", src, parser.ImportsOnly)
+	if err != nil {
+		t.Fatalf("main.go does not parse: %v\n%s", err, src)
+	}
+	for _, imp := range f.Imports {
+		p, _ := strconv.Unquote(imp.Path.Value)
+		if filepath.Base(p) == "webui" {
+			return p
+		}
+	}
+	t.Fatalf("main.go imports no webui package:\n%s", src)
+	return ""
+}
+
+// The app's package, and so main.go's webui import, for surface.yaml at the repository root
+// and in cmd/<app>. At the root it once read "example.com/acme/./webui", which Go rejects.
+func TestLoadAppPackage(t *testing.T) {
+	for _, tc := range []struct{ dir, pkg, rel string }{
+		{".", "example.com/acme", "."},
+		{"cmd/acme", "example.com/acme/cmd/acme", "cmd/acme"},
+	} {
+		t.Run(tc.dir, func(t *testing.T) {
+			_, manifest := repo(t, tc.dir)
+			a, err := load(manifest)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if a.pkg != tc.pkg || a.rel != tc.rel {
+				t.Errorf("pkg, rel = %q, %q; want %q, %q", a.pkg, a.rel, tc.pkg, tc.rel)
+			}
+			if got := a.Modules[0].Import; got != "example.com/acme/modules/start" {
+				t.Errorf("module import = %q", got)
+			}
+			if got, want := webuiImport(t, mainSource(a)), tc.pkg+"/webui"; got != want {
+				t.Errorf("main.go imports %q, want %q", got, want)
+			}
+		})
+	}
+}
+
+// build finds the page's Vite config in web/ (this repository's layout) or at the root (the
+// surface-desk preset's), and says which it looked for when there is neither.
+func TestViteConfig(t *testing.T) {
+	root := t.TempDir()
+	if _, err := viteConfig(root); err == nil {
+		t.Fatal("no config: want an error")
+	}
+	if err := os.WriteFile(filepath.Join(root, "vite.config.ts"), nil, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if got, err := viteConfig(root); err != nil || got != "vite.config.ts" {
+		t.Fatalf("root config: %q, %v", got, err)
+	}
+	if err := os.MkdirAll(filepath.Join(root, "web"), 0o750); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(root, "web", "vite.config.ts"), nil, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if got, err := viteConfig(root); err != nil || got != "web/vite.config.ts" {
+		t.Fatalf("web config first: %q, %v", got, err)
+	}
+}

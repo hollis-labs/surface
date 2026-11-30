@@ -6,10 +6,10 @@
  * JSON, Markdown and screenshots are written even when the gate fails.
  */
 import { spawn, execFileSync } from "node:child_process"
-import { existsSync, mkdtempSync, mkdirSync, readFileSync, writeFileSync, rmSync } from "node:fs"
+import { existsSync, mkdtempSync, mkdirSync, readFileSync, writeFileSync } from "node:fs"
 import { join, resolve } from "node:path"
 import { tmpdir } from "node:os"
-import { freePort, waitFor, openPage, sleep, measure } from "./rendered-browser.mjs"
+import { freePort, measure, openPage, sleep, stopAndRemove, waitFor } from "./rendered-browser.mjs"
 import { compare } from "./rendered-contract.mjs"
 
 const root = resolve(import.meta.dirname, "..")
@@ -182,10 +182,7 @@ try {
   failures.push(error.message)
 } finally {
   page?.close()
-  browser?.kill()
-  vite?.kill()
-  await sleep(250)
-  rmSync(dir, { recursive: true, force: true })
+  await stopAndRemove([browser, vite], dir)
   writeFileSync(
     join(out, "audit.json"),
     `${JSON.stringify({ coverage: "gallery fixtures only; module seeds pending", runs, failures }, null, 2)}\n`,

@@ -1,4 +1,5 @@
 // Shared CDP helpers. No hidden-scrollbar browser flag: the audit must see those defects.
+import { rmSync } from "node:fs"
 import { createServer } from "node:net"
 export const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms))
 export const freePort = () =>
@@ -13,6 +14,28 @@ export const freePort = () =>
 /** How long a headless Chrome may take to answer on its debugging port. Hosted CI runners have
  * taken more than 10 seconds to start it; a page that never comes still fails, just later. */
 export const CHROME_START_MS = 60000
+
+/**
+ * Stop the processes a check started (Chrome, the app, a dev server), wait until each has
+ * exited, then remove the check's temporary directory. Chrome keeps writing its profile for a
+ * moment after it is told to stop, so removing the directory after a fixed sleep failed now and
+ * then (ENOTEMPTY) and turned a passing check red.
+ */
+export async function stopAndRemove(procs, dir, { grace = 2000 } = {}) {
+  await Promise.all(
+    procs.filter(Boolean).map(async (proc) => {
+      if (proc.exitCode !== null || proc.signalCode !== null) return
+      const done = new Promise((r) => proc.once("exit", r))
+      proc.kill("SIGTERM")
+      if (!(await Promise.race([done.then(() => true), sleep(grace).then(() => false)]))) {
+        proc.kill("SIGKILL")
+        await done
+      }
+    }),
+  )
+  // A child of a stopped process can still let go of a file a moment later.
+  if (dir) rmSync(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 })
+}
 export async function waitFor(url, { timeout = 10000, interval = 100, ready = () => true } = {}) {
   const deadline = Date.now() + timeout
   for (;;) {

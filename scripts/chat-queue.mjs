@@ -11,11 +11,11 @@
 import assert from "node:assert/strict"
 import { spawn } from "node:child_process"
 import { randomUUID } from "node:crypto"
-import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs"
+import { existsSync, mkdirSync, mkdtempSync, writeFileSync } from "node:fs"
 import { createServer } from "node:http"
 import { tmpdir } from "node:os"
 import { join, resolve } from "node:path"
-import { freePort, openPage, sleep, waitFor } from "./rendered-browser.mjs"
+import { freePort, openPage, sleep, stopAndRemove, waitFor } from "./rendered-browser.mjs"
 
 const root = resolve(import.meta.dirname, "..")
 const arg = process.argv.indexOf("--out")
@@ -620,9 +620,6 @@ try {
 } finally {
   await tabB?.close()
   page?.close()
-  browser?.kill()
-  app?.kill()
   host?.close()
-  await sleep(200)
-  rmSync(temp, { recursive: true, force: true })
+  await stopAndRemove([browser, app], temp)
 }

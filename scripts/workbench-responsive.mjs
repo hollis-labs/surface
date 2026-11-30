@@ -3,10 +3,10 @@
 // Run after `make demo`; failures stop CI. Optional --out keeps captures/report.
 import assert from "node:assert/strict"
 import { spawn } from "node:child_process"
-import { existsSync, mkdtempSync, mkdirSync, rmSync, writeFileSync } from "node:fs"
+import { existsSync, mkdtempSync, mkdirSync, writeFileSync } from "node:fs"
 import { tmpdir } from "node:os"
 import { join, resolve } from "node:path"
-import { freePort, openPage, sleep, waitFor } from "./rendered-browser.mjs"
+import { freePort, openPage, sleep, stopAndRemove, waitFor } from "./rendered-browser.mjs"
 
 const root = resolve(import.meta.dirname, "..")
 const arg = process.argv.indexOf("--out")
@@ -199,11 +199,5 @@ try {
   writeFileSync(join(out, "app.log"), appLog)
   await page?.send("Browser.close").catch(() => {})
   page?.close()
-  for (const proc of [browser, app]) {
-    if (!proc || proc.exitCode !== null) continue
-    const done = new Promise((r) => proc.once("exit", r))
-    proc.kill("SIGTERM")
-    if (!(await Promise.race([done.then(() => true), sleep(2000).then(() => false)]))) { proc.kill("SIGKILL"); await done }
-  }
-  rmSync(temp, { recursive: true, force: true })
+  await stopAndRemove([browser, app], temp)
 }

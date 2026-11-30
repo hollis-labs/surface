@@ -31,3 +31,21 @@ test("openPage waits for a page target, and gives Chrome far longer than 10 seco
     s.close()
   }
 })
+
+test("stopAndRemove waits for a process that keeps writing after it is told to stop", async () => {
+  const { mkdtempSync, existsSync } = await import("node:fs")
+  const { spawn } = await import("node:child_process")
+  const { tmpdir } = await import("node:os")
+  const { join } = await import("node:path")
+  const { stopAndRemove } = await import("./rendered-browser.mjs")
+  const dir = mkdtempSync(join(tmpdir(), "surface-stop-"))
+  // Like Chrome: on SIGTERM it goes on writing its profile for a while, then exits.
+  const child = spawn(process.execPath, [
+    "-e",
+    `const fs=require("fs"),p=require("path");const d=${JSON.stringify(join(dir, "Default"))};fs.mkdirSync(d,{recursive:true});let n=0;const w=()=>fs.writeFileSync(p.join(d,"f"+(n++)),"x");const t=setInterval(w,5);process.on("SIGTERM",()=>{setTimeout(()=>{clearInterval(t);process.exit(0)},400)});console.log("ready")`,
+  ])
+  await new Promise((r) => child.stdout.once("data", r))
+  await stopAndRemove([child, undefined], dir)
+  assert.notEqual(child.exitCode, null, "the process has exited")
+  assert.equal(existsSync(dir), false, "the directory is gone")
+})

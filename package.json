@@ -20,6 +20,7 @@
     "test:desk-float": "node scripts/desk-float.mjs",
     "test:chat-queue": "node scripts/chat-queue.mjs",
     "test:dialog-body": "node scripts/dialog-body.mjs",
+    "test:diff-view": "node scripts/diff-view.mjs",
     "audit:rendered": "node scripts/rendered-audit.mjs"
   },
   "dependencies": {

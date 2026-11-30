@@ -327,3 +327,35 @@ func TestOpenAgentQuestionsAreAbandonedAtStart(t *testing.T) {
 		t.Errorf("offered past the window: %+v", late)
 	}
 }
+
+func TestAnAgentsQuestionIsEditableWhileItStillTakesAnAnswer(t *testing.T) {
+	ctx := context.Background()
+	s, rec := open(t)
+	clock := time.Now()
+	s.now = func() time.Time { return clock }
+	// Past its expiry it still takes a late answer, so the agent may still revise it.
+	exp, _ := s.Show(ctx, module.Card{Kind: "confirm", Source: "agent", Payload: payload(`{"body":"Go?"}`),
+		ExpiresAt: clock.Add(time.Minute).UTC().Format(time.RFC3339)})
+	clock = clock.Add(2 * time.Minute)
+	if got, _, _ := s.Get(ctx, exp.ID); got.Status != "expired" {
+		t.Fatalf("not expired: %+v", got)
+	}
+	seen := len(rec.seen)
+	upd, err := s.Update(ctx, exp.ID, "Go now?", payload(`{"body":"Go now?"}`))
+	if err != nil || upd.Title != "Go now?" || upd.Status != "expired" {
+		t.Fatalf("update an expired agent question: %+v, %v", upd, err)
+	}
+	if len(rec.seen) != seen+1 || rec.seen[len(rec.seen)-1].Title != "Go now?" {
+		t.Fatalf("the change was not published: %d -> %d", seen, len(rec.seen))
+	}
+	// A module's question that stopped waiting is not the agent's to revise.
+	mod, _ := s.Show(ctx, module.Card{Kind: "confirm", Source: "notes", Payload: payload(`{"body":"x"}`)})
+	_, _ = s.End(ctx, mod.ID, Abandoned)
+	if _, err := s.Update(ctx, mod.ID, "y", nil); !errors.Is(err, ErrClosed) {
+		t.Fatalf("update a module's abandoned card: %v", err)
+	}
+	// Lapsing again (End expired or abandoned) does not withdraw it.
+	if c, _ := s.End(ctx, exp.ID, Abandoned); !LateAnswerable(c) {
+		t.Fatalf("a lapse withdrew it: %+v", c)
+	}
+}

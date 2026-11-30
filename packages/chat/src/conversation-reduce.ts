@@ -15,6 +15,17 @@ import type { StreamEvent } from "./stream.ts"
 const TERMINAL = new Set(["run.finish", "run.error", "run.abort"])
 /** In `parts`: the item the user's message of this run is, while that message is open. */
 const USER = "@user"
+/**
+ * In `parts`: a text part that carries on the text item drawn just before it, as
+ * `join:<offset>:<item id>`, where the offset is where the part's own text begins in that item.
+ *
+ * A host may end a text part and start the next wherever another update of the turn lands (a
+ * tool's progress, usage), so one message can arrive as consecutive text parts cut mid-word or
+ * mid-reference. Parts of the same run and message with nothing drawn between them are one
+ * text: one item, so the message is read and drawn as one Markdown string. A tool call, a
+ * card, a note or the person's message between them keeps them apart.
+ */
+const JOIN = "join:"
 
 /** The id of the item for a message the user sent with this request id. */
 export const userItemId = (requestId: string) => `user:${requestId}`
@@ -34,6 +45,22 @@ function autoLabel(meta: Record<string, unknown> | undefined): string | undefine
   const auto = own.auto ?? record(own.meta).auto
   if (typeof auto === "string" && auto) return auto
   return auto === true ? "automatic" : undefined
+}
+
+/** The text item a new text part of this run and message carries on, if it is the last item. */
+function joinable(s: ChatState, run: string, messageId: string | null | undefined): ChatItem | null {
+  const last = s.ids[s.ids.length - 1]
+  const it = last === undefined ? undefined : s.items[last]
+  if (it?.kind !== "text" || it.streaming || it.runId !== run) return null
+  return (it.messageId ?? null) === (messageId || null) ? it : null
+}
+
+/** A joined part's place: the item it writes into and where its own text begins there. */
+function joinOf(kind: string | undefined): { id: string; offset: number } | null {
+  if (!kind?.startsWith(JOIN)) return null
+  const rest = kind.slice(JOIN.length)
+  const colon = rest.indexOf(":")
+  return { id: rest.slice(colon + 1), offset: Number(rest.slice(0, colon)) }
 }
 
 /** One event of the conversation, in order. An event at or before the cursor changes nothing. */
@@ -59,10 +86,20 @@ export function reduceConversation(state: ChatState, ev: StreamEvent): ChatState
   }
   if (ev.verb === "gap") {
     // What was being drawn of the run in progress cannot be trusted: drop it and say so.
+    // A text that carries on earlier parts keeps those parts: only the open one, the last
+    // joined, is dropped.
+    const kept = new Map<string, number>()
+    for (const kind of Object.values(s.parts)) {
+      const join = joinOf(kind)
+      if (join) kept.set(join.id, Math.max(join.offset, kept.get(join.id) ?? 0))
+    }
     let next = s
     for (const id of s.ids) {
       const it = s.items[id]
-      if ((it?.kind === "text" && it.streaming) || (it?.kind === "tool" && it.status === "running"))
+      const offset = kept.get(id)
+      if (it?.kind === "text" && it.streaming && offset !== undefined)
+        next = patch(next, id, () => ({ ...it, text: it.text.slice(0, offset), streaming: false }))
+      else if ((it?.kind === "text" && it.streaming) || (it?.kind === "tool" && it.status === "running"))
         next = remove(next, id)
     }
     return append(
@@ -118,6 +155,13 @@ export function reduceConversation(state: ChatState, ev: StreamEvent): ChatState
       if (user && ev.part_id && ev.kind === "text") {
         return { ...cur, parts: { ...cur.parts, [ev.part_id]: `user:${user}` } }
       }
+      const prior = ev.part_id && ev.kind === "text" ? joinable(cur, run, ev.message_id || cur.messageId) : null
+      if (ev.part_id && prior?.kind === "text") {
+        // A run that answers means an interrupted turn's offer was taken up (as reduceEvent does).
+        const base = cur.interrupted ? { ...cur, interrupted: null } : cur
+        const parts = { ...base.parts, [ev.part_id]: `${JOIN}${prior.text.length}:${prior.id}` }
+        return patch({ ...base, parts }, prior.id, (it) => (it.kind === "text" ? { ...it, streaming: true } : it))
+      }
       return reduceEvent(cur, ev)
     }
     case "part.delta": {
@@ -125,6 +169,11 @@ export function reduceConversation(state: ChatState, ev: StreamEvent): ChatState
       if (kind?.startsWith("user:") && ev.text) {
         const add = ev.text
         return patch(cur, kind.slice(5), (it) => (it.kind === "user" && !it.auto ? { ...it, text: it.text + add } : it))
+      }
+      const join = joinOf(kind)
+      if (join && ev.text) {
+        const add = ev.text
+        return patch(cur, join.id, (it) => (it.kind === "text" ? { ...it, text: it.text + add } : it))
       }
       return reduceEvent(cur, ev)
     }
@@ -141,6 +190,15 @@ export function reduceConversation(state: ChatState, ev: StreamEvent): ChatState
       if (kind === "text") {
         return patch(cur, key(ev.part_id), (it) =>
           it.kind === "text" ? { ...it, text: text ?? it.text, streaming: false } : it,
+        )
+      }
+      const join = joinOf(kind)
+      if (join) {
+        // The finished part's whole text replaces what streamed of it, after the earlier parts.
+        return patch(cur, join.id, (it) =>
+          it.kind === "text"
+            ? { ...it, text: it.text.slice(0, join.offset) + (text ?? it.text.slice(join.offset)), streaming: false }
+            : it,
         )
       }
       if (kind.startsWith("result:")) {

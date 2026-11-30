@@ -137,6 +137,13 @@
         "web/src/components/ui/dialog.tsx": "2aaa530d966cc4f106d5fbea2ef6ca00ac0f46a1d115ade41eceaf4c33f267ff"
       }
     },
+    "diff-view": {
+      "files": {
+        "web/src/components/ui/diff-view.tsx": "5a9e5857463fc1aa982be9b329ed47b2bd73d750dd25ff4dab9ea16e7404550d",
+        "web/src/components/ui/diff-view.css": "d4beba93fda42f028c6c03eaebfbe6b1b2c53e979ed29a571f78f4abe69ba347",
+        "web/src/components/ui/diff-view.data.ts": "d9a61ae1ea68866a7b1e1a6555a8768d36328f0d2d0a86c12e46fec07cd6b1e3"
+      }
+    },
     "dock-handle": {
       "files": {
         "web/src/components/ui/dock-handle.tsx": "f8e31f962a68ea7a24b493f31a289b8f7e9611e52cd2c4a9d8f3db45da5fd754"

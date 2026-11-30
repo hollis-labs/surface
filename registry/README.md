@@ -35,6 +35,34 @@ A view is components from `@/components/ui/*` arranged with Tailwind utilities. 
 | A row in a list | `Item` (with `ItemMedia`, `ItemContent`, `ItemTitle`, `ItemDescription`, `ItemActions`); `Table` for columns |
 | Status and small things | `Badge`, `Kbd`, `Spinner`, `Skeleton`, `Progress`, `Separator`, `Empty` (nothing here yet) |
 | Regions | `Card`, `ScrollArea`, `ResizablePanelGroup`, `Collapsible`, `Breadcrumb` |
+| A change to text files | `DiffView` (below) |
+
+### DiffView: the data it takes
+
+`DiffView files={files}` draws a unified diff that was computed elsewhere (the app's server, git). The data,
+all exported from `@/components/ui/diff-view`:
+
+```ts
+type DiffLineOp = "context" | "add" | "remove"
+interface DiffLine { op: DiffLineOp; text: string; oldLine?: number; newLine?: number }
+interface DiffHunk { oldStart: number; oldLines: number; newStart: number; newLines: number; lines: DiffLine[] }
+interface DiffFile {
+  path: string            // the new path for a move, the old one for a removed file
+  oldPath?: string        // the path before a move
+  status: "added" | "modified" | "removed" | "moved"
+  hunks: DiffHunk[]       // in order; an added file is all add lines, a removed one all remove lines
+  binary?: boolean        // drawn as a one-line summary instead of lines
+  tooLarge?: boolean      // likewise
+  oldLineCount?: number   // the whole file's length: with either, the view counts the unchanged
+  newLineCount?: number   //   lines after the last hunk; without both it leaves that row out
+}
+```
+
+A hunk's numbers are a unified diff's `@@ -oldStart,oldLines +newStart,newLines @@`; a side with no lines
+starts at the line it follows (0 at the top). `text` has no leading `+`, `-` or space and no line break. A
+line's numbers are counted from its hunk's starts when it has none. An app holding unified-diff text (`git
+diff`, `diff -u`) gets the same `DiffFile[]` from `parseUnifiedDiff(text)`. The view has no scroller of its
+own: put it in a `DialogBody` or a pane that scrolls.
 
 Layout and surfaces are Tailwind utilities on plain elements, in the theme's names:
 

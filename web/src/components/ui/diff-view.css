@@ -1,0 +1,17 @@
+/*
+ * DiffView's marker column. The + and − are generated content, so copying code from the view never
+ * copies them, and they carry alternative text, so assistive tech reads "Added line" or "Removed
+ * line" instead of a symbol. A browser without alternative text in `content` keeps the first
+ * declaration: the glyph alone.
+ */
+[data-slot="diff-line"][data-op="add"] > [data-slot="diff-line-marker"]::before {
+  content: "+";
+  content: "+" / "Added line";
+}
+[data-slot="diff-line"][data-op="remove"] > [data-slot="diff-line-marker"]::before {
+  content: "\2212";
+  content: "\2212" / "Removed line";
+}
+[data-slot="diff-line-text"] {
+  tab-size: 4;
+}

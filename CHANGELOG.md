@@ -5,6 +5,10 @@ One version for the whole of Surface: the registry at the tag, the Go module and
 
 ## Unreleased
 
+- Show the desk menu's fixed entries (Visual Alignment, Native Trackers, Usage
+  Monitor and the core previews) only when the app serves their view. An app
+  mounting a subset of the modules no longer offers a window that cannot open.
+
 ## [0.27.3] - 2026-11-30
 
 - Add DialogBody: the part of a dialog that scrolls, between a header and

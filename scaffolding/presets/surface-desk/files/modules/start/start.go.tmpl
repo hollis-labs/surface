@@ -21,7 +21,7 @@ func (m *mod) Manifest() module.Manifest {
 		About: "The app's first window: where its own work begins.",
 		Views: []module.View{{ "{{" }}
 			ID: "start", Title: "Start", Icon: "sparkles", Width: 480, Height: 360, Menu: true,
-			// The page's component for this view: src/modules/start.tsx, key "start/main".
+			// The page's component for this view: modules/start/web/index.tsx, key "start/main".
 			Render: module.Component("start/main"),
 		{{ "}}" }},
 		Tools: []module.Tool{{ "{{" }}

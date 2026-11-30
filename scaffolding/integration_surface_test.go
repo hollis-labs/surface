@@ -35,6 +35,7 @@ func readFile(t *testing.T, path string) string {
 // Everything a Surface app gets is one release: the registry ref, every @hollis-labs/surface-* package
 // (exact) and, for a desk app, the Go module. No old names, no unpinned registry.
 func TestSurfacePresets_PinOneRelease(t *testing.T) {
+	release := repoPins(t).Surface
 	for _, preset := range []string{"surface-app", "surface-desk"} {
 		t.Run(preset, func(t *testing.T) {
 			dir := renderSurface(t, preset, map[string]any{"repo_name": "pin-check"})
@@ -46,7 +47,7 @@ func TestSurfacePresets_PinOneRelease(t *testing.T) {
 			if err := json.Unmarshal([]byte(readFile(t, filepath.Join(dir, "ui.lock.json"))), &lock); err != nil {
 				t.Fatal(err)
 			}
-			if lock.Ref != "v0.1.0" || lock.UIDir != "src/components/ui" ||
+			if lock.Ref != "v"+release || lock.UIDir != "src/components/ui" ||
 				lock.Registry != "https://raw.githubusercontent.com/hollis-labs/surface/{ref}/registry/r/{name}.json" {
 				t.Errorf("ui.lock.json: %+v", lock)
 			}
@@ -67,8 +68,8 @@ func TestSurfacePresets_PinOneRelease(t *testing.T) {
 				want = append(want, "@hollis-labs/surface-page", "@hollis-labs/surface-chat", "@hollis-labs/surface-cards", "@hollis-labs/surface-genui")
 			}
 			for _, name := range want {
-				if all[name] != "0.1.0" {
-					t.Errorf("%s = %q, want exactly 0.1.0", name, all[name])
+				if all[name] != release {
+					t.Errorf("%s = %q, want exactly %s", name, all[name], release)
 				}
 			}
 			for name, v := range all {
@@ -94,7 +95,7 @@ func TestSurfacePresets_PinOneRelease(t *testing.T) {
 			}
 
 			if preset == "surface-desk" {
-				if gomod := readFile(t, filepath.Join(dir, "go.mod")); !strings.Contains(gomod, "require github.com/hollis-labs/surface v0.1.0") {
+				if gomod := readFile(t, filepath.Join(dir, "go.mod")); !strings.Contains(gomod, "require github.com/hollis-labs/surface v"+release) {
 					t.Errorf("go.mod:\n%s", gomod)
 				}
 			}
@@ -196,6 +197,8 @@ func TestSurfacePresets_Acceptance(t *testing.T) {
 	if mode == "all" {
 		presets = append(presets, "surface-desk")
 	}
+	needTools(t, "make", "npm", "npx", "node")
+	needNetwork(t, "https://registry.npmjs.org/", "https://raw.githubusercontent.com/")
 	for _, preset := range presets {
 		t.Run(preset, func(t *testing.T) {
 			dir := renderSurface(t, preset, map[string]any{"repo_name": "accept-app"})
@@ -211,14 +214,18 @@ func TestSurfacePresets_Acceptance(t *testing.T) {
 					t.Fatalf("%s %v: %v\n%s", name, args, err, out)
 				}
 			}
-			must("make", "setup")
-			must("make", "check")
-
-			// A raw <button> in a view fails lint.
 			view := filepath.Join(dir, "src/views/home.tsx")
 			if preset == "surface-desk" {
-				view = filepath.Join(dir, "src/modules/start.tsx")
+				needTools(t, "go", "git")
+				needNetwork(t, "https://proxy.golang.org/")
+				deskAcceptance(t, dir, "accept-app", must, run)
+				view = filepath.Join(dir, "modules/start/web/index.tsx")
+			} else {
+				must("make", "setup")
+				must("make", "check")
 			}
+
+			// A raw <button> in a view fails lint.
 			orig := readFile(t, view)
 			raw := strings.Replace(orig, "<CardContent", `<button type="button">raw</button><CardContent`, 1)
 			if raw == orig {

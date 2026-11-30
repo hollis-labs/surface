@@ -42,22 +42,34 @@ func TestSurfacePresets_TitleIsEscaped(t *testing.T) {
 
 			parseEveryDataFile(t, dir)
 			if preset == "surface-desk" {
-				checkGoTitle(t, filepath.Join(dir, "main.go"))
+				// The app's title is surface.yaml's, and the wiring generated from it carries it.
+				var m struct{ Title string }
+				if err := yaml.Unmarshal([]byte(readFile(t, filepath.Join(dir, "cmd/escape-probe/surface.yaml"))), &m); err != nil {
+					t.Fatal(err)
+				}
+				if m.Title != hostileTitle {
+					t.Errorf("surface.yaml title reads %q, want %q", m.Title, hostileTitle)
+				}
+				checkGoTitle(t, filepath.Join(dir, "cmd/escape-probe/surface_wiring.go"))
+				generated := readFile(t, filepath.Join(dir, "web/src/generated/escape-probe.ts"))
+				if !strings.Contains(generated, "title: "+strconv.Quote(hostileTitle)+" }") {
+					t.Errorf("web/src/generated/escape-probe.ts does not carry the title as one string literal:\n%s", generated)
+				}
 			}
 		})
 	}
 }
 
-// checkGoTitle parses and gofmt-checks main.go and reads the Title literal back.
+// checkGoTitle parses and gofmt-checks the generated wiring and reads the surfaceTitle constant back.
 func checkGoTitle(t *testing.T, path string) {
 	t.Helper()
 	src := readFile(t, path)
 	formatted, err := format.Source([]byte(src))
 	if err != nil {
-		t.Fatalf("main.go is not valid Go: %v", err)
+		t.Fatalf("%s is not valid Go: %v", path, err)
 	}
 	if string(formatted) != src {
-		t.Error("main.go is not gofmt-clean")
+		t.Errorf("%s is not gofmt-clean", path)
 	}
 	file, err := parser.ParseFile(token.NewFileSet(), path, src, 0)
 	if err != nil {
@@ -66,28 +78,26 @@ func checkGoTitle(t *testing.T, path string) {
 	var got string
 	found := false
 	ast.Inspect(file, func(n ast.Node) bool {
-		kv, ok := n.(*ast.KeyValueExpr)
-		if !ok {
+		spec, ok := n.(*ast.ValueSpec)
+		if !ok || len(spec.Names) != 1 || spec.Names[0].Name != "surfaceTitle" || len(spec.Values) != 1 {
 			return true
 		}
-		if key, ok := kv.Key.(*ast.Ident); ok && key.Name == "Title" {
-			lit, ok := kv.Value.(*ast.BasicLit)
-			if !ok || lit.Kind != token.STRING {
-				t.Fatalf("Title is not a string literal")
-			}
-			got, err = strconv.Unquote(lit.Value)
-			if err != nil {
-				t.Fatal(err)
-			}
-			found = true
+		lit, ok := spec.Values[0].(*ast.BasicLit)
+		if !ok || lit.Kind != token.STRING {
+			t.Fatalf("surfaceTitle is not a string literal")
 		}
+		got, err = strconv.Unquote(lit.Value)
+		if err != nil {
+			t.Fatal(err)
+		}
+		found = true
 		return true
 	})
 	if !found {
-		t.Fatal("main.go has no Title field")
+		t.Fatalf("%s has no surfaceTitle constant", path)
 	}
 	if got != hostileTitle {
-		t.Errorf("main.go Title is %q, want %q", got, hostileTitle)
+		t.Errorf("%s surfaceTitle is %q, want %q", path, got, hostileTitle)
 	}
 }
 

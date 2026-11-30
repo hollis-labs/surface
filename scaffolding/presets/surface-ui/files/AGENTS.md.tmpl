@@ -3,7 +3,8 @@
 {{ if eq .inputs.kind "desk" -}}
 A Surface desk app: a Go server built on `github.com/hollis-labs/surface` ({{ .computed.surface_ref }}) and a page built on
 `@hollis-labs/surface-page` (windows that tile, tab and float, the palette, the agent panel, cards). The app's own work is its
-modules: Go in `modules/<id>/`, each view in `src/modules/<id>.tsx`.
+modules: Go in `modules/<id>/`, its views in `modules/<id>/web/index.tsx`. The app itself is `cmd/{{ .inputs.repo_name }}/surface.yaml`:
+everything else in `cmd/{{ .inputs.repo_name }}/`, and `web/src/generated/`, is written from it by `make generate`. Never edit those.
 {{- else -}}
 An app whose interface is built on Surface's registry: the frame and views, from `@surface` components.
 {{- end }}
@@ -33,8 +34,11 @@ Its rules are Surface's. Read `docs/building-a-view.md` and `docs/gui.md` in git
 ## Commands
 
 ```sh
-make setup        # once: npm install, install the components from the registry{{ if eq .inputs.kind "desk" }}, go mod tidy{{ end }}
-make check        # what CI runs: ui-verify, lint, typecheck, build{{ if eq .inputs.kind "desk" }}, go vet, go test, go build{{ end }}
+make setup        # once: npm install, install the components from the registry{{ if eq .inputs.kind "desk" }}, go mod tidy, generate{{ end }}
+make check        # what CI runs: {{ if eq .inputs.kind "desk" }}generate-check, {{ end }}ui-verify, lint, typecheck, build{{ if eq .inputs.kind "desk" }}, go vet, go test, go build{{ end }}
+{{- if eq .inputs.kind "desk" }}
+make generate     # after editing cmd/{{ .inputs.repo_name }}/surface.yaml: rewrite the wiring, then commit it
+{{- end }}
 npm run dev       # the page with hot reload{{ if eq .inputs.kind "desk" }}, against a running server (make serve){{ end }}
 npx surface-ui add <name>      # install a registry component (and what it needs), then commit it
 npx surface-ui verify          # every installed file matches the registry at the lock's ref
@@ -53,7 +57,8 @@ commit.
 
 - A module imports `github.com/hollis-labs/surface/module` and nothing else of Surface. Its view imports only
   `@hollis-labs/surface-page/sdk` and the installed components. `docs/writing-a-module.md` in the Surface repository is the
-  guide; `modules/start` is the smallest example.
+  guide; `modules/start` is the smallest example. A new module is listed under `modules:` in `surface.yaml`, then
+  `make generate`; a Surface module is listed by its id the same way.
 - Agent tools are Go (`module.Tool`), never page code. The desk is the server's: a view asks the desk, it does not keep
   window state.
 - Tests and browser checks use a throwaway `{{ .computed.env_prefix }}_DATA_DIR`.

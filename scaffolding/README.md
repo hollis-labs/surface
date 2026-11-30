@@ -22,3 +22,11 @@ resolver compilation. `go vet ./...` and `go test -race ./...` run here. The
 published-release install/build acceptance suite remains opt-in with
 `FOLIO_SURFACE_ACCEPTANCE`; it can require npm and published Surface packages.
 No active app files or dependency pins are changed by this source move.
+
+`surface-desk` renders an app in the layout every Surface app has: `cmd/<app>/surface.yaml`, with the
+wiring `go tool surface generate` writes rendered beside it, and the page's module list in
+`web/src/generated/<app>.ts`. The desk part of the acceptance suite (`FOLIO_SURFACE_ACCEPTANCE=all`)
+commits a fresh render, runs `make setup` and checks the generator rewrote nothing, then runs
+`make check` and checks Manifold's rule finds exactly one `surface.yaml`. It skips when npm, Go, git
+or the network are missing. Every preset's default `surface_version` is this checkout's release, and
+a desk app's `go.mod` requires this checkout's Go and Substrate; a test fails when they drift.

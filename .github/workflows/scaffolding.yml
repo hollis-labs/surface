@@ -1,10 +1,12 @@
 name: scaffolding
+# go.mod and packages/page/package.json too: the presets pin this release and its Substrate, and
+# TestSurfacePresets_PinsMatchRepository fails when a release moves them without the presets.
 on:
   push:
     branches: [main]
-    paths: ["scaffolding/**", ".github/workflows/scaffolding.yml", "scan-public.allow"]
+    paths: ["scaffolding/**", ".github/workflows/scaffolding.yml", "scan-public.allow", "go.mod", "packages/page/package.json"]
   pull_request:
-    paths: ["scaffolding/**", ".github/workflows/scaffolding.yml", "scan-public.allow"]
+    paths: ["scaffolding/**", ".github/workflows/scaffolding.yml", "scan-public.allow", "go.mod", "packages/page/package.json"]
 permissions:
   contents: read
 concurrency:

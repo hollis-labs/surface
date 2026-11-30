@@ -24,6 +24,11 @@ jobs:
 {{- end }}
       - name: npm ci (commit package-lock.json after `make setup`)
         run: npm ci
+{{- if eq .inputs.kind "desk" }}
+      # cmd/{{ .inputs.repo_name }} and web/src/generated are written from cmd/{{ .inputs.repo_name }}/surface.yaml.
+      - name: generated files are current
+        run: make generate-check
+{{- end }}
       # Required: every installed component must match the Surface registry at the lock's ref.
       - name: surface-ui verify
         run: npx surface-ui verify
@@ -39,5 +44,5 @@ jobs:
       - name: go test
         run: go test ./...
       - name: go build
-        run: go build -o {{ .inputs.repo_name }} .
+        run: go build -o bin/{{ .inputs.repo_name }} ./cmd/{{ .inputs.repo_name }}
 {{- end }}

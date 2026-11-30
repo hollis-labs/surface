@@ -1,9 +1,15 @@
 node_modules/
-dist/
 {{- if eq .inputs.kind "desk" }}
-/{{ .inputs.repo_name }}
-webui/dist/*
-!webui/dist/.gitkeep
+/dist/
+/bin/
+.data/
+# The page is built into the directory the binary embeds; only the .gitkeep that lets it compile is kept.
+cmd/{{ .inputs.repo_name }}/webui/dist/*
+!cmd/{{ .inputs.repo_name }}/webui/dist/.gitkeep
+# Written by surfacePage() at build time; the path in it is this machine's.
+/src/generated/surface-modules.css
+{{- else }}
+dist/
 {{- end }}
 .DS_Store
 *.log

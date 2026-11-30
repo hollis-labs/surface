@@ -1,4 +1,5 @@
 // Shared CDP helpers. No hidden-scrollbar browser flag: the audit must see those defects.
+import { rmSync } from "node:fs"
 import { createServer } from "node:net"
 export const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms))
 export const freePort = () =>
@@ -13,6 +14,49 @@ export const freePort = () =>
 /** How long a headless Chrome may take to answer on its debugging port. Hosted CI runners have
  * taken more than 10 seconds to start it; a page that never comes still fails, just later. */
 export const CHROME_START_MS = 60000
+
+/**
+ * Stop the processes a check started (Chrome, the app, a dev server), wait until each has
+ * exited, then remove the check's temporary directory. Chrome's helper processes outlive its
+ * main process and keep writing its profile, so removing the directory after a fixed sleep, or
+ * even once the main process had exited, failed now and then (ENOTEMPTY) and turned a passing
+ * check red. Start Chrome with `detached: true` so it leads its own process group, and the
+ * whole group is stopped. A directory that still cannot be removed is reported, not thrown:
+ * cleanup is not what a check checks.
+ */
+export async function stopAndRemove(procs, dir, { grace = 2000 } = {}) {
+  const signal = (proc, sig) => {
+    // A process started detached leads its own group: signal the whole group. Any other has
+    // no group of that id (ESRCH), and is signalled alone.
+    try {
+      process.kill(-proc.pid, sig)
+    } catch {
+      try {
+        proc.kill(sig)
+      } catch {}
+    }
+  }
+  await Promise.all(
+    procs.filter(Boolean).map(async (proc) => {
+      if (proc.exitCode === null && proc.signalCode === null) {
+        const done = new Promise((r) => proc.once("exit", r))
+        signal(proc, "SIGTERM")
+        if (!(await Promise.race([done.then(() => true), sleep(grace).then(() => false)]))) {
+          signal(proc, "SIGKILL")
+          await done
+        }
+      }
+      // What is left of its group (Chrome's helpers) goes too.
+      signal(proc, "SIGKILL")
+    }),
+  )
+  if (!dir) return
+  try {
+    rmSync(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 })
+  } catch (err) {
+    console.warn(`cleanup: could not remove ${dir}: ${err.code ?? err}`)
+  }
+}
 export async function waitFor(url, { timeout = 10000, interval = 100, ready = () => true } = {}) {
   const deadline = Date.now() + timeout
   for (;;) {

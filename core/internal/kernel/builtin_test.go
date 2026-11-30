@@ -3,8 +3,11 @@ package kernel
 import (
 	"context"
 	"encoding/json"
+	"errors"
+	"strings"
 	"testing"
 
+	"github.com/hollis-labs/surface/core/internal/cards"
 	"github.com/hollis-labs/surface/module"
 )
 
@@ -272,5 +275,60 @@ func TestApprovalCardAutoPopulatesBeforeSnapshotFromLiveSettings(t *testing.T) {
 	callouts, _ := payload["callouts"].([]any)
 	if len(callouts) != 1 {
 		t.Errorf("expected 1 callout preserved, got %+v", callouts)
+	}
+}
+
+func TestAHeldQuestionCanBeRevisedAndWithdrawnUntilItIsAnswered(t *testing.T) {
+	ctx := context.Background()
+	a := newTestAppWithRefs(t)
+	ask, update := findTool(t, a, "card_ask"), findTool(t, a, "card_update")
+	held := func() string {
+		t.Helper()
+		out, err := ask.Call(ctx, json.RawMessage(`{"kind":"choice","title":"Which?","hold":true,
+			"payload":{"question":"Pick one","options":[{"id":"a","label":"A"},{"id":"b","label":"B"}]}}`))
+		if err != nil {
+			t.Fatal(err)
+		}
+		ids, _ := out.(map[string]any)["ids"].([]string)
+		if len(ids) != 1 {
+			t.Fatalf("held: %+v", out)
+		}
+		return ids[0]
+	}
+
+	// Revised while it waits in the Cards window: a new revision with the new content.
+	id := held()
+	before, _, _ := a.Cards().Get(ctx, id)
+	if _, err := update.Call(ctx, json.RawMessage(`{"id":"`+id+`","title":"Which, now?",
+		"payload":{"question":"Pick again","options":[{"id":"c","label":"C"}]}}`)); err != nil {
+		t.Fatalf("card_update on a held card: %v", err)
+	}
+	after, _, _ := a.Cards().Get(ctx, id)
+	if after.Title != "Which, now?" || !strings.Contains(string(after.Payload), "Pick again") || after.Revision <= before.Revision {
+		t.Fatalf("not revised: %+v", after)
+	}
+	// Answered afterwards: the answer is taken once, against the revised card.
+	answered, err := a.Cards().Respond(ctx, id, module.CardOutcome{Status: "submitted", Answers: []module.CardAnswer{{QuestionID: "choice", Value: "c"}}})
+	if err != nil || answered.Status != "submitted" || !answered.Late || answered.Title != "Which, now?" {
+		t.Fatalf("answer after revision: %+v, %v", answered, err)
+	}
+	// Answered: no longer changed.
+	if _, err := update.Call(ctx, json.RawMessage(`{"id":"`+id+`","title":"Too late"}`)); err == nil {
+		t.Fatal("card_update changed an answered card")
+	}
+
+	// Withdrawn while held: it takes no answer and leaves the Cards window.
+	gone := held()
+	if _, err := update.Call(ctx, json.RawMessage(`{"id":"`+gone+`","end":true}`)); err != nil {
+		t.Fatalf("withdraw a held card: %v", err)
+	}
+	if c, _, _ := a.Cards().Get(ctx, gone); c.Status != "canceled" || cards.LateAnswerable(c) {
+		t.Fatalf("withdrawn card: %+v", c)
+	}
+	if _, err := a.Cards().Respond(ctx, gone, module.CardOutcome{Status: "submitted"}); !errors.Is(err, cards.ErrClosed) {
+		t.Fatalf("an answer to a withdrawn card: %v", err)
+	}
+	if _, err := update.Call(ctx, json.RawMessage(`{"id":"`+gone+`","title":"Back?"}`)); err == nil {
+		t.Fatal("card_update changed a withdrawn card")
 	}
 }

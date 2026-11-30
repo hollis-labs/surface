@@ -5,6 +5,14 @@ One version for the whole of Surface: the registry at the tag, the Go module and
 
 ## Unreleased
 
+- Let an agent revise or withdraw a question it asked with hold (card_ask
+  hold: true, a batch, or the Cards window) while it waits for the answer.
+  A held card was marked abandoned as soon as it was shown, so card_update
+  refused it ("the card is no longer open") and agents asked again with a
+  duplicate card; ending it did nothing while saying it had. A card with a
+  final answer, or withdrawn, is still not changed. A question past its
+  expiry still takes a late answer, so it can still be revised too.
+
 ## [0.27.4] - 2026-11-30
 
 - Keep a chat message queued while the agent works until it is sent. Bringing

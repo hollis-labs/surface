@@ -495,6 +495,33 @@
       ]
     },
     {
+      "name": "diff-view",
+      "type": "registry:ui",
+      "title": "Diff View",
+      "description": "A unified diff of one or more text files, given as files and hunks (or parsed from unified-diff text with parseUnifiedDiff): a one-row header per file (icon, path shortened in the middle, old to new for a move, status word, +added -removed), an optional note, faint tints with the +/- and line number in the tone colour, collapsed unchanged lines as one quiet line, wrapping long lines, one number column when narrow. No surface or scroller of its own.",
+      "dependencies": [
+        "cn@0.5.2",
+        "lucide-react@1.74.0"
+      ],
+      "registryDependencies": [
+        "@surface/identifier"
+      ],
+      "files": [
+        {
+          "path": "registry/ui/diff-view.tsx",
+          "type": "registry:ui"
+        },
+        {
+          "path": "registry/ui/diff-view.css",
+          "type": "registry:ui"
+        },
+        {
+          "path": "registry/ui/diff-view.data.ts",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
       "name": "dock-handle",
       "type": "registry:ui",
       "title": "Dock Handle",

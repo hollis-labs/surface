@@ -1,4 +1,4 @@
-/** Showing things: rows, tables, cards, regions, status. */
+/** Showing things: rows, tables, cards, regions, status, diffs. */
 import { ChevronRight, FileText, Folder, Inbox } from "lucide-react"
 import { Avatar, AvatarFallback, AvatarGroup, AvatarGroupCount } from "@/components/ui/avatar"
 import {
@@ -21,6 +21,7 @@ import { Separator } from "@/components/ui/separator"
 import { Skeleton } from "@/components/ui/skeleton"
 import { Spinner } from "@/components/ui/spinner"
 import { Table, TableBody, TableCaption, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
+import { Diff } from "./diff"
 import { Section, Specimen } from "./Specimen"
 
 const ROWS = [
@@ -204,6 +205,7 @@ export function Display() {
           </AvatarGroup>
         </Specimen>
       </Section>
+      <Diff />
     </>
   )
 }

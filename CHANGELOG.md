@@ -16,6 +16,33 @@ One version for the whole of Surface: the registry at the tag, the Go module and
   `trySend(text, {now: true})`, `state.steer`, `state.background` and
   `state.agentRuns`.
 
+## [0.27.7] - 2026-11-30
+
+- Add the registry item `diff-view`: a unified diff of one or more text files
+  (`npx surface-ui add diff-view`). `DiffView` takes `files: DiffFile[]`, each a
+  path (and `oldPath` for a move), a status (`added`, `modified`, `removed`,
+  `moved`), an optional `note` (a caption under its header) and hunks as a
+  unified diff's `@@` headers give them, with lines of `op` `context`, `add` or
+  `remove`, their text, their old and new numbers and `noNewline` for a last
+  line with no line break. It draws no surface, border or scroller of its own:
+  a `DialogBody`, a `Card` or the page holds and scrolls it, and files are
+  separated by spacing and a hairline. Each file's header is one row: an icon
+  (success for added, destructive for removed, neutral otherwise), the path in
+  monospace (old → new for a move) shortened in the middle so the file name
+  stays whole, the status as a word, and +added −removed. Added and removed
+  lines have a faint tint; their +/− and line number carry the state in the
+  tone colour, and the +/− reads "Added line" or "Removed line" to assistive
+  tech. Unchanged lines the hunks leave out are one quiet line ("12 unchanged
+  lines"); `oldLineCount` or `newLineCount` lets it count those after the last
+  hunk. Long lines wrap under the line's text. In a narrow container the gutter
+  is one number column. Numbers, markers and the quiet rows are not copied
+  with the code. A binary or too-large file is one muted line.
+  `parseUnifiedDiff(text)` turns `git diff` or `diff -u` text into the same
+  `DiffFile[]`. The gallery's Display tab shows every case on the page, in a
+  Card, in a narrow container and in a dialog, and `npm run test:diff-view` (in
+  CI) checks them at 1280 and 390, in light and dark, including the text's
+  contrast on its tinted rows.
+
 ## [0.27.6] - 2026-11-30
 
 - Scaffold `surface-desk` apps in the layout every Surface app uses.

@@ -14,9 +14,9 @@ One version for the whole of Surface: the registry at the tag, the Go module and
   `make setup` regenerates the wiring. The binary builds to `bin/<app>`, and
   the page builds into `cmd/<app>/webui/dist`. Manifold finds the app, and a
   fresh render passes `make check`. The hand-wired root `main.go`, `webui/`
-  and `src/modules/` are gone, and with them the start-time agent-directory
-  resolver. `agents/` and `internal/agentdir` are still rendered; nothing
-  opened them before either.
+  and `src/modules/` are gone. A desk app no longer renders `agents/`,
+  `internal/agentdir` or the start-time agent-directory resolver: nothing in
+  the app read them.
 - Keep `webui/dist/.gitkeep` in a fresh desk app: `.gitignore` no longer
   ignores every `dist/` directory, so `git add -A` keeps the file `go:embed`
   needs. It now ignores `src/generated/surface-modules.css`, which holds this

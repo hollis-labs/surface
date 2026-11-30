@@ -61,6 +61,15 @@ jobs:
           name: workbench-responsive
           path: artifacts/workbench-responsive
           if-no-files-found: ignore
+      - name: Floating and docking windows on a tiled desk
+        run: npm run test:desk-float -- --out artifacts/desk-float
+      - name: Desk float report and screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: desk-float
+          path: artifacts/desk-float
+          if-no-files-found: ignore
       - run: go vet ./...
       - run: go test -race ./...
       - uses: golangci/golangci-lint-action@v7

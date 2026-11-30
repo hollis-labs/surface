@@ -5,6 +5,16 @@ One version for the whole of Surface: the registry at the tag, the Go module and
 
 ## Unreleased
 
+- Fix floating a window on a tiled desk blanking the whole page, which stayed
+  blank after reload. The desk's full-frame view also placed the floated
+  window in the tiling, and the window manager refused a model with the window
+  twice. A floated window is now drawn only as a float, over the newest tiled
+  module. The window manager draws a window placed twice once instead of
+  failing, and an arrangement that cannot be drawn shows a "Reset arrangement"
+  action instead of a blank page. A compiled-demo CI check floats and docks
+  focused, background and same-module windows with two and seven windows, at
+  wide and narrow sizes, across reloads.
+
 ## [0.27.1] - 2026-11-30
 
 - Make Workbench use library-to-editor navigation in narrow windows while

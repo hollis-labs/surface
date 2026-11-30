@@ -68,7 +68,8 @@ export async function waitFor(url, { timeout = 10000, interval = 100, ready = ()
     await sleep(interval)
   }
 }
-export async function openPage(port, { timeout = CHROME_START_MS } = {}) {
+/** `onEvent(method, params)` is told every CDP event (console calls, exceptions, log entries) once enabled. */
+export async function openPage(port, { timeout = CHROME_START_MS, onEvent } = {}) {
   // Wait for a page target too: Chrome can answer /json before about:blank is listed.
   const hasPage = async (r) => (await r.json()).some((t) => t.type === "page" && t.webSocketDebuggerUrl)
   const targets = await (await waitFor(`http://127.0.0.1:${port}/json`, { timeout, ready: hasPage })).json()
@@ -81,7 +82,10 @@ export async function openPage(port, { timeout = CHROME_START_MS } = {}) {
   const pending = new Map()
   ws.onmessage = (event) => {
     const message = JSON.parse(event.data)
-    if (!message.id) return
+    if (!message.id) {
+      if (message.method) onEvent?.(message.method, message.params)
+      return
+    }
     const p = pending.get(message.id)
     if (p) {
       pending.delete(message.id)

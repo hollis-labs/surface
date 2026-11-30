@@ -171,6 +171,65 @@ What the app sets up itself, all of it once:
   window is optional: `mountPage({ modules, core: galleryViews })` with `galleryViews` from
   `@hollis-labs/surface-page/gallery`, which needs every registry item installed.
 
+### One specimen on its own page
+
+Every gallery specimen has an id, `<section>/<name>` (`controls/button-outline`, `cards/card-approval-open`):
+the `data-gallery-specimen` attribute on it, and an entry in `SPECIMENS` from
+`@hollis-labs/surface-page/gallery`, with its `section`, the registry `item` it shows and the `variant` and
+`state` when it shows one. An app can draw any one of them alone on a page of its own, which a workbench
+frames, one iframe per specimen, palette and width:
+
+```
+specimen.html?specimen=<id>&palette=<palette id>&theme=light|dark&type=mixed|mono
+```
+
+`palette` is one of `GALLERY_PALETTES` (the default palette when absent); `theme` is the mode (the `dark`
+class and colour scheme), the palette's own when absent; `type` is the type style, `mixed` by default. The
+specimen fills the frame's width; the page tells the page framing it the specimen's height with
+`postMessage({ source: "surface-gallery", specimen, height })`. An unknown id draws "No such specimen".
+
+It draws with the app's own components, so the app installs every item the gallery uses
+(`npx surface-ui add --all`, and the `npm install` line it prints), and sets up the alias and plugin as
+above. Then three files and a second page in the build:
+
+```html
+<!-- specimen.html -->
+<!doctype html>
+<html lang="en">
+  <head><meta charset="UTF-8" /><meta name="viewport" content="width=device-width, initial-scale=1.0" /></head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/specimen.ts"></script>
+  </body>
+</html>
+```
+
+```ts
+// src/specimen.ts
+import "./specimen.css"
+import { mountSpecimen } from "@hollis-labs/surface-page/gallery"
+
+mountSpecimen(document.getElementById("root")!)
+```
+
+```css
+/* src/specimen.css: the app's stylesheet does as well */
+@import "tailwindcss";
+@import "./components/surface.css";
+@source "../node_modules/@hollis-labs/surface-page/dist";
+html, body, #root { height: 100%; margin: 0; }
+```
+
+```ts
+// vite.config.ts: the page beside the app's own
+build: { rollupOptions: { input: { main: "index.html", specimen: "specimen.html" } } },
+```
+
+It needs no server and stores nothing. `SpecimenView` (`{ id, palette?, theme?, type?, onHeight? }`) draws
+the same thing inside a page of the app's own instead; `mountSpecimen` also puts the palette and mode on
+the document, so what a specimen opens over the page (a dialog, a menu) is drawn in them. `pack-check` in
+this repository builds exactly this page from the packed tarballs and checks it in a frame.
+
 The page talks to the app's server (`/api`, `/mcp`), a Go binary built on `github.com/hollis-labs/surface`
 at the same tag. In CI the app runs `npx surface-ui verify`.
 
@@ -184,7 +243,10 @@ file differs.
 - **The gallery.** Surface's Components window (`surface.gallery`, in the apps menu) draws every installed
   component in its variants and states from fixtures: controls, display, overlays, chat, cards, generated surfaces,
   ADE's overlays and the window manager. Design work happens against it. Its source is `web/src/gallery/`; add a specimen there when you
-  add a component or a variant.
+  add a component or a variant: `<Specimen id="<section>/<name>" label="…">`, with its entry in
+  `web/src/gallery/catalogue.ts` and its id in `specimen-ids.json` (`npm test` and `npm run test:gallery-specimens`
+  check that they agree). An id is an address tools keep: do not rename one in passing.
+  `gallery.html?specimen=<id>` draws one specimen alone.
 - **Screenshots.** `make ui-shots` builds studio, opens the gallery and saves one PNG per section in dark and light
   (`OUT=<dir>`; default `$TMPDIR/surface-ui-shots`), with an `index.json`. Nothing compares them yet.
 - **Drift across apps.** `node scripts/ui.mjs report <app dir...> [--from <file>] [--registry <dir or URL>] [--json]`

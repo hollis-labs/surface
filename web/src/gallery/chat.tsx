@@ -107,7 +107,7 @@ export function Chat() {
   return (
     <>
       <Section title="Conversation" about="A canned thread: the person, the agent with Markdown, tool rows, a notice.">
-        <Specimen label="Conversation, Message, Markdown, Tool, MessageNotice" wide>
+        <Specimen id="chat/conversation" label="Conversation, Message, Markdown, Tool, MessageNotice" wide>
           <div className="h-[52rem] w-full overflow-hidden rounded-md border border-border">
             <Conversation className="h-full">
               <ConversationViewport>
@@ -150,7 +150,11 @@ export function Chat() {
             </Conversation>
           </div>
         </Specimen>
-        <Specimen label="Message variants: card (the agent panel) and flat (a conversation window)" wide>
+        <Specimen
+          id="chat/message-variants"
+          label="Message variants: card (the agent panel) and flat (a conversation window)"
+          wide
+        >
           {/* The same turn drawn both ways, at a panel's width. */}
           <div className="grid w-full grid-cols-1 gap-4 md:grid-cols-2">
             {(["card", "flat"] as const).map((variant) => (
@@ -180,7 +184,7 @@ export function Chat() {
             ))}
           </div>
         </Specimen>
-        <Specimen label="ConversationEmptyState">
+        <Specimen id="chat/conversation-empty" label="ConversationEmptyState">
           <ConversationEmptyState
             icon={<Bot />}
             title="Ask the agent"
@@ -192,17 +196,17 @@ export function Chat() {
         title="Markdown"
         about="The one renderer for text. GFM (tables, task lists, strikethrough, autolinks), coloured code with copy, heading ids; size document for a page. Extend with remarkPlugins, rehypePlugins and components (props, appended or merged over the defaults) or once for a page with the MarkdownExtensions context."
       >
-        <Specimen label='Markdown size="document"' wide>
+        <Specimen id="chat/markdown-document" label='Markdown size="document"' wide>
           <div className="w-full">
             <Markdown size="document">{DOCUMENT}</Markdown>
           </div>
         </Specimen>
-        <Specimen label="Markdown (default size), the same text">
+        <Specimen id="chat/markdown" label="Markdown (default size), the same text">
           <div className="w-full">
             <Markdown>{DOCUMENT}</Markdown>
           </div>
         </Specimen>
-        <Specimen label="MarkdownExtensions: components.a draws #ref- links as chips">
+        <Specimen id="chat/markdown-extensions" label="MarkdownExtensions: components.a draws #ref- links as chips">
           <div className="flex w-full flex-col gap-2">
             <MarkdownExtensions value={citeChips}>
               <Markdown>{CITED}</Markdown>

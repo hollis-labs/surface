@@ -21,6 +21,7 @@
     "test:chat-queue": "node scripts/chat-queue.mjs",
     "test:dialog-body": "node scripts/dialog-body.mjs",
     "test:diff-view": "node scripts/diff-view.mjs",
+    "test:gallery-specimens": "node scripts/gallery-specimens.mjs",
     "audit:rendered": "node scripts/rendered-audit.mjs"
   },
   "dependencies": {

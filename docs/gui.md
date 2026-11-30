@@ -76,7 +76,7 @@ All of this is in the Surface repository, whichever app prompted it.
 3. **Sync Surface's own copy:** `node scripts/ui.mjs sync`. A new item is added with
    `node scripts/ui.mjs add <name>`.
 4. **Add or update its specimen in the gallery** (`web/src/gallery/`): every variant and every state, from
-   fixtures. A component that is not in the gallery cannot be designed against or checked.
+   fixtures, each with its id (`<Specimen id="<section>/<name>">`, in `catalogue.ts` and `specimen-ids.json`). A component that is not in the gallery cannot be designed against or checked.
 5. **Look at it.** Open the Components window in dark and light, or run `make ui-shots` and read the images.
    When someone reviews the change live, serve the gallery from your checkout with `make design-preview`
    (below).
@@ -161,7 +161,8 @@ Design work is reviewed while it is being done, in the app of the person who ask
   make design-preview HOST=<an address the reviewer can reach> PORT=<port>
   ```
 
-  It prints the URL (`http://<host>:<port>/gallery.html`; `?theme=light|dark`, `&job=<job id>`, `#<section>`). The page is the
+  It prints the URL (`http://<host>:<port>/gallery.html`; `?theme=light|dark`, `&job=<job id>`, `#<section>`;
+  `?specimen=<id>` for one specimen alone). The page is the
   Components gallery on its own, from fixtures, with no app and no server, and it may be framed by another
   origin. `HOST=0.0.0.0` listens on every interface. `make design-gallery OUT=<dir>` builds the same page to
   static files.

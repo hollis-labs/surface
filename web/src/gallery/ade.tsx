@@ -59,13 +59,13 @@ export function Ade() {
     <>
       <Section title="attention-layer" about="Drawn over the whole window at rectangles the caller finds.">
         {(["highlight", "spotlight", "arrow", "select"] as const).map((s) => (
-          <Specimen key={s} label={`style="${s}"`}>
+          <Specimen key={s} id={`ade/attention-layer-${s}`} label={`style="${s}"`}>
             <AttentionDemo style={s} />
           </Specimen>
         ))}
       </Section>
       <Section title="guide-bar">
-        <Specimen label="running, waits for Next">
+        <Specimen id="ade/guide-bar-next" label="running, waits for Next">
           <GuideBar
             title="A tour of Drafts"
             say="These are the modes: Review, Edit and Compare."
@@ -77,7 +77,7 @@ export function Ade() {
             onStop={() => {}}
           />
         </Specimen>
-        <Specimen label="running, waits for something to be done">
+        <Specimen id="ade/guide-bar-action" label="running, waits for something to be done">
           <GuideBar
             title="A tour of Drafts"
             say="Now open Scratch, where quick notes go."
@@ -92,7 +92,7 @@ export function Ade() {
             onStop={() => {}}
           />
         </Specimen>
-        <Specimen label="paused">
+        <Specimen id="ade/guide-bar-paused" label="paused">
           <GuideBar
             title="A tour of Drafts"
             say="This is the draft's text."
@@ -104,7 +104,7 @@ export function Ade() {
             onStop={() => {}}
           />
         </Specimen>
-        <Specimen label="done">
+        <Specimen id="ade/guide-bar-done" label="done">
           <GuideBar title="A tour of Drafts" say="" step={3} steps={3} status="done" onStop={() => {}} />
         </Specimen>
       </Section>

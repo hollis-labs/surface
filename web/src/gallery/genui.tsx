@@ -60,7 +60,11 @@ export function Genui() {
       {PATTERNS.map(({ name, pattern }) => (
         <Section key={name} title={`genui-surface: ${name}`}>
           {PHASES.map((p) => (
-            <Specimen key={`${p.phase}:${p.status ?? ""}`} label={p.status ? `${p.phase} · ${p.status}` : p.phase}>
+            <Specimen
+              key={`${p.phase}:${p.status ?? ""}`}
+              id={`genui/${name.replace("_", "-")}-${p.status ?? p.phase}`}
+              label={p.status ? `${p.phase} · ${p.status}` : p.phase}
+            >
               <div className="w-full">
                 <GenuiSurface
                   pattern={pattern}

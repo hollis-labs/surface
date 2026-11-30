@@ -3,6 +3,10 @@
  * checkout and what a Design job's window frames.
  *
  *   gallery.html?theme=dark|light[&job=<design job id>|&draft]#<section>
+ *   gallery.html?specimen=<id>[&palette=<id>][&theme=dark|light][&type=mixed|mono]
+ *
+ * With specimen=, the page is that one specimen alone (SpecimenView.tsx), as an app's page of one
+ * specimen is.
  *
  * With job= (or draft), the Draft tab comes first and is where the page opens: only the
  * sections marked as that job's draft (<Section draft="<job id>">).
@@ -15,12 +19,12 @@ import "../index.css"
 import { StrictMode, useEffect, useState } from "react"
 import { createRoot } from "react-dom/client"
 import { GalleryTabs, SECTIONS } from "./Gallery"
+import { mountSpecimen } from "./SpecimenView"
 
 const params = new URLSearchParams(window.location.search)
 const theme = params.get("theme") === "light" ? "light" : "dark"
 const job = params.get("job") ?? undefined
 const draft: string | true | undefined = job || (params.has("draft") ? true : undefined)
-document.documentElement.classList.toggle("dark", theme === "dark")
 
 const fromHash = () => {
   const h = decodeURIComponent(window.location.hash.slice(1))
@@ -58,8 +62,13 @@ function Standalone() {
 
 const root = document.getElementById("root")
 if (!root) throw new Error("no #root")
-createRoot(root).render(
-  <StrictMode>
-    <Standalone />
-  </StrictMode>,
-)
+if (params.has("specimen")) {
+  mountSpecimen(root)
+} else {
+  document.documentElement.classList.toggle("dark", theme === "dark")
+  createRoot(root).render(
+    <StrictMode>
+      <Standalone />
+    </StrictMode>,
+  )
+}

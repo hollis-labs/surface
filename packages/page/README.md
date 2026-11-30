@@ -18,7 +18,7 @@ npx surface-ui add theme --for @hollis-labs/surface-page
 |---|---|
 | `@hollis-labs/surface-page` | `mountPage({ modules, core? })`, `Page`, `Desktop`, `CardHost`, `CardsWindow`, `coreWeb`, `registerCard` |
 | `@hollis-labs/surface-page/sdk` | What a module's views may import: `useEvent`, `useSetting`, `useMarks`, `useAnchor`, `Icon`, `CiteText`, `CiteRef`, `RecordBody`, `ObjectActionsMenu`, `registerObjectAction`, `useObjectActions`, `registerNavGroup`, `registerNavItem`, `useNavTree`, and the SDK types |
-| `@hollis-labs/surface-page/gallery` | `galleryViews`: the Components window, which needs every registry item installed |
+| `@hollis-labs/surface-page/gallery` | `galleryViews`: the Components window, which needs every registry item installed. Also the specimen catalogue (`SPECIMENS`, `specimenById`, `GALLERY_SECTIONS`, `GALLERY_PALETTES`), `InPalette`, `Section`, `Specimen`, and one specimen alone: `SpecimenView` and `mountSpecimen` |
 | `@hollis-labs/surface-page/vite` | `surfacePage()`: the Vite settings the package needs |
 
 If the app mounts `galleryViews`, install the complete registry as well:
@@ -27,6 +27,10 @@ If the app mounts `galleryViews`, install the complete registry as well:
 npx surface-ui add --all
 npx surface-ui verify
 ```
+
+A page of one specimen (`specimen.html?specimen=<id>&palette=<id>&theme=light|dark&type=mixed|mono`, which a
+workbench frames) is a three-line entry calling `mountSpecimen(root)`; the repository's `registry/README.md`,
+"One specimen on its own page", has the files. It needs the complete registry too.
 
 The package manifest used by `add --for` covers the page and SDK. The optional gallery deliberately exercises every registry item, so `add --for` alone is insufficient. On upgrades, `sync` refreshes existing copies; run `add --all` again to install newly introduced gallery items. Install any npm dependencies printed by the CLI before building. Keep the lock ref equal to the exact installed Surface package version.
 

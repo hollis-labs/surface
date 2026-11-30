@@ -26,10 +26,12 @@ export interface QueueStorage {
   /** Run `fn` while no other tab sends from this queue. */
   exclusive?<T>(fn: () => Promise<T>): Promise<T>
   /**
-   * Every tab hears the same run end; the first to claim it sends for it. False when another
-   * tab already did. Call it inside `exclusive`.
+   * Every tab hears the same run end, and one message goes for each. Whether a tab's send
+   * already went for this run end. Call it inside `exclusive`.
    */
-  claim?(run: string): boolean
+  claimed?(run: string): boolean
+  /** Record that a message went for this run end (after the host accepted it). */
+  claim?(run: string): void
 }
 
 /** A session whose queue is kept in this browser: enough to reopen its conversation. */
@@ -46,6 +48,8 @@ export interface QueueLocks {
 }
 const QUEUE_PREFIX = "chat.queue."
 const RUN_SUFFIX = "#run"
+/** Run ends remembered per session: more than tabs can race over. */
+const RUNS_KEPT = 20
 const browserStorage = (): KeyValue | undefined => {
   try {
     return globalThis.localStorage
@@ -71,6 +75,14 @@ export function localQueueStorage(
   locks: QueueLocks | undefined = browserLocks(),
 ): QueueStorage {
   const key = queueKey(at)
+  const readRuns = (): string[] => {
+    try {
+      const runs = JSON.parse(ls?.getItem(key + RUN_SUFFIX) ?? "[]") as unknown
+      return Array.isArray(runs) ? runs.filter((r): r is string => typeof r === "string") : []
+    } catch {
+      return []
+    }
+  }
   return {
     load: () => {
       if (!ls) return undefined
@@ -103,14 +115,13 @@ export function localQueueStorage(
       return () => window.removeEventListener("storage", onStorage)
     },
     exclusive: (fn) => (locks ? locks.request(key, fn) : fn()),
+    claimed: (run) => readRuns().includes(run),
     claim: (run) => {
       try {
-        if (ls?.getItem(key + RUN_SUFFIX) === run) return false
-        ls?.setItem(key + RUN_SUFFIX, run)
+        ls?.setItem(key + RUN_SUFFIX, JSON.stringify([...readRuns().filter((r) => r !== run), run].slice(-RUNS_KEPT)))
       } catch {
         // storage off: each tab decides alone, and the host refuses a second turn
       }
-      return true
     },
   }
 }

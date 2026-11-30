@@ -52,7 +52,18 @@ function joinable(s: ChatState, run: string, messageId: string | null | undefine
   const last = s.ids[s.ids.length - 1]
   const it = last === undefined ? undefined : s.items[last]
   if (it?.kind !== "text" || it.streaming || it.runId !== run) return null
-  return (it.messageId ?? null) === (messageId || null) ? it : null
+  // Only within one message the wire names: without ids, two messages are never one text.
+  return messageId && it.messageId === messageId ? it : null
+}
+
+/** Parts without the joins into this item from `offset` on (a restarted part and those after it). */
+function withoutJoins(parts: Readonly<Record<string, string>>, id: string, offset: number) {
+  return Object.fromEntries(
+    Object.entries(parts).filter(([, kind]) => {
+      const join = joinOf(kind)
+      return !join || join.id !== id || join.offset < offset
+    }),
+  )
 }
 
 /** A joined part's place: the item it writes into and where its own text begins there. */
@@ -155,10 +166,23 @@ export function reduceConversation(state: ChatState, ev: StreamEvent): ChatState
       if (user && ev.part_id && ev.kind === "text") {
         return { ...cur, parts: { ...cur.parts, [ev.part_id]: `user:${user}` } }
       }
+      // A run that answers means an interrupted turn's offer was taken up (as reduceEvent does).
+      const base = cur.interrupted ? { ...cur, interrupted: null } : cur
+      const known = ev.part_id ? cur.parts[ev.part_id] : undefined
+      const again = joinOf(known)
+      if (ev.part_id && ev.kind === "text" && again) {
+        // A joined part that starts again replaces its own text (and anything after it).
+        const parts = { ...withoutJoins(base.parts, again.id, again.offset), [ev.part_id]: known as string }
+        return patch({ ...base, parts }, again.id, (it) =>
+          it.kind === "text" ? { ...it, text: it.text.slice(0, again.offset), streaming: true } : it,
+        )
+      }
+      if (ev.part_id && ev.kind === "text" && known === "text") {
+        // A part that starts again is drawn afresh, as before, without the parts joined to it.
+        return reduceEvent({ ...cur, parts: withoutJoins(cur.parts, `${run}:${ev.part_id}`, 0) }, ev)
+      }
       const prior = ev.part_id && ev.kind === "text" ? joinable(cur, run, ev.message_id || cur.messageId) : null
       if (ev.part_id && prior?.kind === "text") {
-        // A run that answers means an interrupted turn's offer was taken up (as reduceEvent does).
-        const base = cur.interrupted ? { ...cur, interrupted: null } : cur
         const parts = { ...base.parts, [ev.part_id]: `${JOIN}${prior.text.length}:${prior.id}` }
         return patch({ ...base, parts }, prior.id, (it) => (it.kind === "text" ? { ...it, streaming: true } : it))
       }

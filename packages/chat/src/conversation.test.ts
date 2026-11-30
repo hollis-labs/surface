@@ -636,3 +636,53 @@ test("text parts with a tool call, another message or another run between them s
   ].reduce(reduceConversation, initialState)
   assert.deepEqual(shown(apart), ["agent: One message.", "agent: Another message.", "agent: Another run."])
 })
+
+test("assistant messages without message ids are never joined", () => {
+  let seq = 0
+  const ev = (verb: string, more: Record<string, unknown> = {}): StreamEvent =>
+    ({ seq: ++seq, run_id: "r", verb, ...more }) as StreamEvent
+  const s = [
+    ev("run.start"),
+    ev("message.start", { role: "assistant" }),
+    ev("part.start", { part_id: "a", kind: "text" }),
+    ev("part.end", { part_id: "a", final: { text: "One." } }),
+    ev("message.end"),
+    ev("message.start", { role: "assistant" }),
+    ev("part.start", { part_id: "b", kind: "text" }),
+    ev("part.end", { part_id: "b", final: { text: "Two." } }),
+    ev("message.end"),
+    // Parts with no message at all are not joined either.
+    ev("part.start", { part_id: "c", kind: "text" }),
+    ev("part.end", { part_id: "c", final: { text: "Three." } }),
+  ].reduce(reduceConversation, initialState)
+  assert.deepEqual(shown(s), ["agent: One.", "agent: Two.", "agent: Three."])
+})
+
+test("a text part that starts again replaces its own text, joined or not", () => {
+  let seq = 0
+  const ev = (verb: string, more: Record<string, unknown> = {}): StreamEvent =>
+    ({ seq: ++seq, run_id: "r", verb, ...more }) as StreamEvent
+  const begin = [ev("run.start"), ev("message.start", { role: "assistant", message_id: "m" })]
+  // The first part of a message, started again: drawn afresh, as before joining.
+  let s = [
+    ...begin,
+    ev("part.start", { part_id: "a", kind: "text" }),
+    ev("part.delta", { part_id: "a", text: "first try" }),
+    ev("part.end", { part_id: "a", final: { text: "first try" } }),
+    ev("part.start", { part_id: "a", kind: "text" }),
+    ev("part.delta", { part_id: "a", text: "second" }),
+    ev("part.end", { part_id: "a", final: { text: "second" } }),
+  ].reduce(reduceConversation, initialState)
+  assert.deepEqual(shown(s), ["agent: second"])
+  // A joined part started again: only its own text is replaced, the part before it stays.
+  s = [
+    ev("part.start", { part_id: "b", kind: "text" }),
+    ev("part.delta", { part_id: "b", text: " then a slip" }),
+    ev("part.end", { part_id: "b", final: { text: " then a slip" } }),
+    ev("part.start", { part_id: "b", kind: "text" }),
+    ev("part.delta", { part_id: "b", text: " then right" }),
+  ].reduce(reduceConversation, s)
+  assert.deepEqual(shown(s), ["agent: second then right…"])
+  s = reduceConversation(s, ev("part.end", { part_id: "b", final: { text: " then right." } }))
+  assert.deepEqual(shown(s), ["agent: second then right."])
+})

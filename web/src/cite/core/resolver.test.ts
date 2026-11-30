@@ -21,6 +21,45 @@ function fake(table: Record<string, string>, fail = { on: false }) {
 }
 
 describe("resolver client", () => {
+  it("a thing known by name but not shown is unavailable, with why; unreachable is retried sooner", async () => {
+    let now = 0
+    const calls: string[][] = []
+    const r: KindResolver = {
+      async resolveMany(ids) {
+        calls.push([...ids])
+        const out: Record<string, ResolveOutcome> = {}
+        for (const id of ids) {
+          const reason = id === "far" ? "unreachable" : "outside"
+          out[id] = { status: "found", entity: { title: id, unavailable: { reason, message: `why ${id}` } } }
+        }
+        return out
+      },
+    }
+    const c = createRefResolverClient({
+      resolvers: { k: r },
+      batchWindowMs: 1,
+      now: () => now,
+      notFoundTtlMs: 15_000,
+      errorRetryMs: 5_000,
+    })
+    c.request([
+      { kind: "k", canonical: "out" },
+      { kind: "k", canonical: "far" },
+    ])
+    await tick()
+    const out = c.get("k", "out")
+    assert.equal(out.status, "unavailable")
+    assert.equal(out.status === "unavailable" && out.reason, "outside")
+    assert.equal(out.status === "unavailable" && out.message, "why out")
+    now += 6_000
+    c.request([
+      { kind: "k", canonical: "out" },
+      { kind: "k", canonical: "far" },
+    ])
+    await tick()
+    assert.deepEqual(calls, [["out", "far"], ["far"]], "only the unreachable one is asked again this soon")
+    c.dispose()
+  })
   it("batches requests in one window into one call per kind, and caches", async () => {
     let now = 0
     const { r, calls } = fake({ a: "A", b: "B" })

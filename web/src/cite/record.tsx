@@ -13,7 +13,7 @@ import { Spinner } from "@/components/ui/spinner"
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group"
 import { ObjectActionsMenu } from "../desk/ObjectActionsMenu"
 import type { ViewProps } from "../sdk/types"
-import { buildPreviewCard } from "./core/index.ts"
+import { buildPreviewCard, unavailableTitle } from "./core/index.ts"
 import {
   type CiteDrawerEntry,
   type CiteRecord,
@@ -139,7 +139,9 @@ export function CiteRecordView({ win, desk }: ViewProps) {
           kindLabel={kindLabel(kind)}
           canonical={id}
           title={rec.title}
-          subtitle={subtitleFor(kind, slots.lead ?? rec.subtitle)}
+          subtitle={
+            rec.unavailable ? unavailableTitle(rec.unavailable.reason) : subtitleFor(kind, slots.lead ?? rec.subtitle)
+          }
           visual={<CiteSlotVisual visual={slots.visual} />}
           status={rec.status ? { label: rec.status.label, tone: rec.status.tone as CiteTone } : undefined}
           fields={slots.facts ?? rec.fields}
@@ -178,7 +180,9 @@ export function CiteRecordView({ win, desk }: ViewProps) {
           {rec.body ? (
             <RecordBody body={rec.body} />
           ) : (
-            <p className="text-muted-foreground">{rec.description || "Nothing more to show."}</p>
+            <p className="text-muted-foreground">
+              {rec.description || rec.unavailable?.message || "Nothing more to show."}
+            </p>
           )}
         </CiteDetailSections>
       </div>
@@ -221,13 +225,17 @@ export function CiteDrawerBody({ active, onClose }: { active: CiteDrawerEntry; o
 
   const Icon = iconFor(kind)
   const entity = refState.status === "found" ? refState.entity : undefined
+  // Known by name, not shown (outside the places, refused, unreachable): say which and why.
+  const why = rec?.unavailable ?? (refState.status === "unavailable" ? preview.unavailable : undefined)
   const slots = useMemo(() => resolveCiteSlots(active, rec ?? entity, rec ?? undefined), [active, rec, entity])
   const title = rec?.title ?? preview?.title ?? id
-  const subtitle = subtitleFor(kind, slots.lead ?? rec?.subtitle ?? preview?.subtitle)
+  const subtitle = why
+    ? unavailableTitle(why.reason)
+    : subtitleFor(kind, slots.lead ?? rec?.subtitle ?? preview?.subtitle)
   const status = rec?.status ?? preview?.status
   const fields = slots.facts ?? rec?.fields ?? preview?.fields ?? []
   const updated = updatedAgo(rec?.updatedAt ?? preview?.updatedAt)
-  const description = rec?.description ?? preview?.description
+  const description = rec?.description ?? preview?.description ?? why?.message
   const url = rec?.url ?? entity?.url ?? (kind === "url" ? id : undefined)
 
   return (

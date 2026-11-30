@@ -96,6 +96,27 @@ export interface RefEntity {
   url?: string
   /** What opening it does in the app: a command and its arguments. Absent: the record window. */
   open?: { command: string; args?: Record<string, unknown> }
+  /**
+   * Set when the thing is known by name but cannot be shown here, and why. Not "not found":
+   * the resolver client turns such an answer into the `unavailable` state.
+   */
+  unavailable?: RefUnavailable
+}
+
+/**
+ * Why a reference cannot be shown (module.RefUnavailable on the server). Missing is not one:
+ * that is `not-found`.
+ * - `unsupported`: a form of the kind this app does not preview.
+ * - `outside`: outside every place or root the app may read.
+ * - `refused`: deliberately not read (it looks like a credential).
+ * - `unreadable`: there, but the app may not read it.
+ * - `unreachable`: the machine or service that holds it did not answer; retried.
+ */
+export type RefUnavailableReason = "unsupported" | "outside" | "refused" | "unreadable" | "unreachable"
+
+export interface RefUnavailable {
+  reason: RefUnavailableReason | (string & {})
+  message?: string
 }
 
 export type ResolveOutcome = { status: "found"; entity: RefEntity } | { status: "not-found" }
@@ -118,11 +139,13 @@ export type RefState =
   | { status: "loading"; stale?: RefEntity }
   | { status: "found"; entity: RefEntity; fetchedAt: number }
   | { status: "not-found"; fetchedAt: number }
+  /** Known by name, not shown: the entity says what is known (title, fields) and why. */
+  | { status: "unavailable"; entity: RefEntity; reason: string; message?: string; fetchedAt: number }
   | { status: "error"; message: string; fetchedAt: number; stale?: RefEntity }
   /** No resolver registered for this kind: detection and linking only. */
   | { status: "unsupported" }
 
-export type RefCardPhase = "loading" | "ready" | "not-found" | "error" | "unresolved"
+export type RefCardPhase = "loading" | "ready" | "not-found" | "error" | "unresolved" | "unavailable"
 
 /** Everything a hovercard renders, derived from a RefState. */
 export interface PreviewCard {
@@ -138,6 +161,8 @@ export interface PreviewCard {
   fields: NonNullable<RefEntity["fields"]>
   updatedAt?: string
   error?: string
+  /** Why it cannot be shown, when phase is `unavailable`. */
+  unavailable?: RefUnavailable
   open: OpenTarget
   openLabel?: string
 }

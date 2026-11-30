@@ -64,6 +64,8 @@ export function createRefResolverClient(opts: ResolverClientOptions): RefResolve
         return t - s.fetchedAt < ttl
       case "not-found":
         return t - s.fetchedAt < notFoundTtl
+      case "unavailable":
+        return t - s.fetchedAt < (s.reason === "unreachable" ? errorRetry : notFoundTtl)
       case "error":
         return t - s.fetchedAt < errorRetry
       default:
@@ -101,11 +103,14 @@ export function createRefResolverClient(opts: ResolverClientOptions): RefResolve
         continue
       }
       const out = result[c]
+      const why = out?.status === "found" ? out.entity.unavailable : undefined
       states.set(
         key,
-        out?.status === "found"
-          ? { status: "found", entity: out.entity, fetchedAt: at }
-          : { status: "not-found", fetchedAt: at },
+        out?.status !== "found"
+          ? { status: "not-found", fetchedAt: at }
+          : why
+            ? { status: "unavailable", entity: out.entity, reason: why.reason, message: why.message, fetchedAt: at }
+            : { status: "found", entity: out.entity, fetchedAt: at },
       )
     }
     emit()
@@ -158,7 +163,7 @@ export function createRefResolverClient(opts: ResolverClientOptions): RefResolve
         const [k, c] = key.split("\u0000")
         if ((kind && k !== kind) || (canonical && c !== canonical)) continue
         // Expire in place: the old entity stays visible (as stale) until the new answer lands.
-        if (s.status === "found" || s.status === "not-found" || s.status === "error") {
+        if (s.status === "found" || s.status === "not-found" || s.status === "unavailable" || s.status === "error") {
           states.set(key, { ...s, fetchedAt: -Infinity })
           again.push({ kind: k, canonical: c })
         }

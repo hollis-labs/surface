@@ -5,6 +5,19 @@ One version for the whole of Surface: the registry at the tag, the Go module and
 
 ## Unreleased
 
+- Cite says why a reference cannot be shown instead of calling it "not found". A module answers
+  `module.Unavailable` with a reason (`outside`, `refused`, `unreadable`, `unreachable`,
+  `unsupported`); the chip's accessible name, the hover card and the drawer say it. Files uses it
+  for paths outside every place, credential-like files, unreadable files, unknown remote places and
+  a remote host that does not answer (before, the last was dropped and showed as missing). GitLab
+  and Gitea references are answered as unsupported, not missing, and an id that does not match its
+  kind's form is unsupported too.
+- Bare `name#41` pull request shortcuts come from the `surface.cite_repo_shortcuts` setting
+  (`owner/name` entries) instead of a hard-coded organisation and repository list. Empty, the
+  default, reads only `owner/name#41` and links. Set it to keep the shortcuts you use.
+- A reference regression set (`web/src/cite/core/regression.test.ts`) and a browser check of each
+  outcome (`npm run test:cite-states`, after `make demo`).
+
 ## [0.27.8] - 2026-11-30
 
 - Gallery specimens have addresses, and one can be drawn on a page of its

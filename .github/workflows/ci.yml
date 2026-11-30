@@ -79,6 +79,15 @@ jobs:
           name: chat-queue
           path: artifacts/chat-queue
           if-no-files-found: ignore
+      - name: Cite says why each reference cannot be shown
+        run: npm run test:cite-states -- --out artifacts/cite-states
+      - name: Cite states report and screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: cite-states
+          path: artifacts/cite-states
+          if-no-files-found: ignore
       - run: go vet ./...
       - run: go test -race ./...
       - uses: golangci/golangci-lint-action@v7

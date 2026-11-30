@@ -20,8 +20,10 @@ import (
 
 var (
 	// Owner and repo: GitHub's characters, not starting with a dot (so never "." or "..").
-	forgePRCanonRe     = regexp.MustCompile(`^github:([\w-][\w.-]*)/([\w-][\w.-]*)#(\d{1,7})$`)
-	forgeCommitCanonRe = regexp.MustCompile(`^github:([\w-][\w.-]*)/([\w-][\w.-]*)@([0-9a-f]{7,40})$`)
+	// The page detects GitLab and Gitea references too (web/src/cite/core/kinds/forge.ts); they
+	// are accepted here so they are answered as unsupported, not as missing.
+	forgePRCanonRe     = regexp.MustCompile(`^(github|gitlab|gitea):([\w-][\w.-]*)/([\w-][\w.-]*)#(\d{1,7})$`)
+	forgeCommitCanonRe = regexp.MustCompile(`^(github|gitlab|gitea):([\w-][\w.-]*)/([\w-][\w.-]*)@([0-9a-f]{7,40})$`)
 )
 
 // forgeResolver resolves read-only pull request and commit previews against GitHub's REST API.
@@ -353,11 +355,15 @@ func coreRefs(a *App) []module.RefKind {
 					if m == nil {
 						continue
 					}
-					num, err := strconv.Atoi(m[3])
+					if m[1] != "github" {
+						out[id] = forgeElsewhere(m[1], fmt.Sprintf("%s/%s#%s", m[2], m[3], m[4]), "pull request")
+						continue
+					}
+					num, err := strconv.Atoi(m[4])
 					if err != nil || num <= 0 {
 						continue
 					}
-					ent, ok, rerr := f.resolvePROne(ctx, m[1], m[2], num)
+					ent, ok, rerr := f.resolvePROne(ctx, m[2], m[3], num)
 					if rerr != nil {
 						if firstErr == nil {
 							firstErr = rerr
@@ -386,7 +392,11 @@ func coreRefs(a *App) []module.RefKind {
 					if m == nil {
 						continue
 					}
-					ent, ok, rerr := f.resolveCommitOne(ctx, m[1], m[2], m[3])
+					if m[1] != "github" {
+						out[id] = forgeElsewhere(m[1], fmt.Sprintf("%s/%s@%s", m[2], m[3], m[4][:min(7, len(m[4]))]), "commit")
+						continue
+					}
+					ent, ok, rerr := f.resolveCommitOne(ctx, m[2], m[3], m[4])
 					if rerr != nil {
 						if firstErr == nil {
 							firstErr = rerr
@@ -404,4 +414,12 @@ func coreRefs(a *App) []module.RefKind {
 			},
 		},
 	}
+}
+
+// forgeElsewhere answers a reference on a forge previews do not read yet (GitLab, Gitea): it is
+// real, so it is not "not found"; the page still links to it on its site.
+func forgeElsewhere(host, label, what string) module.RefEntity {
+	name := map[string]string{"gitlab": "GitLab", "gitea": "Gitea"}[host]
+	return module.Unavailable(label, module.RefUnsupported,
+		fmt.Sprintf("Previews come from GitHub only. Open this %s %s on its site.", name, what))
 }

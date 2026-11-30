@@ -5,6 +5,17 @@ One version for the whole of Surface: the registry at the tag, the Go module and
 
 ## Unreleased
 
+- Agent chat on the busy wire (libs agent/chat v0.4.0). A run ends at the
+  agent's reply, so the composer is free while background work goes on; that
+  work is one quiet line above the composer ("2 background tasks running"),
+  whose labels are a click away. A turn the agent takes by itself is drawn as
+  its own run, with no owner message and "Started by {seat}: {why}". Where the
+  host offers it (capabilities.steer), Send now (Cmd/Ctrl+Enter, a control
+  beside Send, and on each queued message) puts a message into the running
+  run without stopping it; Enter still queues. In @hollis-labs/surface-chat:
+  `trySend(text, {now: true})`, `state.steer`, `state.background` and
+  `state.agentRuns`.
+
 ## [0.27.6] - 2026-11-30
 
 - Scaffold `surface-desk` apps in the layout every Surface app uses.

@@ -5,6 +5,12 @@ One version for the whole of Surface: the registry at the tag, the Go module and
 
 ## Unreleased
 
+- Keep a chat message queued while the agent works until it is sent. Bringing
+  another window to the front, closing the chat window or reloading the page
+  no longer drops it: it still goes, once, when the run ends. The queue is
+  kept in the browser (`localQueueStorage` in @hollis-labs/surface-chat); every
+  tab of the app shows the same queue and sends each message once. A browser
+  check (`npm run test:chat-queue`) covers it at 1280 and 390.
 - Show the desk menu's fixed entries (Visual Alignment, Native Trackers, Usage
   Monitor and the core previews) only when the app serves their view. An app
   mounting a subset of the modules no longer offers a window that cannot open.

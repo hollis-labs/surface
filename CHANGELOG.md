@@ -5,6 +5,8 @@ One version for the whole of Surface: the registry at the tag, the Go module and
 
 ## Unreleased
 
+## [0.27.2] - 2026-11-30
+
 - Align Item text to the start when the Item renders as a button. A wrapping
   title used to centre while its description stayed left. The rendered audit
   now fails on centred text inside an Item row.

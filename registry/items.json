@@ -68,5 +68,9 @@
   "cite-card": {
     "title": "Cite Card",
     "description": "What a reference stands for: its kind, title, status, a short preview, a few fields and actions. One card for every kind of reference (the hover card of a cite chip), and the head of a record read whole (CiteRecordHeader)."
+  },
+  "diff-view": {
+    "title": "Diff View",
+    "description": "A unified diff of one or more text files, given as files and hunks (or parsed from unified-diff text with parseUnifiedDiff): a one-row header per file (icon, path shortened in the middle, old to new for a move, status word, +added -removed), an optional note, faint tints with the +/- and line number in the tone colour, collapsed unchanged lines as one quiet line, wrapping long lines, one number column when narrow. No surface or scroller of its own."
   }
 }

@@ -119,3 +119,12 @@ jobs:
           name: dialog-body
           path: artifacts/dialog-body
           if-no-files-found: ignore
+      - name: Diff view has no scroller of its own and marks every change, at 1280 and 390, light and dark
+        run: npm run test:diff-view -- --out artifacts/diff-view
+      - name: Diff view report and screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: diff-view
+          path: artifacts/diff-view
+          if-no-files-found: ignore

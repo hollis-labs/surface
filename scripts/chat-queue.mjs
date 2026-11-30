@@ -8,6 +8,11 @@
 // fake host speaks only what the chat window and packages/chat need, lets the script start and
 // end the agent's run, and records every turn submitted to it. Run after `make demo`; failures
 // stop CI. Optional --out keeps captures and the report.
+//
+// Checks 9 to 13 are the composer's states (Part 1 of the composer and queue states handoff): busy
+// from a send's acceptance (the host answers 202 before its run's first event), the line that says
+// why queued messages wait (four cases), Edit, one draft shared by two chat windows, and the chips
+// from the keyboard. Light screenshots apply the gallery's light audit palette to the page.
 import assert from "node:assert/strict"
 import { spawn } from "node:child_process"
 import { randomUUID } from "node:crypto"
@@ -15,6 +20,7 @@ import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:
 import { createServer } from "node:http"
 import { tmpdir } from "node:os"
 import { join, resolve } from "node:path"
+import { paletteCSS } from "../packages/theme/src/palette.ts"
 import { freePort, openPage, sleep, waitFor } from "./rendered-browser.mjs"
 
 const root = resolve(import.meta.dirname, "..")
@@ -29,6 +35,22 @@ mkdirSync(out, { recursive: true })
 
 /** How long to watch for a second, duplicate send after the first one arrived. */
 const SETTLE_MS = 1500
+
+/** The gallery's light audit palette (web/src/gallery/Gallery.tsx, LIGHT_FIXTURE), for the light screenshots. */
+const LIGHT_AUDIT = {
+  id: "audit-light",
+  name: "Light audit fixture",
+  mode: "light",
+  background: "#ffffff",
+  foreground: "#1f2937",
+  accent: "#1756a9",
+  red: "#b42318",
+  green: "#167443",
+  yellow: "#8c6200",
+  blue: "#1756a9",
+  magenta: "#943d87",
+  cyan: "#00727a",
+}
 
 /**
  * A seat host in memory: one continuity seat with one session, its conversation on the
@@ -51,11 +73,24 @@ function fakeSeatHost(token) {
   /** Every turn submitted, accepted or not, in order. */
   const turns = []
   const refused = []
+  /**
+   * How the host takes a turn. `gapMs`: it answers 202 at once and the run's first event follows
+   * this long after (busy from acceptance); with `hold` the agent then works until endRun.
+   * `unreachable`: the connection drops, as a seat host that is down does (the app answers 502).
+   */
+  const mode = { gapMs: 0, hold: false, unreachable: false }
+  /** A run the host is working on that it has not told the page about (the page thinks it free). */
+  let hidden = null
+  /** Runs whose run.start has gone out. */
+  const begun = new Set()
   const publish = (events) => {
     for (const e of events) {
       const ev = { v: "chatstream/1", time: new Date().toISOString(), ...e, seq: conv.log.length + 1 }
       conv.log.push(ev)
-      if (ev.verb === "run.start") conv.activeRun = ev.run_id
+      if (ev.verb === "run.start") {
+        conv.activeRun = ev.run_id
+        begun.add(ev.run_id)
+      }
       if (["run.finish", "run.error", "run.abort"].includes(ev.verb)) {
         conv.finished.add(ev.run_id)
         if (conv.activeRun === ev.run_id) conv.activeRun = null
@@ -225,6 +260,11 @@ function fakeSeatHost(token) {
     }
     if (seg[2] === "turns" && method === "POST") {
       const turn = { text: body.text, request_id: body.request_id, at: Date.now() }
+      if (mode.unreachable) {
+        refused.push({ ...turn, code: "unreachable" })
+        req.socket.destroy()
+        return
+      }
       if (conv.holder && conv.holder !== body.attachment) {
         refused.push({ ...turn, code: "lease_required" })
         return send(res, 403, { code: "lease_required", message: "another attachment holds the input" })
@@ -236,6 +276,28 @@ function fakeSeatHost(token) {
       turns.push(turn)
       if (!conv.holder) lease(body.attachment)
       const run = id("run-")
+      if (mode.gapMs) {
+        // Busy from acceptance: the 202 goes now, the run's first event a moment later.
+        conv.activeRun = run
+        send(res, 202, { run_id: run, cursor: conv.log.length })
+        setTimeout(() => {
+          publish([
+            { verb: "run.start", run_id: run },
+            { verb: "message.start", run_id: run, role: "user", message_id: `${run}-u`, meta: { request_id: body.request_id } },
+            { verb: "part.start", run_id: run, part_id: `${run}-u1`, kind: "text" },
+            { verb: "part.end", run_id: run, part_id: `${run}-u1`, final: { text: body.text } },
+            { verb: "message.end", run_id: run, message_id: `${run}-u` },
+          ])
+          if (mode.hold)
+            publish([
+              { verb: "message.start", run_id: run, role: "assistant", message_id: `${run}-a` },
+              { verb: "part.start", run_id: run, part_id: `${run}-p`, kind: "text" },
+              { verb: "part.delta", run_id: run, part_id: `${run}-p`, text: "Working on it" },
+            ])
+          else setTimeout(() => publish(says(run, `Noted (${turns.length}).`)), 150)
+        }, mode.gapMs)
+        return
+      }
       publish([
         { verb: "run.start", run_id: run },
         { verb: "message.start", run_id: run, role: "user", message_id: `${run}-u`, meta: { request_id: body.request_id } },
@@ -284,6 +346,33 @@ function fakeSeatHost(token) {
       ])
     },
     running: () => conv.activeRun !== null,
+    mode,
+    /** The run going now has sent its run.start (so endRun may follow). */
+    begun: () => conv.activeRun !== null && begun.has(conv.activeRun),
+    /** Another window, not this page, takes the input. */
+    holdElsewhere() {
+      const other = id("att-elsewhere-")
+      conv.attachments.set(other, { role: "controller", stream: "deltas" })
+      lease(other)
+    },
+    /** The other window lets go of the input. */
+    releaseElsewhere() {
+      const was = conv.holder
+      conv.holder = null
+      publish([{ verb: "activity", run_id: "", kind: "chat.lease", value: { state: "released", attachment: was } }])
+    },
+    /** The host goes on working on a run the page never heard of: it thinks the agent free. */
+    startHiddenRun() {
+      assert(!conv.activeRun, "fake host: a run is already going")
+      hidden = id("run-hidden-")
+      conv.activeRun = hidden
+    },
+    /** That run ends, and only its end is told. */
+    endHiddenRun() {
+      assert(hidden && conv.activeRun === hidden, "fake host: no hidden run")
+      publish([{ verb: "run.finish", run_id: hidden, reason: "stop" }])
+      hidden = null
+    },
     close() {
       for (const s of [...conv.subs]) s.close()
       server.closeAllConnections?.()
@@ -377,7 +466,9 @@ try {
   const status = await api("/api/m/chat/status")
   assert(status.reachable, `the chat module reaches the fake seat host: ${JSON.stringify(status)}`)
 
-  browser = spawn(chrome, ["--headless=new", "--no-sandbox", "--disable-gpu", "--disable-dev-shm-usage", "--no-first-run", `--remote-debugging-port=${cdp}`, `--user-data-dir=${join(temp, "chrome")}`, "about:blank"], { stdio: "ignore" })
+  // Headless Chrome says it has no pointer that hovers; a desk is used with a mouse, so it is given one
+  // (hover reveals on the chips are checked as a person with a mouse sees them).
+  browser = spawn(chrome, ["--headless=new", "--no-sandbox", "--disable-gpu", "--disable-dev-shm-usage", "--blink-settings=primaryHoverType=2,availableHoverTypes=2,primaryPointerType=4,availablePointerTypes=4", "--no-first-run", `--remote-debugging-port=${cdp}`, `--user-data-dir=${join(temp, "chrome")}`, "about:blank"], { stdio: "ignore" })
   page = await openPage(cdp)
   await page.send("Page.enable")
   const ev = (s) => page.evaluate(s)
@@ -418,17 +509,113 @@ try {
   const chatGone = `(document.querySelectorAll('textarea[aria-label="Message"]').length===0)`
   const working = `${composers}.some(t=>t.placeholder.includes('is working'))`
   // Each composer's queued messages, read from the line above it.
-  const queuedLists = `${composers}.map(t=>{const box=t.closest('form')?.parentElement; const label=[...(box?.querySelectorAll('span')??[])].find(s=>s.textContent.trim().startsWith('queued: sent when the agent finishes')); return label ? [...label.parentElement.children].filter(c=>c!==label && c.tagName!=='BUTTON').map(c=>c.textContent.trim()) : []})`
+  const queuedLists = `${composers}.map(t=>{const box=t.closest('form')?.parentElement; return [...(box?.querySelectorAll('[data-slot="composer-queue"] [data-slot="queued-message"]')??[])].map(c=>c.textContent.trim())})`
   const queuedEverywhere = (text) => `(()=>{const q=${queuedLists}; return q.length>0 && q.every(l=>l.includes(${JSON.stringify(text)}))})()`
   const queuedNowhere = (text) => `(()=>${queuedLists}.every(l=>!l.includes(${JSON.stringify(text)})))()`
   const inThread = (text) => `[...document.querySelectorAll('[data-slot="conversation-content"]')].filter(${visible}).some(c=>c.textContent.includes(${JSON.stringify(text)}))`
   const sentCount = (text) => host.turns.filter((t) => t.text === text).length
   const attempts = (text) => sentCount(text) + host.refused.filter((t) => t.text === text).length
   /** The fake host receives the text, then nothing more for a while: exactly once. */
-  const sentOnce = async (text, label) => {
+  const sentOnce = async (text, label, refusedBefore = 0) => {
     await waitHost(() => sentCount(text) > 0, `${label}: the queued message reaches the agent`)
     await sleep(SETTLE_MS)
-    check(`${label}: the agent receives the queued message exactly once (${attempts(text)} submit)`, sentCount(text) === 1 && attempts(text) === 1)
+    check(
+      `${label}: the agent receives the queued message exactly once (${attempts(text)} submit${refusedBefore ? `, ${refusedBefore} of them refused before` : ""})`,
+      sentCount(text) === 1 && attempts(text) === 1 + refusedBefore,
+    )
+  }
+
+
+  // The composer's states (checks 9 to 13).
+  const reasonIs = (text) => `[...document.querySelectorAll('[data-slot="composer-queue-reason"]')].filter(${visible}).some(r=>r.textContent.trim()===${JSON.stringify(text)})`
+  const hasRetry = `[...document.querySelectorAll('[data-slot="composer-queue"] button')].filter(${visible}).some(b=>b.textContent.trim()==='Retry')`
+  const key = (k) =>
+    ({
+      Enter: { key: "Enter", code: "Enter", windowsVirtualKeyCode: 13, text: "\r" },
+      Tab: { key: "Tab", code: "Tab", windowsVirtualKeyCode: 9 },
+      Delete: { key: "Delete", code: "Delete", windowsVirtualKeyCode: 46 },
+      Backspace: { key: "Backspace", code: "Backspace", windowsVirtualKeyCode: 8 },
+      Escape: { key: "Escape", code: "Escape", windowsVirtualKeyCode: 27 },
+      a: { key: "a", code: "KeyA", windowsVirtualKeyCode: 65, commands: ["selectAll"] },
+    })[k]
+  /** A key, as a person presses it (modifiers: 2 Ctrl, 8 Shift). */
+  const pressKey = async (k, modifiers = 0, tab = page) => {
+    const { text, commands, ...rest } = key(k)
+    await tab.send("Input.dispatchKeyEvent", { type: "keyDown", modifiers, ...rest, ...(text && !modifiers ? { text } : {}), ...(commands && modifiers ? { commands } : {}) })
+    await tab.send("Input.dispatchKeyEvent", { type: "keyUp", modifiers, ...rest })
+    await sleep(120)
+  }
+  /** Put the caret in a composer: a click where it is on top, else focus (a floating window may cover it). */
+  const focusComposer = async (n = 0) => {
+    const box = await ev(`(()=>{const t=${composers}[${n}]; t.focus(); const r=t.getBoundingClientRect(); const x=r.x+Math.min(40,r.width/2), y=r.y+r.height/2; return document.elementFromPoint(x,y)===t ? {x,y} : null})()`)
+    if (box) for (const type of ["mousePressed", "mouseReleased"]) await page.send("Input.dispatchMouseEvent", { type, ...box, button: "left", clickCount: 1 })
+    await ev(`(()=>{const t=${composers}[${n}]; if (document.activeElement!==t) t.focus(); return true})()`)
+  }
+  const typeOnly = async (text, n = 0) => {
+    await focusComposer(n)
+    await page.send("Input.insertText", { text })
+    await sleep(150)
+  }
+  /** Messages typed and sent with Enter one after another, with no pause between them. */
+  const burst = async (texts) => {
+    await focusComposer()
+    for (const text of texts) {
+      await page.send("Input.insertText", { text })
+      await page.send("Input.dispatchKeyEvent", { type: "keyDown", key: "Enter", code: "Enter", windowsVirtualKeyCode: 13, text: "\r" })
+      await page.send("Input.dispatchKeyEvent", { type: "keyUp", key: "Enter", code: "Enter", windowsVirtualKeyCode: 13 })
+    }
+    await sleep(200)
+  }
+  const clearComposer = async () => {
+    await focusComposer()
+    await pressKey("a", 2)
+    await pressKey("Backspace")
+    await until(`${composers}.every(t=>t.value==='')`, "the composer is cleared", 20)
+  }
+  const clickAt = async (find) => {
+    const box = await ev(`(()=>{const el=${find}; if(!el) return null; const r=el.getBoundingClientRect(); return {x:r.x+r.width/2,y:r.y+r.height/2}})()`)
+    assert(box, `nothing to click: ${find}`)
+    await page.send("Input.dispatchMouseEvent", { type: "mouseMoved", ...box })
+    await sleep(150)
+    for (const type of ["mousePressed", "mouseReleased"]) await page.send("Input.dispatchMouseEvent", { type, ...box, button: "left", clickCount: 1 })
+    await sleep(150)
+  }
+  const clickRetry = () => clickAt(`[...document.querySelectorAll('[data-slot="composer-queue"] button')].find(b=>b.textContent.trim()==='Retry')`)
+  const chipOf = (text) => `[...document.querySelectorAll('[data-slot="queued-message"]')].filter(${visible}).find(c=>c.textContent.trim()===${JSON.stringify(text)})`
+  /** A chip's action with the pointer: its icon button after hovering the chip, or its menu in a narrow composer. */
+  const chipAction = async (text, action, hoverShot) => {
+    const menu = await ev(`getComputedStyle(${chipOf(text)}.querySelector('[data-slot="queued-message-menu"]')).display!=='none'`)
+    if (menu) {
+      await clickAt(`${chipOf(text)}.querySelector('[data-slot="queued-message-menu"] button')`)
+      await until(`!!document.querySelector('[data-slot="dropdown-menu-content"]')`, "the chip's menu opens", 20)
+      await clickAt(`[...document.querySelectorAll('[data-slot="dropdown-menu-content"] [role="menuitem"]')].find(i=>i.textContent.trim()===${JSON.stringify(action)})`)
+    } else {
+      // Hover the chip first: its actions come out, then the pointer moves onto the one wanted.
+      const chipBox = await ev(`(()=>{const r=${chipOf(text)}.getBoundingClientRect(); return {x:r.x+r.width/2,y:r.y+r.height/2}})()`)
+      await page.send("Input.dispatchMouseEvent", { type: "mouseMoved", ...chipBox })
+      await until(`getComputedStyle(${chipOf(text)}.querySelector('[data-slot="queued-message-actions"]')).display!=='none'`, "hovering a chip shows its actions", 20)
+      if (hoverShot) {
+        await sleep(300)
+        await shot(`${hoverShot}-dark`)
+        await inLight(() => shot(`${hoverShot}-light`))
+      }
+      await clickAt(`${chipOf(text)}.querySelector('[data-slot="queued-message-actions"] button[aria-label^=${JSON.stringify(action)}]')`)
+    }
+  }
+  /** Run `fn` with the gallery's light audit palette applied to the page's root, as the app applies a palette. */
+  const inLight = async (fn) => {
+    const vars = paletteCSS(LIGHT_AUDIT)
+    const saved = await ev(`(()=>{const r=document.documentElement; const s={style:r.getAttribute('style'), cls:r.className, palette:r.dataset.palette??null}
+      for (const [n,v] of Object.entries(${JSON.stringify(vars)})) r.style.setProperty(n,v)
+      r.dataset.palette='audit-light'; r.classList.remove('dark'); r.style.colorScheme='light'; return s})()`)
+    await sleep(250)
+    try {
+      await fn()
+    } finally {
+      const restore = `(()=>{const r=document.documentElement; const s=${JSON.stringify(saved)}; r.setAttribute('style', s.style ?? ''); r.className=s.cls; if (s.palette) r.dataset.palette=s.palette; return true})()`
+      await ev(restore)
+      await sleep(150)
+    }
   }
 
   const typeAndSend = async (text) => {
@@ -599,6 +786,211 @@ try {
     await until(`${queuedNowhere(a8)} && ${queuedNowhere(b8)}`, at("8. tab A no longer shows them as queued"), 20)
     check(at("8. tab A no longer shows either message as queued"), true)
     await shot(`two-tabs-a-${width}`)
+
+    // 9. Busy from acceptance: the host answers 202 before its run's first event. A second Enter at
+    // once, and a third in the gap after the 202, both queue; neither reaches the host or is refused.
+    const a9 = [msg("9a"), msg("9b"), msg("9c")]
+    await until(`!(${working})`, at("9. the agent is free"))
+    host.mode.gapMs = 1200
+    host.mode.hold = true
+    await burst([a9[0], a9[1]])
+    await waitHost(() => sentCount(a9[0]) === 1, at("9. the first message is accepted"))
+    check(at("9. the host answered 202 before the run's first event"), !host.begun())
+    await typeAndSend(a9[2])
+    check(at("9. still in the gap after the 202"), !host.begun())
+    await until(`${queuedEverywhere(a9[1])} && ${queuedEverywhere(a9[2])}`, at("9. the second and third show as queued"), 30)
+    check(at("9. a second Enter at once and a third in the gap are queued, not sent"), attempts(a9[1]) === 0 && attempts(a9[2]) === 0)
+    check(at("9. no run-is-active error"), !(await ev(`/a run is (active|going)/i.test(document.body.innerText)`)))
+    await until(working, at("9. the composer says the agent is working before the run's first event"), 5)
+    check(at("9. the placeholder says Enter queues"), await ev(`${composers}.every(t=>t.placeholder===${JSON.stringify("Queue agent is working. Enter queues your message.")})`))
+    await until(`${reasonIs("Queued. Goes when Queue agent finishes.")}`, at("9. the waiting line"), 20)
+    check(at("9. waiting: the line reads 'Queued. Goes when Queue agent finishes.' and offers no Retry"), !(await ev(hasRetry)))
+    await shot(`b-waiting-${width}-dark`)
+    await inLight(() => shot(`b-waiting-${width}-light`))
+    await waitHost(() => host.begun(), at("9. the first run starts"))
+    host.endRun()
+    await sentOnce(a9[1], at("9. the first run ends: the second message"))
+    await waitHost(() => host.begun(), at("9. the second run starts"))
+    host.endRun()
+    await sentOnce(a9[2], at("9. the second run ends: the third message"))
+    await waitHost(() => host.begun(), at("9. the third run starts"))
+    host.endRun()
+    check(at("9. none of the three was ever refused"), a9.every((t) => !host.refused.some((r) => r.text === t)))
+    host.mode.gapMs = 0
+    host.mode.hold = false
+
+    // 10. Why a message is not sent: three refusals, each with its line and Retry.
+    const refusedOnce = (text, code) => host.refused.filter((r) => r.text === text && r.code === code).length === 1
+    // Another window has the input.
+    await until(`!(${working})`, at("10. the agent is free"))
+    host.holdElsewhere()
+    const e10 = msg("10 elsewhere")
+    await typeAndSend(e10)
+    await until(reasonIs("Not sent. Another window has the input."), at("10. elsewhere: the line"), 30)
+    check(at("10. another window has the input: 'Not sent. Another window has the input.' with Retry"), (await ev(hasRetry)) && refusedOnce(e10, "lease_required") && sentCount(e10) === 0)
+    await shot(`b-refused-${width}-dark`)
+    await inLight(() => shot(`b-refused-${width}-light`))
+    host.releaseElsewhere()
+    await clickRetry()
+    await sentOnce(e10, at("10. elsewhere: Retry once the input is free"), 1)
+    await until(`${queuedNowhere(e10)} && !document.querySelector('[data-slot="composer-queue-reason"]')`, at("10. elsewhere: nothing held after"), 30)
+    // The host is still finishing a run the page thought was over: it goes by itself at the run's end.
+    await until(`!(${working})`, at("10. busy: the agent is free"))
+    host.startHiddenRun()
+    const b10 = msg("10 busy")
+    await typeAndSend(b10)
+    await until(reasonIs("Not sent yet. Queue agent is still finishing."), at("10. busy: the line"), 30)
+    check(at("10. host busy: 'Not sent yet. Queue agent is still finishing.' with Retry"), (await ev(hasRetry)) && refusedOnce(b10, "run_active") && sentCount(b10) === 0)
+    check(at("10. host busy: the host's words are not shown in the thread"), !(await ev(`/a run is (active|going)/i.test(document.body.innerText)`)))
+    await shot(`b-busy-${width}-dark`)
+    host.endHiddenRun()
+    await sentOnce(b10, at("10. busy: sent by itself when the run ends"), 1)
+    await until(queuedNowhere(b10), at("10. busy: no longer queued"), 30)
+    // The seat host is not answering.
+    await until(`!(${working})`, at("10. unreachable: the agent is free"))
+    host.mode.unreachable = true
+    const u10 = msg("10 unreachable")
+    await typeAndSend(u10)
+    await until(reasonIs("Not sent. The seat host is not answering."), at("10. unreachable: the line"), 50)
+    check(at("10. unreachable: 'Not sent. The seat host is not answering.' with Retry"), (await ev(hasRetry)) && sentCount(u10) === 0)
+    await shot(`b-unreachable-${width}-dark`)
+    host.mode.unreachable = false
+    await clickRetry()
+    await sentOnce(u10, at("10. unreachable: Retry once the host answers"), 1)
+    await until(queuedNowhere(u10), at("10. unreachable: no longer queued"), 30)
+
+    // 11. Edit: out of the queue and into the composer, nothing sent.
+    await until(`!(${working})`, at("11. the agent is free"))
+    await startWorking()
+    await until(working, at("11. the agent is working"))
+    const c11 = msg("11 edit me")
+    await typeAndSend(c11)
+    await until(queuedEverywhere(c11), at("11. queued"))
+    await chipAction(c11, "Edit", `e-actions-hover-${width}`)
+    await until(`${queuedNowhere(c11)} && ${composers}[0].value===${JSON.stringify(c11)}`, at("11. edit with an empty composer"), 30)
+    await until(`(()=>{const t=${composers}[0]; return t.selectionStart===t.value.length && document.activeElement===t})()`, at(`11. the caret is at the end of the focused composer: ${await ev(`(()=>{const t=${composers}[0]; return JSON.stringify({focused: document.activeElement===t, active: document.activeElement?.outerHTML.slice(0,120), start: t.selectionStart, length: t.value.length})})()`)}`), 20)
+    check(at("11. Edit with an empty composer: the chip is gone, the composer holds its exact text, caret at the end"), attempts(c11) === 0)
+    await clearComposer()
+    const d11 = msg("11 queued before a draft")
+    await typeAndSend(d11)
+    await until(queuedEverywhere(d11), at("11. queued again"))
+    await typeOnly("a draft in progress")
+    await chipAction(d11, "Edit")
+    const both = `${d11}\n\na draft in progress`
+    await until(`${queuedNowhere(d11)} && ${composers}[0].value===${JSON.stringify(both)}`, at("11. edit with a draft"), 30)
+    check(at("11. Edit with a draft: the queued text, a blank line, then the draft; nothing sent"), attempts(d11) === 0)
+    await clearComposer()
+    host.endRun()
+    await sleep(SETTLE_MS)
+    check(at("11. nothing edited was ever sent"), attempts(c11) === 0 && attempts(d11) === 0)
+
+    // 12. Two chat windows on one session: one draft as it is typed; a send from one empties the other.
+    await until(`!(${working})`, at("12. the agent is free"))
+    const twin12 = (await act({ type: "open", view: "chat", key: host.SESSION, args: { session: host.SESSION } })).window
+    await act({ type: "float", id: twin12.id })
+    let together = false
+    for (let i = 0; i < 30 && !together; i++) {
+      together = await ev(`${composers}.length===2`)
+      if (!together) await sleep(100)
+    }
+    const d12 = msg("12 typed in one window")
+    if (together) {
+      // Both drawn at once (a floating window over the tiled one): the other follows as it is typed.
+      await typeOnly(d12, 1)
+      await until(`${composers}.every(t=>t.value===${JSON.stringify(d12)})`, at("12. the other window shows the draft"), 20)
+      check(at("12. two chat windows drawn at once: typing in one shows the same draft in the other"), true)
+      await shot(`d-two-windows-${width}-dark`)
+      await pressKey("Enter")
+      await sentOnce(d12, at("12. sent from one window"))
+      await until(`${composers}.length===2 && ${composers}.every(t=>t.value==='')`, at("12. both empty after the send"), 20)
+      check(at("12. after sending from one window, the other is empty"), true)
+    } else {
+      // A narrow desk draws one window at a time: type in one, look at the other, send from it.
+      await typeOnly(d12)
+      await toFront(chat, at("12. the other chat window"))
+      await until(`${composers}[0].value===${JSON.stringify(d12)}`, at("12. the other window shows the draft"), 20)
+      check(at("12. narrow desk (one window drawn at a time): the other chat window shows the same draft"), true)
+      await focusComposer()
+      await pressKey("Enter")
+      await sentOnce(d12, at("12. sent from the other window"))
+      await toFront(twin12, at("12. back to the first window"))
+      await until(`${composers}[0].value===''`, at("12. the first window is empty after the send"), 20)
+      check(at("12. after sending from one window, the other is empty"), true)
+    }
+    await act({ type: "close", id: twin12.id })
+    await toFront(chat, at("12. done"))
+    // And in a second tab of the app, drawn at the same time: the draft follows it live.
+    tabB = await openTab(cdp, "about:blank")
+    await tabB.send("Page.enable")
+    await viewport(width, tabB)
+    await tabB.send("Page.navigate", { url: base })
+    await untilOn(tabB, `${draws} && ${chatShown}`, at("12. tab B draws the chat"))
+    const t12 = msg("12 typed in tab A")
+    await typeOnly(t12)
+    await untilOn(tabB, `${composers}[0]?.value===${JSON.stringify(t12)}`, at("12. tab B shows tab A's draft"), 30)
+    check(at("12. typing in tab A shows the same draft in tab B"), true)
+    await pressKey("Enter")
+    await sentOnce(t12, at("12. sent from tab A"))
+    await untilOn(tabB, `${composers}[0]?.value===''`, at("12. tab B is empty after tab A sent"), 30)
+    check(at("12. after sending from tab A, tab B is empty"), true)
+    await tabB.close()
+    tabB = undefined
+
+    // 13. Keyboard only: reach a chip, remove it, reach another, edit it. Chip actions by focus, or a menu at 390.
+    await until(`!(${working})`, at("13. the agent is free"))
+    await startWorking()
+    await until(working, at("13. the agent is working"))
+    const k13 = [msg("13 first, kept to edit"), `${msg("13 second")}: a long message whose whole text is only in its tooltip, because the chip shows one truncated line`]
+    for (const t of k13) await typeAndSend(t)
+    await until(`${queuedEverywhere(k13[0])} && ${queuedEverywhere(k13[1])}`, at("13. two queued"))
+    const narrow = width < 600
+    // No hover anywhere: the pointer is parked away from the composer.
+    await page.send("Input.dispatchMouseEvent", { type: "mouseMoved", x: 5, y: 5 })
+    const actionsShown = `getComputedStyle(document.querySelector('[data-slot="queued-message-actions"]')).display!=='none'`
+    const menuShown = `(()=>{const m=document.querySelector('[data-slot="queued-message-menu"]'); return getComputedStyle(m).display!=='none' && m.getBoundingClientRect().width>0})()`
+    if (narrow) check(at("13. narrow: the chip actions are one menu, shown without hover; the icon buttons are not drawn"), (await ev(menuShown)) && !(await ev(`getComputedStyle(document.querySelector('[data-slot="queued-message-actions"]')).display!=='none'`)))
+    else check(at("13. wide: the chip actions are hidden until hover or focus, and there is no menu"), !(await ev(actionsShown)) && !(await ev(menuShown)))
+    await ev(`${composers}[0].focus()`)
+    const onChip = (text) => `document.activeElement?.getAttribute('aria-label')===${JSON.stringify(`Queued message: ${text}`)}`
+    let presses = 0
+    while (!(await ev(onChip(k13[1])))) {
+      assert(++presses <= 4, at("13. Shift+Tab from the message reaches the last chip within four keys"))
+      await pressKey("Tab", 8)
+    }
+    check(at(`13. from the message, Shift+Tab reaches the last chip (${presses} keys)`), true)
+    await until(`[...document.querySelectorAll('[data-slot="tooltip-content"]')].some(t=>t.textContent.includes(${JSON.stringify(k13[1])}))`, at("13. focus on a chip shows its whole text"), 20)
+    check(at("13. a focused chip's tooltip holds its whole text"), true)
+    if (!narrow) {
+      await until(`getComputedStyle(document.querySelectorAll('[data-slot="queued-message-actions"]')[1]).display!=='none' && getComputedStyle(document.querySelectorAll('[data-slot="queued-message-actions"]')[0]).display==='none'`, at("13. wide: focus shows the chip's actions"), 20)
+      check(at("13. wide: focus on the chip shows its own actions (not the other chip's), with no hover"), true)
+      await pressKey("Tab")
+      check(at("13. wide: Tab from the chip reaches its Edit button"), await ev(`document.activeElement?.getAttribute('aria-label')==='Edit queued message'`))
+      await pressKey("Tab", 8)
+      await shot(`e-actions-focus-${width}-dark`)
+      await inLight(() => shot(`e-actions-focus-${width}-light`))
+    } else {
+      // The menu from the keyboard: Tab to its trigger, Enter opens it.
+      await pressKey("Tab")
+      check(at("13. narrow: Tab from the chip reaches its menu"), await ev(`document.activeElement?.getAttribute('aria-label')==='Queued message actions'`))
+      await pressKey("Enter")
+      await until(`[...document.querySelectorAll('[data-slot="dropdown-menu-content"] [role="menuitem"]')].map(i=>i.textContent.trim()).join('|')==='Edit|Remove'`, at("13. narrow: the menu holds Edit and Remove"), 20)
+      check(at("13. narrow: the chip's menu opens from the keyboard with Edit and Remove"), true)
+      await shot(`e-menu-open-${width}-dark`)
+      await inLight(() => shot(`e-menu-open-${width}-light`))
+      await pressKey("Escape")
+      await until(`!document.querySelector('[data-slot="dropdown-menu-content"]')`, at("13. narrow: the menu closes"), 20)
+      if (!(await ev(onChip(k13[1])))) await pressKey("Tab", 8)
+    }
+    check(at("13. back on the last chip"), await ev(onChip(k13[1])))
+    await pressKey("Delete")
+    await until(queuedNowhere(k13[1]), at("13. Delete removes the focused chip"), 20)
+    await until(onChip(k13[0]), at("13. focus moves to the remaining chip"), 20)
+    check(at("13. Delete removed the focused chip and focus moved to the other"), attempts(k13[1]) === 0)
+    await pressKey("Enter")
+    await until(`${queuedNowhere(k13[0])} && ${composers}[0].value===${JSON.stringify(k13[0])} && document.activeElement===${composers}[0]`, at("13. Enter on a chip opens Edit"), 20)
+    check(at("13. Enter on the other chip put it in the composer, focused"), attempts(k13[0]) === 0)
+    await clearComposer()
+    host.endRun()
   }
 
   check("the fake seat host was only reached with the token", host.unauthorized() === 0)

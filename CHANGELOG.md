@@ -5,6 +5,8 @@ One version for the whole of Surface: the registry at the tag, the Go module and
 
 ## Unreleased
 
+## [0.27.3] - 2026-11-30
+
 - Add DialogBody: the part of a dialog that scrolls, between a header and
   footer that stay in view. With a body, a dialog opens on its title at the
   top; the title is never a Tab stop and draws no ring, and an overflowing

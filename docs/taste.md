@@ -198,10 +198,11 @@ Every view is one of a few kinds and gets that kind's skeleton: the same header,
 | Settings | Categories and fields | Settings |
 
 - The header is the shared `ViewHeader`. A view does not build its own bar.
+- **Content fills its container.** A view's content takes the full width it is given, inside the standard margins. A fixed-width column with blank space at its sides reads as unfinished and is not used. Where a line of prose would run too long, the layout uses the width, with a second column or a side list, and does not leave it empty.
 - Switching how the same data is shown or grouped uses one control everywhere: a single-select `ToggleGroup` in the header's view-switch slot. `Tabs` are for different content, each with its own panel, and are not used to switch views.
-- **Library and object.** The library is a sidebar (section 6): search, the rows, and the one way to add. The object has the compact record header (section 10) and its content beneath, in a bounded column. A second thing beside it, such as history or an inspector, is an overlay panel. Different facets of one object are `Tabs` only when they are too different or too long to be sections of one page.
+- **Library and object.** The library is a sidebar (section 6): search, the rows, and the one way to add. The object has the compact record header (section 10) and its content beneath, at the full width of its pane. A second thing beside it, such as history or an inspector, is an overlay panel. Different facets of one object are `Tabs` only when they are too different or too long to be sections of one page.
 - **Overview.** One line that sums up, one filter, then the cards, each built as section 7 says. A card opens its detail in a dialog or an overlay panel, and that is where the thing is managed. An app's Start is an overview whose cards are widgets (section 8).
-- Settings is a category list beside a bounded column of fields, never one long wide form. It is the one kind of view where fields are the content.
+- Settings is a category list beside its fields, never one long wide form: a field keeps a sensible length and its description sits beside it, so the width is used. It is the one kind of view where fields are the content.
 - A view that needs something its skeleton lacks asks for it in the registry; it does not build its own.
 
 ## 12. Managing things: content, not forms

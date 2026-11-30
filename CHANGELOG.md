@@ -5,6 +5,18 @@ One version for the whole of Surface: the registry at the tag, the Go module and
 
 ## Unreleased
 
+## [0.26.0] - 2026-11-30
+
+- Promote the 0.26.0-rc.1 GUI release after published-package, generated-app,
+  consumer compatibility and Basalisk canary validation. Shared roles and view
+  primitives, style-drift gates, interaction repairs, registry copies and the
+  consumed-theme manifest retain the accepted RC implementation.
+- Add an optional server-configured MCP write window with exact caller/tool
+  lists and an absolute expiry checked on every call. It is disabled by default;
+  anonymous writes and confirm-level tools retain their existing approval rules.
+  The window creates no persistent grant. See the README for its trusted-endpoint
+  boundary and configuration requirements.
+
 ## [0.26.0-rc.1] - 2026-11-29
 
 - Shared semantic typography with a 13px window-body default, seven named roles,

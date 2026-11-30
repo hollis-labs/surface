@@ -128,3 +128,12 @@ jobs:
           name: diff-view
           path: artifacts/diff-view
           if-no-files-found: ignore
+      - name: Every gallery specimen has a catalogued id and draws alone
+        run: npm run test:gallery-specimens -- --out artifacts/gallery-specimens
+      - name: Gallery specimens report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: gallery-specimens
+          path: artifacts/gallery-specimens
+          if-no-files-found: ignore

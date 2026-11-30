@@ -17,6 +17,8 @@ export interface DiffLine {
   oldLine?: number
   /** Its number in the new file (context and add lines). Counted from the hunk's start when absent. */
   newLine?: number
+  /** The line is the last of its file and has no line break after it ("\ No newline at end of file"). */
+  noNewline?: boolean
 }
 
 /**
@@ -48,6 +50,8 @@ export interface DiffFile {
   binary?: boolean
   /** Too large to show: a one-line summary is drawn instead of lines. */
   tooLarge?: boolean
+  /** A muted one-line caption under the file's header, such as "Only editable fields shown". */
+  note?: string
   /**
    * The whole file's length in lines, before (oldLineCount) and after (newLineCount). Optional:
    * with either one, the view says how many unchanged lines follow the last hunk; without both it
@@ -59,7 +63,7 @@ export interface DiffFile {
 
 /** What a file's body is drawn as, top to bottom. */
 export type DiffRow =
-  | { kind: "line"; op: DiffLineOp; text: string; oldLine?: number; newLine?: number }
+  | { kind: "line"; op: DiffLineOp; text: string; oldLine?: number; newLine?: number; noNewline?: boolean }
   /** A run of unchanged lines the hunks leave out, drawn collapsed as one row. */
   | { kind: "gap"; lines: number }
 
@@ -108,6 +112,7 @@ export function diffFileRows(file: DiffFile): DiffRow[] {
         row.newLine = line.newLine ?? newLine
         newLine = row.newLine + 1
       }
+      if (line.noNewline) row.noNewline = true
       rows.push(row)
     }
     previous = hunk
@@ -170,8 +175,8 @@ const HUNK = /^@@ -(\d+)(?:,(\d+))? \+(\d+)(?:,(\d+))? @@/
  * Files and hunks from a unified diff: `git diff` output (renames, new and deleted files, binary
  * files) or plain `diff -u` output, one file or several. Lines are numbered on both sides. A
  * hunk is read by its header's counts, so a removed line that itself starts with "--" is still a
- * line. Text outside a file (a commit message, say) is ignored, as is "\ No newline at end of
- * file". Hunks with no file header before them make one file with an empty path. The a/ and b/
+ * line. "\ No newline at end of file" marks the line before it (`noNewline`). Text outside a file
+ * (a commit message, say) is ignored. Hunks with no file header before them make one file with an empty path. The a/ and b/
  * prefixes git writes are taken off the paths.
  */
 export function parseUnifiedDiff(text: string): DiffFile[] {
@@ -244,6 +249,8 @@ export function parseUnifiedDiff(text: string): DiffFile[] {
         const body = lines[i + 1]
         const op = body[0]
         if (op === "\\") {
+          const last = h.lines.at(-1)
+          if (last) last.noNewline = true
           i++
           continue
         }
@@ -261,8 +268,12 @@ export function parseUnifiedDiff(text: string): DiffFile[] {
         } else break // the hunk is shorter than its header says: stop at what is not one of its lines
         i++
       }
-      // A marker after the hunk's last line.
-      if (lines[i + 1]?.startsWith("\\")) i++
+      // The marker after the hunk's last line.
+      if (lines[i + 1]?.startsWith("\\")) {
+        const last = h.lines.at(-1)
+        if (last) last.noNewline = true
+        i++
+      }
       d.hunks.push(h)
       continue
     }

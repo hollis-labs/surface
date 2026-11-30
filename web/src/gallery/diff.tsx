@@ -1,5 +1,6 @@
 /** DiffView: every kind of file change, inline and inside a dialog whose body is the only scroller. */
 import { Button } from "@/components/ui/button"
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import {
   Dialog,
   DialogBody,
@@ -56,12 +57,13 @@ deleted file mode 100644
 -You are a reviewer.
 -Be thorough.
 -Reply in Markdown.
-diff --git a/agents/reviewer/tools.yaml b/agents/reviewer/tools/allowed.yaml
+\\ No newline at end of file
+diff --git a/agents/reviewer/tools.yaml b/agents/reviewer/definitions/review-stage/tool-permissions/allowed-tools.yaml
 similarity index 80%
 rename from agents/reviewer/tools.yaml
-rename to agents/reviewer/tools/allowed.yaml
+rename to agents/reviewer/definitions/review-stage/tool-permissions/allowed-tools.yaml
 --- a/agents/reviewer/tools.yaml
-+++ b/agents/reviewer/tools/allowed.yaml
++++ b/agents/reviewer/definitions/review-stage/tool-permissions/allowed-tools.yaml
 @@ -1,3 +1,3 @@
  allowed:
    - read_file
@@ -72,7 +74,7 @@ rename to agents/reviewer/tools/allowed.yaml
 /** The rest as structured data, the shape a server sends. */
 const FILES: DiffFile[] = [
   // The modified file is 40 lines long: the view says how many follow its last hunk.
-  { ...PARSED[0], oldLineCount: 39, newLineCount: 40 },
+  { ...PARSED[0], oldLineCount: 39, newLineCount: 40, note: "Only editable fields shown" },
   PARSED[1],
   PARSED[2],
   PARSED[3],
@@ -126,10 +128,26 @@ export function Diff() {
   return (
     <Section
       title="Diff"
-      about="DiffView: a modified file with two hunks and collapsed context, an added, a removed and a moved file, a long unbroken line, and binary and too-large summaries. No scroller of its own."
+      about="DiffView: a modified file with two hunks, collapsed context and a note; an added file; a removed one ending without a newline; a moved one with a long path; a long unbroken line; binary and too-large summaries. It draws no surface or scroller of its own: on the page, in a Card, in a narrow container (one number column) and in a Dialog."
     >
-      <Specimen label="DiffView" wide>
+      <Specimen label="DiffView on the page" wide>
         <DiffView files={FILES} data-testid="diff-view-inline" className="w-full" />
+      </Specimen>
+      <Specimen label="DiffView in a Card" wide>
+        <Card className="w-full">
+          <CardHeader>
+            <CardTitle>Definition review</CardTitle>
+            <CardDescription>What the reviewer agent's definition would change.</CardDescription>
+          </CardHeader>
+          <CardContent>
+            <DiffView files={FILES.slice(0, 4)} data-testid="diff-view-card" />
+          </CardContent>
+        </Card>
+      </Specimen>
+      <Specimen label="DiffView in a narrow container: one number column">
+        <div className="w-full max-w-xs">
+          <DiffView files={[FILES[0], FILES[2], FILES[3]]} data-testid="diff-view-narrow" />
+        </div>
       </Specimen>
       <Specimen label="DiffView in a Dialog: the DialogBody scrolls">
         <DiffDialog />

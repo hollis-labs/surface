@@ -116,6 +116,27 @@ test("an added file is all add lines, a removed one all remove lines, and the no
   )
 })
 
+test("the no-newline marker marks the line before it, inside a hunk and after its last line", () => {
+  const removed = parseUnifiedDiff(GIT)[2]
+  assert.deepEqual(removed.hunks[0].lines.at(-1), { op: "remove", text: "too", oldLine: 2, noNewline: true })
+  assert.equal(removed.hunks[0].lines[0].noNewline, undefined)
+  // The old last line had no newline and the new one has: the marker sits between them.
+  const [file] = parseUnifiedDiff("--- a/f\n+++ b/f\n@@ -1 +1 @@\n-end\n\\ No newline at end of file\n+end\n")
+  assert.deepEqual(file.hunks[0].lines, [
+    { op: "remove", text: "end", oldLine: 1, noNewline: true },
+    { op: "add", text: "end", newLine: 1 },
+  ])
+  // It reaches the rows the view draws.
+  const rows = diffFileRows(file)
+  assert.deepEqual(
+    rows.map((r) => (r.kind === "line" ? [r.op, !!r.noNewline] : r.kind)),
+    [
+      ["remove", true],
+      ["add", false],
+    ],
+  )
+})
+
 test("a hunk header without counts means one line", () => {
   const moved = parseUnifiedDiff(GIT)[5]
   assert.deepEqual(moved.hunks[0], {

@@ -44,7 +44,13 @@ all exported from `@/components/ui/diff-view`:
 
 ```ts
 type DiffLineOp = "context" | "add" | "remove"
-interface DiffLine { op: DiffLineOp; text: string; oldLine?: number; newLine?: number }
+interface DiffLine {
+  op: DiffLineOp
+  text: string
+  oldLine?: number
+  newLine?: number
+  noNewline?: boolean     // the file's last line, with no line break after it ("\ No newline at end of file")
+}
 interface DiffHunk { oldStart: number; oldLines: number; newStart: number; newLines: number; lines: DiffLine[] }
 interface DiffFile {
   path: string            // the new path for a move, the old one for a removed file
@@ -53,6 +59,7 @@ interface DiffFile {
   hunks: DiffHunk[]       // in order; an added file is all add lines, a removed one all remove lines
   binary?: boolean        // drawn as a one-line summary instead of lines
   tooLarge?: boolean      // likewise
+  note?: string           // a muted one-line caption under the file's header ("Only editable fields shown")
   oldLineCount?: number   // the whole file's length: with either, the view counts the unchanged
   newLineCount?: number   //   lines after the last hunk; without both it leaves that row out
 }
@@ -60,9 +67,11 @@ interface DiffFile {
 
 A hunk's numbers are a unified diff's `@@ -oldStart,oldLines +newStart,newLines @@`; a side with no lines
 starts at the line it follows (0 at the top). `text` has no leading `+`, `-` or space and no line break. A
-line's numbers are counted from its hunk's starts when it has none. An app holding unified-diff text (`git
-diff`, `diff -u`) gets the same `DiffFile[]` from `parseUnifiedDiff(text)`. The view has no scroller of its
-own: put it in a `DialogBody` or a pane that scrolls.
+line's numbers are counted from its hunk's starts when it has none. `noNewline` is drawn as a quiet row
+"\ No newline at end of file" after its line. An app holding unified-diff text (`git diff`, `diff -u`) gets
+the same `DiffFile[]` from `parseUnifiedDiff(text)`, which reads the no-newline marker into `noNewline`. The
+view draws no surface, border or scroller of its own: place it in a `DialogBody`, a `Card` or a pane that
+scrolls. Under 28rem of width (a container query) its gutter is one number column.
 
 Layout and surfaces are Tailwind utilities on plain elements, in the theme's names:
 

@@ -8,20 +8,27 @@ One version for the whole of Surface: the registry at the tag, the Go module and
 - Add the registry item `diff-view`: a unified diff of one or more text files
   (`npx surface-ui add diff-view`). `DiffView` takes `files: DiffFile[]`, each a
   path (and `oldPath` for a move), a status (`added`, `modified`, `removed`,
-  `moved`) and hunks as a unified diff's `@@` headers give them, with lines of
-  `op` `context`, `add` or `remove`, their text and their old and new numbers.
-  Each file has a header (status as an icon and a word, the path, old → new for a
-  move, +added −removed) and a well of its hunks. Unchanged lines the hunks leave
-  out are one row each ("12 unchanged lines"); the optional `oldLineCount` or
-  `newLineCount` lets it count those after the last hunk. Changed lines carry a
-  +/− marker whose alternative text reads "Added line" or "Removed line", and old
-  and new line numbers; neither is copied with the code. Long lines wrap with a
-  hanging indent. A binary or too-large file is a one-line summary. The view has
-  no scroller of its own, so a `DialogBody` or the page scrolls it.
+  `moved`), an optional `note` (a caption under its header) and hunks as a
+  unified diff's `@@` headers give them, with lines of `op` `context`, `add` or
+  `remove`, their text, their old and new numbers and `noNewline` for a last
+  line with no line break. It draws no surface, border or scroller of its own:
+  a `DialogBody`, a `Card` or the page holds and scrolls it, and files are
+  separated by spacing and a hairline. Each file's header is one row: an icon
+  (success for added, destructive for removed, neutral otherwise), the path in
+  monospace (old → new for a move) shortened in the middle so the file name
+  stays whole, the status as a word, and +added −removed. Added and removed
+  lines have a faint tint; their +/− and line number carry the state in the
+  tone colour, and the +/− reads "Added line" or "Removed line" to assistive
+  tech. Unchanged lines the hunks leave out are one quiet line ("12 unchanged
+  lines"); `oldLineCount` or `newLineCount` lets it count those after the last
+  hunk. Long lines wrap under the line's text. In a narrow container the gutter
+  is one number column. Numbers, markers and the quiet rows are not copied
+  with the code. A binary or too-large file is one muted line.
   `parseUnifiedDiff(text)` turns `git diff` or `diff -u` text into the same
-  `DiffFile[]`. The gallery's Display tab shows every case, inline and in a
-  dialog, and `npm run test:diff-view` (in CI) checks it at 1280 and 390, in
-  light and dark.
+  `DiffFile[]`. The gallery's Display tab shows every case on the page, in a
+  Card, in a narrow container and in a dialog, and `npm run test:diff-view` (in
+  CI) checks them at 1280 and 390, in light and dark, including the text's
+  contrast on its tinted rows.
 
 ## [0.27.6] - 2026-11-30
 

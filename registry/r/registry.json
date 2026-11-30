@@ -498,7 +498,7 @@
       "name": "diff-view",
       "type": "registry:ui",
       "title": "Diff View",
-      "description": "A unified diff of one or more text files, given as files and hunks (or parsed from unified-diff text with parseUnifiedDiff): a header per file (status word and icon, path, old to new for a move, +added -removed), collapsed unchanged lines as one row, +/- and line-number columns, wrapping long lines. No scroller of its own.",
+      "description": "A unified diff of one or more text files, given as files and hunks (or parsed from unified-diff text with parseUnifiedDiff): a one-row header per file (icon, path shortened in the middle, old to new for a move, status word, +added -removed), an optional note, faint tints with the +/- and line number in the tone colour, collapsed unchanged lines as one quiet line, wrapping long lines, one number column when narrow. No surface or scroller of its own.",
       "dependencies": [
         "cn@0.5.2",
         "lucide-react@1.74.0"

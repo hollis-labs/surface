@@ -1266,7 +1266,7 @@ try {
       await clickAt(`[...document.querySelectorAll('[data-slot="dropdown-menu-content"] [role="menuitem"]')].find(i=>i.textContent.trim()==='Send now')`)
     } else await chipAction(r17, "Send now")
     await until(reasonIs("Not sent now. Queue agent cannot take a message while it works; it goes when it finishes."), at("17. steer refused: the line"), 30)
-    check(at("17. steer_unsupported: the reason line says so with Retry, and the message stays queued"), (await ev(hasRetry)) && (await ev(queuedEverywhere(r17))) && sentCount(r17) === 0)
+    check(at("17. steer_unsupported: the reason line says so, without Retry (it goes by itself), and the message stays queued"), !(await ev(hasRetry)) && (await ev(queuedEverywhere(r17))) && sentCount(r17) === 0)
     host.mode.steerRefused = false
     host.endRun()
     await sentOnce(r17, at("17. the refused one goes when the run ends"), 1)

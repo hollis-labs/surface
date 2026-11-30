@@ -5,6 +5,22 @@ One version for the whole of Surface: the registry at the tag, the Go module and
 
 ## Unreleased
 
+## [0.27.0] - 2026-11-30
+
+- Add agency, division and cell scopes and agent-kind filtering to the chat
+  roster. The manager adapts to narrow windows, preserves selection and name
+  drafts across resizing, and confirms destructive actions. Each window keeps
+  its own scope; an open conversation stays in place with an outside-scope cue.
+  Cell leads precede pins, and hosts without structure support retain the
+  existing roster. Refresh rereads the structure as well as the seats.
+- Proxy the seat host's exact structure methods and paths and declare
+  `chat.hidden_kinds` (default `worker`) and `chat.roster_scope` (default `all`).
+  Structure storage remains with the seat host; this adds no Surface database
+  migration. The structure controls require the companion seat-host API.
+- Preserve complete references and labelled links when copying chat text,
+  including surrounding text, code blocks and selected form values. Reference
+  chips expose lookup/error state through their accessible names.
+
 ## [0.26.0] - 2026-11-30
 
 - Promote the 0.26.0-rc.1 GUI release after published-package, generated-app,

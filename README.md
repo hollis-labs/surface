@@ -75,7 +75,7 @@ func (m *mod) Manifest() module.Manifest {
 
 ## Docs
 
-- [`docs/taste.md`](docs/taste.md) — the Surface Taste & Design System: workflow-first philosophy, Evolved Blade Runner visual language, spatial window rules, Cite & Object Actions patterns, and golden workflow archetypes.
+- [`docs/taste.md`](docs/taste.md) — Surface taste: what the interface is for, the two themes, depth and layers, cards and widgets, rows, kinds of view, and what is not built yet.
 - [`docs/ade-framework.md`](docs/ade-framework.md) — architecture in one page and the complete feature inventory across core, modules, agent, cards, and UI.
 - [`docs/architecture.md`](docs/architecture.md) — layout, the seam, the server-authoritative desk, data, config.
 - [`docs/writing-a-module.md`](docs/writing-a-module.md) — the contract, with the page's side.

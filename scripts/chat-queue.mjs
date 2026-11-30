@@ -528,7 +528,9 @@ try {
 
   // The composer's states (checks 9 to 13).
   const reasonIs = (text) => `[...document.querySelectorAll('[data-slot="composer-queue-reason"]')].filter(${visible}).some(r=>r.textContent.trim()===${JSON.stringify(text)})`
-  const hasRetry = `[...document.querySelectorAll('[data-slot="composer-queue"] button')].filter(${visible}).some(b=>b.textContent.trim()==='Retry')`
+  const queueButton = (label) => `[...document.querySelectorAll('[data-slot="composer-queue"] button')].filter(${visible}).some(b=>b.textContent.trim()===${JSON.stringify(label)})`
+  const hasRetry = queueButton("Retry")
+  const hasTakeOver = queueButton("Take over")
   const key = (k) =>
     ({
       Enter: { key: "Enter", code: "Enter", windowsVirtualKeyCode: 13, text: "\r" },
@@ -584,6 +586,7 @@ try {
   const chipOf = (text) => `[...document.querySelectorAll('[data-slot="queued-message"]')].filter(${visible}).find(c=>c.textContent.trim()===${JSON.stringify(text)})`
   /** A chip's action with the pointer: its icon button after hovering the chip, or its menu in a narrow composer. */
   const chipAction = async (text, action, hoverShot) => {
+    // (hoverShot: also photograph the chip with its actions out, dark and light.)
     const menu = await ev(`getComputedStyle(${chipOf(text)}.querySelector('[data-slot="queued-message-menu"]')).display!=='none'`)
     if (menu) {
       await clickAt(`${chipOf(text)}.querySelector('[data-slot="queued-message-menu"] button')`)
@@ -593,13 +596,13 @@ try {
       // Hover the chip first: its actions come out, then the pointer moves onto the one wanted.
       const chipBox = await ev(`(()=>{const r=${chipOf(text)}.getBoundingClientRect(); return {x:r.x+r.width/2,y:r.y+r.height/2}})()`)
       await page.send("Input.dispatchMouseEvent", { type: "mouseMoved", ...chipBox })
-      await until(`getComputedStyle(${chipOf(text)}.querySelector('[data-slot="queued-message-actions"]')).display!=='none'`, "hovering a chip shows its actions", 20)
+      await until(`getComputedStyle(${chipOf(text)}.querySelector('[data-chip-actions]')).display!=='none'`, "hovering a chip shows its actions", 20)
       if (hoverShot) {
         await sleep(300)
         await shot(`${hoverShot}-dark`)
         await inLight(() => shot(`${hoverShot}-light`))
       }
-      await clickAt(`${chipOf(text)}.querySelector('[data-slot="queued-message-actions"] button[aria-label^=${JSON.stringify(action)}]')`)
+      await clickAt(`${chipOf(text)}.querySelector('[data-chip-actions] button[aria-label^=${JSON.stringify(action)}]')`)
     }
   }
   /** Run `fn` with the gallery's light audit palette applied to the page's root, as the app applies a palette. */
@@ -827,12 +830,12 @@ try {
     const e10 = msg("10 elsewhere")
     await typeAndSend(e10)
     await until(reasonIs("Not sent. Another window has the input."), at("10. elsewhere: the line"), 30)
-    check(at("10. another window has the input: 'Not sent. Another window has the input.' with Retry"), (await ev(hasRetry)) && refusedOnce(e10, "lease_required") && sentCount(e10) === 0)
+    check(at("10. another window has the input: 'Not sent. Another window has the input.' with Take over, not Retry"), (await ev(hasTakeOver)) && !(await ev(hasRetry)) && refusedOnce(e10, "lease_required") && sentCount(e10) === 0)
     await shot(`b-refused-${width}-dark`)
     await inLight(() => shot(`b-refused-${width}-light`))
-    host.releaseElsewhere()
-    await clickRetry()
-    await sentOnce(e10, at("10. elsewhere: Retry once the input is free"), 1)
+    // Take over in the reason line takes the input from the other window; then the queue sends.
+    await clickAt(`[...document.querySelectorAll('[data-slot="composer-queue"] button')].find(b=>b.textContent.trim()==='Take over')`)
+    await sentOnce(e10, at("10. elsewhere: Take over, then the queue sends"), 1)
     await until(`${queuedNowhere(e10)} && !document.querySelector('[data-slot="composer-queue-reason"]')`, at("10. elsewhere: nothing held after"), 30)
     // The host is still finishing a run the page thought was over: it goes by itself at the run's end.
     await until(`!(${working})`, at("10. busy: the agent is free"))
@@ -946,9 +949,9 @@ try {
     const narrow = width < 600
     // No hover anywhere: the pointer is parked away from the composer.
     await page.send("Input.dispatchMouseEvent", { type: "mouseMoved", x: 5, y: 5 })
-    const actionsShown = `getComputedStyle(document.querySelector('[data-slot="queued-message-actions"]')).display!=='none'`
+    const actionsShown = `getComputedStyle(document.querySelector('[data-chip-actions]')).display!=='none'`
     const menuShown = `(()=>{const m=document.querySelector('[data-slot="queued-message-menu"]'); return getComputedStyle(m).display!=='none' && m.getBoundingClientRect().width>0})()`
-    if (narrow) check(at("13. narrow: the chip actions are one menu, shown without hover; the icon buttons are not drawn"), (await ev(menuShown)) && !(await ev(`getComputedStyle(document.querySelector('[data-slot="queued-message-actions"]')).display!=='none'`)))
+    if (narrow) check(at("13. narrow: the chip actions are one menu, shown without hover; the icon buttons are not drawn"), (await ev(menuShown)) && !(await ev(`getComputedStyle(document.querySelector('[data-chip-actions]')).display!=='none'`)))
     else check(at("13. wide: the chip actions are hidden until hover or focus, and there is no menu"), !(await ev(actionsShown)) && !(await ev(menuShown)))
     await ev(`${composers}[0].focus()`)
     const onChip = (text) => `document.activeElement?.getAttribute('aria-label')===${JSON.stringify(`Queued message: ${text}`)}`
@@ -961,7 +964,7 @@ try {
     await until(`[...document.querySelectorAll('[data-slot="tooltip-content"]')].some(t=>t.textContent.includes(${JSON.stringify(k13[1])}))`, at("13. focus on a chip shows its whole text"), 20)
     check(at("13. a focused chip's tooltip holds its whole text"), true)
     if (!narrow) {
-      await until(`getComputedStyle(document.querySelectorAll('[data-slot="queued-message-actions"]')[1]).display!=='none' && getComputedStyle(document.querySelectorAll('[data-slot="queued-message-actions"]')[0]).display==='none'`, at("13. wide: focus shows the chip's actions"), 20)
+      await until(`getComputedStyle(document.querySelectorAll('[data-chip-actions]')[1]).display!=='none' && getComputedStyle(document.querySelectorAll('[data-chip-actions]')[0]).display==='none'`, at("13. wide: focus shows the chip's actions"), 20)
       check(at("13. wide: focus on the chip shows its own actions (not the other chip's), with no hover"), true)
       await pressKey("Tab")
       check(at("13. wide: Tab from the chip reaches its Edit button"), await ev(`document.activeElement?.getAttribute('aria-label')==='Edit queued message'`))
@@ -990,6 +993,76 @@ try {
     await until(`${queuedNowhere(k13[0])} && ${composers}[0].value===${JSON.stringify(k13[0])} && document.activeElement===${composers}[0]`, at("13. Enter on a chip opens Edit"), 20)
     check(at("13. Enter on the other chip put it in the composer, focused"), attempts(k13[0]) === 0)
     await clearComposer()
+    host.endRun()
+
+    // 14. Nothing moves when a chip's actions come out: with three chips, hovering and focusing each
+    // in turn leaves every chip's box and the reason line's box as they were. At 390 the menu path works.
+    await until(`!(${working})`, at("14. the agent is free"))
+    await startWorking()
+    await until(working, at("14. the agent is working"))
+    const s14 = [msg("14 one"), `${msg("14 two")}: long enough that the chip truncates it to one line`, "ok"]
+    for (const t of s14) await typeAndSend(t)
+    await until(s14.map(queuedEverywhere).join(" && "), at("14. three queued"))
+    await page.send("Input.dispatchMouseEvent", { type: "mouseMoved", x: 5, y: 5 })
+    await sleep(200)
+    const boxes = `(()=>{const r=(el)=>{const b=el.getBoundingClientRect(); return [b.x,b.y,b.width,b.height].map(v=>Math.round(v*10)/10)}; return JSON.stringify({chips:[...document.querySelectorAll('[data-slot="queued-message"]')].filter(${visible}).map(r), reason:r([...document.querySelectorAll('[data-slot="composer-queue-reason"]')].find(${visible}))})})()`
+    const atRest = await ev(boxes)
+    const badgeOf = (n) => `[...document.querySelectorAll('[data-slot="queued-message"]')].filter(${visible})[${n}].querySelector('[role="button"]')`
+    const overlayOf = (n) => `[...document.querySelectorAll('[data-slot="queued-message"]')].filter(${visible})[${n}].querySelector('[data-chip-actions]')`
+    // The actions sit on the chip: inside its box, covering the tail of the text, never the clock.
+    const onChipSurface = (n) => `(()=>{const c=${badgeOf(n)}.getBoundingClientRect(), o=${overlayOf(n)}.getBoundingClientRect(), k=${badgeOf(n)}.querySelector('svg').getBoundingClientRect(); return o.width>0 && o.left>=c.left-0.5 && o.right<=c.right+0.5 && o.top>=c.top-0.5 && o.bottom<=c.bottom+0.5 && k.right<=o.left})()`
+    const shown = (n) => `getComputedStyle(${overlayOf(n)}).display!=='none'`
+    const moves = []
+    for (let n = 0; n < s14.length; n++) {
+      if (!narrow) {
+        const box = await ev(`(()=>{const b=${badgeOf(n)}.getBoundingClientRect(); return {x:b.x+b.width/2,y:b.y+b.height/2}})()`)
+        await page.send("Input.dispatchMouseEvent", { type: "mouseMoved", ...box })
+        await until(shown(n), at(`14. hovering chip ${n + 1} shows its actions`), 20)
+        if (!(await ev(onChipSurface(n)))) moves.push(`chip ${n + 1} on hover: the actions are not on the chip's surface`)
+        const hovered = await ev(boxes)
+        if (hovered !== atRest) moves.push(`chip ${n + 1} on hover: ${hovered} vs ${atRest}`)
+        if (n === 1) {
+          await shot(`review-hover-${width}-dark`)
+          await inLight(() => shot(`review-hover-${width}-light`))
+        }
+        await page.send("Input.dispatchMouseEvent", { type: "mouseMoved", x: 5, y: 5 })
+        await until(`!(${shown(n)})`, at(`14. moving away hides chip ${n + 1}'s actions`), 20)
+        await ev(`${badgeOf(n)}.focus()`)
+        await until(shown(n), at(`14. focusing chip ${n + 1} shows its actions`), 20)
+        if (!(await ev(onChipSurface(n)))) moves.push(`chip ${n + 1} on focus: the actions are not on the chip's surface`)
+        const focused = await ev(boxes)
+        if (focused !== atRest) moves.push(`chip ${n + 1} on focus: ${focused} vs ${atRest}`)
+        if (n === 1) {
+          await shot(`review-focus-${width}-dark`)
+          await inLight(() => shot(`review-focus-${width}-light`))
+        }
+        await ev(`${composers}[0].focus()`)
+      } else {
+        // Narrow: hovering a chip changes nothing (its menu is always there).
+        const box = await ev(`(()=>{const b=${badgeOf(n)}.getBoundingClientRect(); return {x:b.x+b.width/2,y:b.y+b.height/2}})()`)
+        await page.send("Input.dispatchMouseEvent", { type: "mouseMoved", ...box })
+        await sleep(200)
+        const hovered = await ev(boxes)
+        if (hovered !== atRest) moves.push(`chip ${n + 1} on hover: ${hovered} vs ${atRest}`)
+        if (await ev(shown(n))) moves.push(`chip ${n + 1}: icon buttons drawn in a narrow composer`)
+      }
+    }
+    check(at(`14. hovering and focusing each of three chips moves no chip and not the reason line${moves.length ? `: ${moves.join("; ")}` : ""}`), moves.length === 0)
+    if (narrow) {
+      // The menu path: open the middle chip's menu with the pointer, see it, remove the chip from it.
+      await clickAt(`${chipOf(s14[1])}.querySelector('[data-slot="queued-message-menu"] button')`)
+      await until(`!!document.querySelector('[data-slot="dropdown-menu-content"]')`, at("14. the chip's menu opens"), 20)
+      await shot(`review-menu-${width}-dark`)
+      await inLight(() => shot(`review-menu-${width}-light`))
+      await clickAt(`[...document.querySelectorAll('[data-slot="dropdown-menu-content"] [role="menuitem"]')].find(i=>i.textContent.trim()==='Remove')`)
+      await until(`${queuedNowhere(s14[1])} && ${queuedEverywhere(s14[0])} && ${queuedEverywhere(s14[2])}`, at("14. Remove from the menu"), 20)
+      check(at("14. narrow: the menu still opens on a chip and Remove from it takes out that chip only"), attempts(s14[1]) === 0)
+    }
+    for (const t of s14) {
+      const chip = await ev(`!!${chipOf(t)}`)
+      if (chip) await chipAction(t, "Remove")
+    }
+    await until(s14.map(queuedNowhere).join(" && "), at("14. the chips are removed"), 20)
     host.endRun()
   }
 

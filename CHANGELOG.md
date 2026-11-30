@@ -10,9 +10,10 @@ One version for the whole of Surface: the registry at the tag, the Go module and
   of being refused. One line beside the queue says why its messages wait
   (the seat is working; another window has the input; the seat is still
   finishing; the seat host is not answering), with Retry when a send was
-  refused. Each queued chip shows its whole text in a tooltip and can be
+  refused, or Take over when another window has the input. Each queued chip shows its whole text in a tooltip and can be
   edited (back into the composer, before any draft) or removed, from the
-  pointer, the keyboard, or a menu in a narrow composer. The placeholder says
+  pointer (over the chip's end, moving nothing), the keyboard, or a menu in a
+  narrow composer. The placeholder says
   what Enter does. Two chat windows (or tabs) on one session share one draft
   as it is typed. In @hollis-labs/surface-chat: `trySend` says why a send
   failed, and `sessionDraft` is the shared draft.

@@ -5,6 +5,14 @@ One version for the whole of Surface: the registry at the tag, the Go module and
 
 ## Unreleased
 
+- Add DialogBody: the part of a dialog that scrolls, between a header and
+  footer that stay in view. With a body, a dialog opens on its title at the
+  top; the title is never a Tab stop and draws no ring, and an overflowing
+  body is a named, keyboard-scrollable region. The header leaves room for the
+  close button. Dialogs without a body scroll as before. A gallery specimen
+  and a keyboard check cover desk and window scope at 1280 and 390, light and
+  dark.
+
 ## [0.27.2] - 2026-11-30
 
 - Align Item text to the start when the Item renders as a button. A wrapping

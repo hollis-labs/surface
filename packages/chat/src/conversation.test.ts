@@ -686,3 +686,88 @@ test("a text part that starts again replaces its own text, joined or not", () =>
   s = reduceConversation(s, ev("part.end", { part_id: "b", final: { text: " then right." } }))
   assert.deepEqual(shown(s), ["agent: second then right."])
 })
+
+/** Events of run "r", numbered; and a whole text part (start, deltas, end with its final). */
+function partsRig() {
+  let seq = 0
+  const ev = (verb: string, more: Record<string, unknown> = {}): StreamEvent =>
+    ({ seq: ++seq, run_id: "r", verb, ...more }) as StreamEvent
+  const text = (part: string, deltas: string[], final?: string) => [
+    ev("part.start", { part_id: part, kind: "text" }),
+    ...deltas.map((d) => ev("part.delta", { part_id: part, text: d })),
+    ev("part.end", { part_id: part, ...(final === undefined ? {} : { final: { text: final } }) }),
+  ]
+  const open = [ev("run.start"), ev("message.start", { role: "assistant", message_id: "m" })]
+  const close = () => [ev("message.end", { message_id: "m" }), ev("run.finish", { reason: "stop" })]
+  return { ev, text, open, close }
+}
+
+test("a restarted part of a joined text changes only its own text, wherever it is", () => {
+  // A middle part restarts after a later part finished: the later part's text stays.
+  let r = partsRig()
+  let s = [...r.open, ...r.text("a", ["A|"], "A|"), ...r.text("b", ["b-old|"], "b-old|"), ...r.text("c", ["C"], "C")]
+    .concat([...r.text("b", ["B|"], "B|"), ...r.close()])
+    .reduce(reduceConversation, initialState)
+  assert.deepEqual(shown(s), ["agent: A|B|C"])
+  // The first part restarts after a later part finished.
+  r = partsRig()
+  s = [...r.open, ...r.text("a", ["a-old|"], "a-old|"), ...r.text("b", ["B"], "B"), ...r.text("a", ["A|"], "A|")]
+    .concat(r.close())
+    .reduce(reduceConversation, initialState)
+  assert.deepEqual(shown(s), ["agent: A|B"])
+  // The first part restarts while a joined part is still open: both keep writing their own text.
+  r = partsRig()
+  s = [
+    ...r.open,
+    ...r.text("a", ["a-old|"], "a-old|"),
+    r.ev("part.start", { part_id: "b", kind: "text" }),
+    r.ev("part.delta", { part_id: "b", text: "B1" }),
+    r.ev("part.start", { part_id: "a", kind: "text" }),
+    r.ev("part.delta", { part_id: "a", text: "A|" }),
+    r.ev("part.delta", { part_id: "b", text: "B2" }),
+    r.ev("part.end", { part_id: "b", final: { text: "B1B2" } }),
+    r.ev("part.end", { part_id: "a", final: { text: "A|" } }),
+    ...r.close(),
+  ].reduce(reduceConversation, initialState)
+  assert.deepEqual(shown(s), ["agent: A|B1B2"])
+  // A joined part restarts after a tool call was drawn: the tool and the text after it stay.
+  r = partsRig()
+  s = [
+    ...r.open,
+    ...r.text("a", ["A|"], "A|"),
+    ...r.text("b", ["b-old"], "b-old"),
+    r.ev("part.start", { part_id: "t", kind: "tool_call", meta: { name: "Bash" } }),
+    r.ev("part.end", { part_id: "t", final: {} }),
+    ...r.text("d", ["D"], "D"),
+    ...r.text("b", ["B"], "B"),
+    ...r.close(),
+  ].reduce(reduceConversation, initialState)
+  assert.deepEqual(shown(s), ["agent: A|B", "tool Bash: done", "agent: D"])
+})
+
+test("two open text parts never write into each other, and a gap drops only open parts", () => {
+  let r = partsRig()
+  let s = [
+    ...r.open,
+    ...r.text("a", ["Alpha "], "Alpha "),
+    r.ev("part.start", { part_id: "b", kind: "text" }), // joins a
+    r.ev("part.start", { part_id: "c", kind: "text" }), // b is still open: c is its own text
+    r.ev("part.delta", { part_id: "b", text: "be" }),
+    r.ev("part.delta", { part_id: "c", text: "ga" }),
+    r.ev("part.end", { part_id: "c", final: { text: "gamma!" } }),
+    r.ev("part.end", { part_id: "b", final: { text: "BETA" } }),
+    ...r.close(),
+  ].reduce(reduceConversation, initialState)
+  assert.deepEqual(shown(s), ["agent: Alpha BETA", "agent: gamma!"])
+  // A restarted joined part still open when a gap comes: the finished part before it stays.
+  r = partsRig()
+  s = [
+    ...r.open,
+    ...r.text("a", ["A|"], "A|"),
+    ...r.text("b", ["slip"], "slip"),
+    r.ev("part.start", { part_id: "b", kind: "text" }),
+    r.ev("part.delta", { part_id: "b", text: "B-partial" }),
+  ].reduce(reduceConversation, initialState)
+  s = reduceConversation(s, { verb: "gap", reason: "retention" } as StreamEvent)
+  assert.deepEqual(shown(s), ["agent: A|", "note: Part of this conversation could not be replayed."])
+})

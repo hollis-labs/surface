@@ -88,6 +88,18 @@ export interface ChatState {
   older?: { more: boolean; loading: boolean }
   /** On the conversation wire: the first item each run drew, by run id (to scroll to a search hit). */
   runItems?: Readonly<Record<string, string>>
+  /**
+   * On the conversation wire, while its run is followed: the text parts a joined text item is
+   * made of, in order, by item id. The item's text is their texts, one after another.
+   */
+  joins?: Readonly<Record<string, readonly TextSegment[]>>
+}
+
+/** One text part of a joined text item: its own text, and whether it is still being written. */
+export interface TextSegment {
+  part: string
+  text: string
+  open: boolean
 }
 
 export const initialState: ChatState = {

@@ -25,7 +25,7 @@ import {
   type StreamMode,
 } from "./conversation.ts"
 import { reduceConversation, userItemId } from "./conversation-reduce.ts"
-import { append, type ChatState, initialState, lastMessageText, remove } from "./reduce.ts"
+import { append, type ChatState, initialState, lastMessageText, remove, startRun } from "./reduce.ts"
 import type { RunEnd } from "./stream.ts"
 import { type Decision, HostError, type HostState, type StreamEvent } from "./stream.ts"
 
@@ -55,6 +55,33 @@ export interface CompletedMessage {
   endedAt: number
 }
 
+/**
+ * Why a message was not sent, so the caller can say so in its own words:
+ * - "running": a run is going in this page (or a send is on its way): wait for its end
+ * - "empty": nothing to send
+ * - "connecting": the page has not attached yet
+ * - "watching": this window only watches
+ * - "elsewhere": another window has the input (403)
+ * - "busy": the host is still working on a run this page has not seen (409)
+ * - "unreachable": the host did not answer (a network error, or a gateway's 502, 503 or 504)
+ * - "refused": the host refused it for another reason, given in `message`
+ */
+export type SendRefusal =
+  | "running"
+  | "empty"
+  | "connecting"
+  | "watching"
+  | "elsewhere"
+  | "busy"
+  | "unreachable"
+  | "refused"
+
+/** What became of a send. `run` is the run the host started for it, when it said. */
+export type SendOutcome = { ok: true; run?: string } | { ok: false; reason: SendRefusal; message: string }
+
+/** Refusals a caller that queues explains itself; the others keep their notice in the thread (a remedy is there). */
+const EXPLAINED_BY_QUEUE: ReadonlySet<SendRefusal> = new Set(["busy", "unreachable", "refused"])
+
 const newId = () =>
   typeof crypto !== "undefined" && "randomUUID" in crypto
     ? crypto.randomUUID()
@@ -82,6 +109,10 @@ export function createConversationStore(opts: ConversationStoreOptions) {
   let historyFrom = 0
   const historyRuns = opts.historyRuns ?? 13
   let sending = false
+  /** start() could not reach the host (or the host has no agent): nothing can be sent. */
+  let unreachable = false
+  /** Runs seen to end, so a late acceptance never marks an ended run as going. */
+  const ended = new Set<string>()
   let started: Promise<void> | null = null
   let following: AbortController | null = null
   let disposed = false
@@ -138,6 +169,11 @@ export function createConversationStore(opts: ConversationStoreOptions) {
       for (const fn of [...messageEnd]) fn(message)
     }
     const how = ENDS[ev.verb]
+    if (how && ev.run_id) {
+      ended.add(ev.run_id)
+      // Only the latest matter: an acceptance answers within moments of its run.
+      if (ended.size > 64) ended.delete(ended.values().next().value as string)
+    }
     // Only a run that ended while this page watched is announced, not one replayed from history.
     if (how && ev.run_id && ev.seq > historyHead) for (const fn of [...runEnd]) fn(ev.run_id, how)
   }
@@ -274,6 +310,7 @@ export function createConversationStore(opts: ConversationStoreOptions) {
           const host = await opts.hostState()
           set({ ...state, host })
           if (!host.available) {
+            unreachable = true
             set({ ...state, loaded: true })
             return
           }
@@ -288,6 +325,7 @@ export function createConversationStore(opts: ConversationStoreOptions) {
         await loadLatest()
         void follow()
       } catch (err) {
+        unreachable = !attachment
         set({ ...state, loaded: true, error: err instanceof Error ? err.message : "The agent could not be reached." })
       }
     })()
@@ -295,15 +333,32 @@ export function createConversationStore(opts: ConversationStoreOptions) {
   }
 
   /**
-   * Send a message. With `auto`, it is one the application wrote and the person did not
-   * type. Resolves false when it was not sent: a run is going, this page may not type, or
-   * the host refused it. A message the host answered itself counts as sent.
+   * The host accepted a turn and named its run: the page is busy from now, not from the run's
+   * first event, so a second message in that gap queues instead of being refused. The run's
+   * own run.start, when it comes, changes nothing more; a run already seen to end is left alone.
    */
-  async function send(text: string, how: { auto?: string } = {}): Promise<boolean> {
-    if (state.run || sending || !text.trim() || !attachment) return false
+  function accepted(run: string | undefined) {
+    if (!run || state.run || ended.has(run)) return
+    set(startRun(state, run))
+  }
+
+  /**
+   * Send a message, and say what became of it. With `auto`, it is one the application wrote
+   * and the person did not type. With `queued`, the caller explains a refusal beside its queue,
+   * so only a refusal whose remedy is in the thread (Take over) is also set as the error. A
+   * message the host answered itself counts as sent.
+   */
+  async function trySend(text: string, how: { auto?: string; queued?: boolean } = {}): Promise<SendOutcome> {
+    if (!text.trim()) return { ok: false, reason: "empty", message: "" }
+    if (state.run || sending) return { ok: false, reason: "running", message: "" }
+    if (!attachment)
+      return unreachable
+        ? { ok: false, reason: "unreachable", message: state.error || "The agent could not be reached." }
+        : { ok: false, reason: "connecting", message: "" }
     if (role !== "controller") {
-      set({ ...state, error: "This window is only watching. Take over to type." })
-      return false
+      const message = "This window is only watching. Take over to type."
+      set({ ...state, error: message })
+      return { ok: false, reason: "watching", message }
     }
     sending = true
     const request = newId()
@@ -322,32 +377,53 @@ export function createConversationStore(opts: ConversationStoreOptions) {
         ...(how.auto ? { meta: { auto: how.auto } } : {}),
       })
     try {
+      let reply: Awaited<ReturnType<typeof turn>> | undefined
       try {
-        await turn()
+        reply = await turn()
       } catch (err) {
         if (!isStale(err)) throw err
         // Attach again and send the same request: its id makes the retry safe.
         await attach()
-        await turn()
+        reply = await turn()
       }
-      return true
+      const run = typeof reply?.run_id === "string" && reply.run_id ? reply.run_id : undefined
+      accepted(run)
+      return run ? { ok: true, run } : { ok: true }
     } catch (err) {
       // The host refused the turn and said why (a reflex stopped it): the message stays.
       if (err instanceof HostError && err.status === 422) {
         set(append(state, { kind: "notice", id: `${id}:refused`, text: err.message, tone: "quiet" }))
-        return true
+        return { ok: true }
       }
+      const reason: SendRefusal = !(err instanceof HostError)
+        ? "unreachable"
+        : err.status === 403
+          ? "elsewhere"
+          : err.status === 409
+            ? "busy"
+            : err.status === 502 || err.status === 503 || err.status === 504
+              ? "unreachable"
+              : "refused"
       const message =
-        err instanceof HostError && err.status === 403
+        reason === "elsewhere"
           ? "Another window has the input. Take over to type here."
           : err instanceof HostError
             ? err.message
             : "The message could not be sent."
-      set({ ...remove(state, id), error: message })
-      return false
+      set({ ...remove(state, id), error: how.queued && EXPLAINED_BY_QUEUE.has(reason) ? "" : message })
+      return { ok: false, reason, message }
     } finally {
       sending = false
     }
+  }
+
+  /**
+   * Send a message. With `auto`, it is one the application wrote and the person did not
+   * type. Resolves false when it was not sent: a run is going, this page may not type, or
+   * the host refused it (trySend says which). A message the host answered itself counts as sent.
+   */
+  async function send(text: string, how: { auto?: string } = {}): Promise<boolean> {
+    return (await trySend(text, how)).ok
   }
 
   /**
@@ -460,6 +536,7 @@ export function createConversationStore(opts: ConversationStoreOptions) {
     },
     start,
     send,
+    trySend,
     stop,
     answer,
     newThread,

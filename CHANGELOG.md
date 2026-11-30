@@ -5,6 +5,8 @@ One version for the whole of Surface: the registry at the tag, the Go module and
 
 ## Unreleased
 
+## [0.27.8] - 2026-11-30
+
 - Gallery specimens have addresses, and one can be drawn on a page of its
   own from the published packages. Every specimen has a stable id,
   `<section>/<name>` (`controls/button-outline`, `cards/card-approval-open`),

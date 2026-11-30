@@ -61,6 +61,24 @@ jobs:
           name: workbench-responsive
           path: artifacts/workbench-responsive
           if-no-files-found: ignore
+      - name: Floating and docking windows on a tiled desk
+        run: npm run test:desk-float -- --out artifacts/desk-float
+      - name: Desk float report and screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: desk-float
+          path: artifacts/desk-float
+          if-no-files-found: ignore
+      - name: A chat message queued while the agent works is never lost
+        run: npm run test:chat-queue -- --out artifacts/chat-queue
+      - name: Chat queue report and screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: chat-queue
+          path: artifacts/chat-queue
+          if-no-files-found: ignore
       - run: go vet ./...
       - run: go test -race ./...
       - uses: golangci/golangci-lint-action@v7
@@ -92,3 +110,12 @@ jobs:
           name: rendered-audit
           path: artifacts/rendered-audit
           if-no-files-found: error
+      - name: Dialog body by keyboard at 1280 and 390, light and dark
+        run: npm run test:dialog-body -- --out artifacts/dialog-body
+      - name: Dialog body report and screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: dialog-body
+          path: artifacts/dialog-body
+          if-no-files-found: ignore

@@ -134,7 +134,7 @@
     },
     "dialog": {
       "files": {
-        "web/src/components/ui/dialog.tsx": "953058dbd8267f4ec27ba6bb876ef40acce7cb3ef9a031d8103a277408e61670"
+        "web/src/components/ui/dialog.tsx": "2aaa530d966cc4f106d5fbea2ef6ca00ac0f46a1d115ade41eceaf4c33f267ff"
       }
     },
     "dock-handle": {
@@ -199,7 +199,7 @@
     },
     "item": {
       "files": {
-        "web/src/components/ui/item.tsx": "b6cb37e6db5867cb96ed3d3d5e0632cc6584f4735ffe368f5a19aca84ca31437"
+        "web/src/components/ui/item.tsx": "717ff5db5f7de5f5e98d27cdfeb9e7b43d67c8cc13f4e8e4a6a1800ee0e83aff"
       }
     },
     "kbd": {
@@ -372,7 +372,7 @@
     },
     "window-manager": {
       "files": {
-        "web/src/components/ui/window-manager.tsx": "a219d98cc38da8b84906168e079d3b4f8c18c586dd3ee9657b8b0e3154e1ae0f",
+        "web/src/components/ui/window-manager.tsx": "f7f80e01262997a43cad014691bd16330fdcf7c0754fec6d8797fd28dfc4f823",
         "web/src/components/ui/window-manager.css": "0a5fa40bffc78a63e0b0d5a42ee4a99bf6f0cb670924a079a3d2f59f4008b25b"
       }
     },

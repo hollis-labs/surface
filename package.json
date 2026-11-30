@@ -15,8 +15,11 @@
     "pack-check": "node scripts/pack-check.mjs",
     "style:check": "node scripts/style-check.mjs",
     "style:update": "node scripts/style-check.mjs --update",
-    "test:style": "node --test scripts/style-check.test.mjs scripts/rendered-contract.test.mjs",
+    "test:style": "node --test scripts/style-check.test.mjs scripts/rendered-contract.test.mjs scripts/rendered-browser.test.mjs",
     "test:workbench": "node scripts/workbench-responsive.mjs",
+    "test:desk-float": "node scripts/desk-float.mjs",
+    "test:chat-queue": "node scripts/chat-queue.mjs",
+    "test:dialog-body": "node scripts/dialog-body.mjs",
     "audit:rendered": "node scripts/rendered-audit.mjs"
   },
   "dependencies": {

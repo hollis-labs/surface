@@ -5,6 +5,43 @@ One version for the whole of Surface: the registry at the tag, the Go module and
 
 ## Unreleased
 
+## [0.27.4] - 2026-11-30
+
+- Keep a chat message queued while the agent works until it is sent. Bringing
+  another window to the front, closing the chat window or reloading the page
+  no longer drops it: it still goes, once, when the run ends. The queue is
+  kept in the browser (`localQueueStorage` in @hollis-labs/surface-chat); every
+  tab of the app shows the same queue and sends each message once. A browser
+  check (`npm run test:chat-queue`) covers it at 1280 and 390.
+- Show the desk menu's fixed entries (Visual Alignment, Native Trackers, Usage
+  Monitor and the core previews) only when the app serves their view. An app
+  mounting a subset of the modules no longer offers a window that cannot open.
+
+## [0.27.3] - 2026-11-30
+
+- Add DialogBody: the part of a dialog that scrolls, between a header and
+  footer that stay in view. With a body, a dialog opens on its title at the
+  top; the title is never a Tab stop and draws no ring, and an overflowing
+  body is a named, keyboard-scrollable region. The header leaves room for the
+  close button. Dialogs without a body scroll as before. A gallery specimen
+  and a keyboard check cover desk and window scope at 1280 and 390, light and
+  dark.
+
+## [0.27.2] - 2026-11-30
+
+- Align Item text to the start when the Item renders as a button. A wrapping
+  title used to centre while its description stayed left. The rendered audit
+  now fails on centred text inside an Item row.
+- Fix floating a window on a tiled desk blanking the whole page, which stayed
+  blank after reload. The desk's full-frame view also placed the floated
+  window in the tiling, and the window manager refused a model with the window
+  twice. A floated window is now drawn only as a float, over the newest tiled
+  module. The window manager draws a window placed twice once instead of
+  failing, and an arrangement that cannot be drawn shows a "Reset arrangement"
+  action instead of a blank page. A compiled-demo CI check floats and docks
+  focused, background and same-module windows with two and seven windows, at
+  wide and narrow sizes, across reloads.
+
 ## [0.27.1] - 2026-11-30
 
 - Make Workbench use library-to-editor navigation in narrow windows while

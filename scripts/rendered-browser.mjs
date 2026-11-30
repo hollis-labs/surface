@@ -10,19 +10,25 @@ export const freePort = () =>
       server.close(() => resolve(port))
     })
   })
-export async function waitFor(url) {
-  for (let i = 0; i < 100; i++) {
+/** How long a headless Chrome may take to answer on its debugging port. Hosted CI runners have
+ * taken more than 10 seconds to start it; a page that never comes still fails, just later. */
+export const CHROME_START_MS = 60000
+export async function waitFor(url, { timeout = 10000, interval = 100, ready = () => true } = {}) {
+  const deadline = Date.now() + timeout
+  for (;;) {
     try {
       const r = await fetch(url)
-      if (r.ok) return r
+      if (r.ok && (await ready(r.clone()))) return r
     } catch {}
-    await sleep(100)
+    if (Date.now() >= deadline) throw new Error(`Timed out waiting for ${url} after ${timeout} ms`)
+    await sleep(interval)
   }
-  throw new Error(`Timed out waiting for ${url}`)
 }
-export async function openPage(port) {
-  const targets = await (await waitFor(`http://127.0.0.1:${port}/json`)).json()
-  const ws = new WebSocket(targets.find((t) => t.type === "page").webSocketDebuggerUrl)
+export async function openPage(port, { timeout = CHROME_START_MS } = {}) {
+  // Wait for a page target too: Chrome can answer /json before about:blank is listed.
+  const hasPage = async (r) => (await r.json()).some((t) => t.type === "page" && t.webSocketDebuggerUrl)
+  const targets = await (await waitFor(`http://127.0.0.1:${port}/json`, { timeout, ready: hasPage })).json()
+  const ws = new WebSocket(targets.find((t) => t.type === "page" && t.webSocketDebuggerUrl).webSocketDebuggerUrl)
   await new Promise((resolve, reject) => {
     ws.onopen = resolve
     ws.onerror = reject
@@ -129,6 +135,10 @@ export function measure(rootSelector) {
           }
         }
     }
+    // A list row reads from its start edge, whatever tag renders it. A button row inherits the
+    // browser's centred button text unless the row resets it (DR-001 class).
+    if (directText.length && css.textAlign === "center" && el.closest('[data-slot="item"]'))
+      issues.push(`centered-row-text:${signature(el)}`)
     if ((el.tagName === "BUTTON" || el.getAttribute("role") === "button") && !name(el))
       issues.push(`icon-name:${signature(el)}`)
     if (

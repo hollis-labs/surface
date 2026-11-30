@@ -1,174 +1,229 @@
-# Surface Taste & Design System
+# Surface taste
 
-Surface is an **Agentic Desktop Environment (ADE)**, not a traditional CRUD dashboard of passive tables, filter bars, and forms. Every window, card, inspector, drawer, and chat turn exists to support a deliberate **workflow or process** between the person, the agent, and the underlying systems.
+What Surface and the apps built on it should look and behave like, and why. It is the standing direction for design work: read it before designing or changing a view.
 
-This document defines the standing design philosophy, visual language, spatial window model, and interaction patterns for Surface and all apps built on it.
+Rules for how a view is built (the registry, type roles, tokens, checks) are in [Building a view](building-a-view.md), [gui.md](gui.md) and [`registry/README.md`](../registry/README.md). This document says what to aim for; those say how.
 
----
+## Status
 
-## 1. Core Principles
+This is the direction set on 30 November 2026. It replaces the earlier "Linux rice / Evolved Blade Runner" guide. Much of it is not built yet. As of 0.27.4 the following exist only as a direction:
 
-### 1.1 Behavior, Workflow & Process First
-Traditional interfaces dump a table of records with a search box and filter dropdowns, leaving the person to do the cognitive synthesis. Surface interfaces organize around **what the person and agent are trying to accomplish right now**:
-- **Deliberate Sessions over Passive Lists:** Processing an inbox or backlog is not "browse 200 rows." It is a goal-driven flow: *"Let's work through the GitHub repo reviews and land the research findings."* The UI presents the active queue, the current item's synthesized evidence, the comparison against prior art, and a one-click decision bar (`Land finding`, `Create follow-up task`, `Hold`, `Other…`).
-- **Composable Operations:** Launching agents, updating a service registry, or rolling out changes across a fleet are staged workflows (`01 Validate → 02 Diff Registry → 03 Canary → 04 Fleet Rollout`) with live verification gates and rollback controls.
-- **Explicit State & Ownership:** Every surface makes it obvious what the agent is tracking (via topic/context badges), what is waiting on the person (via inline or held Cards), what units of work remain (`x of y` progress), and what is actively running (via the folded Activity line).
+- the two themes, Surface Dark and Surface Light, with no accent hue, and the picker that offers only those;
+- sans type for chrome, corners one step rounder, and the thin focus line on text fields;
+- a full-frame window without a title bar row, and its corner controls;
+- the registry parts named here that do not exist yet: `OverlayPanel`, `OverlayRegion`, `Sidebar`, `Widget`, `CardWell`, `CardLead`, the Card tone edge, `ItemTrailing`, `WindowControls`, and the theme roles `--well`, `--placeholder` and `--border-raised`;
+- the Start board.
 
-### 1.2 Show, Don't Tell (Zero Wall-of-Text Policy)
-Outside of free-form writing or reading a long-form document, **eliminate prose wherever a structured visual communicates faster**:
-- **Architecture & Design Exploration:** Never answer "how does this work or what should we change?" with five paragraphs of text. Pair a 1–2 sentence executive summary with:
-  1. **Current Architecture / State** (visual node graph or structured flow block)
-  2. **Proposed Architecture / State** with **added, modified, and removed nodes/edges explicitly highlighted and badged**
-  3. **Key Deltas & Tradeoffs** as compact side-by-side comparison cards or evidence chips.
-- **Pipelines & Step Flows:** Represent multi-step processes as numbered horizontal or vertical pipelines (`01`, `02`, `03`) with semantic status accents and concise bullet facts.
-- **Inline Citations & Evidence Chips:** Ground claims with clickable reference chips (`cite-chip`) that open the backing record or diff in a slide-over drawer on demand rather than pasting raw dumps inline.
+Until a part lands, build with what the registry has and do not hand-make the missing part in a module. `CHANGELOG.md` records each piece as it ships; delete its line here when it does.
 
-### 1.3 Action in Front, Details Behind Drilldown
-Every widget, card, or turn block must answer two questions at a glance: **"What do I need to know right now?"** and **"What action or decision is next?"**
-- **Primary Surface:** Shows the headline signal, `x of y` progress or visual delta strip, and primary action controls.
-- **Drilldown Surface:** Raw tool inputs/outputs, JSON payloads, full stack traces, context assembly blocks, and audit histories live behind one-click drilldowns:
-  - **Folded Activity Line → Activity Timeline Window (`surface.activity`)**
-  - **Cite Chip / Hover Card `View` → Slide-Over Cite Drawer (`<CiteDrawer />`)**
-  - **Workstream Card Click → Inline Expandable Work Breakdown (`x of y` units + notes)**
-  - **Context Pill → Context Modal (`Now` & `History`)**
-  - **Info Icon (`surface.dev_mode`) → Developer Agent Inspector Modal**
+## 1. What Surface is for
 
-### 1.4 Universal Object Agency (`<ObjectActionsMenu />`)
-Any object that can be referenced across Surface—a Cite chip, an Operations workstream or unit of work, a Torque task, a Note, a Draft, a Work item, or a Registry record—must be actionable in place:
-- **Standard Object Actions:** Every referenceable object exposes `<ObjectActionsMenu />` with grouped actions:
-  - **Copy:** `Copy reference` (`kind:id`), `Copy as Markdown link`
-  - **Context:** `Add to agent context` (attaches a removable context chip directly to the agent chat composer)
-  - **Organize:** `Pin object`, `Bookmark`, `Add note / mark…`
-  - **Forward / Share:** `Forward to Agent chat`, `Forward via Tether mail`, `Request status update`
-  - **Send to Location:** `Send to Scratchpad`, `Send to Frag Capture`, `Save as Note`, `Create Draft from object`
-  - **Download:** `Download (.md / .json)`
-- **Extensible Callback Hook Pattern:** Modules and plugins register custom object actions or submenus via `registerObjectAction(actionDef)` and read them via `useObjectActions(obj)` from `@hollis-labs/surface-page/sdk`.
+Surface is a personal work environment: a desk of windows that a person and their agents share. It keeps the parts of a desktop that help work, a window manager, tiling, a top bar, a command palette and the keyboard, and drops the parts that do not.
 
----
+It is built for doing the work: writing, reviewing, deciding, directing agents, moving files. It is not built for watching reports. A screen that only shows numbers about work is the wrong screen.
 
-## 2. Visual Language: Linux Rice / Evolved Blade Runner
+Test for any view: say what the person does here, then count the steps it takes. If the answer is "looks at it", the view is a widget at most.
 
-Surface's default theme evolves the **Blade Runner** Omarchy palette into a deliberate, high-craft Linux rice aesthetic: dark recessed slate surfaces, crisp 1px borders, active dual-accent gradient frames, and semantic color accents that break up monochrome walls without visual clutter.
+It has to fit every app built on it, not one: a personal desk that mounts every module, an app with a few modules and some of its own, a hub used by several people from any device, and a client that uses only the registry as a HUD over a canvas. The rules below hold for a desk app, a plain app and a HUD alike unless they say otherwise.
 
-### 2.1 Color Hierarchy & Semantic Accents
+## 2. Principles
 
-| Token | Default Value | Role |
+1. **Work first.** Organise a view around the task in front of the person and the next action, not around the data model.
+2. **Action in front, detail behind.** The first level shows what matters now and the one next action. Raw inputs, logs, history and payloads sit one step behind.
+3. **One frame per level.** Boxes are welcome; boxes inside boxes are not. See section 4.
+4. **Calm by default.** Neutral surfaces and no accent hue. Colour means state, never decoration.
+5. **Chrome earns its place.** A title is shown once. A control that is rarely used lives in a menu. Nothing is on screen only because it could be.
+6. **Built the same way everywhere.** Every app uses the same components, fonts, type sizes and spacing. A header, a row, a chip, a sidebar and a card each have one form; a module does not invent its own. Apps need not look identical: theme, composition and density may differ by app.
+7. **Everything can be acted on in place.** Any object that can be referenced has the standard action menu. See section 10.
+8. **The agent is a co-driver.** It shares the desk: it can open, arrange, show and ask. It never takes focus from someone typing, and its presence is a quiet line, not a bar.
+9. **Keyboard and narrow are first class.** Every flow works from the keyboard and in a narrow window. Nothing is reachable by hover alone.
+
+## 3. Theme
+
+- Two themes: **Surface Dark** and **Surface Light**. The picker is Dark, Light or Match system. The older palettes stay in the theme package and are not offered in the picker.
+- Light is designed, not inverted: it has its own surface steps, borders and shadows.
+- Surfaces are neutral greys. Light is a soft grey desk with white raised surfaces. Dark is a neutral near-black with slightly lighter raised surfaces.
+- A palette states its surface steps (desk, window, card, popover, well, hairline) and its mode. Light is stated, never inferred from the absence of dark.
+- Regions are told apart by a tone step first, a hairline second. In Dark the steps are small, so the hairline does more of the work.
+- A shadow is only for something raised above the window: an overlay panel, a popover, a modal. A raised layer always has a raised edge (`--border-raised`), because neither a shadow nor a small tone step reads on a near-black ground.
+- There is no accent hue. The primary action is the inverse of the surface: a near-white button in Dark, a near-black one in Light. Focus and selection are a stronger step of the foreground. Links are a quiet blue.
+- Colour is for state only (success, warning, attention, destructive, info), and in small amounts: a dot, a chip, an edge.
+- A theme defines tokens for roles, never for components. Modules use roles only. If a module needs a state the theme does not name, the theme gains a role; the module does not reach for a raw colour.
+- The seven type roles (meta, label, chrome, body, title, heading, reading) keep their sizes, leading and weights. Chrome, that is buttons, tabs, titles and labels, is sans. Monospace is for identifiers, code, paths, key caps and tabular figures. "Mono everywhere" stays as a preference.
+- Corners: windows, cards and panels 8, controls 6, chips 5. Tight enough to read as boxy.
+- The focused window's frame is one quiet edge, a stronger step of the foreground. No gradient and no glow. A window that is alone on the desk has a plain border.
+
+## 4. Depth: boxy, not nested
+
+The interface has five levels, and one more that floats above them. Each has one way of being drawn.
+
+| Level | What it is | How it is separated |
 |---|---|---|
-| `--desk` | `#06090b` | Recessed desktop canvas behind tiled and floating windows |
-| `--background` (`--p-bg`) | `#0c1215` | Window body & primary working surface |
-| `--card` | `~5.5% fg mix` | Elevated containers, assistant turn cards, module headers |
-| `--muted` | `~7.5% fg mix` | Code blocks, subtle wells, table headers |
-| `--secondary` | `~11.5% fg mix` | Interactive secondary buttons, active pills, selected rows |
-| `--primary` (`--p-accent`) | `#e5a463` (Warm Amber) | Primary actions, active focus indicators, folder icons, `h1` accents, list markers, blockquote callout bars |
-| `--chart-2` (`--p-accent-2`) | `#7ecfd4` (Cyan) | Secondary accent: inline `code`, `h3` subheadings, topic/slot badges, read/search tool nodes, active links |
-| `--chart-3` (`--p-magenta`) | `#c984b2` (Magenta) | Human-in-the-loop cards, decisions, syntax keywords |
-| `--success` (`--p-green`) | `#6bcf8e` (Emerald) | Completed steps, verified checks, added diff nodes (`+`) |
-| `--warning` (`--p-yellow`) | `#e0b04b` (Amber Gold) | Held changes, medium-risk approvals, modified diff nodes (`~`) |
-| `--destructive` (`--p-red`) | `#e56358` (Coral Red) | Errors, high-risk actions, removed diff nodes (`-`), window close hover |
+| Desk | The canvas behind windows | The lowest tone |
+| Window | One module view | A frame |
+| Pane | A region of a window: list, detail, sidebar | A hairline or a tone step, never a box |
+| Card | One object or one decision inside a pane | A border |
+| Control | Input, button, chip, row | Its own shape |
+| Overlay panel | A raised frame floating above a window's content | A raised edge and a shadow. It counts as a window for the rules below: it may hold cards |
 
-### 2.2 Deliberate Geometry & Radii
-Avoid bubbly, consumer-web pill shapes (`rounded-full` / `rounded-4xl`) and oversized card corners (`rounded-xl`). Every corner radius is tight and intentional:
-- **Window & Card Frames (`--radius-lg` / `--radius`):** `6px` (`0.375rem`)
-- **Buttons, Inputs & Composer (`--radius-md`):** `5px`
-- **Badges, Chips, Kbd & Icon Buttons (`--radius-sm`):** `4px`
+Rules:
 
-### 2.3 Typography, Markdown & Module Density
-- **UI Chrome (`--type-ui`):** Monospace (`CaskaydiaMono Nerd Font` / `JetBrains Mono`) for window titlebars, buttons, badges, table column headers, kbd shortcuts, and eyebrow labels.
-- **Body Copy (`--type-body`):** Sans-serif (`Inter`) at the body role (13px/20px) for prose, or monospace when `data-type="mono"` is active. Dedicated documents use reading (15px/24px). All role metrics live in `registry/theme/surface.css`; see [Building a view](building-a-view.md).
-- **Rich Markdown Hierarchy:**
-  - `h1`: Heading role (20px/28px), warm primary tint and section divider.
-  - `h2`: Clean bottom border divider, structured section break.
-  - `h2`–`h6`: Title role (15px/20px), with semantic heading levels and spacing retained. Section eyebrows are a separate shared component.
-  - Inline `code`: Tinted pill (`color-mix(in srgb, var(--chart-2) 12%, var(--muted))`) with subtle border and cyan text.
-  - Blockquotes & Tables: Left amber accent callout bar on blockquotes; uppercase mono headers and hover-highlighted rows on tables.
-- **Top Application Header Bar (Basalisk Parity):**
-  - **Left cluster:** Main menu icon button (`3-level nav flyout`), single-icon Theme Picker (`Palette`), and open window tabs (`surface.window_tabs`: `always`, `auto`, `never`, each with a fixed-slot dirty dot and close `×`).
-  - **Right cluster:** Icon controls (`BarButton`, 24px minimum target with tooltip and shortcut) for Command Palette (`⌘K`), attention badge (`⌘.`), Inbox badge, active saved layout and mode indicators, single-icon tile/float toggle (`⌃⌥T`), account menu, Surface Agent Panel toggle (`⌘J`), and Open Agent chat button.
-  - **Visibility modes (`surface.top_bar`):** `show` (docked row), `auto` (slides over top edge on pointer hover or menu open), and `hide` (toggled with `⌃⌥H`); when hidden and an item needs attention, a 2px accent line at the top edge announces and jumps to the waiting item.
+- Between a window and a control there is at most one bordered container. A card never contains a card.
+- A bordered container is the registry `Card`. A module does not draw its own, and neither does a widget.
+- Inside a card, use spacing, a divider (solid or dashed) or a section label. Do not frame a section of a card.
+- A card may hold a well (`CardWell`): one tone-stepped inset for a piece of content that is quoted or run, such as code, a diff, a reason or an excerpt. A well has no title, no actions and no border of its own, and never holds another well.
+- A pane is not a card. Do not draw a rounded border around a pane's content.
+- A list is rows on a pane, not rows in a card.
+- A title appears once per window.
+- The composer is one container: the field is the container. The activity line above it is text, not a bar.
 
----
+## 5. Windows
 
-## 3. Window, Navigation & Spatial Behavior
+- **Full by default.** A module opens full-frame, also when another module is open. Switching modules replaces the one in front instead of squeezing unrelated modules side by side. Closing the window in front returns to the one that was in front before.
+- **Tiling is deliberate.** Windows tile when a module declares it (`Tiling: "tile"`, as Terminal does) or when the person arranges them. Several windows being open is not a request to tile.
+- **A full-frame window has no title bar row.** Its name is on its tab in the top bar and in its view header. Windows tiled side by side and floating windows keep a title bar, because they need a name and a handle.
+- **Its controls stay on the window.** Pop-in and Close (`WindowControls`, Close last) are a small notch on the window's top-right corner. The notch sits mostly in the gap above the window, and the top strip just inside a full-frame window belongs to the window manager, so no view control ever sits under it. It comes out when the pointer rests on the window's top edge or when keyboard focus reaches it, never on the way to a view's own button. The same controls are in the menu on the window's tab, and on touch and in a narrow window that menu is the only place.
+- **Items open inside their module.** A click peeks the item in an aside beside the list. Enter, or the expand button, opens it as a page with a breadcrumb. A decision is a modal on that window. A reference opens in an overlay panel. On a narrow window every level is a page with a back link. Esc closes the top layer first.
+- **Never more than two panes** side by side in a window, plus at most one overlay panel.
+- **Pop-out is a choice.** A separate window is opened by modifier-click, middle-click or the item's "Open in new window" button, never by an ordinary click.
+- **Nothing takes over.** A window opened by an agent opens behind what the person is doing. Nothing steals focus from someone typing, and nothing the person typed is lost by moving to another window.
+- **The command palette takes typing at once.** Opening it puts the caret in its field; its mode buttons never take the first focus.
+- **The menu is at most three levels deep,** and the person can reorder it.
 
-### 3.1 Full-Frame Module Switching & Per-Module Autotiling
-- **Full by Default:** Modules open **full-frame by default**, even when another module is already open. Switching modules from the menu or command palette **replaces** the active module on screen rather than cramming unrelated modules into narrow side-by-side splits.
-- **Restore Previous on Close:** When the active module window is closed, focus automatically restores the previous module the owner had in front (falling back to the focus trail).
-- **Autotiling Within Modules (`View.Tiling`):** Autotiling happens *within* a module when that module opts into multi-pane tiling (`Tiling: "tile"`, such as `terminal`) or when multiple windows of the same module are open concurrently. In Terminal, clicking the `+` button tiles a new terminal session pane side-by-side inside the Terminal workspace.
+## 6. Layers
 
-### 3.2 Contained In-Module Navigation
-- **Stay in Context:** Clicking an item inside a module (a workstream detail on the Operations board, a design job, a note, a draft, a Planner/Writer/Content item, a file preview, a fragment, or an image) opens it **contained within that module's window** with an in-view back breadcrumb.
-- **Explicit Pop-Out:** Opening an item in a separate window is always a deliberate opt-in via **modifier-click** (`⌘`-click, `Ctrl`-click, `Shift`-click, or middle-click) or the item's **Open in new window** icon button (`square-arrow-out-up-right`).
+Things that sit above a window's content come in five kinds. Nothing else is invented per module.
 
-### 3.3 Window Titlebars & Float/Dock Semantics
-- **Right-Aligned Window Controls:** Window titlebars (`28px–30px` height) keep the module icon and title on the left and group all window controls on the far right in a strict order: `[module actions, Float/Dock toggle, Maximize/Restore, Close X]`, with **`X` always at the far right**.
-- **Symmetric Float & Dock:** Tiled windows show a **Float window** button (`PictureInPicture2`); floating windows show a **Dock back into tile** button (`PanelTopClose`) alongside Maximize and Close so floating windows never get stranded.
+| Kind | Position | Blocks the rest | Use for |
+|---|---|---|---|
+| Sidebar | Docked to a side, full height, pushes content | No | Structure you use all the time: a roster, a tree, a queue |
+| Overlay panel | Floats above the content, inset from every edge, narrower and shorter than its container | No | A tool or context beside the work: a record, a turn's activity, an inspector, filters |
+| Popover | Anchored to its trigger, small | No | Menus, pickers, hover previews |
+| Modal | Centred on its window | Its window only | One decision |
+| Toast | A corner | No | A result that needs no answer |
 
-### 3.4 3-Level Nav Groups Semantic & Menu Organization
-- **Up to 3 Levels Deep (`MAX_NAV_DEPTH = 3`):** The main menu organizes views and commands into a 3-level hierarchy (`L1` domain group → `L2` subgroup → `L3` leaf group) with explicit `order` weights.
-- **Module Hooks & Live Organizer:** Modules can register nav groups (`registerNavGroup`) and attach items (`registerNavItem`) via `@hollis-labs/surface-page/sdk`. Users can reorganize groups, change parent nesting, reorder items, toggle visibility, or reset defaults live in **Settings → Navigation & Menu** (persisted in `surface.nav_config`).
+### Overlay panel
 
-### 3.5 Command Palette (`⌘K`)
-- **Two-Line Header & Immediate Autofocus:** The Command Palette renders a compact top mode bar (`Tabs` | `Commands` + Esc hint) above a dedicated full-width search input row.
-- **Zero-Click Typing:** Opening the palette immediately autofocuses the search input (`autoFocus` + `requestAnimationFrame` focus; mode buttons use `tabIndex={-1}` so they never steal initial focus), with no nested inner input border or focus ring halo.
+- It is on a higher layer, with a raised edge and a shadow. The content beneath keeps its size and stays usable.
+- It is for a glance. If the panel and the content are needed together for longer than that, it docks and becomes a sidebar.
+- Widths are `sm`, `md` and `lg`, and never more than half its container. Height follows the content, up to the container less the inset. Its header and footer stay put; the body scrolls.
+- It belongs to a window or to the desk. A window's panel never covers another window.
+- A view marks the region a panel may cover (`OverlayRegion`), so a panel never sits on the view's header, toolbar or composer.
+- It does not trap focus and never dims what is behind it; something that dims is a modal. Esc closes the top one.
+- It takes focus only when the person opened it. One opened by an agent or by the app opens without taking focus.
+- At most one per window, plus the desk's own. Opening a second replaces the first.
+- In a narrow window it becomes a bottom sheet.
+- It replaces the edge-attached drawer for things you glance at, starting with a record opened from a cite chip. The edge drawer (`Sheet`) stays for forms that block.
+- It is not movable.
+- A different look, for example a HUD over a game, is a theme or a registry variant, never a restyle at the call site.
 
----
+### Sidebar
 
-## 4. Core Interaction Patterns
+- Use one only when the view cannot work without it.
+- There is one `Sidebar` component. A module does not set its own width. Widths are `sm`, `md` and `lg`.
+- Every sidebar can be resized by dragging its edge and from the keyboard, and can be hidden. A hidden sidebar leaves a visible handle and has a shortcut.
+- Width and hidden state are remembered per view.
+- It has a minimum and a maximum width. Below a container width it gives way: the view becomes list, then detail with Back, or the sidebar becomes an overlay panel.
+- One sidebar per side. A third thing a view wants beside its content, such as an outline, an inspector or marks, is an overlay panel.
 
-### 4.1 Conversation Thread, Context Chips & Turn Framing
-- **Clear Turn Separation:** Assistant turns use `Message variant="flat"` inside the framed conversation container, in the chat window and side panel. User turns remain framed; the default Message card remains available to other consumers.
-- **Vertical-Only Scroll Lock:** The conversation viewport enforces `overflow-x-hidden` and `min-w-0 max-w-full` on turn frames so trackpad gestures never cause horizontal wobble.
-- **Turn Identity:** Name and time belong to the turn header; continuation pieces share that identity. Do not invent per-turn topic chips.
-- **Folded Activity Line:** Consecutive tool calls never flood the chat stream. They collapse into a single compact activity bar showing a live spinner/status dot, step count (`4 steps`), and mono tool trail (`files_list → notes_read → ...`). Clicking the bar opens the **Activity Timeline Window (`surface.activity`)**.
-- **Composer Context Chips:** Any object sent via `Add to agent context` or `Request status` attaches as a removable mono badge above the composer input and is prepended to the next turn.
+## 7. Cards
 
-### 4.2 Cite Chips, Hover Previews & Slide-Over Drawer
-- **Zero Layout Shift on First Hover:**
-  - `initCite()` is awaited at boot before initial render so visible references batch-prefetch immediately (`10ms` batch window, `5 min` cache TTL).
-  - Inline `<CiteChip>` text and `mono` styling stay fixed to the written token (`ops:id`, `CW-...`) when metadata resolves so paragraphs never reflow under the cursor.
-- **Hover Card → Slide-Over Drawer (`<CiteDrawer />`):**
-  - Hovering a Cite chip shows a compact preview card (`RefCard`) whose primary action is **`View`** (no separate `"Open"` button) alongside `<ObjectActionsMenu />`.
-  - Clicking the Cite chip or clicking **`View`** in the hover card **immediately closes the hover card** and opens the record in the slide-over **`<CiteDrawer />`** on the right edge of the desk.
-- **Compact Item Header (`CiteRecordHeader`):** Record views use a tight single-row eyebrow (`kind · id · status · actions`), a `15px` bold title, and an inline key-value metadata strip so the document body gets maximum vertical space.
+A card is one object or one decision. It is never a layout box.
 
-### 4.3 Cards, Context Selector & Developer Agent Inspector
-- **Context Pill & Context Modal:** The agent panel header displays the active context slot pill (`auto` or `manual` via `surface.context_mode`) which opens the **Context Modal** (`Now` assembly preview + `History` trace) without leaving the current workspace.
-- **Developer Agent Inspector (`surface.dev_mode`):** Enabling Developer Mode adds an info (`i`) icon in the agent header that opens the **Agent Inspector Modal** (Active Profile & Instructions, Top-of-Mind Tools, Skills & Helpers, Live Prompt Assembly, and Context Trace & Signals).
-- **Non-Blocking Cards & Wizard Pagination:** Any blocking card can be held (`"Hold & open in Cards window"`) to free the chat composer immediately. Multi-question wizard batches paginate `N` at a time (`surface.wizard_page_size`, default `3`) and every interactive card includes an `"Other: tell the agent…"` escape hatch.
+- Kinds: an object card (a record), a decision card (a question or an approval) and a widget (section 8). A one-line receipt after the fact is a row, not a card.
+- Every card has the same three bands. Header: a lead (an icon tile or an avatar), the title, a muted meta line, and the menu or Close at the far end. Body: up to three facts as icon-led rows or a small grid, and at most one visual or well. Footer: either quiet facts with a trailing time, or the actions.
+- One primary action per card.
+- A decision card says why it is in front of you, the reason in a well, directly above its actions. It can always be answered with something other than the offered choices, and it can be set aside without blocking the conversation it came from.
+- State on a card is a small chip in the header or one tone edge, not a filled card.
+- One size vocabulary everywhere. A size steps `xs`, `sm` and `lg` around `default`; a width is `sm`, `md` or `lg`. No component invents its own names.
+- Not cards: form sections, settings groups, panes, empty states, toolbars. Use a section label and spacing.
+- A statistic on its own is not a card. If it leads to an action it is a widget; otherwise it is a line of text.
 
-### 4.4 Deliberate Settings Workbench (`surface.settings`)
-- Settings is never rendered as a long, wide single-column form. It uses a **two-pane workbench**:
-  - **Left Category Rail (`w-52`):** Instant search filter + logical categories (**Appearance & Theme**, **Workspace & Windows**, **Navigation & Menu**, **Agent & Context**, **Connections & Tether**, **Module Preferences**) and live override counters.
-  - **Right Bounded Canvas (`max-w-2xl`):** Compact setting cards with segmented pill toggles for short enums (`2–3` options), modified badges, and one-click per-setting reset.
+## 8. Widgets
 
-### 4.5 Operations (`ops`) Workstreams & Unit-of-Work Tracking
-- **Unnumbered Launch-Order Queue:** The Queued band lists workstreams in launch order without visual number clutter, ordered via drag-and-drop or up/down arrows.
-- **`x of y` Expandable Work Breakdown:**
-  - Every workstream card computes `done of total` (`x of y`) units of work across child workstreams, `active_when` checklist items, and linked Torque tasks. As new tasks or checks are added, `y` simply increases.
-  - Clicking a workstream card expands its work units inline on the board, showing each unit's status badge, inline notes, and actions.
-- **Per-Unit Comments/Notes, Request Status & Itinerary Activity Views:**
-  - Any workstream or individual unit of work supports inline comments/notes (`<UnitNotesInline />` backed by Surface Marks), a **Request status** action, and `<ObjectActionsMenu />`.
-  - **Itinerary-Inspired Activity & Timeline Views (`BoardActivity` & `WorkstreamView` Activity/History):**
-    - **Route / Stage Header:** Shows the flow progression (`Origin ⇄ In Flight · Workstream Title` or `All Workstreams ⇄ Live Activity`) above a pipe-separated aspect summary strip (`Workstreams | Units x of y | Local time`) and a dashed divider (`border-b border-dashed`).
-    - **Episode Header Bars:** Groups events by day/stage episode with a tinted directional pill (`In Flight →`), bold date, scope summary, and clock icon with time span (`🕒 4h 25m · 6 events`).
-    - **3-Column Spine Grid (`[Timestamp + Elapsed Delta] [Vertical Spine + Semantic Action Icon] [Milestone + Clickable Rich Card + Shaded Callout Div]`):**
-      - Left column displays crisp 24h clock timestamps (`14:10`) at milestones and muted elapsed durations (`3h 25m`) along connecting segments.
-      - Middle spine places action-specific semantic icons (`list-checks`, `arrow-right-left`, `refresh-cw`, `message-square`) directly on the vertical line.
-      - Right column pairs a **Clickable Rich Item Card** (circular colored action badge, bold title, pipe-separated related aspects `Source | State | Stage | Owner`, `<ObjectActionsMenu />`, and a right chevron `>` to expand/inspect the richer view) with a **Distinct Shaded Callout Div** (`bg-muted/45 border-border/50`) containing a semantic header, bulleted details, and inline unit notes.
-- **Full-Page Follow-ups Triage & Canonical Data Template (`ops/followup/v1`):**
-  - Follow-ups (`caster://ops/followups`) open as a first-class full-page view (`Kanban | Cards | Activity | Fleet | Follow-ups`) rather than an inline list banner.
-  - **Canonical Template (`ops/followup/v1`):**
-    `- [KIND] <Title> | at: <Timestamp> | priority: <needs_you|high|normal|deferred> | owner: <Owner> | workstream: <ops:id> | refs: <CW-... / caster://...> :: <Executive summary> :: Action: <Decision or next step> :: Evidence: <Links, PRs, or root-cause notes>`
-  - **Card Grid → Detail Modal:** Each follow-up renders as a structured card (semantic kind icon/badge for `DECISION`, `INCIDENT`, `POLICY`, `BACKLOG`, `STATE`, `TASK`, timestamp, 2-line headline, shaded action preview or summary, and extracted Cite references). Clicking any card opens a rich **Follow-up Detail Modal** with shaded callout sections, interactive Cite chips, one-click **"Append to Workstream Notes"**, inline triage notes (`<UnitNotesInline />`), and the formatted template line.
+A widget is a small live view of one module, shown outside that module, that tells you its state and lets you take the next step from where you are.
 
-### 4.6 Golden Workflow Archetypes (`surface.workflows`)
-1. **Architecture & Topic Explorer ("Show, Don't Tell"):**
-   - Top summary strip (2 lines max) + KPI delta badges.
-   - Side-by-side or toggled **Current vs. Proposed Architecture** visual diagram with highlighted change nodes (`+ Added`, `~ Modified`, `- Removed`).
-   - Numbered implementation pipeline (`01 → 02 → 03`) with drilldown diffs.
-2. **Guided Review / Triage Session (e.g., GitHub Repo & Prior Art Review):**
-   - Session goal banner + progress stepper (`3 of 8 reviewed · 2 landed`).
-   - Focused item canvas: repo/subject vitals, extracted novel patterns, architecture comparison against our stack, and agent recommendation.
-   - Decision bar: `Land to Tesseract & Create Task`, `Bookmark Only`, `Skip`, or `Other: tell agent…`.
-3. **Fleet & Registry Operations Pipeline:**
-   - Staged execution pipeline with live health checks, registry diff preview, approval gate card, and per-node rollout status.
+- It is there because you act from it. A widget with no action is a report and does not ship. No charts or totals for their own sake.
+- It is a composition of `Card`: a header (icon tile, name, and a meta line saying what it shows and over what period or scope), one body that is a well holding the headline figure or up to five rows, and a footer with the facts or the one action. Its rows are `Item` rows, its dots are `Badge` dots, its facts are a meta line. Figures are monospace and tabular.
+- Sizes: `sm` (one fact or one field and one action), `default` (up to five rows and one action), `lg` (a short working view). A count in the top bar is a bar button with a badge, not a widget.
+- States: ready, loading, empty, error. An app without the module does not show the widget.
+- Selecting a row, or the widget, opens the module at that item. It is readable in two seconds and usable from the keyboard.
+- Places: an app's Start, an overlay panel, the agent panel, and the chat stream when an agent puts one in front of you.
+- A module offers its widgets; the app and the person choose which to show and where. An agent can show one; it cannot pin one without being asked.
+- An app's Start is a board of widgets, not a page of links: a capture field across the top, then the widgets. A board has one primary action in all.
+- "Needs you" is the first widget every app has: what is waiting on the person, the one that has waited longest first, with the next action.
+
+## 9. Rows, icons, chips and text
+
+One grammar for list rows, headers and meta lines. The row is the registry `Item`: dense for one line, default for a title and a meta line.
+
+| Element | Means | Rule |
+|---|---|---|
+| Icon | What kind of thing it is, or an action | Never the only sign of state |
+| Dot | Routine state | The `Badge` dot, beside the name, with the state named in the tooltip or the meta line. Never a hand-drawn circle |
+| Chip | A state the person may need to act on | At most one per row. Its meaning is its tone, set one way everywhere |
+| Text | Names and facts | Facts go in the meta line, separated by " · ", muted, never as chips |
+| Count | How many | A plain figure; a badge only when it wants attention |
+
+- **Row:** a lead (icon, avatar or dot), the title, a muted meta line beneath, then one trailing slot: a time, a count, a quiet picker or the one chip. Figures are right-aligned and tabular.
+- **Row actions** appear on hover and on focus inside the row, at its trailing edge: up to three icons and the menu. On touch and in a narrow window they are in the row's menu.
+- **Text is left-aligned.** A long title truncates or wraps left-aligned, never centred.
+- **A status in a table** is an icon with a word, not a filled chip.
+- **Header:** the title, the state, the one primary action as a word, icon actions, the menu. Settings such as a model or a mode are meta text or live in the menu.
+
+## 10. Objects and references
+
+- **Every referenceable object is actionable in place.** A cite chip, a note, a draft, a work item or a registry record each offer the same action menu (`<ObjectActionsMenu />`): a quick row of up to three icon actions, then the grouped menu. The same list opens on right-click and from the keyboard. Standard groups: copy (content, link, reference), add to the agent's context, organise (pin, bookmark, note), forward, send to another place, download. A module adds its own with `registerObjectAction`.
+- **A reference is a chip.** It keeps the text as written, so a paragraph never reflows when its details load. Hovering shows a small preview whose primary action is View; View, or a click on the chip, opens the record in an overlay panel.
+- **A record's header is compact:** one eyebrow line (kind, id, state, actions), the title, and a line of key facts, so the body gets the height.
+- **An object added to the agent's context** shows as a removable chip above the composer.
+
+## 11. One skeleton per kind of view
+
+Every view is one of a few kinds and gets that kind's skeleton: the same header, the same place for search, filter, view switch and primary action, the same empty, loading and error states, the same sidebar behaviour.
+
+| Kind | What it is | Examples |
+|---|---|---|
+| Collection and detail | A list and the selected thing | Notes, Drafts, Scratch, Registry, Inbox |
+| Queue | A collection worked through one at a time | Requests, Approvals, Align |
+| Board | Groups of cards you move or act on | Planner, Operations |
+| Browser | Navigating a place, then opening something | Files, Browser, Viewer |
+| Conversation | Turns and a composer | Agent chat, the embedded agent |
+| Document | One long text | Reader, Writer, a draft being read |
+| Canvas | Free placement | Diagram, Workflows, Design |
+| Console | A stream | Terminal, Activity |
+| Settings | Categories and fields | Settings, any form workbench |
+| Start | A board of widgets | An app's home |
+
+- The header is the shared `ViewHeader`. A view does not build its own bar.
+- Switching how the same data is shown or grouped uses one control everywhere: a single-select `ToggleGroup` in the header's view-switch slot. `Tabs` are for different content, each with its own panel, and are not used to switch views.
+- Settings is a category list beside a bounded column of fields, never one long wide form.
+- A view that needs something its skeleton lacks asks for it in the registry; it does not build its own.
+
+## 12. Conversation, activity and history
+
+- **Turns.** Assistant turns are flat inside the conversation; the person's turns are set apart. Name and time belong to the turn header. The conversation scrolls vertically only.
+- **Activity is a line.** A turn's tool calls fold into one quiet line of text with a status, a step count and the trail of tools. Selecting it opens that turn's activity in an overlay panel beside the conversation.
+- **Small interactions stay small.** An answered question folds to a one-line receipt. Something too big for the stream arrives as a stub the person opens; nothing opens by itself. Reply chips appear only when the agent offers a clear next step.
+- **One timeline everywhere:** a turn's activity, a record's history, a request's trail.
+  - One line per event, written as a sentence: who, did what, to which object, when. The object is an inline chip that opens it.
+  - A thin spine with a small icon or avatar per event. Events group under a day or a turn.
+  - Detail sits behind the line: a quote, an output or an error opens in a well beneath it, with the one or two actions that matter, such as re-run or open the full log.
+  - A run of similar events folds to "N more".
+  - Times are in one column; durations sit between events when they matter.
+
+## 13. Controls
+
+- A text field shows focus with one thin line in a stronger step of the foreground, on its own border, and nothing outside it. Buttons and other controls keep their ring.
+- A field can hold its own small control: a picker, an add button, a shortcut hint. The primary action sits beside the field, not inside it.
+- A filter is a quiet pill that opens a menu. A tag is a plain chip with a remove.
+- Hover, focus, selected, disabled and busy are designed for every control. An enabled primary button must be plainly different from a disabled one without relying on a hue.
+
+## 14. Polish
+
+- What makes a screen good here is polish, a clear hierarchy that can be scanned, and the right density. Originality for its own sake is not a goal.
+- A view is not done until it has been rendered, looked at in both themes at 1280 and 390, and revised at least twice. Looking at the result and fixing what is seen is where most of the quality comes from.
+- Motion is short and has a reason: something arrived, moved or left. No bounce.
+- Loading shows the shape of what is coming. An empty state says what the view is for and offers one action.
+- Numbers align right; text aligns left.
+- Say it with structure when structure is faster than prose: a comparison as two columns, a process as numbered steps, a claim with the reference that backs it. Outside writing and reading, a wall of text is a design failure.

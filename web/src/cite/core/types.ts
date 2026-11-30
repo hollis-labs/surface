@@ -94,6 +94,8 @@ export interface RefEntity {
   chipLabel?: string
   /** Where the thing lives outside the app. */
   url?: string
+  /** Where its original bytes are, for a file (module.RefEntity.Download). */
+  download?: string
   /** What opening it does in the app: a command and its arguments. Absent: the record window. */
   open?: { command: string; args?: Record<string, unknown> }
   /**

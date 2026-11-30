@@ -10,7 +10,7 @@
 // `make demo`. Optional --out keeps captures and the report.
 import assert from "node:assert/strict"
 import { spawn } from "node:child_process"
-import { existsSync, mkdirSync, mkdtempSync, writeFileSync } from "node:fs"
+import { existsSync, mkdirSync, mkdtempSync, realpathSync, writeFileSync } from "node:fs"
 import { createServer } from "node:http"
 import { tmpdir } from "node:os"
 import { join, resolve } from "node:path"
@@ -63,7 +63,8 @@ function fakeArtifacts() {
     modified: "2026-11-30T12:00:00Z",
     preview: { kind: "text", lines: ["# Weekly", "", "All good."], start: 1, end: 3, total_lines: 3 },
   }
-  const server = createServer((req, res) => {
+  const published = []
+  const server = createServer(async (req, res) => {
     const u = new URL(req.url, "http://x")
     const json = (code, body) => {
       res.writeHead(code, { "Content-Type": "application/json" })
@@ -74,6 +75,14 @@ function fakeArtifacts() {
       return json(200, {
         previews: [{ name: "myapp", host: "devbox", port: 5173, seat: "designer", expires: until, url: "https://myapp.previews.example/", expired: false }],
       })
+    }
+    if (u.pathname === "/api/publish" && req.method === "POST") {
+      const chunks = []
+      for await (const c of req) chunks.push(c)
+      if (req.headers.authorization !== `Bearer ${TOKEN}`) return json(401, { error: "no token" })
+      const id = `seat/desk/2026-11-30-${u.searchParams.get("slug")}`
+      published.push({ query: Object.fromEntries(u.searchParams), body: Buffer.concat(chunks).toString() })
+      return json(201, { id, version: 1, title: u.searchParams.get("title"), url: `${base}/a/${id}/v1/${u.searchParams.get("filename")}` })
     }
     if (u.pathname !== "/api/resolve") return json(404, { error: "not found" })
     const ref = u.searchParams.get("ref") ?? ""
@@ -87,6 +96,8 @@ function fakeArtifacts() {
         raw_url: `${base}/a/${id}/v1/index.md?raw=1`,
         artifact: { id, title: "Weekly report", version: 1, latest_version: 2, seat: "designer", file: "index.md", url: `${base}/a/${id}/v1/` },
       })
+    if (ref.startsWith(`${base}/a/seat/desk/`))
+      return json(200, { ...report, ref, title: "plan.md", name: "plan.md", path: "/data/shared/artifacts/seat/desk/plan.md", url: ref })
     if (ref === "/data/shared/work/report.md")
       return json(200, { ...report, ref, title: "report.md", name: "report.md", path: ref, url: `${base}/fs/work/report.md` })
     if (ref.startsWith("artifact:") || ref.startsWith("/data/shared/")) return json(404, { error: "no such thing" })
@@ -94,6 +105,7 @@ function fakeArtifacts() {
   })
   return {
     server,
+    published,
     listen: () =>
       new Promise((ok) =>
         server.listen(0, "127.0.0.1", () => {
@@ -103,6 +115,9 @@ function fakeArtifacts() {
       ),
   }
 }
+
+/** The seat token the fake service takes, and the file the app reads it from. */
+const TOKEN = `art1_desk_${"A".repeat(43)}`
 
 const live = process.env.CITE_LIVE_ARTIFACTS?.replace(/\/+$/, "")
 const fake = live ? null : fakeArtifacts()
@@ -225,6 +240,10 @@ try {
   await api("/api/settings/surface.machines", "PUT", { value: "laptop=lt, worker-2, store" })
   await api("/api/settings/surface.artifacts_url", "PUT", { value: artifactsURL })
   await api("/api/settings/surface.storage_machine", "PUT", { value: "store" })
+  if (!live) {
+    writeFileSync(join(temp, "artifacts.token"), `${TOKEN}\n`, { mode: 0o600 })
+    await api("/api/settings/surface.artifacts_token_file", "PUT", { value: join(temp, "artifacts.token") })
+  }
   await api("/api/settings/surface.preview_domain", "PUT", { value: "previews.example" })
   await api("/api/settings/surface.this_machine", "PUT", { value: "lt" })
   await api("/api/settings/files.remotes", "PUT", {
@@ -314,6 +333,7 @@ try {
     for (const type of ["mousePressed", "mouseReleased"])
       await page.send("Input.dispatchMouseEvent", { type, ...box, button: "left", clickCount: 1 })
   }
+  const visibleCard = `[...document.querySelectorAll('[data-slot="cite-card"]')].find(c=>c.getBoundingClientRect().width>0)`
   const cardTitle = `(()=>{const c=[...document.querySelectorAll('[data-slot="cite-card"]')].find(c=>c.getBoundingClientRect().width>0); return c?.querySelector('.font-semibold')?.textContent ?? null})()`
 
   for (const width of [1280, 390]) {
@@ -385,12 +405,60 @@ try {
     await until(`${drawerText}.includes('Cited: line 20 to 24') && ${drawerText}.includes('▌ 20  line 20')`, "the drawer shows the cited lines")
     check(`${width}: the drawer shows the cited lines, marked`, true)
     await both(`drawer-range-${width}`)
-    await ev(`(${drawer}?.focus(), true)`)
-    await page.send("Input.dispatchKeyEvent", { type: "keyDown", key: "Escape", code: "Escape", windowsVirtualKeyCode: 27 })
-    await page.send("Input.dispatchKeyEvent", { type: "keyUp", key: "Escape", code: "Escape", windowsVirtualKeyCode: 27 })
-    await sleep(300)
+    await ev(`(document.querySelector('[aria-label="Close reference drawer"]')?.click(), true)`)
+    await until(`!document.querySelector('[data-slot="window-cite-drawer"]')`, "the drawer closes", 30)
+    if (!live) await actionsChecks(width)
   }
   writeFileSync(join(out, "report.json"), JSON.stringify({ checks }, null, 2))
+
+  /**
+   * The actions menu says what each action does to what: Download is the original bytes and only
+   * for a file; Export is what is shown; Copy reference is the reference; Publish to artifacts
+   * says exactly what is sent where before it sends it, then gives the artifact's reference.
+   */
+  async function actionsChecks(width) {
+    const menuItems = `[...document.querySelectorAll('[role="menuitem"]')].map(i=>i.textContent.trim())`
+    const openMenu = async (label) => {
+      await ev(`(document.activeElement?.blur?.(), true)`)
+      await page.send("Input.dispatchKeyEvent", { type: "keyDown", key: "Escape", code: "Escape", windowsVirtualKeyCode: 27 })
+      await sleep(200)
+      await hover(chipFor(CASES.find((c) => c.label === label).text))
+      await until(`!!${visibleCard}`, `${label} card`, 60)
+      await ev(`(${visibleCard}.querySelector('button[aria-label^="Actions for"]').click(), true)`)
+      await until(`${menuItems}.length>3`, `${label} menu opens`, 60)
+      return ev(menuItems)
+    }
+    const has = (items, name) => items.some((t) => t.startsWith(name))
+    let items = await openMenu("found")
+    check(
+      `${width}: a file's menu has Copy reference, Copy text, Download, Export, Publish`,
+      ["Copy reference", "Copy text", "Download", "Export as Markdown", "Publish to artifacts"].every((n) => has(items, n)) &&
+        !has(items, "Copy id"),
+    )
+    await both(`menu-file-${width}`)
+    items = await openMenu("preview")
+    check(`${width}: a live preview has no Download and no Publish`, !has(items, "Download") && !has(items, "Publish"))
+    items = await openMenu("artifact-url")
+    check(`${width}: a stored artifact downloads its bytes and is not published again`, has(items, "Download") && !has(items, "Publish"))
+
+    items = await openMenu("found")
+    const before = fake.published.length
+    await ev(`([...document.querySelectorAll('[role="menuitem"]')].find(i=>i.textContent.trim().startsWith('Publish to artifacts')).click(), true)`)
+    const plan = `(document.querySelector('[data-slot="publish-plan"]')?.textContent??'')`
+    await until(`${plan}.includes(${JSON.stringify(`laptop:${join(realpathSync(home), "work", "plan.md")}`)}) && ${plan}.includes('desk')`, "the publish plan says what and where")
+    check(`${width}: Publish says the exact source and target before sending`, fake.published.length === before)
+    await both(`publish-plan-${width}`)
+    await ev(`([...document.querySelectorAll('[role="dialog"] button')].find(b=>b.textContent.trim()==='Publish').click(), true)`)
+    await until(`!!document.querySelector('[data-slot="publish-result"] button[data-kind="artifact"]')`, "the published file is a reference")
+    const sent = fake.published.at(-1)
+    check(
+      `${width}: the file was sent once, with where it came from`,
+      sent.body === "# Plan\n\nThe plan.\n" && sent.query.source_host === "laptop" && sent.query.filename === "plan.md",
+    )
+    await both(`publish-done-${width}`)
+    await ev(`([...document.querySelectorAll('[role="dialog"] button')].find(b=>b.textContent.trim()==='Close').click(), true)`)
+    await sleep(300)
+  }
   console.log(`cite states: ${checks.length} checks passed; captures in ${out}`)
 } catch (err) {
   console.error(appLog.split("\n").slice(-30).join("\n"))

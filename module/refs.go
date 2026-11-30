@@ -58,6 +58,9 @@ type RefEntity struct {
 	ChipLabel string `json:"chipLabel,omitempty"`
 	// URL is where the thing lives outside the app, offered as a link on the card.
 	URL string `json:"url,omitempty"`
+	// Download is where the page gets the thing's original bytes, for a file; empty when there
+	// are none to get (the page then offers no Download, only an export of what it shows).
+	Download string `json:"download,omitempty"`
 	// Open is what opening the reference does in the app: a command and its arguments ("work.open"
 	// with the workspace and item). Nil: the core's record window shows it.
 	Open *RefOpen `json:"open,omitempty"`

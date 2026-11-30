@@ -29,7 +29,7 @@ import {
 import { fenced, fitsLayout, parseJSONDocument, splitFrontMatter, toDocNode } from "./structured.ts"
 import { DocFields, DocValue } from "./structured-view.tsx"
 import { CiteDetailSections, CiteSlotVisual, resolveCiteSlots } from "./templates.tsx"
-import { CiteText, freshness, iconFor, subtitleFor, updatedAgo } from "./ui.tsx"
+import { CiteText, fileIdentity, freshness, iconFor, subtitleFor, updatedAgo } from "./ui.tsx"
 
 /**
  * A record's text: Markdown (its front matter, if any, as fields above it), or, when it is a
@@ -169,6 +169,7 @@ export function CiteRecordView({ win, desk }: ViewProps) {
                   subtitle: rec.description || rec.subtitle,
                   url: rec.url,
                   body: rec.body,
+                  ...fileIdentity(rec),
                 }}
               />
             </>
@@ -275,6 +276,7 @@ export function CiteDrawerBody({ active, onClose }: { active: CiteDrawerEntry; o
                   subtitle: description || subtitle,
                   url,
                   body: rec?.body || description,
+                  ...fileIdentity(rec ?? entity),
                 }}
               />
             </>

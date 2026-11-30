@@ -36,6 +36,7 @@ import {
   FORGE_COMMIT_KIND,
   FORGE_PR_KIND,
   forgeUrlFor,
+  type RefEntity,
   type RefIdentity,
   type RefState,
   unavailableTitle,
@@ -103,6 +104,22 @@ export function ago(iso?: string): string | undefined {
 export const updatedAgo = (iso?: string) => {
   const a = ago(iso)
   return a ? `updated ${a}` : undefined
+}
+
+/**
+ * What the actions menu needs to act on the file itself: where its original bytes are, and its
+ * Files place and path when Files reads it (for Download and Publish to artifacts).
+ */
+export function fileIdentity(e?: RefEntity): { download?: string; place?: string; path?: string } {
+  if (!e || e.unavailable) return {}
+  const out: { download?: string; place?: string; path?: string } = {}
+  if (e.download) out.download = e.download
+  if (e.open?.command === "files.open") {
+    const place = e.open.args?.place
+    const path = e.open.args?.path
+    if (typeof place === "string" && typeof path === "string" && path) Object.assign(out, { place, path })
+  }
+  return out
 }
 
 /** "updated 3m ago · read 20s ago": when the thing changed, and when what is shown was read. */
@@ -231,6 +248,7 @@ export function RefCard({ refId, onCloseHover }: { refId: RefIdentity; onCloseHo
               title: card.title,
               subtitle: (slots.excerpt ?? card.description) || (slots.lead ?? card.subtitle),
               url: isURL ? refId.canonical : externalUrl,
+              ...fileIdentity(entity),
             }}
             onAction={() => onCloseHover?.()}
           />

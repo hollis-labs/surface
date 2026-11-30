@@ -12,6 +12,7 @@ import {
   type ComponentProps,
   type ReactNode,
   type MouseEvent as RMouseEvent,
+  useEffect,
   useMemo,
   useState,
   useSyncExternalStore,
@@ -40,6 +41,8 @@ import {
 } from "@/components/ui/dropdown-menu"
 import { IconButton } from "@/components/ui/icon-button"
 import { Input } from "@/components/ui/input"
+import { Markdown } from "@/components/ui/markdown"
+import { Spinner } from "@/components/ui/spinner"
 import { Textarea } from "@/components/ui/textarea"
 import { Toast } from "@/components/ui/toast"
 import { Icon } from "../sdk/icon"
@@ -50,10 +53,14 @@ import {
   normalizeActionGroup,
   type ObjectActionDef,
   type ObjectRef,
+  type PublishPlan,
+  planPublish,
   requestMarkPrompt,
+  requestPublish,
   submitObjectMark,
   useMarkPrompt,
   useObjectActions,
+  usePublishRequest,
 } from "../sdk/objectActions"
 
 const GROUP_ORDER: CanonicalActionGroup[] = ["open", "copy", "share", "organize", "save", "custom", "danger"]
@@ -143,7 +150,97 @@ export function ObjectActionToastHost() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
+      <PublishDialog />
     </>
+  )
+}
+
+const bytes = (n: number) =>
+  n < 1024 ? `${n} B` : n < 1 << 20 ? `${(n / 1024).toFixed(1)} KB` : `${(n / (1 << 20)).toFixed(1)} MB`
+
+/**
+ * Publish to artifacts: says exactly which file is sent (machine and path, size) and where it
+ * goes (the service, the seat, the artifact it becomes) before anything is sent; then where it is,
+ * as a reference that opens it.
+ */
+function PublishDialog() {
+  const req = usePublishRequest()
+  const [plan, setPlan] = useState<PublishPlan | null>(null)
+  const [error, setError] = useState("")
+  const [busy, setBusy] = useState(false)
+  const obj = req?.obj
+  useEffect(() => {
+    setPlan(null)
+    setError("")
+    if (!obj) return
+    setBusy(true)
+    planPublish(obj, false)
+      .then(setPlan)
+      .catch((e: Error) => setError(e.message))
+      .finally(() => setBusy(false))
+  }, [obj])
+  const done = plan?.published
+  const close = () => requestPublish(null)
+  return (
+    <Dialog open={Boolean(req)} onOpenChange={(open) => !open && close()}>
+      <DialogContent className="sm:max-w-lg">
+        <DialogHeader>
+          <DialogTitle>{done ? "Published" : "Publish to artifacts"}</DialogTitle>
+          <DialogDescription>
+            {done
+              ? "The file is stored as a new version. Its reference opens it."
+              : "One file is sent to the artifacts service as it is now. Nothing is sent until you publish."}
+          </DialogDescription>
+        </DialogHeader>
+        {busy && !plan ? <Spinner /> : null}
+        {plan ? (
+          <dl data-slot="publish-plan" className="grid grid-cols-[6rem_minmax(0,1fr)] gap-x-3 gap-y-1.5 text-xs">
+            <dt className="text-muted-foreground">From</dt>
+            <dd className="wrap-anywhere">{plan.source}</dd>
+            <dt className="text-muted-foreground">Size</dt>
+            <dd>{bytes(plan.size)}</dd>
+            <dt className="text-muted-foreground">To</dt>
+            <dd className="wrap-anywhere">{plan.service}</dd>
+            <dt className="text-muted-foreground">As seat</dt>
+            <dd>{plan.seat}</dd>
+            <dt className="text-muted-foreground">Artifact</dt>
+            <dd className="wrap-anywhere">
+              {done ? `${done.id}, version ${done.version}` : `${plan.artifact} (a new version if it exists)`}
+            </dd>
+            <dt className="text-muted-foreground">File name</dt>
+            <dd className="wrap-anywhere">{plan.filename}</dd>
+          </dl>
+        ) : null}
+        {done ? (
+          <div data-slot="publish-result" className="text-sm">
+            <Markdown>{done.url}</Markdown>
+          </div>
+        ) : null}
+        {error ? <p className="text-xs text-destructive">{error}</p> : null}
+        <DialogFooter>
+          <Button variant="ghost" size="xs" onClick={close}>
+            {done ? "Close" : "Cancel"}
+          </Button>
+          {!done ? (
+            <Button
+              size="xs"
+              disabled={!plan || busy}
+              onClick={() => {
+                if (!obj) return
+                setBusy(true)
+                setError("")
+                planPublish(obj, true)
+                  .then(setPlan)
+                  .catch((e: Error) => setError(e.message))
+                  .finally(() => setBusy(false))
+              }}
+            >
+              {busy && plan ? "Publishing…" : "Publish"}
+            </Button>
+          ) : null}
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
   )
 }
 

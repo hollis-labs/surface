@@ -5,6 +5,8 @@ One version for the whole of Surface: the registry at the tag, the Go module and
 
 ## Unreleased
 
+## [0.27.7] - 2026-11-30
+
 - Add the registry item `diff-view`: a unified diff of one or more text files
   (`npx surface-ui add diff-view`). `DiffView` takes `files: DiffFile[]`, each a
   path (and `oldPath` for a move), a status (`added`, `modified`, `removed`,

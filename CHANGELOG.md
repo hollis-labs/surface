@@ -5,6 +5,15 @@ One version for the whole of Surface: the registry at the tag, the Go module and
 
 ## Unreleased
 
+## [0.27.1] - 2026-11-30
+
+- Make Workbench use library-to-editor navigation in narrow windows while
+  preserving the selected agent and unsaved draft. Wide windows keep the
+  library and editor side by side; nested editor panes stack at narrow widths.
+- Keep Workbench tabs on one scrolling row and reveal keyboard-focused tabs.
+  A compiled-demo CI check covers all ten tabs, draft retention, navigation
+  focus and narrow floating windows.
+
 ## [0.27.0] - 2026-11-30
 
 - Add agency, division and cell scopes and agent-kind filtering to the chat

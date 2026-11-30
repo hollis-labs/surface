@@ -2,7 +2,18 @@
   "$schema": "https://biomejs.dev/schemas/2.5.14/schema.json",
   "files": {
     "ignoreUnknown": true,
+{{- if eq .inputs.kind "desk" }}
+    "includes": [
+      "src/**",
+      "modules/**",
+      "vite.config.ts",
+      "!src/components/ui",
+      "!src/components/surface.css",
+      "!src/generated"
+    ]
+{{- else }}
     "includes": ["src/**", "vite.config.ts", "!src/components/ui", "!src/components/surface.css"]
+{{- end }}
   },
   "formatter": {
     "enabled": true,
@@ -36,7 +47,7 @@
   },
   "overrides": [
     {
-      "includes": ["src/**", "!src/components/ui"],
+      "includes": ["src/**", {{ if eq .inputs.kind "desk" }}"modules/**", {{ end }}"!src/components/ui"],
       "linter": {
         "rules": {
           "correctness": {

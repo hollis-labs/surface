@@ -5,6 +5,35 @@ One version for the whole of Surface: the registry at the tag, the Go module and
 
 ## Unreleased
 
+- Scaffold `surface-desk` apps in the layout every Surface app uses.
+  `cmd/<app>/surface.yaml` names the app and its modules. The wiring
+  `go tool surface generate` writes from it is rendered beside it, and so is
+  the page's module list (`web/src/generated/<app>.ts`). A module's views
+  move to `modules/<id>/web/index.tsx`. The Makefile's `check` and CI now run
+  `generate-check` (the wiring is current and committed) and `ui-verify`.
+  `make setup` regenerates the wiring. The binary builds to `bin/<app>`, and
+  the page builds into `cmd/<app>/webui/dist`. Manifold finds the app, and a
+  fresh render passes `make check`. The hand-wired root `main.go`, `webui/`
+  and `src/modules/` are gone. A desk app no longer renders `agents/`,
+  `internal/agentdir` or the start-time agent-directory resolver: nothing in
+  the app read them.
+- Keep `webui/dist/.gitkeep` in a fresh desk app: `.gitignore` no longer
+  ignores every `dist/` directory, so `git add -A` keeps the file `go:embed`
+  needs. It now ignores `src/generated/surface-modules.css`, which holds this
+  machine's path, and the stylesheet imports it so the views of Surface's own
+  modules get their classes.
+- Pin the presets to this release. `surface_version` defaults to the release (it
+  was 0.1.0), and `scripts/version.mjs` moves it with every release, and a desk app's `go.mod` requires the Substrate and Go this
+  repository uses, with `surface` and `substrate` as Go tools. A test fails
+  when a release moves Surface's version or its Substrate without the
+  presets.
+- Fix `surface generate` for a `surface.yaml` beside `go.mod`: `main.go`
+  imported `<module>/./webui`, which Go rejects. `surface build` also builds
+  the page with a `vite.config.ts` at the repository root when there is no
+  `web/vite.config.ts`.
+- Name the "Open in new window" icon `square-arrow-up-right-exit` in
+  `docs/writing-a-module.md`. lucide 1.x dropped `square-arrow-out-up-right`
+  from the names `<Icon name>` looks up.
 - Make queued chat messages explain themselves. The composer is busy from the
   moment a send is accepted, so a second message sent at once queues instead
   of being refused. One line beside the queue says why its messages wait

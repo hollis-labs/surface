@@ -1,0 +1,13 @@
+# {{ .computed.app_title }}: a Surface desk app. This file is the app: its name, where it listens and
+# the modules it is made of, in start order. A module is an id from this repository's modules/
+# directory, or one of Surface's (docs/writing-a-module.md in github.com/hollis-labs/surface).
+#
+# Everything else in cmd/{{ .inputs.repo_name }}, and the page's module list
+# (web/src/generated/{{ .inputs.repo_name }}.ts), is generated from it. After editing it:
+#   go tool surface generate -f cmd/{{ .inputs.repo_name }}/surface.yaml   (make generate)
+# and commit what it wrote; `make generate-check` (in `make check` and CI) fails when it is stale.
+app: {{ .inputs.repo_name }}
+title: {{ quote .computed.app_title }}
+addr: 127.0.0.1:{{ .inputs.port }}
+modules:
+  - start

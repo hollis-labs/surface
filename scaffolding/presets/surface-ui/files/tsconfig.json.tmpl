@@ -15,5 +15,5 @@
     "baseUrl": ".",
     "paths": { "@/*": ["./src/*"] }
   },
-  "include": ["src", "vite.config.ts"]
+  "include": ["src", {{ if eq .inputs.kind "desk" }}"modules", "web/src/generated", {{ end }}"vite.config.ts"]
 }

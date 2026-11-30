@@ -1,5 +1,5 @@
 .PHONY: setup check build dev typecheck lint ui-verify ui-sync ui-status
-{{- if eq .inputs.kind "desk" }} serve vet test go-build{{ end }}
+{{- if eq .inputs.kind "desk" }} serve vet test go-build generate generate-check{{ end }}
 
 # The registry items this app installs. surface-ui adds what each depends on and records every file's
 # hash in ui.lock.json. To use another component: `npx surface-ui add <name>`, then commit what it wrote.
@@ -20,10 +20,26 @@ setup:
 	npx surface-ui add $(UI_ITEMS)
 {{- if eq .inputs.kind "desk" }}
 	go mod tidy
+	$(MAKE) generate
 {{- end }}
 
 # What CI runs.
-check: ui-verify lint typecheck build{{ if eq .inputs.kind "desk" }} vet test go-build{{ end }}
+check: {{ if eq .inputs.kind "desk" }}generate-check {{ end }}ui-verify lint typecheck build{{ if eq .inputs.kind "desk" }} vet test go-build{{ end }}
+{{- if eq .inputs.kind "desk" }}
+
+# The app is cmd/{{ .inputs.repo_name }}/surface.yaml. Everything else in cmd/{{ .inputs.repo_name }}, and the page's module
+# list (web/src/generated/{{ .inputs.repo_name }}.ts), is written from it: run this after editing it, and commit the result.
+SURFACE_YAML := cmd/{{ .inputs.repo_name }}/surface.yaml
+GENERATED    := cmd/{{ .inputs.repo_name }} web/src/generated
+generate:
+	go tool surface generate -f $(SURFACE_YAML)
+
+# Fails when the generated files are not what surface.yaml says, or are not committed.
+generate-check: generate
+	git diff --exit-code -- $(GENERATED)
+	@untracked="$$(git ls-files --others --exclude-standard -- $(GENERATED))"; \
+	if [ -n "$$untracked" ]; then echo "generated but not committed:"; echo "$$untracked"; exit 1; fi
+{{- end }}
 
 build: ui-verify
 	npm run build
@@ -56,12 +72,12 @@ vet:
 test:
 	go test ./...
 
-# The binary embeds the page built into webui/dist, so build the page first.
+# The binary embeds the page built into cmd/{{ .inputs.repo_name }}/webui/dist, so build the page first.
 go-build:
-	go build -o {{ .inputs.repo_name }} .
+	go build -o bin/{{ .inputs.repo_name }} ./cmd/{{ .inputs.repo_name }}
 
 # The app on 127.0.0.1:{{ .inputs.port }}. Its data is in .data/ unless {{ .computed.env_prefix }}_DATA_DIR says otherwise.
 DATA_DIR ?= .data
 serve: build go-build
-	{{ .computed.env_prefix }}_DATA_DIR=$(DATA_DIR) ./{{ .inputs.repo_name }} serve
+	{{ .computed.env_prefix }}_DATA_DIR=$(DATA_DIR) ./bin/{{ .inputs.repo_name }} serve
 {{- end }}

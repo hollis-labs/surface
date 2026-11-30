@@ -8,9 +8,13 @@ import { defineConfig } from "vite"
 
 {{- if eq .inputs.kind "desk" }}
 
-// The server ({{ .inputs.repo_name }} serve) embeds the built page from webui/dist. In development the page is
-// served here with hot reload and talks to the running server.
+// The server ({{ .inputs.repo_name }} serve) embeds the built page from cmd/{{ .inputs.repo_name }}/webui/dist (the
+// directory `surface generate` gives the app). In development the page is served here with hot reload and
+// talks to the running server.
 const api = process.env.{{ .computed.env_prefix }}_API ?? "http://127.0.0.1:{{ .inputs.port }}"
+// Absolute, so the page lands where cmd/{{ .inputs.repo_name }}/webui embeds it whatever the working directory.
+// SURFACE_OUT overrides it, as `surface build` sets it.
+const outDir = resolve(process.env.SURFACE_OUT ?? resolve(import.meta.dirname, "cmd/{{ .inputs.repo_name }}/webui/dist"))
 {{- end }}
 
 export default defineConfig({
@@ -20,10 +24,10 @@ export default defineConfig({
     tailwindcss(),
     surfacePage(),
     {
-      // emptyOutDir removes webui/dist/.gitkeep, which the Go embed needs to compile before a build.
+      // emptyOutDir removes the .gitkeep there, which the Go embed needs to compile before a build.
       name: "keep-gitkeep",
       closeBundle() {
-        writeFileSync(resolve(import.meta.dirname, "webui/dist/.gitkeep"), "")
+        writeFileSync(resolve(outDir, ".gitkeep"), "")
       },
     },
   ],
@@ -35,7 +39,7 @@ export default defineConfig({
   esbuild: { jsx: "automatic" },
   build: {
 {{- if eq .inputs.kind "desk" }}
-    outDir: "webui/dist",
+    outDir,
     emptyOutDir: true,
     chunkSizeWarningLimit: 4000,
 {{- end }}

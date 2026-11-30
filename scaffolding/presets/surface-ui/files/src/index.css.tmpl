@@ -2,8 +2,13 @@
 /* The Surface theme, installed from the registry by `make setup`. Never edit it here. */
 @import "./components/surface.css";
 {{- if eq .inputs.kind "desk" }}
+/* Written by surfacePage() at build time: an @source for the views of the Surface modules surface.yaml
+   names, on this machine (kept out of git). */
+@import "./generated/surface-modules.css";
 /* Tailwind does not look inside node_modules; the page package's classes are named here. */
 @source "../node_modules/@hollis-labs/surface-page/dist";
+/* This app's own modules' views. */
+@source "../modules";
 {{- end }}
 
 html,

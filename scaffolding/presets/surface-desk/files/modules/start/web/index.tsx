@@ -10,8 +10,8 @@ function Start({ desk }: ViewProps) {
         <CardHeader>
           <CardTitle>This app starts here</CardTitle>
           <CardDescription>
-            A module of its own: Go in modules/start, this view in src/modules/start.tsx. The agent can call its tool,
-            start_greet.
+            A module of its own: Go in modules/start, this view in modules/start/web/index.tsx. The agent can call its
+            tool, start_greet.
           </CardDescription>
         </CardHeader>
         <CardContent className="text-muted-foreground text-sm">

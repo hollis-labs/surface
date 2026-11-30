@@ -188,7 +188,11 @@ export function ViewKit() {
         </Specimen>
         <Specimen label="Dense native interactive rows">
           <ItemGroup density="dense">
-            {["Selected record", "A record with a longer description", "Third record"].map((title, index) => (
+            {[
+              "Selected record",
+              "A record with a longer description",
+              "A third record whose title is long enough to wrap in a narrow window",
+            ].map((title, index) => (
               <Item
                 key={title}
                 as="button"

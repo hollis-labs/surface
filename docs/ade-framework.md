@@ -121,7 +121,7 @@ Apps today: **Desk** (:8190, running Nanite) and **Studio** (:8091, with the Int
 ### Interface standard, theme and design
 - [x] Theme, registry (61 items), sync and drift check; the page built entirely from registry components
 - [x] `app-frame` for apps that are not a desk
-- [x] **Taste & Design System ([docs/taste.md](taste.md))**: Evolved Blade Runner baseline theme, standardized `6px`/`5px`/`4px` corner radii, mixed and mono type, right-aligned window controls (`[Float/Dock, Maximize, Close X]`), Basalisk header/menu/palette/modal parity, and **Workflow Golden Samples** (`surface.workflows`)
+- [x] **Baseline theme (`registry/theme/surface.css`)**: Evolved Blade Runner palette, `6px`/`5px`/`4px` corner radii, mixed and mono type, right-aligned window controls (`[Float/Dock, Maximize, Close X]`), Basalisk header/menu/palette/modal parity, and **Workflow Golden Samples** (`surface.workflows`). The design direction that replaces it is [docs/taste.md](taste.md) (30 November 2026); its Status section lists what is not built yet.
 - [x] One version line (`vX.Y.Z`) for the registry, Go module and npm packages; `make pack-check`
 - [x] Live design review, slice 1
 - [ ] `surface-ui report` shows whether a newer registry tag exists (CW-20261118-0002)

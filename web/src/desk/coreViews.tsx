@@ -335,12 +335,10 @@ function NavGroupConfigEditor() {
     return (
       <div
         key={item.id}
-        className="flex items-center gap-2 rounded-sm bg-muted/25 px-2 py-1 type-chrome hover:bg-muted/45"
+        className="flex flex-wrap items-center gap-2 rounded-sm bg-muted/25 px-2 py-1 type-chrome hover:bg-muted/45"
       >
         <Icon name={item.icon || "app-window"} size={12} className="text-muted-foreground" />
-        <span
-          className={`min-w-0 truncate ${hidden ? "text-muted-foreground line-through" : "font-medium text-foreground"}`}
-        >
+        <span className={`min-w-0 ${hidden ? "text-muted-foreground line-through" : "font-medium text-foreground"}`}>
           {item.title}
         </span>
         <span className="ml-auto flex shrink-0 items-center gap-1">
@@ -389,10 +387,10 @@ function NavGroupConfigEditor() {
   const unplacedRow = (item: NavItemDef) => (
     <div
       key={item.id}
-      className="flex items-center gap-2 rounded-sm bg-muted/25 px-2 py-1 type-chrome hover:bg-muted/45"
+      className="flex flex-wrap items-center gap-2 rounded-sm bg-muted/25 px-2 py-1 type-chrome hover:bg-muted/45"
     >
       <Icon name={item.icon || "app-window"} size={12} className="text-muted-foreground" />
-      <span className="min-w-0 truncate text-muted-foreground">{item.title}</span>
+      <span className="min-w-0 text-muted-foreground">{item.title}</span>
       <span className="ml-auto flex shrink-0 items-center gap-1">
         <Select value={null} onValueChange={(g) => g && moveItemToGroup(item.id, String(g))} items={groupChoices}>
           <SelectTrigger size="sm" className="h-6 w-44 shrink-0" aria-label={`Place ${item.title} in the menu`}>

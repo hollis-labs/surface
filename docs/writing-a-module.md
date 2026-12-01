@@ -280,6 +280,28 @@ owner's action (the Workbench's live eval runs): read the key from the file at e
 
 ### References (Cite)
 
+A module can supply the fixed-slot formatting for its reference previews in its web entry:
+
+```ts
+import type { ModuleWeb } from "@hollis-labs/surface-page/sdk"
+
+export default {
+  views: {},
+  citeTemplates: {
+    "example.item": (_ref, entity) => ({
+      lead: entity?.subtitle,
+      facts: entity?.fields,
+      excerpt: entity?.description,
+    }),
+  },
+} satisfies ModuleWeb
+```
+
+The page installs these templates for the selected modules and removes them on unmount.
+Two selected modules declaring the same kind is an error. Cite's frame, slot rendering and
+fallback stay in the core; a template only maps reference data to slots. This does not register
+reference detection syntax or server resolvers: the Go `Refs` contract below still owns resolution.
+
 A module that owns records people name in text (a task id, a path, an item) declares the kinds it
 resolves, and the page shows each reference as a chip with a preview card wherever text is shown:
 
@@ -465,6 +487,12 @@ modules:
   - scratch
   - { id: planner, import: example.com/me/planner, web: ../planner/web/index.tsx }
 ```
+
+An explicit `web` value takes precedence over inferred web entries, even when the Go import is
+inferred from the id. For sources outside the app that need its npm dependencies and registry
+alias, use a scoped web specifier and the Vite plugin's `moduleSources` mapping; see
+[`packages/page/README.md`](../packages/page/README.md). `modules: []` is also valid and generates
+no optional Go imports or module web entries.
 
 ## Tests
 

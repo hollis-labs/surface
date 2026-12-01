@@ -91,7 +91,6 @@ func TestLoadUsesLibraryChecks(t *testing.T) {
 	for _, tc := range []struct{ yaml, want string }{
 		{"app: Acme\nmodules: [start]\n", `app name "Acme"`},
 		{"app: acme\nauth: oauth\nmodules: [start]\n", `auth "oauth": must be off or identity`},
-		{"app: acme\nmodules: []\n", "at least one module"},
 		{"app: acme\nmodules: [start, start]\n", `module "start" is listed twice`},
 		{"app: acme\nmodules: [../x]\n", `module id "../x" is not valid`},
 	} {
@@ -136,5 +135,48 @@ func TestViteConfig(t *testing.T) {
 	}
 	if got, err := viteConfig(root); err != nil || got != "web/vite.config.ts" {
 		t.Fatalf("web config first: %q, %v", got, err)
+	}
+}
+
+func TestLoadExplicitSourcesAndCoreOnly(t *testing.T) {
+	for _, contents := range []string{
+		"app: acme\nmodules: []\n",
+		"app: acme\nmodules:\n  - id: notes\n    import: example.com/reusable/notes\n    web: '@example/notes'\n",
+	} {
+		_, manifest := repo(t, ".")
+		if err := os.WriteFile(manifest, []byte(contents), 0o600); err != nil {
+			t.Fatal(err)
+		}
+		a, err := load(manifest)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if len(a.Modules) > 0 && (a.Modules[0].Import != "example.com/reusable/notes" || a.Modules[0].Web != "@example/notes") {
+			t.Fatalf("explicit sources were rewritten: %+v", a.Modules)
+		}
+		if err := gen.Generate(context.Background(), a.root, a.dir, a.spec(), gen.Options{SkipSubstrate: true}); err != nil {
+			t.Fatal(err)
+		}
+	}
+}
+
+func TestLoadPreservesExplicitWebWithInferredGoImport(t *testing.T) {
+	root, manifest := repo(t, ".")
+	web := filepath.Join(root, "modules/start/web")
+	if err := os.MkdirAll(web, 0o750); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(web, "index.tsx"), nil, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(manifest, []byte("app: acme\nmodules:\n  - id: start\n    web: '@example/start'\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	a, err := load(manifest)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := a.Modules[0]; got.Import != "example.com/acme/modules/start" || got.Web != "@example/start" {
+		t.Fatalf("inference replaced an explicit source: %+v", got)
 	}
 }

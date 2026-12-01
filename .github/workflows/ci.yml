@@ -97,6 +97,8 @@ jobs:
           name: cite-states
           path: artifacts/cite-states
           if-no-files-found: ignore
+      - name: Model calls go through Nanite (exceptions in docs/model-calls.md)
+        run: npm run test:model-calls
       - run: go vet ./...
       - run: go test -race ./...
       - uses: golangci/golangci-lint-action@v7

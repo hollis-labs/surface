@@ -5,6 +5,12 @@ One version for the whole of Surface: the registry at the tag, the Go module and
 
 ## Unreleased
 
+- Live Browser can serve the implicit owner of an app with auth off, when the
+  deployer opts in with `SURFACE_BROWSERLIVE_ALLOW_UNAUTHENTICATED_OWNER=1`
+  (see docs/browser-live.md for when that is safe). Without it, and in any app
+  with sign-in, nothing changes: the signed-in owner is required, and the
+  same-origin and lease checks always apply.
+
 ## [0.28.2] - 2026-12-01
 
 - The Surface shell bridge v1 and native Browser views (#111): the Browser

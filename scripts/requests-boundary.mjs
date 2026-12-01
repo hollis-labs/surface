@@ -1,17 +1,12 @@
 #!/usr/bin/env node
 // Synthetic Requests browser checks: real renderers and SDK, fixture HTTP only, no app/data service.
 import assert from "node:assert/strict"
-import { spawn } from "node:child_process"
-import { existsSync, mkdirSync, mkdtempSync, writeFileSync } from "node:fs"
+import { mkdirSync, writeFileSync } from "node:fs"
 import { join, resolve } from "node:path"
-import { createServer } from "vite"
-import { freePort, openPage, sleep, stopAndRemove } from "./rendered-browser.mjs"
+import { injectedFixture } from "./injected-fixture.mjs"
+import { sleep } from "./rendered-browser.mjs"
 
 const root = resolve(import.meta.dirname, "..")
-const chrome = process.env.CHROME || ["/usr/bin/google-chrome", "/usr/bin/chromium"].find(existsSync)
-assert(chrome, "Chrome is required")
-mkdirSync(join(root, "data"), { recursive: true })
-const temp = mkdtempSync(join(root, "data", "requests-check-"))
 const outArg = process.argv.indexOf("--out")
 const out = outArg < 0 ? undefined : resolve(process.argv[outArg + 1])
 if (out) mkdirSync(out, { recursive: true })
@@ -65,61 +60,33 @@ const root = createRoot(document.getElementById("root"))
 window.unmountRequests = () => root.unmount()
 root.render(<StrictMode><RequestSourcesContext.Provider value={bound}><RequestsWindow win={win} desk={desk} api={moduleApi("surface")} /></RequestSourcesContext.Provider></StrictMode>)
 `
-let browser, page, server
+let page, fixture
 try {
-  server = await createServer({
-    configFile: join(root, "web/vite.config.ts"),
-    server: { host: "127.0.0.1", port: 0, proxy: {} },
-    plugins: [{
-      name: "requests-fixture", enforce: "pre",
-      resolveId(id) { if (id === "/requests-fixture.tsx") return join(root, "web/requests-fixture.tsx") },
-      load(id) { if (id === join(root, "web/requests-fixture.tsx")) return entry },
-      configureServer(vite) {
-        vite.middlewares.use(async (req, res, next) => {
-          const url = new URL(req.url, "http://fixture")
-          if (url.pathname === "/requests-fixture") {
-            res.setHeader("Content-Type", "text/html")
-            res.end('<html class="dark"><body><div id="root" style="height:100vh"></div><script type="module" src="/requests-fixture.tsx"></script></body></html>')
-            return
-          }
-          if (!url.pathname.startsWith("/api/")) return next()
-          let body = ""
-          for await (const chunk of req) body += chunk
-          calls.push({ path: url.pathname, method: req.method, body: body ? JSON.parse(body) : undefined })
-          res.setHeader("Content-Type", "application/json")
-          const send = (data) => res.end(JSON.stringify(data))
-          if (url.pathname === "/api/app") return send({ name: "fixture", title: "Fixture", modules, views: [], commands: [] })
-          if (url.pathname === "/api/settings") return send([{ full_key: "chat.seat_names", value: { worker: "Builder" } }])
-          if (url.pathname === "/api/cards") return send([card])
-          if (url.pathname === "/api/cards/rules") return send([])
-          if (url.pathname.startsWith("/api/m/fixture/")) return send([])
-          if (url.pathname === "/api/m/chat/h/approvals") return send({ approvals: [seat] })
-          if (url.pathname === "/api/m/chat/h/approvals/answer") return send({ results: [] })
-          if (url.pathname === "/api/m/align/proposals") {
-            if (failAlign) { res.statusCode = 503; return send({ error: "Fixture outage" }) }
-            return send([proposal()])
-          }
-          if (url.pathname === "/api/m/align/droppads") return send([])
-          if (url.pathname === "/api/m/align/proposals/p1/decide") {
-            proposalStatus = JSON.parse(body).decision
-            return send({})
-          }
-          if (url.pathname === "/api/desk/actions") return send({ window: { id: "pop-out" } })
-          if (url.pathname === "/api/cite/resolve") return send({})
-          res.statusCode = 404
-          return send({ error: `Unexpected fixture request: ${url.pathname}` })
-        })
-      },
-    }],
-  })
-  await server.listen()
-  const base = server.resolvedUrls.local[0].replace(/\/$/, "")
-  const cdp = await freePort()
-  browser = spawn(chrome, ["--headless=new", "--no-sandbox", "--disable-gpu", "--disable-dev-shm-usage", "--no-first-run", `--remote-debugging-port=${cdp}`, `--user-data-dir=${join(temp, "chrome")}`, "about:blank"], { stdio: "ignore", detached: true })
   const exceptions = []
-  page = await openPage(cdp, { onEvent: (method, params) => { if (method === "Runtime.exceptionThrown") exceptions.push(params) } })
-  await page.send("Page.enable")
-  await page.send("Runtime.enable")
+  fixture = await injectedFixture({ entry: entry.replaceAll('"/src/', '"./src/').replaceAll('"/@fs/', '"'), resolveDir: join(root, "web"),
+    onEvent(method, params) { if (method === "Runtime.exceptionThrown") exceptions.push(params) },
+    async request(url, options) {
+      const body = options.body ? JSON.parse(options.body) : undefined
+      calls.push({path:url.pathname,method:options.method,body})
+      const send = (value, status=200) => Response.json(value,{status})
+      if (url.pathname === "/fixture-events") return send([])
+      if (url.pathname === "/api/app") return send({name:"fixture",title:"Fixture",modules,views:[],commands:[]})
+      if (url.pathname === "/api/settings") return send([{full_key:"chat.seat_names",value:{worker:"Builder"}}])
+      if (url.pathname === "/api/cards") return send([card])
+      if (url.pathname === "/api/cards/rules") return send([])
+      if (url.pathname.startsWith("/api/m/fixture/")) return send([])
+      if (url.pathname === "/api/m/chat/h/approvals") return send({approvals:[seat]})
+      if (url.pathname === "/api/m/chat/h/approvals/answer") return send({results:[]})
+      if (url.pathname === "/api/m/align/proposals") return failAlign ? send({error:"Fixture outage"},503) : send([proposal()])
+      if (url.pathname === "/api/m/align/droppads") return send([])
+      if (url.pathname === "/api/m/align/proposals/p1/decide") {proposalStatus=body.decision;return send({})}
+      if (url.pathname === "/api/desk/actions") return send({window:{id:"pop-out"}})
+      if (url.pathname === "/api/cite/resolve") return send({})
+      throw Error(`Unexpected fixture request: ${url.pathname}`)
+    }
+  })
+  page = fixture.page
+  const base = fixture.base
   const ev = (expression) => page.evaluate(expression)
   const until = async (expression) => {
     for (let i = 0; i < 150; i++) { if (await ev(expression)) return; await sleep(100) }
@@ -225,8 +192,7 @@ try {
     console.log(`Requests ${width}px: core-only, generic renderer/action/API/target, failure/retry, preview/board/back/pop-out, hold/decisions/notes/keyboard, retained answers, by-agent, work-through, disposal pass`)
   }
   assert.deepEqual(exceptions, [], "no uncaught browser exceptions")
+  assert.deepEqual(fixture.errors, [], "no unexpected transport")
 } finally {
-  page?.close()
-  await server?.close()
-  await stopAndRemove([browser], temp)
+  await fixture?.close()
 }

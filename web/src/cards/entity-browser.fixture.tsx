@@ -9,6 +9,7 @@ import { citeKinds as registryKinds } from "../../../modules/registry/web/refs"
 import { EntityCard as TrackerCard } from "../../../modules/trackers/web/entity-card"
 import { citeKinds as trackerKinds } from "../../../modules/trackers/web/refs"
 import { citeKindOptions, initCite, registry, watchCiteConfig } from "../cite/store"
+import { desk } from "../desk/store"
 import { installMetadata, selectedModules } from "../metadata"
 import type { ModuleWeb } from "../sdk/types"
 import { CardView, registerCard } from "./renderers"
@@ -139,6 +140,7 @@ export function select(ids: string[]) {
     citeKindOptions,
     {
       register: (kind, version, render) => registerCard(kind, version, (props) => render(props) as ReactNode),
+      desk,
       api: (id) => ({
         get: async () => {
           throw Error(`Unexpected ${id} module get`)

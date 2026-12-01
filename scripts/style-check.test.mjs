@@ -350,10 +350,20 @@ test("old data strings cannot be reinterpreted as new JSX styling", () =>
 
 test("inline style transfers fail closed, including changed targets and local bindings", () => {
   for (const [original, changed] of [
-    ['export const Card=()=> <div style={{fontSize:11}}/>', 'export const Card=()=> <span style={{fontSize:11}}/>'],
-    ['const appearance={fontSize:11}; export const Card=()=> <div style={appearance}/>', 'const appearance={fontSize:11}; export const Card=()=> <span style={appearance}/>'],
-    ['const appearance={fontSize:11}; export const Card=()=> <div style={appearance}/>', 'const appearance={fontSize:11}; export const Card=()=> <div style={{...appearance, color:"red"}}/>'],
-    ['export const Card=()=> <div style={{fontSize:11}}/>', 'export const Card=()=> <div style={{fontSize:11}}/>'],
+    ["export const Card=()=> <div style={{fontSize:11}}/>", "export const Card=()=> <span style={{fontSize:11}}/>"],
+    [
+      "const appearance={fontSize:11}; export const Card=()=> <div style={appearance}/>",
+      "const appearance={fontSize:11}; export const Card=()=> <span style={appearance}/>",
+    ],
+    [
+      "const appearance={fontSize:11}; export const Card=()=> <div style={appearance}/>",
+      'const appearance={fontSize:11}; export const Card=()=> <div style={{...appearance, color:"red"}}/>',
+    ],
+    [
+      'import {Badge as Target} from "@/components/ui/badge"; export const Card=()=> <Target style={{fontSize:11}}/>',
+      'import {Button as Target} from "@/components/ui/button"; export const Card=()=> <Target style={{fontSize:11}}/>',
+    ],
+    ["export const Card=()=> <div style={{fontSize:11}}/>", "export const Card=()=> <div style={{fontSize:11}}/>"],
   ])
     relocationFixture(({ root, prepare, write, save }) => {
       const ledger = prepare()

@@ -19,7 +19,7 @@ import { moduleApi } from "./desk/moduleApi"
 import { setAppMeta } from "./desk/navGroups"
 import { followLinkHistory, openFromLocation } from "./desk/openLink"
 import { RequestSourcesContext } from "./desk/request-sources"
-import { app, loadManifest } from "./desk/store"
+import { app, desk, loadManifest } from "./desk/store"
 import { UpdateNotice } from "./desk/UpdateNotice"
 import { installMetadata, selectedModules } from "./metadata.ts"
 import { type BoundRequestSource, bindRequestSources } from "./sdk/requests"
@@ -54,6 +54,7 @@ export function Page({ modules, core, meta }: PageProps) {
     appMetaSeen = meta
     setAppMeta(meta)
   }
+  const [composition, setComposition] = useState<Record<string, ModuleWeb>>({})
   const [ready, setReady] = useState(false)
   const [requestSources, setRequestSources] = useState<BoundRequestSource[]>([])
   const [error, setError] = useState("")
@@ -73,8 +74,10 @@ export function Page({ modules, core, meta }: PageProps) {
         removeMetadata = installMetadata(selected, registry, citeKindOptions, {
           register: (kind, version, render) => registerCard(kind, version, (props) => render(props) as ReactNode),
           api: moduleApi,
+          desk,
           draw: (Component, props) => <Component {...props} />,
         })
+        setComposition(selected)
         setRequestSources(sources)
         citeKindsChanged()
         connect()
@@ -104,10 +107,10 @@ export function Page({ modules, core, meta }: PageProps) {
   return (
     <RequestSourcesContext.Provider value={requestSources}>
       <MarkdownExtensions value={citeExtensions}>
-        <Desktop modules={{ ...modules, surface: { ...coreWeb, views: { ...coreWeb.views, ...core } } }} />
+        <Desktop modules={{ ...composition, surface: { ...coreWeb, views: { ...coreWeb.views, ...core } } }} />
         <CardHost />
         <UpdateNotice />
-        {Object.entries(modules).map(([id, m]) => {
+        {Object.entries(composition).map(([id, m]) => {
           const Overlay = m.overlay
           return Overlay ? <Overlay key={id} api={moduleApi(id)} /> : null
         })}

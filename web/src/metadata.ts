@@ -1,7 +1,7 @@
 import { installEntityCard } from "./cards/entity-registry.ts"
 import type { DefaultKindOptions, RefRegistry } from "./cite/core/index.ts"
 import { installModuleCiteTemplates } from "./cite/template-registry.ts"
-import type { CardProps, ModuleAPI, ModuleWeb } from "./sdk/types.ts"
+import type { CardProps, Desk, ModuleAPI, ModuleWeb } from "./sdk/types.ts"
 
 /** The compiled code must also be selected by the server's app manifest. */
 export function selectedModules(
@@ -19,7 +19,8 @@ export function installMetadata(
   registry: RefRegistry,
   options: DefaultKindOptions,
   cards: {
-    register: (kind: string, version: string, render: (props: Omit<CardProps, "api">) => unknown) => () => void
+    register: (kind: string, version: string, render: (props: Omit<CardProps, "api" | "desk">) => unknown) => () => void
+    desk: Desk
     api: (id: string) => ModuleAPI
     draw: (Component: NonNullable<ModuleWeb["cards"]>[string], props: CardProps) => unknown
   },
@@ -46,10 +47,11 @@ export function installMetadata(
         const [kind, version = "1"] = key.split("@")
         if (version === "1") cleanup.push(installEntityCard(kind, Component))
         cleanup.push(
-          cards.register(kind, version, ({ card, respond }) =>
+          cards.register(kind, version, ({ respond, ...props }) =>
             live
               ? cards.draw(Component, {
-                  card,
+                  ...props,
+                  desk: cards.desk,
                   api,
                   respond: (outcome) =>
                     live ? respond(outcome) : Promise.reject(new Error("Module is no longer selected")),

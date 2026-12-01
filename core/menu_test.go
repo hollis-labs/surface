@@ -50,16 +50,16 @@ func TestViewMenuHintsReachThePage(t *testing.T) {
 	if v := byID["surface.gallery"]; v["dev_only"] != true || v["menu"] != true {
 		t.Fatalf("the gallery is not dev-only: %v", v)
 	}
-	if v := byID["surface.workflows"]; v["dev_only"] != true || v["menu"] != true || v["title"] != "Workflow samples" {
-		t.Fatalf("the workflow samples are not dev-only, or not titled so: %v", v)
+	if v := byID["surface.workflows"]; v != nil {
+		t.Fatalf("unselected workflow samples leaked into core: %v", v)
 	}
 	// Discovery, not access: the open command is there and opens it.
 	var out map[string]any
 	if code := do(t, srv, "POST", "/api/commands/open.surface.gallery", `{}`, &out); code >= 400 {
 		t.Fatalf("open.surface.gallery: %d %v", code, out)
 	}
-	if code := do(t, srv, "POST", "/api/commands/open.surface.workflows", `{}`, &out); code >= 400 {
-		t.Fatalf("open.surface.workflows: %d %v", code, out)
+	if code := do(t, srv, "POST", "/api/commands/open.surface.workflows", `{}`, &out); code < 400 {
+		t.Fatalf("unselected workflow open command: %d %v", code, out)
 	}
 	if code := do(t, srv, "POST", "/api/commands/open.menuhint.debug", `{}`, &out); code >= 400 {
 		t.Fatalf("open.menuhint.debug: %d %v", code, out)

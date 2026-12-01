@@ -7,7 +7,7 @@
       "source": {
         "path": "web/src/cards/EntityCard.tsx",
         "sha256": "0f81681e5d13a0db8efab2af926a347272b1e3bdef657f4394aaa3de9295938a",
-        "remainingSha256": "ab69ce0a86e6e41bf37853405a662194cfd2d00b630c20518d7d7a9d4a745b57"
+        "remainingSha256": "e0924921266fbdb2b2ecff7acb12e630f8940850041327da346783dc74fd36e3"
       },
       "destinations": [
         {
@@ -423,6 +423,1630 @@
         "module-font": {
           "font-mono": {
             "count": 16,
+            "reason": "module-path"
+          }
+        }
+      }
+    },
+    {
+      "id": "align",
+      "source": {
+        "path": "web/src/desk/AlignWorkbench.tsx",
+        "sha256": "d296602eeca3a29563e0ff6111a61422706d372fb5d42b6496debdfc4fc85bf9",
+        "remainingSha256": null
+      },
+      "destinations": [
+        {
+          "path": "modules/align/web/AlignWorkbench.tsx",
+          "sha256": "3507086a0dcf5a6e2ead021d466820c3523aea2adb79e2d002d6152c8f9b4af9",
+          "allowances": {
+            "arbitrary-style": {
+              "shadow-[inset_2px_0_0_var(--color-success)]": [
+                [
+                  0,
+                  0
+                ]
+              ],
+              "shadow-[inset_2px_0_0_var(--color-primary)]": [
+                [
+                  1,
+                  1
+                ],
+                [
+                  18,
+                  18
+                ]
+              ],
+              "shadow-[0_0_6px_var(--color-primary)]": [
+                [
+                  9,
+                  9
+                ]
+              ]
+            },
+            "component-restyle": {
+              "Badge:border-success/40": [
+                [
+                  2,
+                  2
+                ],
+                [
+                  19,
+                  19
+                ]
+              ],
+              "Badge:bg-success/15": [
+                [
+                  3,
+                  3
+                ]
+              ],
+              "Badge:text-success": [
+                [
+                  4,
+                  4
+                ],
+                [
+                  21,
+                  21
+                ]
+              ],
+              "Badge:border-primary/40": [
+                [
+                  5,
+                  5
+                ],
+                [
+                  23,
+                  23
+                ]
+              ],
+              "Badge:bg-primary/15": [
+                [
+                  6,
+                  6
+                ]
+              ],
+              "Badge:text-primary": [
+                [
+                  7,
+                  7
+                ],
+                [
+                  25,
+                  25
+                ]
+              ],
+              "Button:text-primary": [
+                [
+                  8,
+                  8
+                ]
+              ],
+              "Button:h-auto": [
+                [
+                  10,
+                  10
+                ]
+              ],
+              "Button:text-left": [
+                [
+                  11,
+                  11
+                ]
+              ],
+              "Button:border-primary/50": [
+                [
+                  12,
+                  12
+                ]
+              ],
+              "Button:bg-primary/10": [
+                [
+                  13,
+                  13
+                ]
+              ],
+              "Button:shadow-[inset_2px_0_0_var(--color-primary)]": [
+                [
+                  14,
+                  14
+                ]
+              ],
+              "Button:border-border/60": [
+                [
+                  15,
+                  15
+                ]
+              ],
+              "Button:bg-background/40": [
+                [
+                  16,
+                  16
+                ]
+              ],
+              "Button:hover:border-border": [
+                [
+                  17,
+                  17
+                ]
+              ],
+              "Badge:bg-success/10": [
+                [
+                  20,
+                  20
+                ]
+              ],
+              "Badge:text-muted-foreground": [
+                [
+                  22,
+                  22
+                ]
+              ],
+              "Badge:bg-primary/10": [
+                [
+                  24,
+                  24
+                ]
+              ],
+              "CardBody:text-foreground": [
+                [
+                  26,
+                  26
+                ]
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "droppad",
+      "source": {
+        "path": "web/src/desk/DropPadOverlay.tsx",
+        "sha256": "e7805ce2621e8edb37c5d8388d99064130c3bf54ee1413e35b8eaed3949925e7",
+        "remainingSha256": null
+      },
+      "destinations": [
+        {
+          "path": "modules/align/web/DropPadOverlay.tsx",
+          "sha256": "62960d790af6ff13368b6f36875bbd1d6491a38fcafe122580b0d67ec8a3f2ac",
+          "allowances": {
+            "browser-storage": {
+              "localStorage": [
+                [
+                  0,
+                  0
+                ],
+                [
+                  1,
+                  1
+                ]
+              ]
+            },
+            "component-restyle": {
+              "BarButton:border-primary/70": [
+                [
+                  2,
+                  2
+                ]
+              ],
+              "BarButton:bg-accent": [
+                [
+                  3,
+                  3
+                ]
+              ],
+              "BarButton:text-primary": [
+                [
+                  4,
+                  4
+                ]
+              ],
+              "BarButton:shadow-[var(--glow)]": [
+                [
+                  5,
+                  5
+                ]
+              ],
+              "Button:bg-[color-mix(in_oklab,var(--p-bg),var(--p-fg)_9%)]": [
+                [
+                  7,
+                  7
+                ]
+              ],
+              "Button:hover:bg-[color-mix(in_oklab,var(--p-bg),var(--p-fg)_12%)]": [
+                [
+                  8,
+                  8
+                ]
+              ],
+              "Button:border-primary": [
+                [
+                  9,
+                  9
+                ]
+              ],
+              "Button:text-primary": [
+                [
+                  10,
+                  10
+                ]
+              ],
+              "Button:shadow-[var(--glow)]": [
+                [
+                  11,
+                  11
+                ]
+              ],
+              "Button:border-[color-mix(in_oklab,var(--p-cyan)_40%,var(--border))]": [
+                [
+                  12,
+                  12
+                ]
+              ],
+              "Button:text-foreground": [
+                [
+                  13,
+                  13
+                ],
+                [
+                  23,
+                  23
+                ]
+              ],
+              "Button:hover:bg-accent": [
+                [
+                  24,
+                  24
+                ],
+                [
+                  31,
+                  31
+                ],
+                [
+                  34,
+                  34
+                ]
+              ],
+              "Badge:border-border": [
+                [
+                  25,
+                  25
+                ]
+              ],
+              "Badge:bg-transparent": [
+                [
+                  26,
+                  26
+                ]
+              ],
+              "Badge:text-muted-foreground": [
+                [
+                  27,
+                  27
+                ]
+              ],
+              "Button:text-muted-foreground": [
+                [
+                  30,
+                  30
+                ],
+                [
+                  33,
+                  33
+                ]
+              ],
+              "Button:hover:text-foreground": [
+                [
+                  32,
+                  32
+                ],
+                [
+                  35,
+                  35
+                ]
+              ]
+            },
+            "arbitrary-style": {
+              "shadow-[var(--glow)]": [
+                [
+                  6,
+                  6
+                ],
+                [
+                  16,
+                  16
+                ]
+              ],
+              "rounded-[6px]": [
+                [
+                  18,
+                  18
+                ],
+                [
+                  21,
+                  21
+                ]
+              ],
+              "rounded-t-[8px]": [
+                [
+                  20,
+                  20
+                ]
+              ],
+              "rounded-[4px]": [
+                [
+                  29,
+                  29
+                ]
+              ],
+              "rounded-r-[8px]": [
+                [
+                  37,
+                  37
+                ]
+              ],
+              "rounded-b-[8px]": [
+                [
+                  38,
+                  38
+                ]
+              ]
+            },
+            "raw-variable": {
+              "bg-[color-mix(in_oklab,var(--p-bg),var(--p-fg)_9%)]": [
+                [
+                  14,
+                  14
+                ]
+              ],
+              "hover:bg-[color-mix(in_oklab,var(--p-bg),var(--p-fg)_12%)]": [
+                [
+                  15,
+                  15
+                ]
+              ],
+              "border-[color-mix(in_oklab,var(--p-cyan)_40%,var(--border))]": [
+                [
+                  17,
+                  17
+                ],
+                [
+                  22,
+                  22
+                ]
+              ],
+              "bg-[color-mix(in_oklab,var(--p-bg),var(--p-fg)_7%)]": [
+                [
+                  19,
+                  19
+                ]
+              ],
+              "bg-[color-mix(in_oklab,var(--p-bg),var(--p-fg)_4%)]": [
+                [
+                  36,
+                  36
+                ]
+              ],
+              "border-[color-mix(in_oklab,var(--p-accent)_70%,transparent)]": [
+                [
+                  39,
+                  39
+                ]
+              ],
+              "border-[color-mix(in_oklab,var(--p-cyan)_30%,color-mix(in_oklab,var(--p-fg)_16%,var(--p-bg)))]": [
+                [
+                  40,
+                  40
+                ]
+              ]
+            },
+            "icon-name": {
+              "Button:icon": [
+                [
+                  28,
+                  28
+                ]
+              ]
+            }
+          }
+        }
+      ],
+      "componentImports": [
+        {
+          "local": "BarButton",
+          "imported": "BarButton",
+          "from": "./BarButton",
+          "wrapper": "web/src/desk/BarButton.tsx",
+          "sha256": "c8a816d9dae27b7b8345a96392f24d6c4d7ed22d5a0ef0cca35835bdb1486dc1",
+          "registry": "@/components/ui/bar-button"
+        }
+      ],
+      "reclassified": {
+        "component-restyle": {
+          "BarButton:border-primary/70": {
+            "count": 1,
+            "reason": "registry-wrapper"
+          },
+          "BarButton:bg-accent": {
+            "count": 1,
+            "reason": "registry-wrapper"
+          },
+          "BarButton:text-primary": {
+            "count": 1,
+            "reason": "registry-wrapper"
+          },
+          "BarButton:shadow-[var(--glow)]": {
+            "count": 1,
+            "reason": "registry-wrapper"
+          }
+        }
+      }
+    },
+    {
+      "id": "trackers",
+      "source": {
+        "path": "web/src/desk/TrackersWorkbench.tsx",
+        "sha256": "709ab7371c3239be7240af2e9aa70472fcd04a8c547b82ed899485b611708ad9",
+        "remainingSha256": null
+      },
+      "destinations": [
+        {
+          "path": "modules/trackers/web/TrackersWorkbench.tsx",
+          "sha256": "a5188854f319bd8345084650868261cb6cc69f40548d035d340515fe89ab9ed0",
+          "allowances": {
+            "arbitrary-style": {
+              "shadow-[0_0_6px_var(--color-primary)]": [
+                [
+                  0,
+                  0
+                ]
+              ]
+            },
+            "component-restyle": {
+              "Input:pl-7": [
+                [
+                  1,
+                  1
+                ]
+              ],
+              "Button:size-5": [
+                [
+                  2,
+                  2
+                ]
+              ],
+              "Badge:text-primary": [
+                [
+                  4,
+                  4
+                ]
+              ]
+            },
+            "icon-name": {
+              "Button:icon": [
+                [
+                  3,
+                  3
+                ]
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "workflow-samples",
+      "source": {
+        "path": "web/src/gallery/workflows.tsx",
+        "sha256": "dcc20133b1e08d15f74bedf83b31f9772177b5597189ef0d7806fd9e847e4418",
+        "remainingSha256": null
+      },
+      "destinations": [
+        {
+          "path": "modules/workflows/web/samples.tsx",
+          "sha256": "464c591e06a4bc7bc4cf3927136d5796b4d55a59e0e53aac1d6463ce1566f80c",
+          "allowances": {
+            "component-restyle": {
+              "Badge:border-success/40": [
+                [
+                  0,
+                  0
+                ],
+                [
+                  56,
+                  56
+                ],
+                [
+                  85,
+                  85
+                ],
+                [
+                  107,
+                  107
+                ],
+                [
+                  126,
+                  126
+                ],
+                [
+                  158,
+                  158
+                ],
+                [
+                  179,
+                  179
+                ],
+                [
+                  204,
+                  204
+                ],
+                [
+                  221,
+                  221
+                ]
+              ],
+              "Badge:bg-success/15": [
+                [
+                  1,
+                  1
+                ],
+                [
+                  57,
+                  57
+                ],
+                [
+                  108,
+                  108
+                ],
+                [
+                  127,
+                  127
+                ],
+                [
+                  159,
+                  159
+                ],
+                [
+                  180,
+                  180
+                ],
+                [
+                  205,
+                  205
+                ],
+                [
+                  222,
+                  222
+                ]
+              ],
+              "Badge:font-mono": [
+                [
+                  2,
+                  2
+                ],
+                [
+                  7,
+                  7
+                ],
+                [
+                  10,
+                  10
+                ],
+                [
+                  12,
+                  12
+                ],
+                [
+                  16,
+                  16
+                ],
+                [
+                  35,
+                  35
+                ],
+                [
+                  58,
+                  58
+                ],
+                [
+                  87,
+                  87
+                ],
+                [
+                  91,
+                  91
+                ],
+                [
+                  104,
+                  104
+                ],
+                [
+                  109,
+                  109
+                ],
+                [
+                  128,
+                  128
+                ],
+                [
+                  133,
+                  133
+                ],
+                [
+                  136,
+                  136
+                ],
+                [
+                  141,
+                  141
+                ],
+                [
+                  154,
+                  154
+                ],
+                [
+                  156,
+                  156
+                ],
+                [
+                  160,
+                  160
+                ],
+                [
+                  164,
+                  164
+                ],
+                [
+                  181,
+                  181
+                ],
+                [
+                  185,
+                  185
+                ],
+                [
+                  187,
+                  187
+                ],
+                [
+                  198,
+                  198
+                ],
+                [
+                  206,
+                  206
+                ],
+                [
+                  210,
+                  210
+                ],
+                [
+                  223,
+                  223
+                ],
+                [
+                  227,
+                  227
+                ],
+                [
+                  243,
+                  243
+                ]
+              ],
+              "Badge:text-success": [
+                [
+                  3,
+                  3
+                ],
+                [
+                  59,
+                  59
+                ],
+                [
+                  88,
+                  88
+                ],
+                [
+                  110,
+                  110
+                ],
+                [
+                  130,
+                  130
+                ],
+                [
+                  161,
+                  161
+                ],
+                [
+                  182,
+                  182
+                ],
+                [
+                  207,
+                  207
+                ],
+                [
+                  224,
+                  224
+                ]
+              ],
+              "Badge:border-warning/40": [
+                [
+                  5,
+                  5
+                ],
+                [
+                  131,
+                  131
+                ],
+                [
+                  162,
+                  162
+                ],
+                [
+                  208,
+                  208
+                ]
+              ],
+              "Badge:bg-warning/15": [
+                [
+                  6,
+                  6
+                ],
+                [
+                  132,
+                  132
+                ],
+                [
+                  163,
+                  163
+                ],
+                [
+                  209,
+                  209
+                ]
+              ],
+              "Badge:text-warning": [
+                [
+                  8,
+                  8
+                ],
+                [
+                  135,
+                  135
+                ],
+                [
+                  165,
+                  165
+                ],
+                [
+                  211,
+                  211
+                ]
+              ],
+              "Badge:border-chart-2/40": [
+                [
+                  14,
+                  14
+                ],
+                [
+                  102,
+                  102
+                ],
+                [
+                  139,
+                  139
+                ],
+                [
+                  225,
+                  225
+                ]
+              ],
+              "Badge:bg-chart-2/10": [
+                [
+                  15,
+                  15
+                ],
+                [
+                  103,
+                  103
+                ],
+                [
+                  140,
+                  140
+                ],
+                [
+                  226,
+                  226
+                ]
+              ],
+              "Badge:text-chart-2": [
+                [
+                  17,
+                  17
+                ],
+                [
+                  105,
+                  105
+                ],
+                [
+                  143,
+                  143
+                ],
+                [
+                  228,
+                  228
+                ]
+              ],
+              "Badge:text-muted-foreground": [
+                [
+                  36,
+                  36
+                ],
+                [
+                  138,
+                  138
+                ],
+                [
+                  188,
+                  188
+                ]
+              ],
+              "Button:h-auto": [
+                [
+                  38,
+                  38
+                ],
+                [
+                  61,
+                  61
+                ],
+                [
+                  114,
+                  114
+                ]
+              ],
+              "Button:rounded-sm": [
+                [
+                  39,
+                  39
+                ],
+                [
+                  62,
+                  62
+                ],
+                [
+                  115,
+                  115
+                ]
+              ],
+              "Button:p-2.5": [
+                [
+                  40,
+                  40
+                ],
+                [
+                  63,
+                  63
+                ]
+              ],
+              "Button:text-left": [
+                [
+                  41,
+                  41
+                ],
+                [
+                  64,
+                  64
+                ],
+                [
+                  117,
+                  117
+                ]
+              ],
+              "Button:font-normal": [
+                [
+                  42,
+                  42
+                ],
+                [
+                  65,
+                  65
+                ],
+                [
+                  118,
+                  118
+                ]
+              ],
+              "Button:border-primary": [
+                [
+                  43,
+                  43
+                ],
+                [
+                  66,
+                  66
+                ],
+                [
+                  119,
+                  119
+                ]
+              ],
+              "Button:bg-card": [
+                [
+                  44,
+                  44
+                ],
+                [
+                  67,
+                  67
+                ],
+                [
+                  120,
+                  120
+                ]
+              ],
+              "Button:border-border/70": [
+                [
+                  45,
+                  45
+                ]
+              ],
+              "Button:bg-card/50": [
+                [
+                  46,
+                  46
+                ]
+              ],
+              "Button:hover:border-border": [
+                [
+                  47,
+                  47
+                ],
+                [
+                  123,
+                  123
+                ]
+              ],
+              "Button:border-success/35": [
+                [
+                  68,
+                  68
+                ]
+              ],
+              "Button:bg-success/5": [
+                [
+                  69,
+                  69
+                ]
+              ],
+              "Button:hover:border-success/60": [
+                [
+                  70,
+                  70
+                ]
+              ],
+              "Button:border-warning/35": [
+                [
+                  71,
+                  71
+                ]
+              ],
+              "Button:bg-warning/5": [
+                [
+                  72,
+                  72
+                ]
+              ],
+              "Button:hover:border-warning/60": [
+                [
+                  73,
+                  73
+                ]
+              ],
+              "Badge:bg-success/10": [
+                [
+                  86,
+                  86
+                ]
+              ],
+              "Badge:border-primary/40": [
+                [
+                  89,
+                  89
+                ],
+                [
+                  183,
+                  183
+                ],
+                [
+                  196,
+                  196
+                ]
+              ],
+              "Badge:bg-primary/15": [
+                [
+                  90,
+                  90
+                ],
+                [
+                  184,
+                  184
+                ],
+                [
+                  197,
+                  197
+                ]
+              ],
+              "Badge:text-primary": [
+                [
+                  92,
+                  92
+                ],
+                [
+                  186,
+                  186
+                ],
+                [
+                  199,
+                  199
+                ],
+                [
+                  245,
+                  245
+                ]
+              ],
+              "Button:p-2": [
+                [
+                  116,
+                  116
+                ]
+              ],
+              "Button:border-border/60": [
+                [
+                  121,
+                  121
+                ]
+              ],
+              "Button:bg-background/60": [
+                [
+                  122,
+                  122
+                ]
+              ],
+              "Badge:text-[10px]": [
+                [
+                  129,
+                  129
+                ],
+                [
+                  134,
+                  134
+                ],
+                [
+                  137,
+                  137
+                ],
+                [
+                  142,
+                  142
+                ],
+                [
+                  244,
+                  244
+                ]
+              ],
+              "Input:h-6.5": [
+                [
+                  194,
+                  194
+                ]
+              ],
+              "Input:text-xs": [
+                [
+                  195,
+                  195
+                ]
+              ],
+              "Button:h-6.5": [
+                [
+                  231,
+                  231
+                ],
+                [
+                  234,
+                  234
+                ],
+                [
+                  237,
+                  237
+                ],
+                [
+                  240,
+                  240
+                ]
+              ],
+              "Button:px-2.5": [
+                [
+                  232,
+                  232
+                ],
+                [
+                  235,
+                  235
+                ],
+                [
+                  238,
+                  238
+                ],
+                [
+                  241,
+                  241
+                ]
+              ],
+              "Button:text-xs": [
+                [
+                  233,
+                  233
+                ],
+                [
+                  236,
+                  236
+                ],
+                [
+                  239,
+                  239
+                ],
+                [
+                  242,
+                  242
+                ]
+              ]
+            },
+            "module-font": {
+              "font-mono": [
+                [
+                  4,
+                  4
+                ],
+                [
+                  9,
+                  9
+                ],
+                [
+                  11,
+                  11
+                ],
+                [
+                  13,
+                  13
+                ],
+                [
+                  18,
+                  18
+                ],
+                [
+                  19,
+                  19
+                ],
+                [
+                  21,
+                  21
+                ],
+                [
+                  22,
+                  22
+                ],
+                [
+                  24,
+                  24
+                ],
+                [
+                  25,
+                  25
+                ],
+                [
+                  27,
+                  27
+                ],
+                [
+                  28,
+                  28
+                ],
+                [
+                  30,
+                  30
+                ],
+                [
+                  31,
+                  31
+                ],
+                [
+                  33,
+                  33
+                ],
+                [
+                  37,
+                  37
+                ],
+                [
+                  48,
+                  48
+                ],
+                [
+                  49,
+                  49
+                ],
+                [
+                  52,
+                  52
+                ],
+                [
+                  54,
+                  54
+                ],
+                [
+                  60,
+                  60
+                ],
+                [
+                  74,
+                  74
+                ],
+                [
+                  75,
+                  75
+                ],
+                [
+                  79,
+                  79
+                ],
+                [
+                  80,
+                  80
+                ],
+                [
+                  82,
+                  82
+                ],
+                [
+                  84,
+                  84
+                ],
+                [
+                  93,
+                  93
+                ],
+                [
+                  94,
+                  94
+                ],
+                [
+                  95,
+                  95
+                ],
+                [
+                  96,
+                  96
+                ],
+                [
+                  99,
+                  99
+                ],
+                [
+                  101,
+                  101
+                ],
+                [
+                  106,
+                  106
+                ],
+                [
+                  111,
+                  111
+                ],
+                [
+                  112,
+                  112
+                ],
+                [
+                  124,
+                  124
+                ],
+                [
+                  144,
+                  144
+                ],
+                [
+                  146,
+                  146
+                ],
+                [
+                  148,
+                  148
+                ],
+                [
+                  150,
+                  150
+                ],
+                [
+                  153,
+                  153
+                ],
+                [
+                  155,
+                  155
+                ],
+                [
+                  157,
+                  157
+                ],
+                [
+                  166,
+                  166
+                ],
+                [
+                  167,
+                  167
+                ],
+                [
+                  168,
+                  168
+                ],
+                [
+                  170,
+                  170
+                ],
+                [
+                  172,
+                  172
+                ],
+                [
+                  174,
+                  174
+                ],
+                [
+                  176,
+                  176
+                ],
+                [
+                  178,
+                  178
+                ],
+                [
+                  189,
+                  189
+                ],
+                [
+                  190,
+                  190
+                ],
+                [
+                  191,
+                  191
+                ],
+                [
+                  192,
+                  192
+                ],
+                [
+                  200,
+                  200
+                ],
+                [
+                  201,
+                  201
+                ],
+                [
+                  203,
+                  203
+                ],
+                [
+                  212,
+                  212
+                ],
+                [
+                  213,
+                  213
+                ],
+                [
+                  214,
+                  214
+                ],
+                [
+                  217,
+                  217
+                ],
+                [
+                  219,
+                  219
+                ],
+                [
+                  229,
+                  229
+                ],
+                [
+                  230,
+                  230
+                ],
+                [
+                  246,
+                  246
+                ]
+              ]
+            },
+            "arbitrary-type": {
+              "text-[11px]": [
+                [
+                  20,
+                  20
+                ],
+                [
+                  32,
+                  32
+                ],
+                [
+                  34,
+                  34
+                ],
+                [
+                  55,
+                  55
+                ],
+                [
+                  78,
+                  78
+                ],
+                [
+                  83,
+                  83
+                ],
+                [
+                  98,
+                  98
+                ],
+                [
+                  125,
+                  125
+                ],
+                [
+                  152,
+                  152
+                ],
+                [
+                  193,
+                  193
+                ],
+                [
+                  202,
+                  202
+                ],
+                [
+                  220,
+                  220
+                ]
+              ],
+              "text-[10px]": [
+                [
+                  23,
+                  23
+                ],
+                [
+                  26,
+                  26
+                ],
+                [
+                  29,
+                  29
+                ],
+                [
+                  145,
+                  145
+                ],
+                [
+                  147,
+                  147
+                ],
+                [
+                  149,
+                  149
+                ],
+                [
+                  151,
+                  151
+                ],
+                [
+                  247,
+                  247
+                ]
+              ],
+              "text-[10.5px]": [
+                [
+                  50,
+                  50
+                ],
+                [
+                  53,
+                  53
+                ],
+                [
+                  76,
+                  76
+                ],
+                [
+                  81,
+                  81
+                ],
+                [
+                  97,
+                  97
+                ],
+                [
+                  100,
+                  100
+                ],
+                [
+                  113,
+                  113
+                ],
+                [
+                  169,
+                  169
+                ],
+                [
+                  171,
+                  171
+                ],
+                [
+                  173,
+                  173
+                ],
+                [
+                  175,
+                  175
+                ],
+                [
+                  177,
+                  177
+                ],
+                [
+                  215,
+                  215
+                ],
+                [
+                  218,
+                  218
+                ]
+              ],
+              "text-[11.5px]": [
+                [
+                  51,
+                  51
+                ],
+                [
+                  77,
+                  77
+                ]
+              ]
+            },
+            "raw-variable": {
+              "calc(var(--radius)": [
+                [
+                  216,
+                  216
+                ]
+              ]
+            }
+          }
+        }
+      ],
+      "reclassified": {
+        "module-font": {
+          "font-mono": {
+            "count": 67,
             "reason": "module-path"
           }
         }

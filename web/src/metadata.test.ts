@@ -8,7 +8,7 @@ import { createCardRegistry } from "../../packages/cards/src/registry.ts"
 import { createDefaultRefRegistry, createRefRegistry, detectRefs, parseTachHref } from "./cite/core/index.ts"
 import { getCiteTemplate } from "./cite/template-registry.ts"
 import { installMetadata, selectedModules } from "./metadata.ts"
-import type { CardProps, ModuleWeb } from "./sdk/types.ts"
+import type { CardProps, Desk, ModuleWeb } from "./sdk/types.ts"
 
 // Bundle the real renderers and module contributions against the public SDK, with the
 // same installed registry components as the app. No server or live app is started.
@@ -102,7 +102,7 @@ test("absent modules use generic text/card/slot fallback; selected modules rende
 
 test("composition cleanup revokes retained callbacks and failed installs roll back", async () => {
   const registry = createRefRegistry()
-  const cards = createCardRegistry<(props: Omit<CardProps, "api">) => unknown>()
+  const cards = createCardRegistry<(props: Omit<CardProps, "api" | "desk">) => unknown>()
   let called = 0
   let captured: CardProps | undefined
   let receivedSignal: AbortSignal | undefined
@@ -117,7 +117,9 @@ test("composition cleanup revokes retained callbacks and failed installs roll ba
     del: async <T>() => null as T,
     url: (p: string) => p,
   }
+  const desk = { run: async () => "host desk" } as unknown as Desk
   const options = {
+    desk,
     register: cards.register,
     api: () => api,
     draw: (_component: unknown, props: CardProps) => {
@@ -151,6 +153,8 @@ test("composition cleanup revokes retained callbacks and failed installs roll ba
     },
   })
   assert.ok(captured)
+  assert.equal(captured.desk, desk)
+  assert.equal(await captured.desk.run("fixture.open"), "host desk")
   const abort = new AbortController()
   await captured.api.get("/item", { signal: abort.signal })
   assert.equal(receivedSignal, abort.signal)

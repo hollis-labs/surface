@@ -55,20 +55,14 @@ The concrete implementations are:
   pending list drains. Per-item answer errors remain failures and can be retried.
 - `modules/chat/web/requests.tsx`: seat approval rendering and the existing upstream refresh adapter.
 
-The full board has one explicit temporary adapter, `modules/align/web/request-board.tsx`. It imports
-`AlignWorkbench` and its exported `fromServerProposal` normalizer from
-`web/src/desk/AlignWorkbench.tsx`. The board extraction lane must move that implementation to
-`modules/align/web/AlignWorkbench.tsx` and its underlying `web/src/desk/align-contract.ts` to
-`modules/align/web/align-contract.ts`, then change the adapter to import `./AlignWorkbench`
-(and update the existing Align view entry). The board currently includes Drop Pad and its own absolute Align calls; this
-packet does not relocate or change that host/workbench ownership. The preview's normalization
-comes through the same adapter until that contract moves. No request-specific preview or decision
-logic remains in core. This is a Requests boundary preparation, not completion of the whole page
-or module extraction. The module files can subsequently move to `hollis-labs/manifold-modules`
-with their history once the board dependency is resolved.
+The full board adapter, `modules/align/web/request-board.tsx`, imports the module-local
+`AlignWorkbench` and its `align-contract` normalizer. The preview shares that normalizer. Align
+owns the workbench, Drop Pad and proposal renderer; core owns the generic Requests queue and
+binds each selected source to its owning module API. No request-specific preview or decision
+logic remains in core. Module extraction and publication remain separate from app migration.
 
 Run `node --test web/src/desk/request-*.test.ts` for source and loader behavior, `npm test` for the
 page suite, and `node scripts/requests-boundary.mjs` for isolated browser checks at 1280 and 390
-pixels. The browser fixture serves synthetic HTTP responses and uses a disposable browser profile
-under ignored `data/`; it does not start or modify a live app. Pass `--out <directory>` to retain
+pixels. The browser fixture intercepts transport with synthetic responses and uses a disposable browser
+profile. It starts no app or dev server and does not modify a live app. Pass `--out <directory>` to retain
 screenshots. The module Go tests remain under `modules/align` and `modules/chat`.

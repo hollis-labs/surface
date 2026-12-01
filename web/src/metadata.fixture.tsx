@@ -12,6 +12,7 @@ import { cardRegistry } from "./cards/registry"
 import { CardView, registerCard } from "./cards/renderers"
 import type { ServerCard } from "./cards/store"
 import { citeKindOptions, registry } from "./cite/store"
+import { desk } from "./desk/store"
 import { installMetadata, selectedModules } from "./metadata"
 import type { ModuleWeb } from "./sdk/types"
 
@@ -42,6 +43,7 @@ export function install(ids: string[]) {
     citeKindOptions,
     {
       register: (kind, version, render) => registerCard(kind, version, (props) => render(props) as React.ReactNode),
+      desk,
       api: () => ({
         get: async () => {
           throw Error("unused")

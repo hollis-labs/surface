@@ -7,11 +7,13 @@
  * human-readable summary, semantic category icon & color, topic/turn tag, and status,
  * expanding on click to reveal the raw JSON input and output payload.
  */
+
 import { type ChatItem, useChat } from "@hollis-labs/surface-chat"
 import { useMemo, useState } from "react"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
+import { viewById } from "../desk/store"
 import { Icon, type ViewProps } from "../sdk"
 import { agentSession } from "./AgentPanel"
 import type { ToolItem } from "./items"
@@ -372,15 +374,17 @@ export function ActivityTimelineWindow({ win, desk }: ViewProps) {
             {showSample ? "Show live session" : "Preview sample"}
           </Button>
         )}
-        <Button
-          variant="outline"
-          size="xs"
-          onClick={() => void desk.open("surface.workflows")}
-          title="Open the workflow samples"
-        >
-          <Icon name="sparkles" size={12} className="text-primary" />
-          Workflow samples
-        </Button>
+        {viewById("surface.workflows") && (
+          <Button
+            variant="outline"
+            size="xs"
+            onClick={() => void desk.open("surface.workflows")}
+            title="Open the workflow samples"
+          >
+            <Icon name="sparkles" size={12} className="text-primary" />
+            Workflow samples
+          </Button>
+        )}
       </div>
 
       {/* Vertical Activity Timeline */}

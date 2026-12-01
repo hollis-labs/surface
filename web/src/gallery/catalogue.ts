@@ -91,7 +91,6 @@ export const SPECIMENS: readonly SpecimenEntry[] = [
   entry("cards/entity-agent", "Entity card: an agent session", { item: "card-frame", variant: "ops.agent" }),
   entry("cards/entity-host", "Entity card: a fleet host", { item: "card-frame", variant: "ops.host" }),
   entry("cards/entity-tracker", "Entity card: a tracker item", { item: "card-frame", variant: "tracker.item" }),
-  entry("cards/align-proposal", "Alignment proposal card in chat", { item: "card-frame", variant: "align" }),
   entry("cards/approval-side-by-side", "Approval: now and after, side by side, with callouts", {
     item: "card-approval",
     variant: "side-by-side",
@@ -152,7 +151,6 @@ export const SPECIMENS: readonly SpecimenEntry[] = [
   ),
 
   // Workflows
-  entry("workflows/golden-samples", "Workflow golden samples: architecture, guided review, operations pipeline"),
 
   // Theme
   entry("theme/palette-in-use", "The palette in use, colour by colour", { item: "theme" }),

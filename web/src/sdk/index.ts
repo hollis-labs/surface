@@ -2,6 +2,8 @@
  * @hollis-labs/surface-page/sdk: everything a module's web code may import from Surface.
  */
 
+export { classifyPriorResponse } from "@hollis-labs/surface-cards"
+
 export { describeToolCall } from "../agent/ActivityTimeline"
 export { baseToolName, ItemView as ChatItemView } from "../agent/items"
 export { handleComposerSmallPieceShortcut, useCurrentSmallPiece } from "../agent/SmallPieces"
@@ -16,6 +18,8 @@ export type { DefaultKindOptions, RefEntity, RefHit, RefIdentity, RefKind } from
 export { createPrefixKind } from "../cite/core/prefix.ts"
 export { isWordChar, matches, trimTrailing } from "../cite/core/scan-utils.ts"
 export { RecordBody } from "../cite/record.tsx"
+export { detectCiteRefs } from "../cite/references"
+export { openCite } from "../cite/store"
 export {
   type CiteDetailSection,
   type CiteRowItem,
@@ -27,8 +31,11 @@ export {
   resolveCiteSlots,
 } from "../cite/templates.tsx"
 export { citeTerminalLinks } from "../cite/terminal.tsx"
+export { iconFor as citeIcon } from "../cite/ui"
 export { CiteRef, CiteText, citeMarkdownExtensions, remarkCite } from "../cite/ui.tsx"
+export { useDesktopContribution } from "../desk/desktop-availability"
 export { type ItemLink, itemPath, itemTarget, parseItemPath } from "../desk/links"
+export { moduleApi } from "../desk/moduleApi"
 export {
   type NavGroupDef,
   type NavItemDef,
@@ -37,7 +44,12 @@ export {
   registerNavItem,
   useNavTree,
 } from "../desk/navGroups"
-export { ObjectActionsMenu, type ObjectActionsMenuProps, ObjectContextArea } from "../desk/ObjectActionsMenu"
+export {
+  ObjectActionsMenu,
+  type ObjectActionsMenuProps,
+  ObjectContextArea,
+  showObjectActionToast,
+} from "../desk/ObjectActionsMenu"
 export { followOpenTarget, openItem } from "../desk/openLink"
 export {
   SystemInstancePane,
@@ -59,6 +71,7 @@ export { useEvent, useMarks, useSetting } from "./hooks"
 export { Icon } from "./icon"
 export { addMark, replyMark, resolveMark } from "./marks"
 export {
+  attachAgentContext,
   formatObjectRef,
   getObjectActions,
   isObjectBookmarked,

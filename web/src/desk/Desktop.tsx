@@ -33,6 +33,7 @@ import { WindowCiteDrawer } from "../cite/record.tsx"
 import { Icon, type ModuleWeb, useSetting } from "../sdk"
 import { call, getSetting, isConnected, onConnection, setSetting } from "../sdk/runtime"
 import { AttentionBadge } from "./AttentionBadge"
+import { devOnlyViews, rootEntries } from "./appMenu"
 import { useAttention } from "./attention"
 import { BarButton, BarTip } from "./BarButton"
 import { ConfirmHost } from "./Confirm"
@@ -49,10 +50,9 @@ import {
 import { GhostCursor } from "./GhostCursor"
 import { InboxBadge } from "./InboxBadge"
 import { matches, parseKeys, showKeys } from "./keys"
-import { menuPins } from "./menuPins"
 import { moduleApi } from "./moduleApi"
 import { narrowProjection, useNarrow } from "./narrow"
-import { type NavItemDef, type NavTreeNode, useNavTree } from "./navGroups"
+import { appMeta, DEV_MODE_KEY, migrateNavOverride, type NavItemDef, type NavTreeNode, useAppMenu } from "./navGroups"
 import { ObjectActionToastHost } from "./ObjectActionsMenu"
 import { Palette } from "./Palette"
 import { projectActiveModuleTree } from "./project"
@@ -98,6 +98,9 @@ function NavMenuBranch({ nodes, onSelectItem }: { nodes: NavTreeNode[]; onSelect
     </>
   )
 }
+
+/** Whether this page load has looked at the desk for the app's home yet (once per load, not per mount). */
+let homeChecked = false
 
 export interface DesktopProps {
   /** The views compiled into this app's page, by module id. */
@@ -315,8 +318,26 @@ export function Desktop({ modules }: DesktopProps) {
     },
     [backgroundIds, narrow, state.focus],
   )
-  const menuViews = manifest.views.filter((v) => v.menu)
-  const navTree = useNavTree(menuViews)
+  const devMode = useSetting<boolean>(DEV_MODE_KEY) === true
+  const navMenu = useAppMenu(manifest.views)
+  const navRoots = rootEntries(navMenu.top, navMenu.tree)
+  // The palette offers what the menu does: a developer-only view's Open command only in developer mode.
+  const paletteCommands = useMemo(() => {
+    if (devMode) return commands
+    const devOnly = devOnlyViews(manifest.views, appMeta())
+    return devOnly.size ? commands.filter((c) => !(c.id.startsWith("open.") && devOnly.has(c.id.slice(5)))) : commands
+  }, [commands, devMode, manifest.views])
+  // An arrangement this browser kept before the server stored it goes to the server, once.
+  useEffect(() => {
+    void migrateNavOverride()
+  }, [])
+  // The app's home opens on a desk that starts empty: once per page load, when the server's first state arrives.
+  const home = appMeta()?.home
+  useEffect(() => {
+    if (homeChecked || state.rev < 0) return
+    homeChecked = true
+    if (home && state.wins.length === 0 && viewById(home)) void desk.open(home)
+  }, [home, state.rev, state.wins.length])
   const handleNavSelect = useCallback((item: NavItemDef) => {
     if (item.onSelect) {
       item.onSelect()
@@ -358,9 +379,27 @@ export function Desktop({ modules }: DesktopProps) {
             />
           </BarTip>
           <DropdownMenuContent className="min-w-60" sideOffset={8}>
-            <NavMenuBranch nodes={navTree} onSelectItem={handleNavSelect} />
+            {navMenu.home && (
+              <>
+                <DropdownMenuItem onClick={() => navMenu.home && void desk.open(navMenu.home.view)}>
+                  <Icon name="house" size={15} />
+                  <span>{navMenu.home.title}</span>
+                </DropdownMenuItem>
+                <DropdownMenuSeparator />
+              </>
+            )}
+            {navRoots.map((entry) =>
+              entry.kind === "group" ? (
+                <NavMenuBranch key={entry.group.id} nodes={[entry.group]} onSelectItem={handleNavSelect} />
+              ) : (
+                <DropdownMenuItem key={entry.item.id} onClick={() => handleNavSelect(entry.item)}>
+                  <Icon name={entry.item.icon ?? "app-window"} size={15} />
+                  <span>{entry.item.title}</span>
+                </DropdownMenuItem>
+              ),
+            )}
             <DropdownMenuSeparator />
-            {menuPins((view) => !!viewById(view)).map((pin) => (
+            {navMenu.pins.map((pin) => (
               <DropdownMenuItem
                 key={pin.view}
                 onClick={() => void desk.open(pin.view, pin.args ? { args: pin.args } : undefined)}
@@ -554,7 +593,7 @@ export function Desktop({ modules }: DesktopProps) {
         </>
       )}
       <AdeAttention />
-      <Palette open={palette} onOpenChange={setPalette} commands={commands} />
+      <Palette open={palette} onOpenChange={setPalette} commands={paletteCommands} />
       <ConfirmHost />
       <ObjectActionToastHost />
     </>

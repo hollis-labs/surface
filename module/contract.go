@@ -19,6 +19,14 @@ type View struct {
 	Height int `json:"height,omitempty"`
 	// Menu lists the view under Apps in the launcher and gives it an "Open <title>" command.
 	Menu bool `json:"menu,omitempty"`
+	// Group is the menu group the view goes in when the app's menu does not place it: a group
+	// id of the app's menu declaration (or of the page's default groups when the app declares
+	// none). A hint: the app's declaration wins, and an id the menu has no group for is ignored.
+	Group string `json:"group,omitempty"`
+	// DevOnly keeps the view out of the menu, the menu's pins and the palette unless the
+	// surface.developer_mode setting is on. It is about discovery, not access: the view still
+	// opens by command, from the agent, the API and a link.
+	DevOnly bool `json:"dev_only,omitempty"`
 	// Multi allows several windows of this view. Opening it again makes a new window unless
 	// one was opened with the same key, which is brought forward instead.
 	Multi bool `json:"multi,omitempty"`

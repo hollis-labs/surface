@@ -45,7 +45,10 @@ Views: []module.View{{
 component the web entry exports. `Multi` allows several windows, told apart by `key`. `Tiling` (`"full"` by default,
 or `"tile"`) controls window tiling behavior: modules open full-frame by default and replace the active module on
 switch, whereas a module with `Multi: true, Tiling: "tile"` (such as `terminal`) autotiles multiple windows of that
-module side-by-side within its workspace. `Describe` adds what the module knows about one of its windows (`Kind`,
+module side-by-side within its workspace. `Group` suggests the menu group a `Menu` view goes in when the app's
+menu does not place it (a group id of the app's menu, or of the page's defaults); the app's declaration wins.
+`DevOnly` keeps the view out of the menu, the menu's pins and the palette unless the setting
+`surface.developer_mode` is on; it still opens by command, from the agent, the API and a link. `Describe` adds what the module knows about one of its windows (`Kind`,
 `Ref`, `Extra`) to what the page reported: it is what the agent is told about where the owner is. Use a stable `Ref`
 (`"<module>:<id>"`): marks are pinned to it.
 
@@ -294,7 +297,11 @@ be shown, answer `module.Unavailable(title, reason, message, fields...)` rather 
 `RefOutside` (outside what the module may read), `RefRefused` (a credential), `RefUnreadable`,
 `RefUnreachable` (the machine or service that holds it did not answer, for this id only) or
 `RefUnsupported`. The page says each in its own words; only a missing record is "not found". An id
-that does not match `ID` is answered as unsupported without asking the module. Resolving is reading:
+that does not match `ID` is answered as unsupported without asking the module. A kind people write in
+several ways may set `Normalize`, which maps a written form to the canonical id before that check
+(`example/app#41` or a pull request URL to `github:example/app#41`): `Resolve` and `Record` see only
+canonical ids, and the answer stays keyed by the id as the caller wrote it. `Form` names the canonical
+form (`github:owner/repo#N`), so an id still not understood is answered with "Write it as …". Resolving is reading:
 never write anything, here or in a service it reaches. The core batches and caches the answers (45 s,
 15 s for not found or unavailable) and serves them at `GET /api/cite/resolve` and `/api/cite/record`; the agent has
 `cite_resolve`. The page finds references with the detector in `web/src/cite/core`: a new kind needs

@@ -211,9 +211,9 @@ func TestForgeRefsResolveWrittenForms(t *testing.T) {
 	// /api/open (OpenItem) takes the same written forms and opens the canonical id.
 	var opened string
 	for _, id := range append(prForms, "  example/app#41  ") {
-		o, err := a.OpenItem(ctx, "forge.pr", id)
-		if err != nil {
-			t.Fatalf("OpenItem forge.pr %q: %v", id, err)
+		o, oerr := a.OpenItem(ctx, "forge.pr", id)
+		if oerr != nil {
+			t.Fatalf("OpenItem forge.pr %q: %v", id, oerr)
 		}
 		if opened == "" {
 			opened = o.ID

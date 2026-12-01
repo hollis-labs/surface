@@ -303,6 +303,10 @@ func (s *Service) openNanite(ctx context.Context, w *wire) (*chatrunner.Runner, 
 		}
 		return nil, fmt.Errorf("agent: nanite: %w", err)
 	}
+	if err := s.putSystemText(r.Agent()); err != nil {
+		_ = r.Close()
+		return nil, fmt.Errorf("agent: system text: %w", err)
+	}
 	// Recheck after open: the authored files may have changed while the runner opened.
 	// Report a shortfall explicitly instead of leaving the first turn to reveal it.
 	if needed, checkErr := s.naniteContextBudget(open); checkErr != nil {
@@ -348,7 +352,23 @@ func (s *Service) naniteContextBudget(dir string) (int, error) {
 			profileBytes = max(profileBytes, n)
 		}
 	}
-	return (seatBytes + profileBytes + 3) / 4, nil
+	return (seatBytes + profileBytes + len(s.systemText()) + 100 + 3) / 4, nil
+}
+
+// systemText is agent.json's optional extra standing instructions, for the app's agent.
+func (s *Service) systemText() string {
+	return strings.TrimSpace(s.cfg.System)
+}
+
+// putSystemText puts the app agent's extra standing instructions in Nanite's context slot,
+// with the authored context files: static text, so it stays in the system prefix, byte-identical
+// from turn to turn. A seat takes none.
+func (s *Service) putSystemText(a *nanite.Agent) error {
+	text := s.systemText()
+	if text == "" {
+		return nil
+	}
+	return a.Slots().Owner("surface").Put(nanite.SlotContext, nanite.SlotEntry{Key: "system", Content: text})
 }
 
 // naniteSlotBudgets are the turn block's budget and, when there are authored context files,

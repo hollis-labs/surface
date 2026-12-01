@@ -114,7 +114,7 @@ export function citeTransform(registry: RefRegistry, tree: MdNode, opts: CiteTra
       }
       if (n.type === "link") {
         const label = textOf(n).trim()
-        const tach = parseTachHref(n.url)
+        const tach = parseTachHref(n.url, registry)
         if (tach) {
           out.push(citeNode(tach.kind, tach.canonical, label || tach.canonical, label || undefined, false, n.url))
           continue

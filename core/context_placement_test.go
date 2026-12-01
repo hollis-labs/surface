@@ -64,7 +64,7 @@ func TestTurnContextLeavesTheSystemPrefixAlone(t *testing.T) {
 		}
 	}
 	t.Setenv("SURFACE_SEATS_DIR", seats)
-	app, err := New(t.Context(), Options{Name: "placement", Title: "Placement", DataDir: t.TempDir(), Modules: []string{"scratch", "drafts"}})
+	app, err := New(t.Context(), Options{Name: "placement", Title: "Placement", DataDir: t.TempDir(), Modules: []string{"contextfixture"}})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -94,8 +94,8 @@ func TestTurnContextLeavesTheSystemPrefixAlone(t *testing.T) {
 			a.waitIdle()
 			return model.sentWith(text)
 		}
-		prefix1, last1 := sentPrefix(t, turn("scratch", "question in scratch "+conv))
-		prefix2, last2 := sentPrefix(t, turn("drafts", "question in drafts "+conv))
+		prefix1, last1 := sentPrefix(t, turn("fixture.notes", "question in fixture.notes "+conv))
+		prefix2, last2 := sentPrefix(t, turn("fixture.document", "question in fixture.document "+conv))
 		if prefix1 != prefix2 {
 			i := 0
 			for i < min(len(prefix1), len(prefix2)) && prefix1[i] == prefix2[i] {
@@ -112,11 +112,11 @@ func TestTurnContextLeavesTheSystemPrefixAlone(t *testing.T) {
 		if strings.Contains(last1, standing) || strings.Contains(last2, standing) {
 			t.Errorf("agent.json system text is in the turn:\n--- turn 1\n%.600s\n--- turn 2\n%.600s", last1, last2)
 		}
-		if !strings.Contains(last1, `In front: \"Scratch\"`) || !strings.Contains(last2, `In front: \"Drafts\"`) {
+		if !strings.Contains(last1, `In front: \"Notes\"`) || !strings.Contains(last2, `In front: \"Document\"`) {
 			t.Errorf("each turn's context is not in its own message:\n--- turn 1\n%.600s\n--- turn 2\n%.600s", last1, last2)
 		}
 		// What the owner sees of the conversation is what they said and the answers.
-		if events := a.eventsUntil("question in drafts"); strings.Contains(events, "In front:") {
+		if events := a.eventsUntil("question in fixture.document"); strings.Contains(events, "In front:") {
 			t.Errorf("the turn's context shows in the conversation's events: %.600s", events[strings.Index(events, "In front:")-200:])
 		}
 	}

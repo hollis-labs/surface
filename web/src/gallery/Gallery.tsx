@@ -22,7 +22,6 @@ import { DraftFilter } from "./Specimen"
 import { InPalette, Theme, ThemeChoice } from "./theme"
 import { ViewKit } from "./view-kit"
 import { Windows } from "./windows"
-import { Workflows } from "./workflows"
 
 // A synthetic fixture exercises the supported light mode; shipped palettes are currently dark.
 const LIGHT_FIXTURE: Palette = {
@@ -48,7 +47,6 @@ const galleryPaletteById = (id: string) => GALLERY_PALETTES.find((p) => p.id ===
 export const SECTIONS = [
   { id: "view-kit", title: "View kit", draw: ViewKit },
   { id: "cards", title: "Cards", draw: Cards },
-  { id: "workflows", title: "Workflows", draw: Workflows },
   { id: "theme", title: "Theme", draw: Theme },
   { id: "controls", title: "Controls", draw: Controls },
   { id: "display", title: "Display", draw: Display },

@@ -7,6 +7,7 @@
  * core's and are reached through what a view is handed.
  */
 import type { ComponentType } from "react"
+import type { DefaultKindOptions, RefKind } from "../cite/core/index.ts"
 import type { CiteTemplate } from "../cite/templates.tsx"
 
 /** One open window, as the server holds it (module.Window). */
@@ -106,6 +107,7 @@ export interface ModuleCardOutcome {
 
 /** What a module's card renderer receives: the card, how to answer it, and the module's routes. */
 export interface CardProps {
+  desk: Desk
   card: ModuleCard
   respond: (outcome: ModuleCardOutcome) => Promise<void>
   api: ModuleAPI
@@ -121,6 +123,10 @@ export interface ModuleWeb {
   cards?: Record<string, ComponentType<CardProps>>
   /** Fixed-slot Cite previews, by reference kind. Installed only while this module is selected. */
   citeTemplates?: Record<string, CiteTemplate>
+  /** Pure scanners, instantiated with the page's live Cite configuration. */
+  citeKinds?: (options: DefaultKindOptions) => readonly RefKind[]
+  /** One optional contribution, mounted by the desktop for its lifetime. */
+  desktop?: ComponentType<DesktopContributionProps>
   /**
    * Drawn once over the whole page, whatever window is in front: for something that must
    * reach the owner anywhere (a queue that opens itself as a modal). Keep it small; it is
@@ -185,4 +191,24 @@ export interface Mark {
   status: "open" | "resolved"
   created: string
   replies?: { body: string; author: string; created: string }[]
+}
+
+/** Canvas pixels reserved by a desktop contribution. Multiple reservations use the maximum
+ * on each edge (shared strips, not stacked strips); omitted/negative/non-finite values mean zero.
+ * Reservations are scoped to the contribution and removed automatically when it unmounts.
+ */
+export interface CanvasInsets {
+  top?: number
+  right?: number
+  bottom?: number
+  left?: number
+}
+export interface DesktopContributionProps {
+  api: ModuleAPI
+  desk: Desk
+  narrow: boolean
+  /** Portal targets owned by the host. Canvas is the positioning/bounds container, before insets. */
+  toolbar: HTMLElement
+  canvas: HTMLElement
+  reserveInsets(insets: CanvasInsets): void
 }

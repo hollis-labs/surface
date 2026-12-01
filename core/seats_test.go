@@ -38,7 +38,7 @@ func TestSeatsAreMoreNaniteAgentsOnTheWire(t *testing.T) {
 		}
 	}
 	t.Setenv("SURFACE_SEATS_DIR", seats)
-	app, err := New(t.Context(), Options{Name: "seatapp", Title: "Seats", DataDir: t.TempDir(), Modules: []string{"scratch"}})
+	app, err := New(t.Context(), Options{Name: "seatapp", Title: "Seats", DataDir: t.TempDir(), Modules: []string{"contextfixture"}})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -80,7 +80,7 @@ func TestSeatsAreMoreNaniteAgentsOnTheWire(t *testing.T) {
 	if !strings.Contains(req, "UNIQUE-SEAT-INSTRUCTION") {
 		t.Error("the seat did not answer from its own folder")
 	}
-	if !strings.Contains(req, "scratch_add") {
+	if !strings.Contains(req, "fixture_capture") {
 		t.Error("the seat does not have the app's tools")
 	}
 	if i := strings.Index(req, "standing_update"); i >= 0 {

@@ -100,20 +100,29 @@ export function machines(): Machines {
   return machinesNow
 }
 
-export const registry = createDefaultRefRegistry({
+export const citeKindOptions = {
   repoShortcuts: () => config.repo_shortcuts ?? undefined,
   machines,
   artifacts: () => ({ url: config.artifacts_url, previewDomain: config.preview_domain }),
-})
+}
+export const registry = createDefaultRefRegistry(citeKindOptions)
+
+/** Scanners changed with the selected composition; redraw already mounted text. */
+export function citeKindsChanged() {
+  configVersion++
+  for (const fn of configListeners) fn()
+}
 
 function serverResolver(kind: string): KindResolver {
   return {
-    async resolveMany(canonicals) {
+    async resolveMany(canonicals, { signal }) {
       // One id= each: an id may hold a comma (a file name).
       const ids = canonicals.map((c) => `&id=${encodeURIComponent(c)}`).join("")
       const out = await call<{ results: Record<string, RefEntity | null> }>(
         "GET",
         `/api/cite/resolve?kind=${encodeURIComponent(kind)}${ids}`,
+        undefined,
+        { signal },
       )
       const mapped: Record<string, ResolveOutcome | undefined> = {}
       for (const id of canonicals) {
@@ -136,11 +145,15 @@ const emit = () => {
 }
 let unsubscribe = client.subscribe(emit)
 let started: Promise<void> | null = null
+let generation = 0
 
 /** Ask the server what it resolves. Called once when the page is ready; safe to call again. */
-export function initCite(): Promise<void> {
-  started ??= call<{ kinds: ServerKind[]; config?: CiteConfig }>("GET", "/api/cite")
+export function initCite(reload = false): Promise<void> {
+  if (!reload && started) return started
+  const current = ++generation
+  started = call<{ kinds: ServerKind[]; config?: CiteConfig }>("GET", "/api/cite")
     .then((state) => {
+      if (current !== generation) return
       setConfig(state.config ?? {})
       kinds = new Map(state.kinds.map((k) => [k.kind, k]))
       unsubscribe()
@@ -154,18 +167,31 @@ export function initCite(): Promise<void> {
       emit()
     })
     .catch(() => {
-      started = null
+      if (current === generation) started = null
     })
   return started ?? Promise.resolve()
 }
 
-// The Cite config file changed: load the kinds and the config again, so text is read with the new
-// values without a reload. (Called once, from the module scope; the page has one Cite.)
-if (typeof window !== "undefined") {
-  onEvent("cite.config", () => {
-    started = null
-    void initCite()
+/** Page-owned event subscription; removed on unmount, including pending async loads. */
+export function watchCiteConfig(): () => void {
+  let live = true
+  const remove = onEvent("cite.config", () => {
+    void initCite(true)
   })
+  return () => {
+    if (!live) return
+    live = false
+    remove()
+    generation++
+    started = null
+    unsubscribe()
+    client.dispose()
+    client = createRefResolverClient({ resolvers: {} })
+    unsubscribe = client.subscribe(emit)
+    kinds = new Map()
+    setConfig({})
+    emit()
+  }
 }
 
 /** Whether a kind has a record behind it that this app can look up. */
@@ -187,7 +213,11 @@ export function useRefState(kind: string, canonical: string, fetch: boolean): Re
     () => version,
   )
   const state = client.get(kind, canonical)
-  if (fetch && state.status === "idle") queueMicrotask(() => client.request([{ kind, canonical }]))
+  const current = client
+  if (fetch && state.status === "idle")
+    queueMicrotask(() => {
+      if (client === current) current.request([{ kind, canonical }])
+    })
   return state
 }
 

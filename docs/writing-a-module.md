@@ -497,7 +497,7 @@ The bundled consumers are Ops (`ops.workstream`, `ops.agent`, `ops.host`, `ops.f
 Registry (`registry.record`), Trackers (`tracker.list`, `tracker.item`), Align
 (`align.proposal`, `align.droppad`) and Work (`work.item`). Ref parsers are contributed by
 those modules and by Files, Frag and Tether. The Go capability and parser APIs are additive;
-page scanner and entity renderer ownership still need separate contributions.
+page scanners and renderers are contributed by their selected web entries.
 
 ## Add it to an app
 
@@ -529,3 +529,68 @@ no optional Go imports or module web entries.
 
 `module/moduletest` gives a module a Host without the core. The seam test (`module/seam_test.go`) fails if a
 module imports anything of Surface but `module` and the helpers beside it: `module/tetherlink` (reaching Tether: Caster, Torque, mail, over MCP), `module/collab` (Caster's collab namespace as Basalisk keeps it, collab/v1: documents with revisions, conflicts and marks, so Desk and Basalisk share them) and the test helpers `module/moduletest` and `module/collab/collabtest`.
+
+### Reference scanners and entity renderers
+
+`ModuleWeb.citeKinds(options)` returns the module's pure `RefKind` scanners. The page installs
+these with `cards` and `citeTemplates` only for modules that are both compiled and selected by
+`/api/app`. Cleanup removes them when the composition changes or the page unmounts. Duplicate
+owners fail installation and roll back the contributions already installed.
+
+A kind can implement `parseTach(service, id)` for its `tach:` aliases. The page decodes the
+protocol; the module validates the decoded ID and returns its canonical value or `null`.
+Keep scanners pure and bounded. The public SDK exports `matches`, `isWordChar`, `trimTrailing`
+and `createPrefixKind` for the common scanning rules. The options contain live configuration
+readers; read them when scanning so Cite config reloads take effect. Explicit caller options
+continue to take precedence over scanner defaults.
+
+For an entity card, declare its existing wire kind in `ModuleWeb.cards` and use the SDK's
+`createEntityCardRenderer({ body, open, match })` helper. `open` returns a command target;
+`match` optionally recognizes legacy aliases in entity payloads. The page owns questions, outcomes,
+late answers, drafts, hydration and dismissal; the module owns its body and open command.
+The same contributed renderer supplies a body inside a mixed `entity` card, retaining one
+shared question and footer. Unknown or absent contributions retain the generic fallback.
+The Ops, Registry and Trackers entries demonstrate this without importing page internals.
+### A desktop contribution
+
+`ModuleWeb.desktop` is one optional component, mounted by Desktop with the owning module's
+`api`, the `desk`, `narrow`, and two DOM portal targets: `toolbar` and `canvas`. Use
+`createPortal` to draw into either placement. The canvas is the positioning and bounds
+container before reservations; the host owns its layout, while the contribution owns its
+status, measurement, interactions, and persistence. `overlay` still means the whole-page
+placement outside the canvas.
+
+Call `reserveInsets({right: 312})` (pixel values) to reserve a shared edge strip for windows.
+Each contribution replaces its own reservation. The host combines reservations with the
+maximum on each edge, independent of module order; these are shared strips, not stacked
+panels. Omitted, negative, or non-finite values count as zero. Contributions sharing an edge
+must arrange their content within that shared strip. The host removes a reservation and
+its toolbar/canvas content when the contribution unmounts. Reserve `{}` when it closes or
+when narrow mode should use the full canvas. Align uses 312px side strips and a 202px bottom
+strip, retaining its existing placement storage key and narrow/floating/docked behavior.
+
+Use manifest commands and `Host.Events` for command/shortcut interactions. Align retains
+`droppad.toggle` / Ctrl+Alt+D and publishes `align.droppad.toggle`; no client command
+registration is needed. `useDesktopContribution(moduleID)` reports whether that module's
+desktop contribution is mounted, so optional actions can follow its lifetime.
+
+The optional Workflows developer composition explicitly depends on Align and Trackers web
+implementations for its demos. `moduleApi(id)` binds routes for such compositions; don't
+pass the composition's own API into another module's implementation. Requests sources bind
+the owning API and use module-local expanded views.
+
+For object actions, register with `registerObjectAction` from the mounted owning
+implementation and return its disposer from the effect. Registry replacement and
+removal invalidate retained action/child callbacks; an old disposer cannot remove
+a newer registration with the same ID. The module still owns cancellation of work
+already in flight. Align stops queued writes and late feedback when its DropPad
+instance leaves; an HTTP write already issued may finish on the server.
+
+`getObjectActions` and `useObjectActions` accept `{excludeBuiltins: true}` for inline
+placements that expose only applicable module actions. The chat reference tray
+uses `ObjectRef {kind: "surface.reference-tray", id: card.id, meta: {refs: string[]}}`
+and keeps its existing small ghost-button treatment. Modules own predicates,
+labels, icons, conversions and callbacks; the tray never constructs module events.
+Align preserves `builtin.send-droppad` as its single-object compatibility ID and
+registers `align.droppad.add-references` for the tray. Both await persistence before
+reporting success. The private toolbar/drop event stays entirely within Align.

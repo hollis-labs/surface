@@ -56,35 +56,33 @@ import {
 } from "./store.ts"
 import { CiteSlotVisual, resolveCiteSlots } from "./templates.tsx"
 
+// Kinds contribute icon tokens; the page only maps tokens to glyphs.
 const ICONS: Record<string, LucideIcon> = {
-  "torque.task": ListChecks,
-  "torque.epic": Layers,
-  "torque.project": Layers,
-  "torque.sprint": Layers,
-  "torque.plan": Layers,
-  "tesseract.item": Brain,
-  "tesseract.key": Brain,
-  "tether.agent": Bot,
-  "tether.message": Mail,
-  "caster.doc": NotebookText,
-  "work.item": Target,
-  "registry.record": Boxes,
-  "ops.workstream": Radar,
-  "align.proposal": Layers,
-  "align.droppad": Folder,
-  "tracker.list": ListChecks,
-  "tracker.item": ListChecks,
-  "usage.account": Radar,
-  [FORGE_PR_KIND]: GitPullRequest,
-  [FORGE_COMMIT_KIND]: GitCommitHorizontal,
-  path: FileText,
-  "path.relative": FileText,
-  url: Link2,
-  "fragments.fragment": Zap,
-  artifact: Package,
-  "artifact.preview": Radio,
+  task: ListChecks,
+  epic: Layers,
+  project: Layers,
+  sprint: Layers,
+  plan: Layers,
+  memory: Brain,
+  agent: Bot,
+  message: Mail,
+  document: NotebookText,
+  target: Target,
+  registry: Boxes,
+  radar: Radar,
+  compass: Layers,
+  folder: Folder,
+  "list-todo": ListChecks,
+  gauge: Radar,
+  "git-pull-request": GitPullRequest,
+  "git-commit-horizontal": GitCommitHorizontal,
+  file: FileText,
+  link: Link2,
+  fragment: Zap,
+  package: Package,
+  radio: Radio,
 }
-export const iconFor = (kind: string): LucideIcon => ICONS[kind] ?? Link2
+export const iconFor = (kind: string): LucideIcon => ICONS[registry.get(kind)?.icon ?? ""] ?? Link2
 
 const clip = (s: string, n: number) => (s.length > n ? `${s.slice(0, n - 1)}…` : s)
 

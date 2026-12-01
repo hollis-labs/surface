@@ -19,7 +19,7 @@ export type CardResolution<C> =
 
 export interface CardRegistry<C> {
   /** Registers a renderer. The same kind and version twice throws: order never decides. */
-  register(kind: string, version: string, component: C): void
+  register(kind: string, version: string, component: C): () => void
   resolve(kind: string, version?: string): CardResolution<C>
   kinds(): readonly string[]
 }
@@ -32,6 +32,13 @@ export function createCardRegistry<C>(): CardRegistry<C> {
       if (versions.has(version)) throw new Error(`cards: ${kind}@${version} is registered twice`)
       versions.set(version, component)
       table.set(kind, versions)
+      let active = true
+      return () => {
+        if (!active || versions.get(version) !== component) return
+        active = false
+        versions.delete(version)
+        if (!versions.size) table.delete(kind)
+      }
     },
     resolve(kind, version = "1") {
       const versions = table.get(kind)

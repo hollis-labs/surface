@@ -5,6 +5,11 @@ One version for the whole of Surface: the registry at the tag, the Go module and
 
 ## Unreleased
 
+- Module ownership: Align/Drop Pad and Trackers implementations now live with their modules. Align owns the `align` and `proposal` card renderers and the unchanged `droppad.toggle` command/shortcut. Saved `surface.align`, `surface.droppad`, and `surface.trackers` links resolve through explicit module views.
+- Developer demos: `surface.workflows` is now registered by the optional Workflows composition. Its Align, Drop Pad, Trackers, and golden workflow tabs remain available. The `workflows/golden-samples` and `cards/align-proposal` demo addresses move out of the generic Components catalogue into that developer view; registry component specimens remain in Components.
+
+- The page installs optional entity-card bodies, reference scanners and Cite templates only from selected modules, with cleanup and stale-callback protection. Core tests use synthetic fixtures; real-module behavior remains in integration coverage.
+
 - Modules contribute Requests sources through `ModuleWeb.requestSources`, with their owning API, cancellation, actions and expanded content. Align proposals and chat approvals move out of the core queue implementation; core cards and queue/navigation protections remain.
 - Module manifests own entity-card capabilities and reference parsers; core schemas, validation and resolution use only selected module declarations. Unknown cards retain generic storage fallback.
 

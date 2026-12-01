@@ -43,7 +43,7 @@ func init() { module.Register(theReadyMod) }
 func TestReadyzIsTheWorstModuleAndStatusOnly(t *testing.T) {
 	t.Setenv("SURFACE_AGENT_CONFIG", filepath.Join(t.TempDir(), "absent.json"))
 	ctx := context.Background()
-	app, err := New(ctx, Options{Name: "readytest", Title: "Ready", DataDir: t.TempDir(), Modules: []string{"scratch", "readyprobe"}})
+	app, err := New(ctx, Options{Name: "readytest", Title: "Ready", DataDir: t.TempDir(), Modules: []string{"contextfixture", "readyprobe"}})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -87,7 +87,7 @@ func TestReadyzIsTheWorstModuleAndStatusOnly(t *testing.T) {
 func TestIdentityEventsStayInTheProcess(t *testing.T) {
 	t.Setenv("SURFACE_AGENT_CONFIG", filepath.Join(t.TempDir(), "absent.json"))
 	ctx := context.Background()
-	app, err := New(ctx, Options{Name: "eventstest", Title: "Events", DataDir: t.TempDir(), Modules: []string{"scratch"}})
+	app, err := New(ctx, Options{Name: "eventstest", Title: "Events", DataDir: t.TempDir(), Modules: []string{"contextfixture"}})
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 /** Source style gate. Theme tokens are defined only in registry/theme; generated copies
  * are checked by ui verify. A baseline records existing debt, never permission to add it.
- * --update can only remove debt. The initial baseline is bootstrapped once by comparing
+ * Normal --update can only remove debt; reviewed relocations use the provenance ledger.
+ * The initial baseline is bootstrapped once by comparing
  * both source trees with the same scanner; subsequent revisions compare committed debt.
  */
 import { execFileSync } from "node:child_process"
@@ -9,6 +10,7 @@ import { existsSync, readFileSync, writeFileSync } from "node:fs"
 import { resolve } from "node:path"
 import { fileURLToPath } from "node:url"
 import ts from "typescript"
+import { relocationCeiling } from "./style-relocations.mjs"
 
 export const baselinePath = "style-baseline.json"
 const sourcePath = (p) =>
@@ -26,13 +28,30 @@ function ruleFor(token) {
   if (fixedColor.test(token)) return "fixed-palette"
 }
 const styleOverride = (token) =>
-  /(?:^|:)(?:type-|text-|font-|bg-|rounded(?:-|$)|shadow(?:-|$)|border-(?![0-9]+(?:$|\/)|[trblxyse](?:-|$)))/.test(token)
+  /(?:^|:)(?:type-|text-|font-|bg-|rounded(?:-|$)|shadow(?:-|$)|border-(?![0-9]+(?:$|\/)|[trblxyse](?:-|$)))/.test(
+    token,
+  )
 const densityOverride = (token) => /(?:^|:)(?:h-|size-|p(?:[xytrblse])?-)/.test(token)
 
 export function scanSource(path, text) {
+  return scan(path, text)
+}
+
+/** Proof scanner only: normal diagnostics and classification are unchanged. */
+export function relocationFindings(path, text, legacyComponents = {}) {
+  return scan(path, text, { legacyComponents })
+}
+
+function scan(path, text, proof) {
   const findings = []
-  const add = (rule, token, node) =>
-    findings.push({ path, rule, token, line: node ? sf.getLineAndCharacterOfPosition(node.getStart(sf)).line + 1 : 1 })
+  const add = (rule, token, node, witness = node) => {
+    const finding = { path, rule, token, line: node ? sf.getLineAndCharacterOfPosition(node.getStart(sf)).line + 1 : 1 }
+    if (proof) {
+      finding.evidence = evidence(witness)
+      finding.witness = witness.getText(sf)
+    }
+    findings.push(finding)
+  }
   if (path.endsWith(".css")) {
     for (const match of text.matchAll(
       /\b(font-size|letter-spacing|line-height|border-radius|box-shadow)\s*:\s*([^;}]+)/g,
@@ -55,6 +74,8 @@ export function scanSource(path, text) {
     path.endsWith("x") ? ts.ScriptKind.TSX : ts.ScriptKind.TS,
   )
   const components = new Map()
+  const componentOrigins = new Map()
+  const origin = (specifier) => specifier.replace(/^.*(?:components|registry)\/ui\//, "ui/")
   const declarations = new Map()
   for (const s of sf.statements) {
     if (
@@ -63,8 +84,52 @@ export function scanSource(path, text) {
     ) {
       const bindings = s.importClause?.namedBindings
       if (bindings && ts.isNamedImports(bindings))
-        for (const e of bindings.elements) components.set(e.name.text, e.propertyName?.text || e.name.text)
+        for (const e of bindings.elements) {
+          components.set(e.name.text, e.propertyName?.text || e.name.text)
+          componentOrigins.set(e.name.text, origin(s.moduleSpecifier.text))
+        }
     }
+  }
+  for (const [local, binding] of Object.entries(proof?.legacyComponents ?? {})) {
+    components.set(local, binding.component)
+    componentOrigins.set(local, origin(binding.registry))
+  }
+  // Tokenize AST expressions, preserving string contents and operators but ignoring
+  // formatting/comments. Follow local constants so changing a class binding cannot
+  // borrow the unchanged identifier's evidence. No candidate-supplied text rewrites.
+  const evidence = (node, seen = new Set()) => {
+    if (!node) return ""
+    // A literal's enclosing expression decides when/how it styles an element.
+    // Preserve that expression for intrinsic elements too, not just registry controls.
+    for (let parent = node; parent && parent !== sf; parent = parent.parent) {
+      if (ts.isJsxAttribute(parent) || ts.isPropertyAssignment(parent) || ts.isVariableDeclaration(parent)) {
+        node = ts.isVariableDeclaration(parent) ? parent.initializer : parent
+        break
+      }
+    }
+    const scanner = ts.createScanner(ts.ScriptTarget.Latest, true, ts.LanguageVariant.JSX, node.getText(sf))
+    const tokens = []
+    while (scanner.scan() !== ts.SyntaxKind.EndOfFileToken) tokens.push([scanner.getToken(), scanner.getTokenText()])
+    const bindings = new Map()
+    const visit = (child) => {
+      if (ts.isIdentifier(child) && declarations.has(child.text) && !seen.has(child.text))
+        bindings.set(child.text, evidence(declarations.get(child.text), new Set([...seen, child.text])))
+      ts.forEachChild(child, visit)
+    }
+    visit(node)
+    let context = ""
+    for (let parent = node; parent && parent !== sf; parent = parent.parent) {
+      if (ts.isJsxAttribute(parent)) {
+        const tag = parent.parent.parent.tagName.getText(sf)
+        context = `jsx:${componentOrigins.get(tag) || "intrinsic"}:${components.get(tag) || tag}:${parent.name.getText(sf)}`
+        break
+      }
+      if (ts.isPropertyAssignment(parent) || ts.isVariableDeclaration(parent)) {
+        context = `${ts.SyntaxKind[parent.kind]}:${parent.name.getText(sf)}`
+        break
+      }
+    }
+    return JSON.stringify({ context, tokens, bindings: [...bindings].sort(([a], [b]) => a.localeCompare(b)) })
   }
   const collect = (node) => {
     if (ts.isVariableDeclaration(node) && ts.isIdentifier(node.name) && node.initializer)
@@ -112,8 +177,12 @@ export function scanSource(path, text) {
         add("inline-style-value", `${node.name.getText(sf)}:${value.getText(sf)}`, node)
       }
     }
-    if (modulePath(path) && ts.isIdentifier(node) && /^(localStorage|sessionStorage)$/.test(node.text))
-      add("browser-storage", node.text, node)
+    if (modulePath(path) && ts.isIdentifier(node) && /^(localStorage|sessionStorage)$/.test(node.text)) {
+      let use = node
+      while (use.parent && (ts.isPropertyAccessExpression(use.parent) || ts.isCallExpression(use.parent)))
+        use = use.parent
+      add("browser-storage", node.text, node, use)
+    }
     if (ts.isJsxSelfClosingElement(node) || ts.isJsxOpeningElement(node)) {
       const name = node.tagName.getText(sf)
       const component = components.get(name)
@@ -124,7 +193,7 @@ export function scanSource(path, text) {
         for (const value of literals(attr("className")?.initializer))
           for (const token of value.split(/\s+/).filter(Boolean)) {
             if (styleOverride(token) || (/^(Button|Badge|Input|Kbd)$/.test(component) && densityOverride(token)))
-              add("component-restyle", `${component}:${token}`, node)
+              add("component-restyle", `${component}:${token}`, node, attr("className"))
           }
         if (
           component === "Button" &&
@@ -132,7 +201,7 @@ export function scanSource(path, text) {
           !attr("aria-label") &&
           !attr("aria-labelledby")
         )
-          add("icon-name", "Button:icon", node)
+          add("icon-name", "Button:icon", node, attr("size"))
       }
     }
     ts.forEachChild(node, walk)
@@ -187,7 +256,7 @@ export function scanTree(root, ref) {
     return scanSource(path, text)
   })
 }
-export function run(root, { base, update = false } = {}) {
+export function run(root, { base, update = false, audit = [] } = {}) {
   const current = countFindings(scanTree(root))
   base ||= process.env.STYLE_BASE_REF || git(root, ["merge-base", "HEAD", "origin/main"])
   // Missing or invalid refs fail closed. Bootstrap only when that valid source revision
@@ -204,7 +273,8 @@ export function run(root, { base, update = false } = {}) {
     ? JSON.parse(readFileSync(resolve(root, baselinePath), "utf8"))
     : { version: 1, files: {} }
   if (baseline.version !== 1 || !baseline.files) throw new Error("invalid style baseline")
-  const errors = [...differences(current, previous, "base"), ...differences(baseline, previous, "base baseline")]
+  const ceiling = relocationCeiling(root, base, previous, { scanSource, relocationFindings }, audit)
+  const errors = [...differences(current, ceiling, "base"), ...differences(baseline, ceiling, "base baseline")]
   if (update) {
     if (errors.length) throw new Error(errors.join("\n"))
     writeFileSync(resolve(root, baselinePath), `${JSON.stringify(current, null, 2)}\n`)
@@ -219,12 +289,17 @@ export function run(root, { base, update = false } = {}) {
 }
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   try {
+    if (process.argv.includes("--relocation-audit") && process.argv.includes("--update"))
+      throw new Error("--relocation-audit is read-only; cannot combine with --update")
     const i = process.argv.indexOf("--base")
+    const audit = []
     const result = run(process.cwd(), {
+      audit,
       base: i < 0 ? undefined : process.argv[i + 1],
       update: process.argv.includes("--update"),
     })
-    console.log(`style-check: passed (${result.findings} existing findings in ${result.files} files; no new debt)`)
+    if (process.argv.includes("--relocation-audit")) console.log(JSON.stringify({ occurrences: audit }, null, 2))
+    else console.log(`style-check: passed (${result.findings} existing findings in ${result.files} files; no new debt)`)
   } catch (error) {
     console.error(`style-check: ${error.message}`)
     process.exitCode = 1

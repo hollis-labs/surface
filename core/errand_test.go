@@ -37,7 +37,7 @@ func TestAModulesAroundAndErrand(t *testing.T) {
 	t.Setenv("SURFACE_AGENT_RUNNER", "scripted")
 	t.Setenv("SURFACE_AGENT_SCRIPT_DELAY", "0s")
 	ctx := context.Background()
-	app, err := New(ctx, Options{Name: "errands", Title: "Errands", DataDir: t.TempDir(), Modules: []string{"scratch", "errandtest"}})
+	app, err := New(ctx, Options{Name: "errands", Title: "Errands", DataDir: t.TempDir(), Modules: []string{"contextfixture", "errandtest"}})
 	if err != nil {
 		t.Fatal(err)
 	}

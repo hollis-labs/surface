@@ -111,7 +111,7 @@ func TestAgentMailboxDeliversMailOnceAsANoticeTurn(t *testing.T) {
 	}
 	tether.send("mail-1", "MAILBOX-SUBJECT-ONE")
 
-	app, err := New(t.Context(), Options{Name: "mailtest", DataDir: t.TempDir(), Modules: []string{"scratch"}})
+	app, err := New(t.Context(), Options{Name: "mailtest", DataDir: t.TempDir(), Modules: []string{"contextfixture"}})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -188,7 +188,7 @@ func TestIdentityWithoutMailboxConfigSaysWhatIsMissing(t *testing.T) {
 	if err = os.WriteFile(filepath.Join(seat, "host.yaml"), []byte("kind: embedded\nlifetime: application\napplication_id: mailmissing\nidentity:\n  tether: msg://agent/agent-mux/agt_mailtest2\n"), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	app, err := New(t.Context(), Options{Name: "mailmissing", DataDir: t.TempDir(), Modules: []string{"scratch"}})
+	app, err := New(t.Context(), Options{Name: "mailmissing", DataDir: t.TempDir(), Modules: []string{"contextfixture"}})
 	if err == nil {
 		err = app.Start(t.Context())
 		t.Cleanup(func() { _ = app.Stop(context.Background()) })

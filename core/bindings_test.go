@@ -37,7 +37,7 @@ func TestBindingSnapshotsPrunedAtBootAndRebind(t *testing.T) {
 		return len(entries)
 	}
 	seed(0)
-	app, err := New(ctx, Options{Name: "binding-prune", DataDir: data, Modules: []string{"scratch"}})
+	app, err := New(ctx, Options{Name: "binding-prune", DataDir: data, Modules: []string{"contextfixture"}})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -55,7 +55,7 @@ func TestBindingSnapshotsPrunedAtBootAndRebind(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	body, _ := json.Marshal(map[string]any{"value": map[string]string{"scratch": dir}})
+	body, _ := json.Marshal(map[string]any{"value": map[string]string{"contextfixture": dir}})
 	if code := do(t, srv, "PUT", "/api/settings/agent.bindings", string(body), nil); code != 200 {
 		t.Fatalf("bind: %d", code)
 	}
@@ -67,7 +67,7 @@ func TestBindingSnapshotsPrunedAtBootAndRebind(t *testing.T) {
 func TestAgentBindingsValidationPersistenceAndReset(t *testing.T) {
 	ctx := context.Background()
 	data := t.TempDir()
-	app, err := New(ctx, Options{Name: "bindings", DataDir: data, Modules: []string{"scratch"}})
+	app, err := New(ctx, Options{Name: "bindings", DataDir: data, Modules: []string{"contextfixture"}})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -93,12 +93,12 @@ func TestAgentBindingsValidationPersistenceAndReset(t *testing.T) {
 		raw, _ := json.Marshal(map[string]any{"value": v})
 		return do(t, srv, "PUT", "/api/settings/agent.bindings", string(raw), nil)
 	}
-	for _, bad := range []any{nil, "bad", map[string]any{"scratch": 9}, map[string]string{"missing": dir}, map[string]string{"scratch": ""}, map[string]string{"scratch": filepath.Join(dir, "missing")}} {
+	for _, bad := range []any{nil, "bad", map[string]any{"contextfixture": 9}, map[string]string{"missing": dir}, map[string]string{"contextfixture": ""}, map[string]string{"contextfixture": filepath.Join(dir, "missing")}} {
 		if code := set(bad); code != 422 {
 			t.Fatalf("invalid binding %v: %d", bad, code)
 		}
 	}
-	if code := set(map[string]string{"scratch": dir}); code != 200 {
+	if code := set(map[string]string{"contextfixture": dir}); code != 200 {
 		t.Fatalf("bind: %d", code)
 	}
 	var st struct {
@@ -109,7 +109,7 @@ func TestAgentBindingsValidationPersistenceAndReset(t *testing.T) {
 		t.Fatalf("state: %+v", st)
 	}
 	// Invalid replacement must preserve the previous binding.
-	if code := set(map[string]string{"scratch": "relative"}); code != 422 {
+	if code := set(map[string]string{"contextfixture": "relative"}); code != 422 {
 		t.Fatalf("bad replacement: %d", code)
 	}
 	do(t, srv, "GET", "/api/agent/profiles", "", &st)
@@ -139,7 +139,7 @@ func TestAgentBindingsAreValidatedAgainAtBoot(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	opts := Options{Name: "binding-boot", DataDir: data, Modules: []string{"scratch"}}
+	opts := Options{Name: "binding-boot", DataDir: data, Modules: []string{"contextfixture"}}
 	app, err := New(ctx, opts)
 	if err != nil {
 		t.Fatal(err)
@@ -147,7 +147,7 @@ func TestAgentBindingsAreValidatedAgainAtBoot(t *testing.T) {
 	if err = app.Start(ctx); err != nil {
 		t.Fatal(err)
 	}
-	if err = app.k.Settings().Set(ctx, "agent.bindings", map[string]string{"scratch": dir}); err != nil {
+	if err = app.k.Settings().Set(ctx, "agent.bindings", map[string]string{"contextfixture": dir}); err != nil {
 		t.Fatal(err)
 	}
 	if err = app.Stop(ctx); err != nil {
@@ -161,7 +161,7 @@ func TestAgentBindingsAreValidatedAgainAtBoot(t *testing.T) {
 		t.Fatalf("valid binding did not survive restart: %v", err)
 	}
 	value, _ := restarted.k.Settings().Get("agent.bindings")
-	if value.(map[string]any)["scratch"] != dir {
+	if value.(map[string]any)["contextfixture"] != dir {
 		t.Fatal("binding was not persisted")
 	}
 	if err = restarted.Stop(ctx); err != nil {

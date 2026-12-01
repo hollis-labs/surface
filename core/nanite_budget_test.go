@@ -32,7 +32,7 @@ func TestNaniteDailyBudgetRefusalAndOwnerStopAll(t *testing.T) {
 	if err = os.WriteFile(filepath.Join(dir, "host.yaml"), []byte("kind: embedded\nlifetime: application\napplication_id: budgettest\nruntime:\n  provider: anthropic\n  daily_token_budget: 100\n"), 0600); err != nil {
 		t.Fatal(err)
 	}
-	app, err := New(t.Context(), Options{Name: "budgettest", DataDir: t.TempDir(), Modules: []string{"scratch"}})
+	app, err := New(t.Context(), Options{Name: "budgettest", DataDir: t.TempDir(), Modules: []string{"contextfixture"}})
 	if err != nil {
 		t.Fatal(err)
 	}

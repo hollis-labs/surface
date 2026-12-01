@@ -32,21 +32,16 @@ import { setOpenedFromChat } from "../cards/store"
 import { WindowCiteDrawer } from "../cite/record.tsx"
 import { Icon, type ModuleWeb, useSetting } from "../sdk"
 import { call, getSetting, isConnected, onConnection, setSetting } from "../sdk/runtime"
+import type { CanvasInsets } from "../sdk/types"
 import { AttentionBadge } from "./AttentionBadge"
 import { paletteHidden, rootEntries, unplacedGroup } from "./appMenu"
 import { useAttention } from "./attention"
 import { BarButton, BarTip } from "./BarButton"
 import { ConfirmHost } from "./Confirm"
+import { combineCanvasInsets } from "./canvas-insets"
 import { clientCommands, jumpTo, runClient } from "./commands"
 import { useComposing } from "./composing"
-import {
-  DropPadBarButton,
-  type DropPadDock,
-  DropPadOverlay,
-  type DropPadStatus,
-  loadDropPadPlace,
-  toggleDropPad,
-} from "./DropPadOverlay"
+import { DesktopContribution } from "./DesktopContributions"
 import { GhostCursor } from "./GhostCursor"
 import { InboxBadge } from "./InboxBadge"
 import { matches, parseKeys, showKeys } from "./keys"
@@ -121,17 +116,18 @@ export function Desktop({ modules }: DesktopProps) {
   const manifest = app()
   const [palette, setPalette] = useState(false)
   const [menu, setMenu] = useState(false)
-  const [dropPadDock, setDropPadDock] = useState<DropPadDock>(null)
-  const [dropPadStatus, setDropPadStatus] = useState<DropPadStatus>(() => {
-    const initial = loadDropPadPlace()
-    return {
-      hidden: initial.hidden,
-      open: !initial.hidden && initial.open,
-      showing: !initial.hidden,
-      count: 0,
-      title: "Scratch",
-    }
-  })
+  const [toolbar, setToolbar] = useState<HTMLDivElement | null>(null)
+  const [canvas, setCanvas] = useState<HTMLDivElement | null>(null)
+  const [reservations, setReservations] = useState<Record<string, CanvasInsets>>({})
+  const reserve = useCallback((id: string, insets: CanvasInsets | null) => {
+    setReservations((prev) => {
+      const next = { ...prev }
+      if (insets) next[id] = insets
+      else delete next[id]
+      return next
+    })
+  }, [])
+  const insets = combineCanvasInsets(Object.values(reservations))
   // A phone or a slim window: one window at a time, with a switcher in the bar (narrow.ts).
   const narrow = useNarrow()
   const [agentOpen, setAgentOpen] = useState(() => {
@@ -182,7 +178,6 @@ export function Desktop({ modules }: DesktopProps) {
       toggleAgent,
       toggleMenu: () => setMenu((m) => !m),
       toggleBar: topBar.toggle,
-      toggleDropPad,
     }),
     [toggleAgent, topBar.toggle],
   )
@@ -502,7 +497,7 @@ export function Desktop({ modules }: DesktopProps) {
           onClick={() => toggleAgent()}
         />
 
-        <DropPadBarButton status={dropPadStatus} />
+        <div ref={setToolbar} className="contents" />
 
         {hasChat && (
           <BarButton
@@ -545,17 +540,18 @@ export function Desktop({ modules }: DesktopProps) {
         )}
         {/* isolate: the windows' stacking order stays inside the canvas, under the bar and the overlays. */}
         <div
-          data-dock={dropPadDock ?? undefined}
-          className={`relative isolate size-full overflow-hidden bg-desk transition-[padding] duration-150 ${
-            dropPadDock === "right"
-              ? "pr-[312px]"
-              : dropPadDock === "left"
-                ? "pl-[312px]"
-                : dropPadDock === "bottom"
-                  ? "pb-[202px]"
-                  : ""
-          }`}
-          style={{ "--window-gap": `${gap}px` } as React.CSSProperties}
+          ref={setCanvas}
+          data-slot="desktop-canvas"
+          className="relative isolate size-full overflow-hidden bg-desk transition-[padding] duration-150"
+          style={
+            {
+              "--window-gap": `${gap}px`,
+              paddingTop: insets.top,
+              paddingRight: insets.right,
+              paddingBottom: insets.bottom,
+              paddingLeft: insets.left,
+            } as React.CSSProperties
+          }
         >
           <DeskBoundary rev={state.rev} onReset={() => act({ type: "layout", layout: state.layout })}>
             <WindowManager
@@ -579,7 +575,23 @@ export function Desktop({ modules }: DesktopProps) {
               {(id) => <WindowBody id={id} modules={modules} />}
             </WindowManager>
           </DeskBoundary>
-          <DropPadOverlay narrow={narrow} onDockStripChange={setDropPadDock} onStatusChange={setDropPadStatus} />
+          {toolbar &&
+            canvas &&
+            Object.entries(modules)
+              .sort(([a], [b]) => a.localeCompare(b))
+              .map(([id, mod]) =>
+                mod.desktop ? (
+                  <DesktopContribution
+                    key={id}
+                    id={id}
+                    component={mod.desktop}
+                    toolbar={toolbar}
+                    canvas={canvas}
+                    narrow={narrow}
+                    reserve={reserve}
+                  />
+                ) : null,
+              )}
         </div>
         <AdeGuide />
         <GhostCursor />
@@ -669,7 +681,10 @@ function WindowBody({ id, modules }: { id: string; modules: Record<string, Modul
   const state = useDeskState()
   const win = state.wins.find((w) => w.id === id)
   const focused = state.focus === id
-  const module = win?.module ?? ""
+  const view = win ? viewById(win.view) : undefined
+  // The current manifest owns route binding, including compatibility views restored
+  // from layouts whose stored module field predates an ownership move.
+  const module = view?.module ?? win?.module ?? ""
   const api = useMemo(() => moduleApi(module), [module])
   const pub = useMemo(() => (win ? toWin(win, focused ? win.id : "") : null), [win, focused])
   const body = useRef<HTMLDivElement>(null)
@@ -680,7 +695,6 @@ function WindowBody({ id, modules }: { id: string; modules: Record<string, Modul
   }, [])
   useComposing(body, id)
   if (!win || !pub) return null
-  const view = viewById(win.view)
   const Cmp = view ? modules[view.module]?.views[view.render.entry] : undefined
   return (
     <div

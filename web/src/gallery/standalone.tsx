@@ -29,7 +29,7 @@ const draft: string | true | undefined = job || (params.has("draft") ? true : un
 const fromHash = () => {
   const h = decodeURIComponent(window.location.hash.slice(1))
   if (draft && (h === "" || h === "draft")) return "draft"
-  return SECTIONS.some((s) => s.id === h) ? h : draft ? "draft" : "workflows"
+  return SECTIONS.some((s) => s.id === h) ? h : draft ? "draft" : "view-kit"
 }
 
 const tell = (section: string) => {

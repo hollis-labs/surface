@@ -15,3 +15,20 @@ test("a card resolves to its renderer, or to a miss that says why", () => {
   assert.deepEqual(r.resolve("mystery"), { ok: false, miss: { code: "unknown-kind", kind: "mystery", version: "1" } })
   assert.throws(() => r.register("choice", "1", "Again"), /registered twice/)
 })
+
+test("cleanup removes one version and stale cleanup cannot remove a remount", () => {
+  const registry = createCardRegistry<string>()
+  const remove = registry.register("item", "1", "same-renderer")
+  const removeV2 = registry.register("item", "2", "second-renderer")
+  remove()
+  assert.deepEqual(registry.resolve("item"), {
+    ok: false,
+    miss: { code: "version-skew", kind: "item", version: "1", known: ["2"] },
+  })
+  const remount = registry.register("item", "1", "same-renderer")
+  remove()
+  assert.equal(registry.resolve("item").ok, true)
+  remount()
+  removeV2()
+  assert.deepEqual(registry.resolve("item"), { ok: false, miss: { code: "unknown-kind", kind: "item", version: "1" } })
+})

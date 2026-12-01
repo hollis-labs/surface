@@ -19,7 +19,7 @@ func TestAScriptRunsAsATestAndAsADemo(t *testing.T) {
 	t.Setenv("SURFACE_AGENT_CONFIG", filepath.Join(t.TempDir(), "absent.json"))
 	ctx := context.Background()
 	app, err := New(ctx, Options{Name: "scripttest", Title: "Script test", DataDir: t.TempDir(),
-		Modules: []string{"scratch", "drafts", "browser", "builder"}})
+		Modules: []string{"contextfixture"}})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -41,15 +41,15 @@ func TestAScriptRunsAsATestAndAsADemo(t *testing.T) {
 	}
 
 	tour := `{"name":"tour","about":"A first look","steps":[
-		{"say":"This is Scratch, for quick notes.","do":[{"tool":"desk_open","input":{"view":"scratch"}}],"expect":{"focused":"scratch"},"hold_ms":5},
-		{"say":"The Builder composes ways of working.","do":[{"tool":"desk_open","input":{"view":"builder"}}],"point":[{"view":"builder"}],"zoom":true,"expect":{"open":["scratch","builder"],"focused":"builder"},"hold_ms":5},
-		{"say":"Scratch is still there.","await":{"kind":"open","view":"scratch"},"expect":{"tool":{"tool":"desk_windows"},"contains":"scratch"},"hold_ms":5}]}`
+		{"say":"This is Scratch, for quick notes.","do":[{"tool":"desk_open","input":{"view":"fixture.notes"}}],"expect":{"focused":"fixture.notes"},"hold_ms":5},
+		{"say":"The Builder composes ways of working.","do":[{"tool":"desk_open","input":{"view":"fixture.setup"}}],"point":[{"view":"fixture.setup"}],"zoom":true,"expect":{"open":["fixture.notes","fixture.setup"],"focused":"fixture.setup"},"hold_ms":5},
+		{"say":"Scratch is still there.","await":{"kind":"open","view":"fixture.notes"},"expect":{"tool":{"tool":"desk_windows"},"contains":"fixture.notes"},"hold_ms":5}]}`
 	if code, body := call("script_save", tour); code != 200 {
 		t.Fatalf("save: %d %s", code, body)
 	}
 
 	// A script may not write for the owner.
-	if code, body := call("script_save", `{"name":"bad","steps":[{"say":"x","do":[{"tool":"drafts_create","input":{"title":"t"}}]}]}`); code == 200 || !strings.Contains(body, "look-only") {
+	if code, body := call("script_save", `{"name":"bad","steps":[{"say":"x","do":[{"tool":"fixture_write","input":{"title":"t"}}]}]}`); code == 200 || !strings.Contains(body, "look-only") {
 		t.Fatalf("a writing script was saved: %d %s", code, body)
 	}
 
@@ -63,11 +63,11 @@ func TestAScriptRunsAsATestAndAsADemo(t *testing.T) {
 	}
 
 	// A step whose expectation does not hold fails, and says why.
-	broken := `{"name":"broken","steps":[{"say":"Nothing opens","expect":{"focused":"scratch"}}]}`
+	broken := `{"name":"broken","steps":[{"say":"Nothing opens","expect":{"focused":"fixture.notes"}}]}`
 	if code, body = call("script_save", broken); code != 200 {
 		t.Fatal(body)
 	}
-	if _, body = call("script_run", `{"name":"broken","mode":"test"}`); !strings.Contains(body, "failed") || !strings.Contains(body, "expected scratch in front") {
+	if _, body = call("script_run", `{"name":"broken","mode":"test"}`); !strings.Contains(body, "failed") || !strings.Contains(body, "expected fixture.notes in front") {
 		t.Errorf("a failing test: %s", body)
 	}
 
@@ -103,13 +103,13 @@ func TestAScriptRunsAsATestAndAsADemo(t *testing.T) {
 	if second["zoom"] != true || second["say"] != "The Builder composes ways of working." {
 		t.Errorf("second step: %v", second)
 	}
-	if w, ok := app.k.Desk().Focused(ctx); !ok || w.View != "builder" {
-		t.Errorf("after the demo, %v is in front, want builder", w.View)
+	if w, ok := app.k.Desk().Focused(ctx); !ok || w.View != "fixture.setup" {
+		t.Errorf("after the demo, %v is in front, want fixture.setup", w.View)
 	}
 
 	// As a guide: the first step's calls run before it starts; the next step's when the
 	// owner reaches it.
-	g := `{"name":"g","steps":[{"say":"Scratch","do":[{"tool":"desk_open","input":{"view":"scratch"}}],"point":[{"view":"scratch"}]},{"say":"Drafts","do":[{"tool":"desk_open","input":{"view":"drafts"}}]}]}`
+	g := `{"name":"g","steps":[{"say":"Scratch","do":[{"tool":"desk_open","input":{"view":"fixture.notes"}}],"point":[{"view":"fixture.notes"}]},{"say":"Drafts","do":[{"tool":"desk_open","input":{"view":"fixture.document"}}]}]}`
 	if code, body = call("script_save", g); code != 200 {
 		t.Fatal(body)
 	}
@@ -139,7 +139,7 @@ func TestAScriptRunsAsATestAndAsADemo(t *testing.T) {
 	_ = resp.Body.Close()
 	deadline := time.Now().Add(3 * time.Second)
 	for {
-		if w, ok := app.k.Desk().Focused(ctx); ok && w.View == "drafts" {
+		if w, ok := app.k.Desk().Focused(ctx); ok && w.View == "fixture.document" {
 			break
 		}
 		if time.Now().After(deadline) {

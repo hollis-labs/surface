@@ -19,7 +19,7 @@ func TestARestartFreesTheInputAPageHeld(t *testing.T) {
 	data := t.TempDir()
 	ctx := context.Background()
 	open := func() (*App, *httptest.Server) {
-		app, err := New(ctx, Options{Name: "restart", Title: "Restart", DataDir: data, Modules: []string{"scratch"}})
+		app, err := New(ctx, Options{Name: "restart", Title: "Restart", DataDir: data, Modules: []string{}})
 		if err != nil {
 			t.Fatal(err)
 		}

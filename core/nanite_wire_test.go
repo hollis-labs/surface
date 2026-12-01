@@ -153,7 +153,7 @@ func TestNaniteStartsFreshForFormerHostAndPreservesTranscript(t *testing.T) {
 	ctx := context.Background()
 	data := t.TempDir()
 	open := func() (*App, *httptest.Server) {
-		app, err := New(ctx, Options{Name: "hostseed", Title: "Host seed", DataDir: data, Modules: []string{"scratch"}})
+		app, err := New(ctx, Options{Name: "hostseed", Title: "Host seed", DataDir: data, Modules: []string{"contextfixture"}})
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -318,7 +318,7 @@ func TestNaniteAutoApproveOptIn(t *testing.T) {
 		t.Fatal(err)
 	}
 	ctx := context.Background()
-	app, err := New(ctx, Options{Name: "hostappr", Title: "Host approvals", DataDir: t.TempDir(), Modules: []string{"scratch"}})
+	app, err := New(ctx, Options{Name: "hostappr", Title: "Host approvals", DataDir: t.TempDir(), Modules: []string{"contextfixture"}})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -380,7 +380,7 @@ func TestNaniteApprovalsAndCancelThroughTheService(t *testing.T) {
 	model := newFakeModel(t)
 	naniteConfig(t, model.srv.URL)
 	ctx := context.Background()
-	app, err := New(ctx, Options{Name: "hostappr", Title: "Host approvals", DataDir: t.TempDir(), Modules: []string{"scratch"}})
+	app, err := New(ctx, Options{Name: "hostappr", Title: "Host approvals", DataDir: t.TempDir(), Modules: []string{"contextfixture"}})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -481,7 +481,7 @@ func TestNaniteApprovalsAndCancelThroughTheService(t *testing.T) {
 func TestRetiredHostRunnerFailsClearly(t *testing.T) {
 	t.Setenv("SURFACE_AGENT_CONFIG", filepath.Join(t.TempDir(), "absent.json"))
 	t.Setenv("SURFACE_AGENT_RUNNER", "host")
-	_, err := New(t.Context(), Options{Name: "retiredrunner", DataDir: t.TempDir(), Modules: []string{"scratch"}})
+	_, err := New(t.Context(), Options{Name: "retiredrunner", DataDir: t.TempDir(), Modules: []string{"contextfixture"}})
 	if err == nil || !strings.Contains(err.Error(), `no runner "host"`) || !strings.Contains(err.Error(), "nanite, scripted") {
 		t.Fatalf("retired runner error: %v", err)
 	}
@@ -490,7 +490,7 @@ func TestRetiredHostRunnerFailsClearly(t *testing.T) {
 func TestUnconfiguredAppHasNoLegacyRuntime(t *testing.T) {
 	t.Setenv("SURFACE_AGENT_CONFIG", filepath.Join(t.TempDir(), "absent.json"))
 	t.Setenv("SURFACE_AGENT_RUNNER", "")
-	app, err := New(t.Context(), Options{Name: "unconfigured", DataDir: t.TempDir(), Modules: []string{"scratch"}})
+	app, err := New(t.Context(), Options{Name: "unconfigured", DataDir: t.TempDir(), Modules: []string{"contextfixture"}})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -525,7 +525,7 @@ func TestNaniteConversationUsageErrandsLateAnswersAndRestart(t *testing.T) {
 	ctx := context.Background()
 	data := t.TempDir()
 	open := func() (*App, *httptest.Server) {
-		app, err := New(ctx, Options{Name: "hostwire", Title: "Host wire", DataDir: data, Modules: []string{"scratch", "errandtest"}})
+		app, err := New(ctx, Options{Name: "hostwire", Title: "Host wire", DataDir: data, Modules: []string{"contextfixture", "errandtest"}})
 		if err != nil {
 			t.Fatal(err)
 		}

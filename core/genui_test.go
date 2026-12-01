@@ -9,7 +9,7 @@ import (
 // Generated UI on the real kernel and Substrate's gateway: a surface is shown as a card, the
 // owner's action is journaled and executed once, and a high-risk choice needs a second step.
 func TestGenuiSurfacesAreShownAnsweredOnceAndConfirmedWhenRisky(t *testing.T) {
-	srv := boot(t, "scratch")
+	srv := boot(t, []string{}...)
 
 	type shown struct {
 		Card     string `json:"card"`

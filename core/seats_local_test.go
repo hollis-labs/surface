@@ -129,7 +129,7 @@ func startSeatApp(t *testing.T, stamp string, seats ...testSeat) (*fakeModel, *h
 	model := newFakeModel(t)
 	naniteConfig(t, model.srv.URL)
 	writeSeats(t, stamp, seats...)
-	app, err := New(t.Context(), Options{Name: "seatapp", Title: "Seats", DataDir: t.TempDir(), Modules: []string{"scratch"}})
+	app, err := New(t.Context(), Options{Name: "seatapp", Title: "Seats", DataDir: t.TempDir(), Modules: []string{"contextfixture"}})
 	if err != nil {
 		t.Fatal(err)
 	}

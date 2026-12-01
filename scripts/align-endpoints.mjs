@@ -1,9 +1,7 @@
 #!/usr/bin/env node
-// The Align workbench talks to the align module wherever it is drawn: in the align module's own
-// window, and as the core views surface.workflows (its Align and Drop Pad tabs) and surface.align.
-// It used the hosting module's API, so as a core view it asked /api/m/surface/proposals, got 404
-// and showed "404 Not Found". Run after `make demo`; failures stop CI. Optional --out keeps
-// captures and the report.
+// Owned workbench routes stay bound to their modules in native views, compatibility views,
+// and the optional workflow developer composition. Run after make demo on disposable data.
+// Optional --out keeps captures and the report.
 import assert from "node:assert/strict"
 import { spawn } from "node:child_process"
 import { existsSync, mkdirSync, mkdtempSync, writeFileSync } from "node:fs"
@@ -59,23 +57,30 @@ try {
     const r = await page.send("Page.captureScreenshot", { format: "png" })
     writeFileSync(join(out, `${name}.png`), Buffer.from(r.data, "base64"))
   }
-  const alignCalls = () => [...requests.values()].filter((r) => /\/api\/m\/[^/]+\/(proposals|droppads)\b/.test(r.url))
+  const ownedCalls = (owner) => [...requests.values()].filter((r) =>
+    (owner === "align" ? /\/api\/m\/[^/]+\/(proposals|droppads)\b/ : /\/api\/m\/[^/]+\/(lists|items)\b/).test(r.url))
   for (const width of [1280, 390]) {
     await page.send("Emulation.setDeviceMetricsOverride", { width, height: 900, deviceScaleFactor: 1, mobile: false })
-    for (const [view, label] of [
-      ["surface.workflows", "Workflow samples (its Align tab)"],
-      ["align", "Align module window"],
+    for (const [view, label, owner] of [
+      ["surface.workflows", "Workflow samples (its Align tab)", "align"],
+      ["align", "Align module window", "align"],
+      ["surface.align", "Saved Align compatibility view", "align"],
+      ["surface.droppad", "Saved DropPad compatibility view", "align"],
+      ["trackers", "Trackers module window", "trackers"],
+      ["surface.trackers", "Saved Trackers compatibility view", "trackers"],
     ]) {
       requests.clear()
       const w = (await act({ type: "open", view })).window
       await act({ type: "focus", id: w.id })
       await page.send("Page.navigate", { url: base })
-      for (let i = 0; i < 60 && !alignCalls().some((r) => r.status); i++) await sleep(100)
+      for (let i = 0; i < 60 && !ownedCalls(owner).some((r) => r.status); i++) await sleep(100)
       await sleep(500)
-      const calls = alignCalls()
-      check(`${width} ${label}: asks the align module`, calls.length > 0 && calls.every((r) => new URL(r.url).pathname.startsWith("/api/m/align/")))
-      check(`${width} ${label}: every Align request answered 200`, calls.every((r) => r.status === 200))
+      const calls = ownedCalls(owner)
+      check(`${width} ${label}: asks its owning module`, calls.length > 0 && calls.every((r) => new URL(r.url).pathname.startsWith(`/api/m/${owner}/`)))
+      check(`${width} ${label}: every owned request answered 200`, calls.every((r) => r.status === 200))
       check(`${width} ${label}: no "404 Not Found" on the page`, !(await ev(`document.body.innerText.includes("404 Not Found")`)))
+      const expectedRoute = owner === "align" ? "/proposals" : "/lists"
+      check(`${width} ${label}: workbench data loaded`, calls.some((r) => new URL(r.url).pathname.endsWith(expectedRoute)))
       await shot(`${view.replace(/\W+/g, "-")}-${width}`)
       await act({ type: "close", id: w.id })
     }

@@ -111,7 +111,7 @@ func (s *Service) openWire(ctx context.Context, runner string) (*wire, error) {
 	}
 	replaced := make(chan string, 4)
 	mergeReplaced(context.WithoutCancel(ctx), run.Replaced(), replaced)
-	run = watchedRunner{Runner: run, started: s.runStarted, ended: s.runEnded, log: s.runs, model: s.cfg.Model, event: s.wireEvent, replaced: replaced}
+	run = watchedRunner{Runner: run, started: s.runStarted, ended: s.runEnded, log: s.runs, model: s.cfg.Model, agent: w.agent, event: s.wireEvent, replaced: replaced}
 	w.svc, err = chat.NewService(chat.Config{
 		Runner:  run,
 		Log:     st,

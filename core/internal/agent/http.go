@@ -172,7 +172,7 @@ func (s *Service) Mount(mux *http.ServeMux) {
 			reply(w, 200, []RunRecord{})
 			return
 		}
-		list, err := s.runs.recent(r.Context(), atoi(r.URL.Query().Get("limit"), 50))
+		list, err := s.runs.recent(r.Context(), atoi(r.URL.Query().Get("limit"), 50), r.URL.Query().Get("agent"))
 		if err != nil {
 			fail(w, 500, err.Error())
 			return

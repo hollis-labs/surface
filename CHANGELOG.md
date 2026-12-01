@@ -5,6 +5,15 @@ One version for the whole of Surface: the registry at the tag, the Go module and
 
 ## Unreleased
 
+- Cite previews files. The card's visual shows a file's first lines, or the cited lines numbered
+  and marked (▌) with a line before them and a last line that says what is not shown. An image
+  shows its thumbnail, through Files' raw route or the artifacts service. The drawer shows the cited
+  lines first, then the file, or the image at full size. A file reference carries its cited lines in
+  its id (`/data/a.go#L12-20`), so each citation is previewed at its own lines, and the chip says
+  them (`a.go:12-20`). The card's foot says when the shown text was read ("read 20s ago") beside when
+  the file changed. A remote place's text is read only when the drawer opens, not for every chip.
+  New in the module contract: `RefEntity.Preview` (`module.RefPreview`) and `module.LineRange`.
+
 - Cite resolves through the artifacts service: new settings `surface.artifacts_url`,
   `surface.storage_machine` and `surface.preview_domain`, and `module.ArtifactsOf(h)` for modules.
   `artifact:<id>` and the service's own `/a/…` and `/fs/…` links are Artifact references, with the

@@ -118,6 +118,19 @@ function splitLoc(raw: string): { body: string; meta: Record<string, number> } {
   return { body: m[1], meta }
 }
 
+/** The cited lines as a reference id carries them: `#L12` or `#L12-20` (module.LineRange). */
+export function lineAnchor(meta: { line?: number; end?: number }): string {
+  if (!meta.line) return ""
+  return meta.end && meta.end > meta.line ? `#L${meta.line}-${meta.end}` : `#L${meta.line}`
+}
+
+/** A file reference id without its cited lines, and the lines. */
+export function splitAnchor(canonical: string): { file: string; line?: number; end?: number } {
+  const m = /^(.*)#L(\d{1,6})(?:-(\d{1,6}))?$/s.exec(canonical)
+  if (!m) return { file: canonical }
+  return { file: m[1], line: Number(m[2]), ...(m[3] ? { end: Number(m[3]) } : {}) }
+}
+
 /** `<machine>:/abs` with the machine by its canonical name when the settings know it. */
 function machineCanonical(machine: string, abs: string, machines: Machines): string {
   return `${machines.lookup(machine) ?? machine}:${abs}`
@@ -156,7 +169,7 @@ function scanPaths(text: string, machines: Machines): PathHit[] {
       hits.push({
         start,
         end,
-        canonical: machineCanonical(onMachine[1], abs, machines),
+        canonical: machineCanonical(onMachine[1], abs, machines) + lineAnchor(meta),
         meta: { style: "machine", ...meta },
         style: "machine",
       })
@@ -166,7 +179,10 @@ function scanPaths(text: string, machines: Machines): PathHit[] {
     const body = (remote ? "remote:" : "") + rest
     const style = remote ? "remote" : classify(body)
     if (!style) continue
-    hits.push({ start, end, canonical: body.replace(/\/$/, "") || body, meta: { style, ...meta }, style })
+    // A path Files resolves carries its cited lines (`#L12-20`), so each citation is previewed
+    // at its lines; a relative path is not resolved and keeps the file alone.
+    const anchor = style === "relative" || style === "repo" ? "" : lineAnchor(meta)
+    hits.push({ start, end, canonical: (body.replace(/\/$/, "") || body) + anchor, meta: { style, ...meta }, style })
   }
   return hits
 }
@@ -198,12 +214,13 @@ export function parseFileRef(
 
 /** The file's name, its machine before it when it names one, and the cited line or range after it. */
 const chipLabel: RefKind["chipLabel"] = (ref, raw) => {
-  const base = ref.canonical.split("/").pop() || ref.canonical
-  const m = /^([A-Za-z0-9][A-Za-z0-9._-]{1,62}):\//.exec(ref.canonical)
+  const { file, line: anchored, end: anchoredEnd } = splitAnchor(ref.canonical)
+  const base = file.split("/").pop() || file
+  const m = /^([A-Za-z0-9][A-Za-z0-9._-]{1,62}):\//.exec(file)
   const named = m && m[1] !== "remote" ? `${m[1]}:${base}` : base
-  const line = ref.meta?.line
-  const end = ref.meta?.end
-  const at = line === undefined ? "" : end !== undefined ? `:${line}-${end}` : `:${line}`
+  const line = anchored ?? (ref.meta?.line as number | undefined)
+  const end = anchored !== undefined ? anchoredEnd : (ref.meta?.end as number | undefined)
+  const at = line === undefined ? "" : end !== undefined && end > line ? `:${line}-${end}` : `:${line}`
   return named ? `${named}${at}` : raw
 }
 

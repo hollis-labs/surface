@@ -121,8 +121,8 @@ describe("paths", () => {
     const machines = parseMachines("worker-2=w2", "laptop")
     const r = createDefaultRefRegistry({ machines: () => machines })
     const [a, b, c] = detectRefs("w2:/data/a.md:10-20 /data/b.md:7:3 worker-2:/data/c.md", r)
-    eq([a.canonical, a.meta], ["worker-2:/data/a.md", { style: "machine", line: 10, end: 20 }])
-    eq([b.canonical, b.meta], ["/data/b.md", { style: "absolute", line: 7, col: 3 }])
+    eq([a.canonical, a.meta], ["worker-2:/data/a.md#L10-20", { style: "machine", line: 10, end: 20 }])
+    eq([b.canonical, b.meta], ["/data/b.md#L7", { style: "absolute", line: 7, col: 3 }])
     const kind = r.get("path")
     eq(
       [a, b, c].map((x) => kind?.chipLabel?.(x, x.raw)),
@@ -145,7 +145,7 @@ describe("paths", () => {
     ])
   })
   it("detects a path on a remote place", () => {
-    eq(refs("see remote:box-dev/src/app/main.go:12."), [["path", "remote:box-dev/src/app/main.go"]])
+    eq(refs("see remote:box-dev/src/app/main.go:12."), [["path", "remote:box-dev/src/app/main.go#L12"]])
   })
   it("drops trailing punctuation", () => {
     eq(raws("edit src/lib/api.ts, then (src/lib/types.ts)."), ["src/lib/api.ts", "src/lib/types.ts"])

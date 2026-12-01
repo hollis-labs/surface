@@ -63,7 +63,7 @@ export {
 } from "./kinds/forge.ts"
 export { FRAGMENT_KIND } from "./kinds/fragment.ts"
 export { OPS_WORKSTREAM_KIND } from "./kinds/ops.ts"
-export { PATH_KIND, parseFileRef, RELATIVE_PATH_KIND } from "./kinds/path.ts"
+export { lineAnchor, PATH_KIND, parseFileRef, RELATIVE_PATH_KIND, splitAnchor } from "./kinds/path.ts"
 export { REGISTRY_RECORD_KIND } from "./kinds/registry.ts"
 export { TESSERACT_ITEM_KIND, TESSERACT_KEY_KIND } from "./kinds/tesseract.ts"
 export { TETHER_AGENT_KIND, TETHER_MESSAGE_KIND } from "./kinds/tether.ts"

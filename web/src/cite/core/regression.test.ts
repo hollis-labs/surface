@@ -44,7 +44,7 @@ const CASES: Case[] = [
   {
     name: "home path with a line",
     text: "see ~/src/app/main.go:42",
-    want: [["path", "~/src/app/main.go"]],
+    want: [["path", "~/src/app/main.go#L42"]],
   },
   {
     name: "a path on a remote Files place",
@@ -94,7 +94,7 @@ const CASES: Case[] = [
   {
     name: "a machine path with a line range",
     text: "store:/data/src/main.go:10-20",
-    want: [["path", "store:/data/src/main.go"]],
+    want: [["path", "store:/data/src/main.go#L10-20"]],
   },
   {
     name: "an unknown machine is detected as written, never as local",

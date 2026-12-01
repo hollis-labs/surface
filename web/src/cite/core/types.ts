@@ -101,6 +101,27 @@ export interface RefEntity {
    * the resolver client turns such an answer into the `unavailable` state.
    */
   unavailable?: RefUnavailable
+  /** A bounded look at the thing itself: a few lines (the cited ones marked) or an image. */
+  preview?: RefPreview
+}
+
+/** module.RefPreview: text lines from `start`, the cited lines marked, or an image. */
+export interface RefPreview {
+  kind: "text" | "image" | (string & {})
+  lines?: string[]
+  start?: number
+  /** Lines in the whole file; absent when not known. */
+  total?: number
+  /** There is more text than `lines`. */
+  truncated?: boolean
+  markStart?: number
+  markEnd?: number
+  image?: string
+  full?: string
+  width?: number
+  height?: number
+  /** When it was read (ISO), for how fresh it is. */
+  readAt?: string
 }
 
 /**

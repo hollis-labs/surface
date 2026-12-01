@@ -308,6 +308,11 @@ canonical name of a name or alias. A module never reads an unknown machine's pat
 Files reads this machine's paths in its places and another machine's through a remote place whose
 host the settings name as that machine.
 
+A `RefEntity` may carry a `Preview` (`module.RefPreview`): a few text lines from `Start`, the cited
+ones marked (`MarkStart`, `MarkEnd`), or an image (`Image`, `Full`), with `ReadAt`. Keep it small: it
+travels with every preview. The card draws it in its one visual slot. A file reference carries its
+cited lines at the end of its id (`#L12` or `#L12-20`); `module.LineRange(id)` splits them off.
+
 `module.ArtifactsOf(h)` is the artifacts service the settings name (`surface.artifacts_url`), or nil:
 `Resolve(ctx, ref, lines)` follows its resolve API (contract v1) and gives a `module.Resolved`, whose
 `Entity` is what Cite shows. `ErrNotServed` means the path is not one the service serves. Paths on

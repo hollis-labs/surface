@@ -29,7 +29,7 @@ import {
 import { fenced, fitsLayout, parseJSONDocument, splitFrontMatter, toDocNode } from "./structured.ts"
 import { DocFields, DocValue } from "./structured-view.tsx"
 import { CiteDetailSections, CiteSlotVisual, resolveCiteSlots } from "./templates.tsx"
-import { CiteText, iconFor, subtitleFor, updatedAgo } from "./ui.tsx"
+import { CiteText, freshness, iconFor, subtitleFor, updatedAgo } from "./ui.tsx"
 
 /**
  * A record's text: Markdown (its front matter, if any, as fields above it), or, when it is a
@@ -234,7 +234,7 @@ export function CiteDrawerBody({ active, onClose }: { active: CiteDrawerEntry; o
     : subtitleFor(kind, slots.lead ?? rec?.subtitle ?? preview?.subtitle)
   const status = rec?.status ?? preview?.status
   const fields = slots.facts ?? rec?.fields ?? preview?.fields ?? []
-  const updated = updatedAgo(rec?.updatedAt ?? preview?.updatedAt)
+  const updated = freshness(rec?.updatedAt ?? preview?.updatedAt, rec?.preview?.readAt ?? entity?.preview?.readAt)
   const description = rec?.description ?? preview?.description ?? why?.message
   const url = rec?.url ?? entity?.url ?? (kind === "url" ? id : undefined)
 

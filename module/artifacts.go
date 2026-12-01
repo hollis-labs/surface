@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"strings"
+	"time"
 )
 
 // Artifacts is the artifacts service as the app's settings name it (surface.artifacts_url): the
@@ -132,8 +133,17 @@ func (r Resolved) Entity(machine string, full bool) RefEntity {
 	if r.MappedFrom != "" {
 		e.Fields = append(e.Fields, RefField{Label: "Moved from", Value: r.MappedFrom, Mono: true})
 	}
-	if r.Preview.Kind == "text" && len(r.Preview.Lines) > 0 {
+	switch {
+	case r.Preview.Kind == "text" && len(r.Preview.Lines) > 0:
 		e.Description = strings.Join(firstLines(r.Preview.Lines, 4), "\n")
+		e.Preview = &RefPreview{Kind: "text", Lines: r.Preview.Lines, Start: max(1, r.Preview.Start),
+			Total: r.Preview.TotalLines, Truncated: r.Preview.Truncated || r.Preview.End < r.Preview.TotalLines || r.Preview.Start > 1}
+	case r.Preview.Kind == "image" && r.Preview.ThumbnailURL != "":
+		e.Preview = &RefPreview{Kind: "image", Image: r.Preview.ThumbnailURL, Full: r.RawURL,
+			Width: r.Preview.Width, Height: r.Preview.Height}
+	}
+	if e.Preview != nil {
+		e.Preview.ReadAt = time.Now().UTC().Format(time.RFC3339)
 	}
 	if full {
 		e.Body = r.body()

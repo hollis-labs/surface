@@ -134,6 +134,15 @@ for (const d of ["work", ".ssh", "notes"]) mkdirSync(join(home, d), { recursive:
 writeFileSync(join(home, "work", "plan.md"), "# Plan\n\nThe plan.\n")
 writeFileSync(join(home, ".ssh", "id_rsa"), "not a real key\n")
 writeFileSync(join(home, "work", "My Plan ü.md"), "# Ü\n")
+writeFileSync(join(home, "work", "long.md"), Array.from({ length: 60 }, (_, i) => `line ${i + 1}`).join("\n"))
+// A 2x2 PNG, so the thumbnail has something to draw.
+writeFileSync(
+  join(home, "work", "shot.png"),
+  Buffer.from(
+    "iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAYAAABytg0kAAAAFklEQVR4nGP8z8DwnwEJMDGgAcICAP8hAv6yW8DFAAAAAElFTkSuQmCC",
+    "base64",
+  ),
+)
 const CASES = [
   { label: "found", text: "~/work/plan.md", chip: "found", card: "plan.md" },
   { label: "missing", text: "~/work/nope.md", chip: "not-found", card: "Not found" },
@@ -146,6 +155,9 @@ const CASES = [
     chip: "unsupported",
     card: "No preview for this form",
   },
+  // Previews: the cited lines marked in the card, and an image's thumbnail.
+  { label: "range", text: "~/work/long.md:20-24", chip: "found", card: "long.md", chipText: "long.md:20-24", visual: "▌20  line 20" },
+  { label: "image", text: "~/work/shot.png", chip: "found", card: "shot.png", visual: "img" },
   // Files on named machines (surface.machines below): this one by its alias, a spaced name in
   // backticks, a known machine with no place, and a machine the settings do not list.
   {
@@ -316,11 +328,17 @@ try {
       )
       if (got?.state !== c.chip) console.log(JSON.stringify(got))
       check(`${width}: ${c.label} chip is ${c.chip} (${got?.name})`, got?.state === c.chip)
-      if (c.chipText) check(`${width}: ${c.label} chip shows its machine`, got?.name?.includes(c.chipText))
+      if (c.chipText) check(`${width}: ${c.label} chip says ${c.chipText}`, got?.name?.includes(c.chipText))
       await hover(chipFor(c.text))
       await until(`${cardTitle}===${JSON.stringify(c.card)}`, `${c.label} card title at ${width}`, 60)
       check(`${width}: ${c.label} card says "${c.card}"`, true)
-      if (["outside", "unreachable", "this-machine", "other-machine", "artifact-url", "stored", "preview"].includes(c.label))
+      if (c.visual) {
+        const vis = `[...document.querySelectorAll('[data-slot="cite-card"] [data-slot="cite-visual"]')].find(v=>v.getBoundingClientRect().width>0)`
+        if (c.visual === "img") await until(`(()=>{const i=${vis}?.querySelector('img'); return !!i && i.complete && i.naturalWidth>0})()`, `${c.label} thumbnail loads at ${width}`, 60)
+        else await until(`(${vis}?.textContent??'').includes(${JSON.stringify(c.visual)})`, `${c.label} preview at ${width}`, 60)
+        check(`${width}: ${c.label} card shows its preview`, true)
+      }
+      if (["outside", "unreachable", "this-machine", "other-machine", "artifact-url", "stored", "preview", "range", "image"].includes(c.label))
         await both(`hover-${c.label}-${width}`)
     }
     // Missing is never confused with the rest: only the missing file says "not found".
@@ -357,6 +375,20 @@ try {
       await until(`!${drawer}`, "Escape in the drawer closes it", 30)
       check(`${width}: Escape with focus in the drawer closes it`, true)
     }
+
+    // The drawer for cited lines shows them numbered and marked, before the file.
+    await page.send("Input.dispatchMouseEvent", { type: "mouseMoved", x: 2, y: 2 })
+    await sleep(300)
+    // Focus came back to the last chip and its card is open; the click is the chip's own.
+    await ev(`(document.activeElement?.blur?.(), ${chipFor("~/work/long.md:20-24")}.click(), true)`)
+    const drawerText = `(document.querySelector('[data-slot="window-cite-drawer"], [data-slot="sheet-content"]')?.textContent??'')`
+    await until(`${drawerText}.includes('Cited: line 20 to 24') && ${drawerText}.includes('▌ 20  line 20')`, "the drawer shows the cited lines")
+    check(`${width}: the drawer shows the cited lines, marked`, true)
+    await both(`drawer-range-${width}`)
+    await ev(`(${drawer}?.focus(), true)`)
+    await page.send("Input.dispatchKeyEvent", { type: "keyDown", key: "Escape", code: "Escape", windowsVirtualKeyCode: 27 })
+    await page.send("Input.dispatchKeyEvent", { type: "keyUp", key: "Escape", code: "Escape", windowsVirtualKeyCode: 27 })
+    await sleep(300)
   }
   writeFileSync(join(out, "report.json"), JSON.stringify({ checks }, null, 2))
   console.log(`cite states: ${checks.length} checks passed; captures in ${out}`)

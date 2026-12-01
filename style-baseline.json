@@ -1056,10 +1056,8 @@
         "text-[11px]": 1
       },
       "component-restyle": {
-        "Button:bg-background": 1,
         "Button:bg-card": 1,
-        "Button:h-6": 1,
-        "Button:shadow-sm": 1
+        "Button:h-6": 1
       }
     },
     "web/src/cite/record.tsx": {

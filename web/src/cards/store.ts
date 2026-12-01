@@ -105,6 +105,9 @@ export function isUserInChat(): boolean {
 }
 
 export const ANSWERABLE = ["confirm", "prompt", "choice", "form", "approval"]
+/** What asks for an answer outside the agent's panel: the core's kinds and the Approvals module's
+ * own (`approvals.secret`, `approvals.review`). These pop up until answered or closed, never time out. */
+export const ASKS = [...ANSWERABLE, "approvals.*"]
 const answer = [{ id: "answer", label: "Answer" }]
 
 /**
@@ -116,7 +119,7 @@ const answer = [{ id: "answer", label: "Answer" }]
 const rules: CardRule[] = [
   { id: "agent-asks", match: { source: "agent", kind: ANSWERABLE }, surface: "inline", actions: answer },
   { id: "agent-shows", match: { source: "agent" }, surface: "inline" },
-  { id: "asks", match: { kind: ANSWERABLE }, surface: "toast", actions: answer, escalateBlocking: true },
+  { id: "asks", match: { kind: ASKS }, surface: "toast", actions: answer, escalateBlocking: true },
   { id: "work", match: { kind: ["progress", "plan"] }, surface: "tray" },
   { id: "notices", match: {}, surface: "toast", ttlMs: 12_000 },
 ]

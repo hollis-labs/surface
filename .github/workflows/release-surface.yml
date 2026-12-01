@@ -63,7 +63,9 @@ jobs:
           sha=$(gh api "repos/hollis-labs/surface/commits/refs/tags/$TAG" --jq .sha)
           status=$(gh api "repos/hollis-labs/surface/compare/$sha...main" --jq .status)
           case "$status" in identical|ahead) ;; *) echo "$TAG ($sha) is not on surface main ($status)"; exit 1 ;; esac
-          ok=$(gh api "repos/hollis-labs/surface/actions/runs?head_sha=$sha&status=success" --jq '[.workflow_runs[] | select(.name=="ci")] | length')
+          # Filter by conclusion here, not with the API's status=success: that filter has left out a
+          # successful ci run the unfiltered list shows (v0.28.9).
+          ok=$(gh api "repos/hollis-labs/surface/actions/runs?head_sha=$sha&per_page=100" --jq '[.workflow_runs[] | select(.name=="ci" and .conclusion=="success")] | length')
           [ "$ok" -gt 0 ] || { echo "no successful ci run on $sha"; exit 1; }
           echo "sha=$sha" >> "$GITHUB_OUTPUT"
           echo "$TAG = $sha, on main, ci passed"

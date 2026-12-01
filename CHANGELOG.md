@@ -7,6 +7,9 @@ One version for the whole of Surface: the registry at the tag, the Go module and
 
 - Module composition: core-only generation accepts an empty module list, and explicit web entries survive Go-import inference. The page plugin accepts declared local or pinned Go-module web sources, with app dependency resolution and canonical path containment.
 - Modules may own fixed-slot Cite previews through `ModuleWeb.citeTemplates`; Ops and Work previews move out of the core template table.
+- Release workflow: the gate finds the tag's successful `ci` run by filtering the
+  run list itself. GitHub's `status=success` filter had left out the successful
+  run on v0.28.9's commit, so the gate refused a release whose CI had passed.
 
 ## [0.28.9] - 2026-12-01
 

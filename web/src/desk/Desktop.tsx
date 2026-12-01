@@ -62,6 +62,7 @@ import {
   useAppMenu,
 } from "./navGroups"
 import { ObjectActionToastHost } from "./ObjectActionsMenu"
+import { openingLinkOnBoot } from "./openLink"
 import { Palette } from "./Palette"
 import { projectActiveModuleTree } from "./project"
 import {
@@ -345,12 +346,14 @@ export function Desktop({ modules }: DesktopProps) {
   useEffect(() => {
     void migrateNavOverride().then(() => migrateNavSnapshot(manifest.views))
   }, [manifest.views])
-  // The app's home opens on a desk that starts empty: once per page load, when the server's first state arrives.
+  // The app's home opens on a desk that starts empty: once per page load, when the server's first state
+  // arrives, unless the page was opened on a link to one item.
   const home = appMeta()?.home
   useEffect(() => {
     if (homeChecked || state.rev < 0) return
     homeChecked = true
-    if (home && state.wins.length === 0 && viewById(home)) void desk.open(home)
+    // A page opened on a link to one item (/o/…) shows that item, not the home.
+    if (home && state.wins.length === 0 && !openingLinkOnBoot() && viewById(home)) void desk.open(home)
   }, [home, state.rev, state.wins.length])
   const handleNavSelect = useCallback((item: NavItemDef) => {
     if (item.onSelect) {

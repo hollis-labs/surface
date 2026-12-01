@@ -5,6 +5,24 @@ One version for the whole of Surface: the registry at the tag, the Go module and
 
 ## Unreleased
 
+- `/api/open/<kind>/<id>` (and so `/o/<kind>/<id>`) takes a reference kind's written forms, such as a GitHub URL, `owner/repo#n` or a repo shortcut, and opens the canonical id, as Cite's resolve does.
+
+- Links to one item (S0.3): a module declares where each kind of its items
+  opens (`Manifest.Kinds`: one of its views and that view's arguments), the
+  server answers `GET /api/open/<kind>/<id>` (the record window for a kind no
+  module declares), and the page opens `/o/<kind>/<id>` on load. A link opens
+  the module's registered view: for a note that is today the Notes window on
+  that note; single-item views for the core modules come later. Copy link
+  writes `/o/` links for in-app kinds and the outside address, as before, for
+  a web page, a GitHub pull request or commit, or any object with an outside
+  URL. An old `?cite=` link is read and replaced by its `/o/` form, and Back,
+  Forward and a page restored from the back/forward cache open the item their
+  address names. The SDK's `followOpenTarget` follows only `/o/` links of the
+  app and opens only http and https addresses. A page opened on a link shows
+  that item and does not open the app's home. Notes
+  (`notes.note`), Drafts (`drafts.draft`), Design (`design.job`) and
+  Operations (`ops.workstream`) declare their kinds. See
+  docs/writing-a-module.md, "Links to one item".
 - An app's data directory is private to the user that runs it. At every
   start, whatever the umask, the app walks it and makes every directory 0700
   and every database (with -wal, -shm, -journal), lock file and key file

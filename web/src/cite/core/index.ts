@@ -79,9 +79,9 @@ export type * from "./types.ts"
 export interface DefaultKindOptions {
   /** `owner/name` entries whose bare `name#N` is read as a pull request. */
   repoShortcuts?: RepoShortcuts
-  /** The machines files are cited on (surface.machines, surface.this_machine). */
+  /** The machines files are cited on (the Cite config file's machines, surface.this_machine). */
   machines?: () => Machines
-  /** The artifacts service (surface.artifacts_url, surface.preview_domain). */
+  /** The artifacts service (the Cite config file's artifacts_url and preview_domain). */
   artifacts?: () => ArtifactSettings
 }
 

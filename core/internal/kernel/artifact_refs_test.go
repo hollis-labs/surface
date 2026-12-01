@@ -63,11 +63,7 @@ func TestArtifactRefsResolveThroughTheService(t *testing.T) {
 			t.Fatalf("offered before configured: %s", k.Kind)
 		}
 	}
-	for k, v := range map[string]string{"surface.artifacts_url": srv.URL + "/", "surface.preview_domain": "previews.example"} {
-		if err = a.cfg.Set(ctx, k, v); err != nil {
-			t.Fatal(err)
-		}
-	}
+	citeConfigFile(t, a, "artifacts_url: "+srv.URL+"/\npreview_domain: previews.example\n")
 
 	id := "seat/designer/2026-11-30-report"
 	url := srv.URL + "/a/seat/designer/2026-11-30-report/v1/index.md"
@@ -132,9 +128,7 @@ func TestArtifactsPublishSendsTheSeatToken(t *testing.T) {
 	if err = os.WriteFile(tokFile, []byte(tok+"\n"), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	if err = a.cfg.Set(ctx, "surface.artifacts_url", srv.URL); err != nil {
-		t.Fatal(err)
-	}
+	citeConfigFile(t, a, "artifacts_url: "+srv.URL+"\n")
 	s := a.artifactsClient().service()
 	if s.Seat() != "" {
 		t.Fatal("a seat without a token file")

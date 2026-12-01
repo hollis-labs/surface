@@ -9,14 +9,14 @@ import (
 	"time"
 )
 
-// Artifacts is the artifacts service as the app's settings name it (surface.artifacts_url): the
+// Artifacts is the artifacts service as the Cite config file names it (artifacts_url): the
 // one place agents' output is stored and served, and the reader of the shared storage on its
 // machine. Its resolve API (contract v1) turns an artifact URL, an artifact id or a path under
 // the storage root into what Cite shows.
 type Artifacts interface {
 	// URL is the service's public URL, without a trailing slash.
 	URL() string
-	// Machine is the machine whose storage the service reads (surface.storage_machine, by its
+	// Machine is the machine whose storage the service reads (storage_machine, by its
 	// canonical name); "" when the settings do not say.
 	Machine() string
 	// Resolve asks about ref (an artifact URL, "artifact:<id>" or an absolute path under the

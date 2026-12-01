@@ -16,8 +16,8 @@ import (
 	"github.com/hollis-labs/surface/module"
 )
 
-// The artifacts service (module.Artifacts), from the settings surface.artifacts_url,
-// surface.storage_machine and surface.preview_domain, read at each use. Cite resolves artifact
+// The artifacts service (module.Artifacts), from the Cite config file (artifacts_url,
+// storage_machine, preview_domain) and the token file setting, read at each use. Cite resolves artifact
 // URLs and ids and live preview addresses through it, and Files resolves paths on the storage
 // machine through it. Nothing here is a literal host: every address comes from the settings.
 
@@ -52,12 +52,13 @@ func (c *artifactsClient) setting(key string) string {
 
 // service is the configured service, or nil.
 func (c *artifactsClient) service() module.Artifacts {
-	base := strings.TrimRight(c.setting("artifacts_url"), "/")
+	conf := c.app.CiteConfig()
+	base := conf.ArtifactsURL
 	if u, err := url.Parse(base); base == "" || err != nil || (u.Scheme != "http" && u.Scheme != "https") || u.Host == "" {
 		return nil
 	}
-	ms := module.ParseMachines(c.setting("machines"), c.setting("this_machine"))
-	machine := c.setting("storage_machine")
+	ms := module.ParseMachines(conf.MachineSpec(), c.setting("this_machine"))
+	machine := conf.StorageMachine
 	if canon, ok := ms.Lookup(machine); ok {
 		machine = canon
 	}
@@ -70,7 +71,7 @@ type artifactsService struct {
 	machine string
 }
 
-func (s artifactsService) URL() string     { return s.base }
+func (s artifactsService) URL() string { return s.base }
 
 // token is the seat token from surface.artifacts_token_file, read at each use: one line,
 // art1_<seat>_<secret>. "" when there is none or it is not one.
@@ -214,7 +215,7 @@ func artifactRefs(a *App) []module.RefKind {
 		ref, ok := artifactRef(s.URL(), id)
 		if !ok {
 			return module.Unavailable(id, module.RefUnsupported,
-				"This is not an artifact of the artifacts service the settings name (surface.artifacts_url)."), nil
+				"This is not an artifact of the artifacts service the Cite config file names."), nil
 		}
 		r, err := s.Resolve(ctx, ref, "")
 		switch {
@@ -248,7 +249,7 @@ func artifactRefs(a *App) []module.RefKind {
 			// now. Nothing is fetched from the dev server.
 			Kind: "artifact.preview", Label: "Live preview", ID: previewNameRe,
 			Ready: func(ctx context.Context, h module.Host) bool {
-				return ready(ctx, h) && c.setting("preview_domain") != ""
+				return ready(ctx, h) && c.app.CiteConfig().PreviewDomain != ""
 			},
 			Resolve: func(ctx context.Context, _ module.Host, ids []string) (map[string]module.RefEntity, error) {
 				s, ok := c.service().(artifactsService)
@@ -263,7 +264,7 @@ func artifactRefs(a *App) []module.RefKind {
 				for _, p := range ps {
 					byName[p.Name] = p
 				}
-				domain := c.setting("preview_domain")
+				domain := c.app.CiteConfig().PreviewDomain
 				out := map[string]module.RefEntity{}
 				for _, id := range ids {
 					p, ok := byName[id]

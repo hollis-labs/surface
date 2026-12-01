@@ -1,6 +1,6 @@
-// The machines files are cited on, as the app's settings name them (surface.machines and
-// surface.this_machine): the same reading as module.ParseMachines on the server, so the page and
-// the server agree on which machine a reference names.
+// The machines files are cited on, as the Cite config file names them (machines), with this one
+// from the setting surface.this_machine: the same reading as module.ParseMachines on the
+// server, so the page and the server agree on which machine a reference names.
 
 export const MACHINE_NAME = /^[A-Za-z0-9][A-Za-z0-9._-]{0,62}$/
 

@@ -121,8 +121,8 @@ export function parseForgeUrl(url: string): ParsedForgeUrl | null {
 
 /**
  * Repositories whose bare name with a number is read as a pull request in chat (`app#41` for
- * `example-org/app#41`), from the `surface.cite_repo_shortcuts` setting: `owner/name` entries,
- * comma or space separated. Only these names are read, so `issue#12` and `C#` stay plain text.
+ * `example-org/app#41`), from the Cite config file's `repo_shortcuts`: `owner/name` entries
+ * (a list, or one string, comma or space separated). Only these names are read, so `issue#12` and `C#` stay plain text.
  * A name listed under two owners is ambiguous and is not read at all.
  */
 export type RepoShortcuts = () => string | readonly string[] | undefined

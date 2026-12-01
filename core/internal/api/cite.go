@@ -12,13 +12,15 @@ import (
 // Cite: the page found references in some text and asks what they stand for. Each kind is
 // resolved by the module that owns it (module.RefKind); the kernel batches and caches.
 //
-//	GET /api/cite                          {kinds: [{kind, label, module, record}]}
+//	GET /api/cite                          {kinds: [{kind, label, module, record}], config}
 //	GET /api/cite/resolve?kind=K&ids=a,b   {results: {id: entity | null}}
 //	GET /api/cite/resolve?kind=K&id=a&id=b the same, for ids that may hold a comma (a path)
 //	GET /api/cite/record?kind=K&id=a       the entity with its body
 
 func (s *server) citeKinds(w http.ResponseWriter, r *http.Request) {
-	ok(w, map[string]any{"kinds": s.a.RefKinds(r.Context())})
+	// config is the Cite config file's values (no secrets: the token files are settings), for
+	// the page's detector.
+	ok(w, map[string]any{"kinds": s.a.RefKinds(r.Context()), "config": s.a.CiteConfig()})
 }
 
 func (s *server) citeResolve(w http.ResponseWriter, r *http.Request) {

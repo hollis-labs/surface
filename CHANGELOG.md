@@ -5,13 +5,19 @@ One version for the whole of Surface: the registry at the tag, the Go module and
 
 ## Unreleased
 
+- Cite's shared values live in one **Cite config file**, never in code. The setting
+  `surface.cite_config_file` names it, so apps can share one file or keep their own. It holds
+  `repo_shortcuts`, `machines` (names with aliases), `artifacts_url`, `storage_machine` and
+  `preview_domain`. YAML or JSON; the format is in `docs/writing-a-module.md`. It is read again
+  when the file or the setting changes, with no restart. The page is told, and text already shown
+  is read again. A missing, unreadable or broken file is logged once and Cite runs without it.
+  Per app there are only `surface.this_machine` and the token files.
 - Fix the Workflows view's Align and Drop Pad tabs (and the core Align views):
   they asked the hosting module's API, so as core views they requested
   `/api/m/surface/proposals` and `/api/m/surface/droppads`, got 404 and showed
   "404 Not Found". The Align workbench now always asks the align module. A
   browser check (`npm run test:align-endpoints`) covers both windows at 1280
   and 390.
-
 - The actions menu says what each action does to what. **Download** gets the original bytes and is
   offered only for a file: through Files, or the file's own link on the artifacts service
   (`RefEntity.Download`). **Export as Markdown** is what is shown, as a Markdown file. It was the
@@ -35,8 +41,8 @@ One version for the whole of Surface: the registry at the tag, the Go module and
   the file changed. A remote place's text is read only when the drawer opens, not for every chip.
   New in the module contract: `RefEntity.Preview` (`module.RefPreview`) and `module.LineRange`.
 
-- Cite resolves through the artifacts service: new settings `surface.artifacts_url`,
-  `surface.storage_machine` and `surface.preview_domain`, and `module.ArtifactsOf(h)` for modules.
+- Cite resolves through the artifacts service, named in the Cite config file (`artifacts_url`,
+  `storage_machine`, `preview_domain`), and `module.ArtifactsOf(h)` for modules.
   `artifact:<id>` and the service's own `/a/…` and `/fs/…` links are Artifact references, with the
   title, version (and whether a newer one exists), path, the first lines of text, and the text or
   file list in the drawer. A path on the storage machine resolves through the service, and Files'
@@ -44,10 +50,9 @@ One version for the whole of Surface: the registry at the tag, the Go module and
   is the storage machine. An address under the preview domain is a Live preview reference: live or
   expired, who registered it and what it serves, with nothing fetched from it. Moved paths are the
   service's to map, so neither storage root is special here.
-
 - File references name their machine: `<machine>:/absolute/path`, with an optional `:line`,
   `:line:col` or `:start-end`, letters of any script, and spaces inside backticks. The new
-  settings `surface.machines` (`name` or `name=alias|alias`, comma separated) and
+  Cite config file's `machines` (names with aliases) and the setting
   `surface.this_machine` say which machines exist and which one the app runs on, and
   `module.MachinesOf(h)` gives them to a module. An alias is read as its machine, so the same path
   on two machines is two references. Files reads this machine's paths in its places, and another
@@ -64,7 +69,7 @@ One version for the whole of Surface: the registry at the tag, the Go module and
   a remote host that does not answer (before, the last was dropped and showed as missing). GitLab
   and Gitea references are answered as unsupported, not missing, and an id that does not match its
   kind's form is unsupported too.
-- Bare `name#41` pull request shortcuts come from the `surface.cite_repo_shortcuts` setting
+- Bare `name#41` pull request shortcuts come from the Cite config file's `repo_shortcuts`
   (`owner/name` entries) instead of a hard-coded organisation and repository list. Empty, the
   default, reads only `owner/name#41` and links. Set it to keep the shortcuts you use.
 - A reference regression set (`web/src/cite/core/regression.test.ts`) and a browser check of each

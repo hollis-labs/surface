@@ -16,9 +16,9 @@ import remarkGfm from "remark-gfm"
 import { CITE_ATTR, createRemarkCite } from "../remark.ts"
 import { createDefaultRefRegistry, detectRefs, parseMachines } from "./index.ts"
 
-/** The machine settings every case is read with (surface.machines, surface.this_machine). */
+/** The machine settings every case is read with (the Cite config file's machines, surface.this_machine). */
 const MACHINES = parseMachines("store=st, worker-1, worker-2=w2, laptop", "laptop")
-/** The artifacts service every case is read with (surface.artifacts_url, surface.preview_domain). */
+/** The artifacts service every case is read with (the Cite config file's artifacts_url and preview_domain). */
 const ARTIFACTS = { url: "https://artifacts.example", previewDomain: "previews.example" }
 
 interface Case {

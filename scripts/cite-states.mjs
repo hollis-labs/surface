@@ -173,7 +173,7 @@ const CASES = [
   // Previews: the cited lines marked in the card, and an image's thumbnail.
   { label: "range", text: "~/work/long.md:20-24", chip: "found", card: "long.md", chipText: "long.md:20-24", visual: "▌20  line 20" },
   { label: "image", text: "~/work/shot.png", chip: "found", card: "shot.png", visual: "img" },
-  // Files on named machines (surface.machines below): this one by its alias, a spaced name in
+  // Files on named machines (the config file below): this one by its alias, a spaced name in
   // backticks, a known machine with no place, and a machine the settings do not list.
   {
     label: "this-machine",
@@ -196,7 +196,7 @@ const CASES = [
 ]
 writeFileSync(
   join(home, "notes", "cite-states.md"),
-  `# Cite states\n\n${CASES.map((c) => `- ${c.label}: ${c.text}`).join("\n")}\n`,
+  `# Cite states\n\n${CASES.map((c) => `- ${c.label}: ${c.text}`).join("\n")}\n- shortcut: app#41\n`,
 )
 
 let app, browser, page
@@ -237,15 +237,19 @@ try {
     return r.status === 204 ? undefined : r.json()
   }
   await api("/api/settings/notes.folder", "PUT", { value: join(home, "notes") })
-  await api("/api/settings/surface.machines", "PUT", { value: "laptop=lt, worker-2, store" })
-  await api("/api/settings/surface.artifacts_url", "PUT", { value: artifactsURL })
-  await api("/api/settings/surface.storage_machine", "PUT", { value: "store" })
+  // The Cite config file (shared across apps) and this app's machine.
+  const citeConfig = (extra = "") =>
+    writeFileSync(
+      join(temp, "cite.yaml"),
+      `machines:\n  laptop: [lt]\n  worker-2: []\n  store: []\nartifacts_url: ${artifactsURL}\nstorage_machine: store\npreview_domain: previews.example\n${extra}`,
+    )
+  citeConfig()
+  await api("/api/settings/surface.cite_config_file", "PUT", { value: join(temp, "cite.yaml") })
+  await api("/api/settings/surface.this_machine", "PUT", { value: "lt" })
   if (!live) {
     writeFileSync(join(temp, "artifacts.token"), `${TOKEN}\n`, { mode: 0o600 })
     await api("/api/settings/surface.artifacts_token_file", "PUT", { value: join(temp, "artifacts.token") })
   }
-  await api("/api/settings/surface.preview_domain", "PUT", { value: "previews.example" })
-  await api("/api/settings/surface.this_machine", "PUT", { value: "lt" })
   await api("/api/settings/files.remotes", "PUT", {
     value: JSON.stringify([{ id: "box", label: "box", host: "box.invalid", path: "/srv/box" }]),
   })
@@ -409,6 +413,14 @@ try {
     await until(`!document.querySelector('[data-slot="window-cite-drawer"]')`, "the drawer closes", 30)
     if (!live) await actionsChecks(width)
   }
+  // The config file is read again when it changes: a repository added to it makes its bare
+  // name#N a reference on the page as it is, with no restart and no reload.
+  const shortcutChip = `[...document.querySelectorAll('li')].find(l=>l.textContent.trim().startsWith('shortcut:'))?.querySelector('button[data-kind="forge.pr"]')`
+  check("before: app#41 is text, no repository is configured", !(await ev(`!!${shortcutChip}`)))
+  citeConfig("repo_shortcuts: [example-org/app]\n")
+  await until(`!!${shortcutChip}`, "an edit of the config file makes app#41 a pull request reference", 150)
+  check("after an edit of the config file, app#41 is a pull request reference without a reload", true)
+
   writeFileSync(join(out, "report.json"), JSON.stringify({ checks }, null, 2))
 
   /**

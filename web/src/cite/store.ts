@@ -5,7 +5,7 @@
  */
 import { useSyncExternalStore } from "react"
 import { app, desk } from "../desk/store"
-import { call, getSetting } from "../sdk/runtime"
+import { call, getSetting, onEvent } from "../sdk/runtime"
 import {
   createDefaultRefRegistry,
   createRefResolverClient,
@@ -36,33 +36,74 @@ export interface ServerKind {
   record?: boolean
 }
 
-/** The setting naming the repositories written bare in chat (`app#41`). */
-export const REPO_SHORTCUTS_SETTING = "surface.cite_repo_shortcuts"
+/**
+ * The Cite config file's values (GET /api/cite's config; the file is named by the setting
+ * surface.cite_config_file and shared across apps): the repositories written bare in chat, the
+ * machines, the artifacts service and its preview domain. Loaded with the kinds, and again when
+ * the server says the file changed ("cite.config").
+ */
+export interface CiteConfig {
+  repo_shortcuts?: string[] | null
+  machines?: Record<string, string[] | null> | null
+  artifacts_url?: string
+  storage_machine?: string
+  preview_domain?: string
+}
 
-/** The settings naming the machines files are cited on, and this one. */
-export const MACHINES_SETTING = "surface.machines"
+let config: CiteConfig = {}
+let configJSON = "{}"
+let configVersion = 0
+const configListeners = new Set<() => void>()
+/** The Cite config as last loaded. */
+export const citeConfig = (): CiteConfig => config
+
+function setConfig(next: CiteConfig) {
+  const json = JSON.stringify(next)
+  if (json === configJSON) return
+  config = next
+  configJSON = json
+  configVersion++
+  for (const fn of configListeners) fn()
+}
+
+/** A number that changes when the Cite config does: text already drawn is read again then. */
+export function useCiteConfigVersion(): number {
+  return useSyncExternalStore(
+    (fn) => {
+      configListeners.add(fn)
+      return () => configListeners.delete(fn)
+    },
+    () => configVersion,
+    () => configVersion,
+  )
+}
+
+/** The setting naming this app's machine (it differs per app, so it is not in the file). */
 export const THIS_MACHINE_SETTING = "surface.this_machine"
 
-let machinesSeen = ["", ""]
+/** The machines as `name=alias|alias, …`, as parseMachines reads them. */
+function machineSpec(c: CiteConfig): string {
+  return Object.entries(c.machines ?? {})
+    .map(([name, aliases]) => (aliases?.length ? `${name}=${aliases.join("|")}` : name))
+    .join(", ")
+}
+
+let machinesSeen: [CiteConfig, string] = [config, ""]
 let machinesNow = parseMachines()
-/** The machines as the settings say now; parsed again only when a setting changed. */
+/** The machines as the config and the setting say now; parsed again only when either changed. */
 export function machines(): Machines {
-  const spec = (getSetting(MACHINES_SETTING) as string | undefined) ?? ""
   const self = (getSetting(THIS_MACHINE_SETTING) as string | undefined) ?? ""
-  if (spec !== machinesSeen[0] || self !== machinesSeen[1]) {
-    machinesSeen = [spec, self]
-    machinesNow = parseMachines(spec, self)
+  if (config !== machinesSeen[0] || self !== machinesSeen[1]) {
+    machinesSeen = [config, self]
+    machinesNow = parseMachines(machineSpec(config), self)
   }
   return machinesNow
 }
 
 export const registry = createDefaultRefRegistry({
-  repoShortcuts: () => getSetting(REPO_SHORTCUTS_SETTING) as string | undefined,
+  repoShortcuts: () => config.repo_shortcuts ?? undefined,
   machines,
-  artifacts: () => ({
-    url: getSetting("surface.artifacts_url") as string | undefined,
-    previewDomain: getSetting("surface.preview_domain") as string | undefined,
-  }),
+  artifacts: () => ({ url: config.artifacts_url, previewDomain: config.preview_domain }),
 })
 
 function serverResolver(kind: string): KindResolver {
@@ -98,8 +139,9 @@ let started: Promise<void> | null = null
 
 /** Ask the server what it resolves. Called once when the page is ready; safe to call again. */
 export function initCite(): Promise<void> {
-  started ??= call<{ kinds: ServerKind[] }>("GET", "/api/cite")
+  started ??= call<{ kinds: ServerKind[]; config?: CiteConfig }>("GET", "/api/cite")
     .then((state) => {
+      setConfig(state.config ?? {})
       kinds = new Map(state.kinds.map((k) => [k.kind, k]))
       unsubscribe()
       client.dispose()
@@ -115,6 +157,15 @@ export function initCite(): Promise<void> {
       started = null
     })
   return started ?? Promise.resolve()
+}
+
+// The Cite config file changed: load the kinds and the config again, so text is read with the new
+// values without a reload. (Called once, from the module scope; the page has one Cite.)
+if (typeof window !== "undefined") {
+  onEvent("cite.config", () => {
+    started = null
+    void initCite()
+  })
 }
 
 /** Whether a kind has a record behind it that this app can look up. */

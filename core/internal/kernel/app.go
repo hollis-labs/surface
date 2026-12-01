@@ -142,13 +142,6 @@ func New(ctx context.Context, o Options) (*App, error) {
 		return nil, a.fail(err)
 	}
 	a.marks = marks.New(a.db, a.bus)
-	a.cards = cards.New(a.db, a.bus)
-	// A question the agent asked before the app last stopped has no run waiting for it now.
-	if n, aerr := a.cards.AbandonOrphans(ctx); aerr != nil {
-		a.log.Warn("the agent's open questions were not closed", "err", aerr)
-	} else if n > 0 {
-		a.log.Info("the agent's open questions from before the start are abandoned; they can still be answered", "cards", n)
-	}
 
 	ids := o.Modules
 	if ids == nil {
@@ -192,6 +185,29 @@ func New(ctx context.Context, o Options) (*App, error) {
 		a.mods = append(a.mods, h)
 		a.byModule[id] = h
 	}
+	entityKinds := []string{}
+	seenCards := map[string]string{}
+	for _, h := range a.mods {
+		for _, kind := range h.man.EntityCards {
+			if !module.ValidRefKind(kind) || !strings.Contains(kind, ".") {
+				return nil, a.fail(fmt.Errorf("surface: module %q declares invalid entity card kind %q: use a dotted kind", h.id, kind))
+			}
+			if owner, exists := seenCards[kind]; exists {
+				return nil, a.fail(fmt.Errorf("surface: entity card kind %q is declared by both %s and %s", kind, owner, h.id))
+			}
+			seenCards[kind] = h.id
+			entityKinds = append(entityKinds, kind)
+		}
+	}
+	sort.Strings(entityKinds)
+	a.cards = cards.New(a.db, a.bus, entityKinds...)
+	// A question the agent asked before the app last stopped has no run waiting for it now.
+	if n, aerr := a.cards.AbandonOrphans(ctx); aerr != nil {
+		a.log.Warn("the agent's open questions were not closed", "err", aerr)
+	} else if n > 0 {
+		a.log.Info("the agent's open questions from before the start are abandoned; they can still be answered", "cards", n)
+	}
+
 	if a.desk, err = desk.Open(ctx, a.db, a.bus, views); err != nil {
 		return nil, a.fail(err)
 	}

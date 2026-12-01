@@ -6,6 +6,7 @@ One version for the whole of Surface: the registry at the tag, the Go module and
 ## Unreleased
 
 - Modules contribute Requests sources through `ModuleWeb.requestSources`, with their owning API, cancellation, actions and expanded content. Align proposals and chat approvals move out of the core queue implementation; core cards and queue/navigation protections remain.
+- Module manifests own entity-card capabilities and reference parsers; core schemas, validation and resolution use only selected module declarations. Unknown cards retain generic storage fallback.
 
 - Module composition: core-only generation accepts an empty module list, and explicit web entries survive Go-import inference. The page plugin accepts declared local or pinned Go-module web sources, with app dependency resolution and canonical path containment.
 - Modules may own fixed-slot Cite previews through `ModuleWeb.citeTemplates`; Ops and Work previews move out of the core template table.

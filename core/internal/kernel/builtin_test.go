@@ -18,11 +18,13 @@ type entityTestMod struct {
 
 func (entityTestMod) Manifest() module.Manifest {
 	return module.Manifest{
-		ID:    "ops",
-		Title: "Operations",
+		ID:          "ops",
+		Title:       "Operations",
+		EntityCards: []string{"ops.workstream", "registry.record"},
 		Refs: []module.RefKind{
 			{
 				Kind:  "ops.workstream",
+				Parse: module.RefPrefixes("ops"),
 				Label: "Workstream",
 				Resolve: func(_ context.Context, _ module.Host, ids []string) (map[string]module.RefEntity, error) {
 					out := map[string]module.RefEntity{}
@@ -55,6 +57,7 @@ func (entityTestMod) Manifest() module.Manifest {
 			},
 			{
 				Kind:  "registry.record",
+				Parse: module.RefPrefixes("registry"),
 				Label: "Registry record",
 				Resolve: func(_ context.Context, _ module.Host, ids []string) (map[string]module.RefEntity, error) {
 					out := map[string]module.RefEntity{}
@@ -74,6 +77,8 @@ func (entityTestMod) Manifest() module.Manifest {
 	}
 }
 
+func init() { module.Register(entityTestMod{}) }
+
 func newTestAppWithRefs(t *testing.T) *App {
 	t.Helper()
 	ctx := context.Background()
@@ -81,16 +86,12 @@ func newTestAppWithRefs(t *testing.T) *App {
 		Name:    "testapp",
 		Title:   "Test App",
 		DataDir: t.TempDir(),
-		Modules: []string{},
+		Modules: []string{"ops"},
 	})
 	if err != nil {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { _ = a.Stop(ctx) })
-	h := &host{app: a, id: "ops", mod: entityTestMod{}, man: entityTestMod{}.Manifest()}
-	if err := a.addRefs(h); err != nil {
-		t.Fatal(err)
-	}
 	return a
 }
 
@@ -323,7 +324,7 @@ func TestAHeldQuestionCanBeRevisedAndWithdrawnUntilItIsAnswered(t *testing.T) {
 	if _, err := update.Call(ctx, json.RawMessage(`{"id":"`+gone+`","end":true}`)); err != nil {
 		t.Fatalf("withdraw a held card: %v", err)
 	}
-	if c, _, _ := a.Cards().Get(ctx, gone); c.Status != "canceled" || cards.LateAnswerable(c) {
+	if c, _, _ := a.Cards().Get(ctx, gone); c.Status != "canceled" || a.cards.LateAnswerable(c) {
 		t.Fatalf("withdrawn card: %+v", c)
 	}
 	if _, err := a.Cards().Respond(ctx, gone, module.CardOutcome{Status: "submitted"}); !errors.Is(err, cards.ErrClosed) {

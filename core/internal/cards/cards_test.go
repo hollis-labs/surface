@@ -27,7 +27,7 @@ func (r *recorder) Publish(topic string, data any) {
 	}
 }
 
-func open(t *testing.T) (*Store, *recorder) {
+func open(t *testing.T, entityKinds ...string) (*Store, *recorder) {
 	t.Helper()
 	ctx := context.Background()
 	db, err := storage.Open(ctx, filepath.Join(t.TempDir(), "s.db"))
@@ -39,7 +39,7 @@ func open(t *testing.T) (*Store, *recorder) {
 		t.Fatal(err)
 	}
 	rec := &recorder{}
-	return New(db, rec), rec
+	return New(db, rec, entityKinds...), rec
 }
 
 func payload(s string) json.RawMessage { return json.RawMessage(s) }
@@ -89,18 +89,18 @@ func TestAKnownKindWithoutWhatItNeedsIsRefused(t *testing.T) {
 	ctx := context.Background()
 	s, _ := open(t)
 	for name, c := range map[string]module.Card{
-		"no kind":              {},
-		"prompt, no question":  {Kind: "prompt", Payload: payload(`{}`)},
-		"choice, no options":   {Kind: "choice", Payload: payload(`{"question":"q"}`)},
-		"choice, repeated ids": {Kind: "choice", Payload: payload(`{"question":"q","options":[{"id":"a","label":"A"},{"id":"a","label":"B"}]}`)},
-		"form, no schema":      {Kind: "form", Payload: payload(`{"body":"fill in"}`)},
+		"no kind":                    {},
+		"prompt, no question":        {Kind: "prompt", Payload: payload(`{}`)},
+		"choice, no options":         {Kind: "choice", Payload: payload(`{"question":"q"}`)},
+		"choice, repeated ids":       {Kind: "choice", Payload: payload(`{"question":"q","options":[{"id":"a","label":"A"},{"id":"a","label":"B"}]}`)},
+		"form, no schema":            {Kind: "form", Payload: payload(`{"body":"fill in"}`)},
 		"approval, odd risk":         {Kind: "approval", Risk: "extreme", Payload: payload(`{"summary":"s"}`)},
 		"approval, bad view_mode":    {Kind: "approval", Payload: payload(`{"summary":"s","view_mode":"unknown"}`)},
 		"approval, bad change op":    {Kind: "approval", Payload: payload(`{"summary":"s","changes":[{"label":"theme","op":"deleted"}]}`)},
 		"approval, callout no title": {Kind: "approval", Payload: payload(`{"summary":"s","callouts":[{"tone":"warning"}]}`)},
 		"approval, bad callout tone": {Kind: "approval", Payload: payload(`{"summary":"s","callouts":[{"tone":"critical","title":"Watch out"}]}`)},
 		"plan, no steps":             {Kind: "plan", Payload: payload(`{"steps":[]}`)},
-		"payload not json":     {Kind: "info", Payload: payload(`{`)},
+		"payload not json":           {Kind: "info", Payload: payload(`{`)},
 	} {
 		if _, err := s.Show(ctx, c); err == nil {
 			t.Errorf("%s: accepted", name)
@@ -121,14 +121,14 @@ func TestAKnownKindWithoutWhatItNeedsIsRefused(t *testing.T) {
 	if err != nil {
 		t.Fatalf("entity card with question and option: %v", err)
 	}
-	if !AnswerableCard(entCard) {
+	if !s.AnswerableCard(entCard) {
 		t.Errorf("entity card with question/options should be answerable: %+v", entCard)
 	}
 	displayOnly, err := s.Show(ctx, module.Card{Kind: "ops.workstream", Source: "agent", Payload: payload(`{"ref":"ops:phase-1","view":"compact"}`)})
 	if err != nil {
 		t.Fatalf("display-only entity card: %v", err)
 	}
-	if AnswerableCard(displayOnly) {
+	if s.AnswerableCard(displayOnly) {
 		t.Errorf("display-only entity card should not be answerable: %+v", displayOnly)
 	}
 }
@@ -229,7 +229,7 @@ func TestALateAnswerIsTakenOnceForAnAgentsQuestionOnly(t *testing.T) {
 	// End takes abandoned.
 	ab := ask("agent", "form", form)
 	ended, err := s.End(ctx, ab.ID, Abandoned)
-	if err != nil || ended.Status != Abandoned || !LateAnswerable(ended) {
+	if err != nil || ended.Status != Abandoned || !s.LateAnswerable(ended) {
 		t.Fatalf("abandoned: %+v, %v", ended, err)
 	}
 	late, err := s.Respond(ctx, ab.ID, module.CardOutcome{Status: "submitted", Data: map[string]any{"name": "Ada"}})
@@ -355,7 +355,46 @@ func TestAnAgentsQuestionIsEditableWhileItStillTakesAnAnswer(t *testing.T) {
 		t.Fatalf("update a module's abandoned card: %v", err)
 	}
 	// Lapsing again (End expired or abandoned) does not withdraw it.
-	if c, _ := s.End(ctx, exp.ID, Abandoned); !LateAnswerable(c) {
+	if c, _ := s.End(ctx, exp.ID, Abandoned); !s.LateAnswerable(c) {
 		t.Fatalf("a lapse withdrew it: %+v", c)
+	}
+}
+
+func TestContributedEntityKindValidationAndLateAnswers(t *testing.T) {
+	s, _ := open(t, "records.item")
+	ctx := t.Context()
+	for _, body := range []string{`{}`, `{"ref":"record:r1","actions":[{"id":"a","label":"A"},{"id":"a","label":"Again"}]}`} {
+		if _, err := s.Show(ctx, module.Card{Kind: "records.item", Payload: payload(body)}); err == nil {
+			t.Errorf("accepted %s", body)
+		}
+	}
+	c, err := s.Show(ctx, module.Card{Kind: "records.item", Source: "agent", Payload: payload(`{"ref":"record:r1","question":"Keep it?","options":[{"id":"keep","label":"Keep"}]}`)})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !s.AnswerableCard(c) {
+		t.Fatal("alias is not answerable")
+	}
+	if n, abandonErr := s.AbandonOrphans(ctx); abandonErr != nil || n != 1 {
+		t.Fatalf("abandon: %d %v", n, abandonErr)
+	}
+	c, _, _ = s.Get(ctx, c.ID)
+	if !s.LateAnswerable(c) {
+		t.Fatal("alias lost late answer")
+	}
+	if _, updateErr := s.Update(ctx, c.ID, "", payload(`{"ref":"record:r1","question":"Keep updated record?"}`)); updateErr != nil {
+		t.Fatal(updateErr)
+	}
+	outcome := module.CardOutcome{Status: "submitted"}
+	c, err = s.Respond(ctx, c.ID, outcome)
+	if err != nil || !c.Late {
+		t.Fatalf("late response: %+v %v", c, err)
+	}
+	if _, err := s.Respond(ctx, c.ID, outcome); !errors.Is(err, ErrClosed) {
+		t.Fatalf("second answer: %v", err)
+	}
+	other := New(s.db, nil)
+	if other.IsEntityKind("records.item") || other.AnswerableCard(c) {
+		t.Fatal("capabilities leaked across stores")
 	}
 }

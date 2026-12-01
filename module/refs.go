@@ -22,6 +22,11 @@ type RefKind struct {
 	Kind string `json:"kind"`
 	// Label is the kind as a person reads it ("Torque task").
 	Label string `json:"label"`
+	// Parse recognizes a written entity-card reference (including aliases) and returns
+	// its canonical ID. hint is the caller's entity_kind. It must be pure and quick:
+	// no I/O. The core still applies Normalize, ID and Ready before resolution.
+	// Explicit "<kind>:<id>" references need no parser. Ambiguous matches are not guessed.
+	Parse func(ref, hint string) (id string, ok bool) `json:"-"`
 	// ID, when set, is what an id of this kind looks like. An id that does not match (after
 	// Normalize) is not passed to Resolve or Record: it is answered as unsupported
 	// (RefUnsupported), since nothing was looked up.
@@ -203,4 +208,22 @@ func StatusTone(status string) string {
 		return "danger"
 	}
 	return "neutral"
+}
+
+// RefPrefixes recognizes colon-prefixed references and bare IDs with an alias hint.
+// Prefixes omit the colon. A module with more involved syntax can supply its own Parse.
+func RefPrefixes(prefixes ...string) func(string, string) (string, bool) {
+	return func(ref, hint string) (string, bool) {
+		for _, prefix := range prefixes {
+			if id, ok := strings.CutPrefix(ref, prefix+":"); ok && id != "" {
+				return id, true
+			}
+		}
+		for _, prefix := range prefixes {
+			if hint == prefix {
+				return ref, true
+			}
+		}
+		return "", false
+	}
 }

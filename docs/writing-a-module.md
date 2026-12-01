@@ -374,6 +374,22 @@ the `preview_domain`: whether the service has the preview live, never its page).
 A file's `RefEntity.Download` is where its original bytes are: the actions menu's Download uses
 it, and offers no Download without it (Export as Markdown is the rendering).
 
+### Entity-card reference syntax
+
+`RefKind.Parse(ref, hint)` optionally maps a written entity-card reference to the canonical
+ID of that kind. For a simple alias, set `Parse: module.RefPrefixes("example")` to recognize
+`example:<id>` and bare IDs with `entity_kind: "example"`. A parser must be pure and quick;
+it does not resolve records or perform I/O. `Normalize`, `ID`, `Ready`, `Resolve` and `Record`
+still run through the existing Cite path. No parser is needed for `<kind>:<id>` or a canonical
+ID with an explicit kind hint.
+
+The core tries an explicit registered kind prefix first, the hinted kind's parser next, then
+the selected modules' parsers. Without a parser match it retains a supplied hint, or infers
+an unambiguous canonical ID from `ID`. Multiple parser/ID matches are not guessed: the caller's
+hint and written reference are retained for fallback. A module with overlapping reference
+forms should use the hint or reject forms owned by another kind. This backend hook does not
+register the page's text scanner or a Cite template.
+
 ### Links to one item (Kinds)
 
 A module whose items each open in a window of their own (a note, a draft, a job) says so with
@@ -467,6 +483,21 @@ The renderer receives `CardProps`: the card, `respond(outcome)`, and the module'
 at start. Prefer the core's kinds (info, confirm, prompt, choice, form, approval, progress, plan) when one fits:
 they are drawn the same everywhere and count in the attention list without more. A module kind counts there
 when the card is `Blocking`. `modules/approvals` has one: the secret request.
+
+A module can also declare `Manifest.EntityCards: []string{"example.item"}` on the Go side
+when its card uses the core `entity` payload contract. These dotted kinds are advertised in
+`card_show` and `card_ask` (including batch questions) only when the module is selected. They
+receive entity payload validation, reference enrichment and question/late-answer behavior.
+Duplicate declarations and attempts to replace an undotted core kind fail assembly. This
+capability does not grant approval authority or install a renderer: pair it with
+`ModuleWeb.cards`. Unregistered cards retain the existing unknown-kind storage/rendering
+fallback. Persisted rows and card payloads keep their existing wire shape.
+
+The bundled consumers are Ops (`ops.workstream`, `ops.agent`, `ops.host`, `ops.followup`),
+Registry (`registry.record`), Trackers (`tracker.list`, `tracker.item`), Align
+(`align.proposal`, `align.droppad`) and Work (`work.item`). Ref parsers are contributed by
+those modules and by Files, Frag and Tether. The Go capability and parser APIs are additive;
+page scanner and entity renderer ownership still need separate contributions.
 
 ## Add it to an app
 

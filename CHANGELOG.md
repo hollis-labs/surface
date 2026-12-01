@@ -5,6 +5,13 @@ One version for the whole of Surface: the registry at the tag, the Go module and
 
 ## Unreleased
 
+- Files also refuses sign-in files (security): under a dot-directory,
+  `auth.json` and `auth-*`, `auth_*`, `auth.*` JSON, `auth.toml`, `auth.yaml`,
+  and any name with "oauth" in it (`~/.codex/auth.json`,
+  `~/.gemini/oauth_creds.json`), and the desktop keyrings
+  (`~/.local/share/keyrings`). A test checks every guard pattern is valid, since
+  an invalid one never matches.
+
 ## [0.28.1] - 2026-12-01
 
 - Cite reads a path written with this machine's name (`<machine>:/path`) as it

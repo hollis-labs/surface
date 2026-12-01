@@ -7,9 +7,12 @@ on:
     paths-ignore: ["scaffolding/**", ".github/workflows/scaffolding.yml"]
 permissions:
   contents: read
+# A pull request's newer push replaces its older run. Every commit on main gets a whole run:
+# a release is tagged only on a main commit whose ci passed, and with several tracks merging,
+# cancelling older main runs left release commits with none (0.28.2).
 concurrency:
-  group: ci-${{ github.ref }}
-  cancel-in-progress: true
+  group: ci-${{ github.event_name == 'push' && github.sha || github.ref }}
+  cancel-in-progress: ${{ github.event_name != 'push' }}
 jobs:
   test:
     env:

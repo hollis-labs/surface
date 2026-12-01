@@ -32,9 +32,6 @@ One version for the whole of Surface: the registry at the tag, the Go module and
   in that browser's localStorage only, silently. An arrangement a browser kept
   that way is sent to the server once. A failed save is shown in the editor, and
   the editor lists the same views as the menu (it listed views not in the menu).
-- Fix: an owner-only core setting (`Owner: true` in the core's own settings) is
-  refused to the agent's `settings_set`, as a module's already was.
-
 ## [0.28.4] - 2026-12-01
 
 - An agent can no longer change an owner-only setting declared outside a

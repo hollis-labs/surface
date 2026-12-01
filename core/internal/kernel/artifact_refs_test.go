@@ -2,11 +2,16 @@ package kernel
 
 import (
 	"context"
+	"io"
 	"net/http"
 	"net/http/httptest"
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 	"time"
+
+	"github.com/hollis-labs/surface/module"
 )
 
 // A fake artifacts service: the resolve API (contract v1) and the previews list.
@@ -99,5 +104,55 @@ func TestArtifactRefsResolveThroughTheService(t *testing.T) {
 	}
 	if pv["never"] != nil {
 		t.Fatal("an unregistered preview resolved")
+	}
+}
+
+// Publishing sends the bytes with the seat token from the token file and where they came from.
+func TestArtifactsPublishSendsTheSeatToken(t *testing.T) {
+	ctx := context.Background()
+	var got struct {
+		auth, query string
+		body        []byte
+	}
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		got.auth, got.query = r.Header.Get("Authorization"), r.URL.RawQuery
+		got.body, _ = io.ReadAll(r.Body)
+		w.Header().Set("Content-Type", "application/json")
+		w.WriteHeader(http.StatusCreated)
+		_, _ = w.Write([]byte(`{"id":"seat/desk/2026-11-30-report","version":1,"url":"https://artifacts.example/a/seat/desk/2026-11-30-report/v1/"}`))
+	}))
+	t.Cleanup(srv.Close)
+	a, err := New(ctx, Options{Name: "pubtest", Title: "Publish Test", DataDir: t.TempDir(), Modules: []string{}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = a.Stop(ctx) })
+	tokFile := filepath.Join(t.TempDir(), "artifacts.token")
+	tok := "art1_desk_" + strings.Repeat("A", 43)
+	if err = os.WriteFile(tokFile, []byte(tok+"\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if err = a.cfg.Set(ctx, "surface.artifacts_url", srv.URL); err != nil {
+		t.Fatal(err)
+	}
+	s := a.artifactsClient().service()
+	if s.Seat() != "" {
+		t.Fatal("a seat without a token file")
+	}
+	if _, err = s.Publish(ctx, module.Publish{Filename: "a.md", Slug: "a"}); err == nil {
+		t.Fatal("published without a token")
+	}
+	if err = a.cfg.Set(ctx, "surface.artifacts_token_file", tokFile); err != nil {
+		t.Fatal(err)
+	}
+	if s.Seat() != "desk" {
+		t.Fatalf("seat: %q", s.Seat())
+	}
+	pub, err := s.Publish(ctx, module.Publish{Filename: "report.md", Slug: "report", SourceHost: "laptop", SourcePath: "/x/report.md", Body: []byte("# R")})
+	if err != nil || pub.Version != 1 || !strings.HasPrefix(pub.URL, "https://") {
+		t.Fatalf("publish: %v %+v", err, pub)
+	}
+	if got.auth != "Bearer "+tok || string(got.body) != "# R" || !strings.Contains(got.query, "source_host=laptop") || !strings.Contains(got.query, "filename=report.md") || !strings.Contains(got.query, "scope=seat") {
+		t.Fatalf("request: %+v", got)
 	}
 }

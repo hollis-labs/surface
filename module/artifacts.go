@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"net/url"
 	"strings"
 	"time"
 )
@@ -23,6 +24,35 @@ type Artifacts interface {
 	// ErrRefNotFound when there is nothing there; ErrNotServed when the path is not one the
 	// service serves; any other error means the service could not be asked or failed.
 	Resolve(ctx context.Context, ref, lines string) (Resolved, error)
+	// Seat is the seat this app publishes as (from its token file, surface.artifacts_token_file);
+	// "" when it has none, and then Publish refuses.
+	Seat() string
+	// Publish stores one file as a new artifact (or a new version of the seat's artifact with
+	// the same slug) and says where it is.
+	Publish(ctx context.Context, p Publish) (Published, error)
+}
+
+// Publish is one file to publish: its bytes, its name, and where it came from.
+type Publish struct {
+	Filename string
+	Slug     string
+	Title    string
+	Note     string
+	// SourceHost and SourcePath say where the file was (the machine and its absolute path).
+	SourceHost, SourcePath string
+	Body                   []byte
+}
+
+// Published is where a published file now is.
+type Published struct {
+	ID        string `json:"id"`
+	Version   int    `json:"version"`
+	Title     string `json:"title"`
+	URL       string `json:"url"`
+	LatestURL string `json:"latest_url"`
+	EntryURL  string `json:"entry_url,omitempty"`
+	Path      string `json:"path"`
+	Size      int64  `json:"size"`
 }
 
 // ErrNotServed is the artifacts service's answer for a path outside what it serves.
@@ -102,6 +132,9 @@ func (r Resolved) Entity(machine string, full bool) RefEntity {
 		name = r.Title
 	}
 	e := RefEntity{Title: r.Title, ChipLabel: name, URL: r.URL, UpdatedAt: r.Modified}
+	if r.Kind == "file" && r.RawURL != "" {
+		e.Download = withQuery(r.RawURL, "download", "1")
+	}
 	if e.Title == "" {
 		e.Title = name
 	}
@@ -214,6 +247,19 @@ func (r Resolved) fileList(b *strings.Builder) {
 	if r.FilesTruncated {
 		b.WriteString("- …and more\n")
 	}
+}
+
+// withQuery sets one query parameter on a URL, keeping the rest.
+func withQuery(raw, key, value string) string {
+	u, err := url.Parse(raw)
+	if err != nil {
+		return raw
+	}
+	q := u.Query()
+	q.Del("raw")
+	q.Set(key, value)
+	u.RawQuery = q.Encode()
+	return u.String()
 }
 
 // HumanSize says a byte count the way people read it ("1.2 MB").

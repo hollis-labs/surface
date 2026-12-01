@@ -5,6 +5,20 @@ One version for the whole of Surface: the registry at the tag, the Go module and
 
 ## Unreleased
 
+- The actions menu says what each action does to what. **Download** gets the original bytes and is
+  offered only for a file: through Files, or the file's own link on the artifacts service
+  (`RefEntity.Download`). **Export as Markdown** is what is shown, as a Markdown file. It was the
+  old Download's fallback for everything that is not a file. For a file, **Copy reference** copies
+  the reference (machine, path, cited lines) and **Copy text** copies its text. The menu used to
+  say Copy id and Copy.
+- **Publish to artifacts…** sends a file Files reads, here or on a remote place, to the artifacts
+  service as this app's seat (the new `surface.artifacts_token_file` setting). Before anything is
+  sent, a dialog says exactly what and where: the file as `machine:/path` with its size, the
+  service, the seat, and the artifact id it becomes. Afterwards it shows the artifact as a
+  reference that opens it. The file goes with where it came from (`source_host`,
+  `source_path`). One regular file, up to 16 MB. The command is `files.publish` (`dry_run` plans
+  only), and modules get `module.Artifacts.Seat` and `Publish`.
+
 - Cite previews files. The card's visual shows a file's first lines, or the cited lines numbered
   and marked (▌) with a line before them and a last line that says what is not shown. An image
   shows its thumbnail, through Files' raw route or the artifacts service. The drawer shows the cited

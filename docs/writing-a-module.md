@@ -318,7 +318,11 @@ cited lines at the end of its id (`#L12` or `#L12-20`); `module.LineRange(id)` s
 `Entity` is what Cite shows. `ErrNotServed` means the path is not one the service serves. Paths on
 `surface.storage_machine` go to the service before Files' own places. The core resolves the kinds
 `artifact` (`artifact:<id>` and the service's own URLs) and `artifact.preview` (an address under
-`surface.preview_domain`: whether the service has the preview live, never its page).
+`surface.preview_domain`: whether the service has the preview live, never its page). `Seat()` and
+`Publish(ctx, p)` send one file as this app's seat (`surface.artifacts_token_file`).
+
+A file's `RefEntity.Download` is where its original bytes are: the actions menu's Download uses
+it, and offers no Download without it (Export as Markdown is the rendering).
 
 ## The web side
 

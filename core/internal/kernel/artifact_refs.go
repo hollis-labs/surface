@@ -1,12 +1,14 @@
 package kernel
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"errors"
 	"fmt"
 	"net/http"
 	"net/url"
+	"os"
 	"regexp"
 	"strings"
 	"time"
@@ -24,6 +26,8 @@ const artifactsTimeout = 8 * time.Second
 var (
 	// artifactIDRe is an artifact id, its version and file: what "artifact:<id>" carries.
 	artifactIDRe = regexp.MustCompile(`^(?:seat|project)/[a-z0-9][a-z0-9-]{0,63}/\d{4}-\d{2}-\d{2}-[a-z0-9][a-z0-9-]{0,79}(?:/(?:v[1-9][0-9]{0,6}|latest)(?:/[^\x00\n]*)?)?$|^shared/\d{4}-\d{2}-\d{2}-[a-z0-9][a-z0-9-]{0,79}(?:/(?:v[1-9][0-9]{0,6}|latest)(?:/[^\x00\n]*)?)?$`)
+	// seatTokenRe is an artifacts seat token; the seat is its middle part.
+	seatTokenRe = regexp.MustCompile(`^art1_([a-z0-9][a-z0-9-]{0,63})_[A-Za-z0-9_-]{43}$`)
 	// previewNameRe is a live preview's name, the first label of its address.
 	previewNameRe = regexp.MustCompile(`^[a-z0-9](?:[a-z0-9-]{0,38}[a-z0-9])?$`)
 )
@@ -67,6 +71,65 @@ type artifactsService struct {
 }
 
 func (s artifactsService) URL() string     { return s.base }
+
+// token is the seat token from surface.artifacts_token_file, read at each use: one line,
+// art1_<seat>_<secret>. "" when there is none or it is not one.
+func (s artifactsService) token() (tok, seat string) {
+	file := s.c.setting("artifacts_token_file")
+	if file == "" {
+		return "", ""
+	}
+	raw, err := os.ReadFile(file) //nolint:gosec // the owner names the token file in live settings
+	if err != nil {
+		return "", ""
+	}
+	tok = strings.TrimSpace(string(raw))
+	m := seatTokenRe.FindStringSubmatch(tok)
+	if m == nil {
+		return "", ""
+	}
+	return tok, m[1]
+}
+
+func (s artifactsService) Seat() string {
+	_, seat := s.token()
+	return seat
+}
+
+func (s artifactsService) Publish(ctx context.Context, p module.Publish) (module.Published, error) {
+	tok, seat := s.token()
+	if seat == "" {
+		return module.Published{}, errors.New("this app has no seat token for the artifacts service (the surface.artifacts_token_file setting)")
+	}
+	q := url.Values{"scope": {"seat"}, "slug": {p.Slug}, "filename": {p.Filename}}
+	for k, v := range map[string]string{"title": p.Title, "note": p.Note, "source_host": p.SourceHost, "source_path": p.SourcePath} {
+		if v != "" {
+			q.Set(k, v)
+		}
+	}
+	ctx, cancel := context.WithTimeout(ctx, 2*time.Minute)
+	defer cancel()
+	req, err := http.NewRequestWithContext(ctx, http.MethodPost, s.base+"/api/publish?"+q.Encode(), bytes.NewReader(p.Body))
+	if err != nil {
+		return module.Published{}, err
+	}
+	req.Header.Set("Authorization", "Bearer "+tok)
+	req.Header.Set("Content-Type", "application/octet-stream")
+	res, err := (&http.Client{Timeout: 2 * time.Minute}).Do(req)
+	if err != nil {
+		return module.Published{}, fmt.Errorf("the artifacts service did not answer: %w", err)
+	}
+	defer func() { _ = res.Body.Close() }()
+	if res.StatusCode != http.StatusCreated && res.StatusCode != http.StatusOK {
+		var e struct {
+			Error string `json:"error"`
+		}
+		_ = json.NewDecoder(res.Body).Decode(&e)
+		return module.Published{}, fmt.Errorf("the artifacts service refused the publish (%s): %s", res.Status, e.Error)
+	}
+	var out module.Published
+	return out, json.NewDecoder(res.Body).Decode(&out)
+}
 func (s artifactsService) Machine() string { return s.machine }
 
 func (s artifactsService) get(ctx context.Context, path string, q url.Values, out any) error {

@@ -34,8 +34,6 @@
         "13px",
         "14px",
         "15px",
-        "8.6px",
-        "9.5px",
         "9px"
       ],
       "faces": [
@@ -46,19 +44,6 @@
         "clipped-text:span": 2,
         "clipped-text:div": 1
       }
-    },
-    "1280/blade-runner/workflows": {
-      "sizes": [
-        "10px",
-        "11px",
-        "12px",
-        "14px",
-        "15px"
-      ],
-      "faces": [
-        "\"CaskaydiaMono Nerd Font\", \"JetBrainsMono Nerd Font\", \"JetBrains Mono\", \"Cascadia Code\", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace"
-      ],
-      "issues": {}
     },
     "1280/blade-runner/theme": {
       "sizes": [
@@ -223,8 +208,6 @@
         "13px",
         "14px",
         "15px",
-        "8.6px",
-        "9.5px",
         "9px"
       ],
       "faces": [
@@ -235,19 +218,6 @@
         "clipped-text:span": 2,
         "clipped-text:div": 1
       }
-    },
-    "1280/matte-black/workflows": {
-      "sizes": [
-        "10px",
-        "11px",
-        "12px",
-        "14px",
-        "15px"
-      ],
-      "faces": [
-        "\"CaskaydiaMono Nerd Font\", \"JetBrainsMono Nerd Font\", \"JetBrains Mono\", \"Cascadia Code\", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace"
-      ],
-      "issues": {}
     },
     "1280/matte-black/theme": {
       "sizes": [
@@ -412,8 +382,6 @@
         "13px",
         "14px",
         "15px",
-        "8.6px",
-        "9.5px",
         "9px"
       ],
       "faces": [
@@ -424,19 +392,6 @@
         "clipped-text:span": 2,
         "clipped-text:div": 1
       }
-    },
-    "390/blade-runner/workflows": {
-      "sizes": [
-        "10px",
-        "11px",
-        "12px",
-        "14px",
-        "15px"
-      ],
-      "faces": [
-        "\"CaskaydiaMono Nerd Font\", \"JetBrainsMono Nerd Font\", \"JetBrains Mono\", \"Cascadia Code\", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace"
-      ],
-      "issues": {}
     },
     "390/blade-runner/theme": {
       "sizes": [
@@ -601,8 +556,6 @@
         "13px",
         "14px",
         "15px",
-        "8.6px",
-        "9.5px",
         "9px"
       ],
       "faces": [
@@ -613,19 +566,6 @@
         "clipped-text:span": 2,
         "clipped-text:div": 1
       }
-    },
-    "390/matte-black/workflows": {
-      "sizes": [
-        "10px",
-        "11px",
-        "12px",
-        "14px",
-        "15px"
-      ],
-      "faces": [
-        "\"CaskaydiaMono Nerd Font\", \"JetBrainsMono Nerd Font\", \"JetBrains Mono\", \"Cascadia Code\", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace"
-      ],
-      "issues": {}
     },
     "390/matte-black/theme": {
       "sizes": [

@@ -18,14 +18,21 @@
 // <root>/src/generated/surface-modules.css with an @source line for the Surface modules on this
 // machine. Import it from the app's CSS (`@import "./generated/surface-modules.css";`) and keep it
 // out of git: the path differs per machine. Without Surface modules it is an empty comment.
+// moduleSources maps explicit web specifiers to other Go modules or local source directories;
+// those sources get the same app-owned dependency resolution, Tailwind scan and dev-server access.
 import { execFileSync } from "node:child_process"
 import { createHash } from "node:crypto"
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs"
-import { dirname, join, resolve, sep } from "node:path"
+import { existsSync, mkdirSync, readFileSync, realpathSync, writeFileSync } from "node:fs"
+import { dirname, isAbsolute, join, relative, resolve, sep } from "node:path"
 import { isCSSRequest, preprocessCSS } from "vite"
 
 const SPECIFIER = "@surface/modules/"
 const SURFACE_MODULE = "github.com/hollis-labs/surface"
+
+function inside(directory, file) {
+  const path = relative(directory, file)
+  return path !== "" && path !== ".." && !path.startsWith(`..${sep}`) && !isAbsolute(path)
+}
 
 /** The directory holding the app's go.mod, walking up from dir. */
 function goRoot(dir) {
@@ -39,11 +46,62 @@ function goRoot(dir) {
 }
 
 /** @returns {import("vite").Plugin} */
-export function surfacePage({ theme } = {}) {
+export function surfacePage({ theme, moduleSources = {} } = {}) {
   let surfaceDir = null
   let appRoot = null
   let themeFile = null
   let resolvedConfig = null
+  const entries = new Map()
+  const sourceRoots = new Set()
+  const resolveSources = () => {
+    entries.clear()
+    sourceRoots.clear()
+    for (const [specifier, source] of Object.entries(moduleSources)) {
+      if (!specifier.startsWith("@") || specifier.startsWith("@/")) {
+        throw new Error(`surface-page: module source ${specifier}: use a scoped package specifier`)
+      }
+      if (Boolean(source.directory) === Boolean(source.goModule)) {
+        throw new Error(`surface-page: ${specifier}: supply exactly one of directory or goModule`)
+      }
+      let directory
+      if (source.goModule) {
+        const root = goRoot(appRoot)
+        if (!root) throw new Error(`surface-page: ${specifier}: no go.mod above the Vite root`)
+        const list = () =>
+          execFileSync("go", ["list", "-m", "-f", "{{.Dir}}", source.goModule], {
+            cwd: root,
+            encoding: "utf8",
+            stdio: ["ignore", "pipe", "pipe"],
+          }).trim()
+        directory = list()
+        if (!directory) {
+          execFileSync("go", ["mod", "download", source.goModule], { cwd: root, stdio: "pipe" })
+          directory = list()
+        }
+        if (!directory) throw new Error(`surface-page: ${specifier}: ${source.goModule} has no source directory`)
+      } else {
+        directory = resolve(appRoot, source.directory)
+      }
+      const entry = resolve(directory, source.path ?? "web/index.tsx")
+      if (!inside(directory, entry) || !existsSync(entry)) {
+        throw new Error(
+          `surface-page: ${specifier}: missing entry or path outside its source directory: ${source.path ?? "web/index.tsx"}`,
+        )
+      }
+      // Pin explicit sources to their real paths. Vite normally realpaths relative child
+      // imports, so retaining a symlink root would lose app dependency resolution there.
+      // Check both lexical and real containment: an entry symlink must not escape the root.
+      const realDirectory = realpathSync(directory)
+      const realEntry = realpathSync(entry)
+      if (!inside(realDirectory, realEntry)) {
+        throw new Error(
+          `surface-page: ${specifier}: path outside its source directory: ${source.path ?? "web/index.tsx"}`,
+        )
+      }
+      entries.set(specifier, realEntry)
+      sourceRoots.add(realDirectory)
+    }
+  }
   const findSurface = () => {
     if (surfaceDir !== null) return surfaceDir
     const root = goRoot(appRoot ?? process.cwd())
@@ -72,11 +130,13 @@ export function surfacePage({ theme } = {}) {
     enforce: "pre",
     config(config) {
       appRoot = config.root ? resolve(config.root) : process.cwd()
+      resolveSources()
       const dir = findSurface()
       const css = join(appRoot, "src", "generated", "surface-modules.css")
-      const body = dir
-        ? `/* Written by surfacePage(); do not commit (the path is this machine's). */\n@source "${join(dir, "modules")}";\n`
-        : "/* Written by surfacePage(): no Surface modules outside this repository. */\n"
+      const sources = new Set([...sourceRoots, ...(dir ? [join(dir, "modules")] : [])])
+      const body =
+        "/* Written by surfacePage(); do not commit (the paths are this machine's). */\n" +
+        [...sources].map((path) => `@source ${JSON.stringify(path.replaceAll("\\", "/"))};\n`).join("")
       if (!existsSync(css) || readFileSync(css, "utf8") !== body) {
         mkdirSync(dirname(css), { recursive: true })
         writeFileSync(css, body)
@@ -100,8 +160,10 @@ export function surfacePage({ theme } = {}) {
         // Surface's modules (outside the app, with no tsconfig of their own beside them) use the
         // automatic JSX runtime, as the page does.
         esbuild: { jsx: "automatic" },
-        // The dev server may read the Surface modules' views.
-        ...(dir ? { server: { fs: { allow: [dir] } } } : {}),
+        // The dev server may read the explicitly selected sources and legacy Surface views.
+        ...(dir || sourceRoots.size
+          ? { server: { fs: { allow: [appRoot, ...sourceRoots, ...(dir ? [dir] : [])] } } }
+          : {}),
       }
     },
     configResolved(config) {
@@ -148,6 +210,7 @@ export function surfacePage({ theme } = {}) {
       })
     },
     async resolveId(source, importer, options) {
+      if (entries.has(source)) return entries.get(source)
       if (source.startsWith(SPECIFIER)) {
         const dir = findSurface()
         if (!dir) {
@@ -160,9 +223,14 @@ export function surfacePage({ theme } = {}) {
         if (!existsSync(entry)) this.error(`surface-page: ${source}: no ${entry}`)
         return entry
       }
-      // A file of a Surface module (outside the app): resolve its packages from the app.
+      // External module sources share the app's dependencies and installed registry.
       const dir = findSurface()
-      if (dir && importer && importer.startsWith(dir + sep) && !source.startsWith(".") && !source.startsWith("/")) {
+      if (
+        importer &&
+        [dir, ...sourceRoots].some((root) => root && inside(root, importer)) &&
+        !source.startsWith(".") &&
+        !source.startsWith("/")
+      ) {
         if (source.startsWith("@/")) return null // the app's alias handles it
         return this.resolve(source, join(appRoot, "index.html"), { ...options, skipSelf: true })
       }

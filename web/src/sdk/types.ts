@@ -7,6 +7,7 @@
  * core's and are reached through what a view is handed.
  */
 import type { ComponentType } from "react"
+import type { CiteTemplate } from "../cite/templates.tsx"
 
 /** One open window, as the server holds it (module.Window). */
 export interface Win {
@@ -116,6 +117,8 @@ export interface ModuleWeb {
   views: Record<string, ComponentType<ViewProps>>
   /** Renderers for card kinds of the module's own, by kind (version 1), or "kind@version". */
   cards?: Record<string, ComponentType<CardProps>>
+  /** Fixed-slot Cite previews, by reference kind. Installed only while this module is selected. */
+  citeTemplates?: Record<string, CiteTemplate>
   /**
    * Drawn once over the whole page, whatever window is in front: for something that must
    * reach the owner anywhere (a queue that opens itself as a modal). Keep it small; it is

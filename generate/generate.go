@@ -103,7 +103,7 @@ type App struct {
 	Auth string
 	// Log is Substrate's logging block (nil = level info, text format).
 	Log map[string]any
-	// Modules are the modules compiled in, in start order. At least one; ids are unique.
+	// Modules are the modules compiled in, in start order. Empty builds the core alone; ids are unique.
 	Modules []Module
 	// Home is the view the page opens on an empty desk ("" = none).
 	Home string
@@ -230,9 +230,6 @@ func Normalize(a *App) error {
 	case "identity":
 	default:
 		return fmt.Errorf("app %s: auth %q: must be off or identity", a.Name, a.Auth)
-	}
-	if len(a.Modules) == 0 {
-		return fmt.Errorf("app %s: an app needs at least one module", a.Name)
 	}
 	seen := map[string]bool{}
 	for _, m := range a.Modules {

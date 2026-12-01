@@ -49,6 +49,13 @@ manifest, not a change to the core.
 Modules register from `init` (`module.Register`), as `database/sql` drivers do; an app selects them by blank
 import in its generated `surface_wiring.go`, the same idiom Substrate uses for its own modules.
 
+The generator also accepts an empty module list for a core-only assembly. A module's Go import and
+web entry can be supplied explicitly; the page's Vite plugin maps scoped web specifiers to local
+directories or dependencies selected by the app's `go.mod` (`packages/page/README.md`). No particular
+module repository is required by that resolution contract. This is a build-composition foundation:
+the page still contains legacy module-specific workbenches and desktop integrations pending their
+move behind UI contribution contracts.
+
 ## The desk is the server's
 
 Window state (which windows are open, focus, the tree they are arranged in (tiled, tabbed, floating), the layout in use, the user's

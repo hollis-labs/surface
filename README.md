@@ -40,7 +40,8 @@ make demo            # generate, build the page, build bin/demo
 ./bin/demo           # serves http://127.0.0.1:8190
 ```
 
-Data lives under `$XDG_DATA_HOME/surface/<app>` (or `<APP>_DATA_DIR`); the address is `<APP>_ADDR`. The
+Data lives under `$XDG_DATA_HOME/surface/<app>` (or `<APP>_DATA_DIR`), private to the user that runs the app
+(0700, its databases and keys 0600; see [Data](docs/architecture.md#data)); the address is `<APP>_ADDR`. The
 embedded agent needs a model gateway: see [`docs/agent.md`](docs/agent.md). Without one the app runs and the
 panel says what to set.
 

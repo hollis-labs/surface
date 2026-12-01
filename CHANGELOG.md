@@ -5,8 +5,8 @@ One version for the whole of Surface: the registry at the tag, the Go module and
 
 ## Unreleased
 
-
 - Test: a steering replay (`core/internal/agent/steer_replay_test.go`, in CI) sends 38 synthetic turns on the Nanite wire and checks each turn's slot, slots, why, route and fired reflexes against a golden file; `-update` rewrites it.
+
 - `/api/open/<kind>/<id>` (and so `/o/<kind>/<id>`) takes a reference kind's written forms, such as a GitHub URL, `owner/repo#n` or a repo shortcut, and opens the canonical id, as Cite's resolve does.
 
 - Links to one item (S0.3): a module declares where each kind of its items

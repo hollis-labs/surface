@@ -376,10 +376,10 @@ export function ActivityTimelineWindow({ win, desk }: ViewProps) {
           variant="outline"
           size="xs"
           onClick={() => void desk.open("surface.workflows")}
-          title="Open Workflow & Golden Samples Explorer"
+          title="Open the workflow samples"
         >
           <Icon name="sparkles" size={12} className="text-primary" />
-          Workflows
+          Workflow samples
         </Button>
       </div>
 

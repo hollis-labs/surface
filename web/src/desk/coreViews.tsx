@@ -23,14 +23,17 @@ import { Icon, type Mark, type ModuleWeb, replyMark, resolveMark, useEvent, type
 import { type SavedObjectItem, toggleObjectBookmark, toggleObjectPin, useSavedObjects } from "../sdk/objectActions"
 import { allSettings, call, loadSettings, type SettingEntry, setSetting } from "../sdk/runtime"
 import { AlignWorkbench } from "./AlignWorkbench"
+import { groupLabels, withGroupChange, withItemChange } from "./appMenu"
 import { BuildEvidence } from "./BuildEvidence"
 import { ContextInspector } from "./ContextInspector"
 import {
-  appMeta,
   MAX_NAV_DEPTH,
-  type NavGroupDef,
+  type NavConfigOverride,
   type NavItemDef,
   type NavTreeNode,
+  readNavOverride,
+  resolveAppBaseMenu,
+  saveNavChanges,
   saveNavOverride,
   TOP_LEVEL,
   useAppMenu,
@@ -231,17 +234,20 @@ function SettingControl({
   )
 }
 
+/** A choice in the editor's group pickers: the top level, else a group by its label. */
+const TOP_CHOICE = "__top__"
+
 function NavGroupConfigEditor() {
   // The same views, layers and developer-mode rule as the desk's menu (navGroups.ts), hidden items included.
   const views = app().views
-  const { top, tree } = useAppMenu(views, true)
+  const { top, tree, unplaced, declared } = useAppMenu(views, true)
   const model = useNavModel(views)
   // An app that declares its menu may place items at the top level, in no group.
-  const topLevel = !!appMeta()?.menu
+  const topLevel = declared
   const [saveError, setSaveError] = useState("")
   const [newTitle, setNewTitle] = useState("")
   const [newIcon, setNewIcon] = useState("folder")
-  const [newParent, setNewParent] = useState<string>("__root__")
+  const [newParent, setNewParent] = useState<string>(TOP_CHOICE)
 
   const flatGroups = useMemo(() => {
     const out: { group: NavTreeNode; depth: number }[] = []
@@ -254,24 +260,41 @@ function NavGroupConfigEditor() {
     walk(tree, 1)
     return out
   }, [tree])
-
-  const save = (config: Parameters<typeof saveNavOverride>[0]) => {
-    setSaveError("")
-    saveNavOverride(config).catch((err: Error) => setSaveError(`The menu was not saved: ${err.message}`))
-  }
-
-  const commitModel = (nextGroups: NavGroupDef[], nextItems: NavItemDef[]) => {
-    save({
-      groups: nextGroups,
-      items: nextItems.map((i) => ({
-        id: i.id,
-        groupId: i.groupId,
-        order: i.order,
-        hidden: i.hidden,
-        title: i.title,
-      })),
+  // Titles, never ids; a title two groups share gets its parent's ("Tools › Advanced").
+  const labels = useMemo(() => groupLabels(model.groups), [model.groups])
+  const label = (id: string) => labels.get(id) ?? id
+  const groupChoices = [
+    ...(topLevel ? [{ value: TOP_CHOICE, label: "Top level" }] : []),
+    ...flatGroups.map(({ group }) => ({ value: group.id, label: label(group.id) })),
+  ]
+  const parentChoices = (exclude?: string) => [
+    { value: TOP_CHOICE, label: "Top level" },
+    ...flatGroups
+      .filter((g) => g.group.id !== exclude && g.depth < MAX_NAV_DEPTH)
+      .map(({ group }) => ({ value: group.id, label: label(group.id) })),
+  ]
+  const groupOptions = (choices: { value: string; label: string }[]) =>
+    choices.map((c) => {
+      const node = flatGroups.find((g) => g.group.id === c.value)
+      return (
+        <SelectItem key={c.value} value={c.value}>
+          <Icon name={node ? node.group.icon || "folder" : "list"} size={12} className="text-muted-foreground" />
+          {node ? "— ".repeat(node.depth - 1) : ""}
+          {c.label}
+        </SelectItem>
+      )
     })
+
+  // The editor saves only the person's changes, measured against the menu without them.
+  const save = (config: NavConfigOverride | null) => {
+    setSaveError("")
+    const done = config ? saveNavChanges(config) : saveNavOverride(null)
+    done.catch((err: Error) => setSaveError(`The menu was not saved: ${err.message}`))
   }
+  const changeItem = (id: string, change: Parameters<typeof withItemChange>[3]) =>
+    save(withItemChange(readNavOverride(), resolveAppBaseMenu(views), id, change))
+  const changeGroup = (id: string, change: Parameters<typeof withGroupChange>[3]) =>
+    save(withGroupChange(readNavOverride(), resolveAppBaseMenu(views), id, change))
 
   const addGroup = (e: React.FormEvent) => {
     e.preventDefault()
@@ -281,54 +304,27 @@ function NavGroupConfigEditor() {
       .toLowerCase()
       .replace(/[^a-z0-9]+/g, "-")
       .replace(/^-|-$/g, "")}-${Date.now().toString(36).slice(-3)}`
-    const nextGroup: NavGroupDef = {
-      id,
+    changeGroup(id, {
       title,
       icon: newIcon.trim() || "folder",
-      parentId: newParent === "__root__" ? undefined : newParent,
+      parentId: newParent === TOP_CHOICE ? TOP_LEVEL : newParent,
       order: model.groups.length * 10 + 100,
-    }
-    commitModel([...model.groups, nextGroup], model.items)
+    })
     setNewTitle("")
   }
 
-  const moveItemToGroup = (itemId: string, choice: string) => {
-    const groupId = choice === "__top__" ? TOP_LEVEL : choice
-    commitModel(
-      model.groups,
-      model.items.map((i) => (i.id === itemId ? { ...i, groupId } : i)),
-    )
-  }
+  const moveItemToGroup = (itemId: string, choice: string) =>
+    changeItem(itemId, { groupId: choice === TOP_CHOICE ? TOP_LEVEL : choice })
 
-  const nudgeItemOrder = (itemId: string, currentOrder: number, delta: number) => {
-    commitModel(
-      model.groups,
-      model.items.map((i) => (i.id === itemId ? { ...i, order: currentOrder + delta } : i)),
-    )
-  }
+  const nudgeItemOrder = (itemId: string, currentOrder: number, delta: number) =>
+    changeItem(itemId, { order: currentOrder + delta })
 
-  const toggleItemHidden = (itemId: string, hidden: boolean) => {
-    commitModel(
-      model.groups,
-      model.items.map((i) => (i.id === itemId ? { ...i, hidden } : i)),
-    )
-  }
+  const toggleItemHidden = (itemId: string, hidden: boolean) => changeItem(itemId, { hidden })
 
-  const nudgeGroupOrder = (group: NavTreeNode, delta: number) => {
-    commitModel(
-      model.groups.map((g) => (g.id === group.id ? { ...g, order: group.order + delta } : g)),
-      model.items,
-    )
-  }
+  const nudgeGroupOrder = (group: NavTreeNode, delta: number) => changeGroup(group.id, { order: group.order + delta })
 
-  const changeGroupParent = (group: NavTreeNode, parentId: string) => {
-    commitModel(
-      model.groups.map((g) =>
-        g.id === group.id ? { ...g, parentId: parentId === "__root__" ? undefined : parentId } : g,
-      ),
-      model.items,
-    )
-  }
+  const changeGroupParent = (group: NavTreeNode, parentId: string) =>
+    changeGroup(group.id, { parentId: parentId === TOP_CHOICE ? TOP_LEVEL : parentId })
 
   const resetMenu = () => {
     save(null)
@@ -339,31 +335,23 @@ function NavGroupConfigEditor() {
     return (
       <div
         key={item.id}
-        className="flex items-center gap-2 rounded-sm bg-muted/25 px-2 py-1 type-chrome hover:bg-muted/45"
+        className="flex flex-wrap items-center gap-2 rounded-sm bg-muted/25 px-2 py-1 type-chrome hover:bg-muted/45"
       >
         <Icon name={item.icon || "app-window"} size={12} className="text-muted-foreground" />
-        <span className={hidden ? "text-muted-foreground line-through" : "font-medium text-foreground"}>
+        <span className={`min-w-0 ${hidden ? "text-muted-foreground line-through" : "font-medium text-foreground"}`}>
           {item.title}
         </span>
-        <span className="type-label text-muted-foreground">
-          <Identifier>{item.viewId || item.id}</Identifier>
-        </span>
-        <span className="ml-auto flex items-center gap-1">
+        <span className="ml-auto flex shrink-0 items-center gap-1">
           <Select
-            value={item.groupId === TOP_LEVEL ? "__top__" : item.groupId}
+            value={item.groupId === TOP_LEVEL ? TOP_CHOICE : item.groupId}
             onValueChange={(g) => moveItemToGroup(item.id, String(g))}
+            items={groupChoices}
           >
-            <SelectTrigger size="sm" className="h-6 w-36 " aria-label={`Group for ${item.title}`}>
+            <SelectTrigger size="sm" className="h-6 w-44 shrink-0" aria-label={`Group for ${item.title}`}>
               <SelectValue />
             </SelectTrigger>
-            <SelectContent>
-              {topLevel && <SelectItem value="__top__">Top Level</SelectItem>}
-              {flatGroups.map((g) => (
-                <SelectItem key={g.group.id} value={g.group.id}>
-                  {"— ".repeat(g.depth - 1)}
-                  {g.group.title}
-                </SelectItem>
-              ))}
+            <SelectContent alignItemWithTrigger={false} align="start" className="w-auto">
+              {groupOptions(groupChoices)}
             </SelectContent>
           </Select>
           <IconButton
@@ -394,6 +382,27 @@ function NavGroupConfigEditor() {
       </div>
     )
   }
+
+  // A view the app's menu does not place: the person can place it.
+  const unplacedRow = (item: NavItemDef) => (
+    <div
+      key={item.id}
+      className="flex flex-wrap items-center gap-2 rounded-sm bg-muted/25 px-2 py-1 type-chrome hover:bg-muted/45"
+    >
+      <Icon name={item.icon || "app-window"} size={12} className="text-muted-foreground" />
+      <span className="min-w-0 text-muted-foreground">{item.title}</span>
+      <span className="ml-auto flex shrink-0 items-center gap-1">
+        <Select value={null} onValueChange={(g) => g && moveItemToGroup(item.id, String(g))} items={groupChoices}>
+          <SelectTrigger size="sm" className="h-6 w-44 shrink-0" aria-label={`Place ${item.title} in the menu`}>
+            <SelectValue placeholder="Place in…" />
+          </SelectTrigger>
+          <SelectContent alignItemWithTrigger={false} align="start" className="w-auto">
+            {groupOptions(groupChoices)}
+          </SelectContent>
+        </Select>
+      </span>
+    </div>
+  )
 
   return (
     <div className="flex flex-col gap-4">
@@ -454,20 +463,12 @@ function NavGroupConfigEditor() {
           <div>
             <SectionLabel>Parent Group (Max L{MAX_NAV_DEPTH})</SectionLabel>
           </div>
-          <Select value={newParent} onValueChange={(v) => setNewParent(String(v))}>
-            <SelectTrigger size="sm" className="h-7 ">
+          <Select value={newParent} onValueChange={(v) => setNewParent(String(v))} items={parentChoices()}>
+            <SelectTrigger size="sm" className="h-7 " aria-label="Parent group">
               <SelectValue />
             </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="__root__">Top Level (L1)</SelectItem>
-              {flatGroups
-                .filter((g) => g.depth < MAX_NAV_DEPTH)
-                .map(({ group, depth }) => (
-                  <SelectItem key={group.id} value={group.id}>
-                    {"— ".repeat(depth)}
-                    {group.title} (L{depth + 1})
-                  </SelectItem>
-                ))}
+            <SelectContent alignItemWithTrigger={false} align="start" className="w-auto">
+              {groupOptions(parentChoices())}
             </SelectContent>
           </Select>
         </div>
@@ -478,13 +479,17 @@ function NavGroupConfigEditor() {
       </form>
 
       <div className="flex flex-col gap-2.5">
-        {top.length > 0 && (
+        {(topLevel || top.length > 0) && (
           <div className="flex flex-col gap-2 rounded-md border border-border/80 bg-card/70 p-2.5">
             <div className="flex flex-wrap items-center gap-2 border-b border-border/50 pb-2">
               <Icon name="list" size={13} className="text-primary" />
-              <span className="text-foreground type-chrome">Top Level</span>
+              <span className="text-foreground type-chrome">Top level</span>
             </div>
-            <div className="flex flex-col gap-1">{top.map(itemRow)}</div>
+            {top.length === 0 ? (
+              <p className="px-1 type-label text-muted-foreground italic">Nothing at the top level.</p>
+            ) : (
+              <div className="flex flex-col gap-1">{top.map(itemRow)}</div>
+            )}
           </div>
         )}
         {flatGroups.map(({ group, depth }) => (
@@ -495,28 +500,21 @@ function NavGroupConfigEditor() {
           >
             <div className="flex flex-wrap items-center gap-2 border-b border-border/50 pb-2">
               <Icon name={group.icon || "folder"} size={13} className="text-primary" />
-              <span className="text-foreground type-chrome">{group.title}</span>
+              <span className="text-foreground type-chrome">{label(group.id)}</span>
               <Badge size="xs" variant="outline">
-                L{depth} · #{group.order}
+                L{depth}
               </Badge>
-              <span className="type-label text-muted-foreground">
-                <Identifier>{group.id}</Identifier>
-              </span>
               <span className="ml-auto flex items-center gap-1">
-                <Select value={group.parentId ?? "__root__"} onValueChange={(v) => changeGroupParent(group, String(v))}>
-                  <SelectTrigger size="sm" className="h-6 w-36 " aria-label={`Parent of ${group.title}`}>
+                <Select
+                  value={group.parentId ?? TOP_CHOICE}
+                  onValueChange={(v) => changeGroupParent(group, String(v))}
+                  items={parentChoices(group.id)}
+                >
+                  <SelectTrigger size="sm" className="h-6 w-44 shrink-0" aria-label={`Parent of ${label(group.id)}`}>
                     <SelectValue />
                   </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="__root__">Top Level (L1)</SelectItem>
-                    {flatGroups
-                      .filter((cand) => cand.group.id !== group.id && cand.depth < MAX_NAV_DEPTH)
-                      .map((cand) => (
-                        <SelectItem key={cand.group.id} value={cand.group.id}>
-                          {"— ".repeat(cand.depth)}
-                          {cand.group.title}
-                        </SelectItem>
-                      ))}
+                  <SelectContent alignItemWithTrigger={false} align="start" className="w-auto">
+                    {groupOptions(parentChoices(group.id))}
                   </SelectContent>
                 </Select>
                 <IconButton
@@ -545,6 +543,18 @@ function NavGroupConfigEditor() {
             )}
           </div>
         ))}
+        {unplaced.length > 0 && (
+          <div className="flex flex-col gap-2 rounded-md border border-border/80 bg-card/70 p-2.5">
+            <div className="flex flex-wrap items-center gap-2 border-b border-border/50 pb-2">
+              <Icon name="circle-dashed" size={13} className="text-muted-foreground" />
+              <span className="text-foreground type-chrome">Not in the menu</span>
+              <span className="type-label text-muted-foreground">
+                The app's menu does not place these. They open from the command palette.
+              </span>
+            </div>
+            <div className="flex flex-col gap-1">{unplaced.map(unplacedRow)}</div>
+          </div>
+        )}
       </div>
     </div>
   )

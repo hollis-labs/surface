@@ -63,7 +63,7 @@ try {
   for (const width of [1280, 390]) {
     await page.send("Emulation.setDeviceMetricsOverride", { width, height: 900, deviceScaleFactor: 1, mobile: false })
     for (const [view, label] of [
-      ["surface.workflows", "Workflows (its Align tab)"],
+      ["surface.workflows", "Workflow samples (its Align tab)"],
       ["align", "Align module window"],
     ]) {
       requests.clear()

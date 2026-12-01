@@ -7,6 +7,7 @@ import (
 	"os"
 	"path/filepath"
 	"strconv"
+	"strings"
 	"testing"
 
 	gen "github.com/hollis-labs/surface/generate"
@@ -81,6 +82,36 @@ func TestLoadAppPackage(t *testing.T) {
 				t.Errorf("main.go imports %q, want %q", got, want)
 			}
 		})
+	}
+}
+
+// load applies the generate package's checks and defaults (it has none of its own to drift):
+// the same messages, the file named first.
+func TestLoadUsesLibraryChecks(t *testing.T) {
+	for _, tc := range []struct{ yaml, want string }{
+		{"app: Acme\nmodules: [start]\n", `app name "Acme"`},
+		{"app: acme\nauth: oauth\nmodules: [start]\n", `auth "oauth": must be off or identity`},
+		{"app: acme\nmodules: []\n", "at least one module"},
+		{"app: acme\nmodules: [start, start]\n", `module "start" is listed twice`},
+		{"app: acme\nmodules: [../x]\n", `module id "../x" is not valid`},
+	} {
+		_, manifest := repo(t, ".")
+		if err := os.WriteFile(manifest, []byte(tc.yaml), 0o600); err != nil {
+			t.Fatal(err)
+		}
+		_, err := load(manifest)
+		if err == nil || !strings.Contains(err.Error(), tc.want) || !strings.HasPrefix(err.Error(), manifest+": ") {
+			t.Errorf("%q: error = %v; want %q after the file name", tc.yaml, err, tc.want)
+		}
+	}
+	// Positive control: the library's defaults arrive.
+	_, manifest := repo(t, ".")
+	a, err := load(manifest)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if a.Title != "acme" || a.Addr != gen.DefaultAddr || a.Auth != "" {
+		t.Errorf("defaults: title %q, addr %q, auth %q", a.Title, a.Addr, a.Auth)
 	}
 }
 

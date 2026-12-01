@@ -5,6 +5,13 @@ One version for the whole of Surface: the registry at the tag, the Go module and
 
 ## Unreleased
 
+- Nanite v0.21.0 (was v0.20.0), with libs `agent/chat` v0.4.0 and Substrate at
+  6f985c95 (its BOM moves `agent/chat` to v0.4.0 and adds `agent/acp`; the new
+  `httphost.frame_ancestors` key is opt-in). Nanite 0.21 refuses to start when a
+  configured hook has no `onError` key: an agent folder that declares hooks needs
+  one on each. Surface ships and generates no hook configuration. The surface-desk
+  preset pins the same Substrate.
+
 ## [0.28.8] - 2026-12-01
 - Cards: stacked pop-ups share the stack height, so a long card under another pop-up keeps its header and actions in view (its body scrolls).
 

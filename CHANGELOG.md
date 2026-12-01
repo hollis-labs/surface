@@ -21,6 +21,12 @@ One version for the whole of Surface: the registry at the tag, the Go module and
   (`notes.note`), Drafts (`drafts.draft`), Design (`design.job`) and
   Operations (`ops.workstream`) declare their kinds. See
   docs/writing-a-module.md, "Links to one item".
+- Agent chat has no default seat host. `chat.url` and `chat.key_file` used to
+  default to a loopback seat host and a token file path, so any copy of an app
+  on a machine running a seat host (a demo, a test run) reached it with its
+  token. Both are now empty: chat says it is not configured until the app sets
+  them. Deployers: set `chat.url` and `chat.key_file` explicitly before
+  upgrading.
 - Cite's server side (`cite_resolve`, `GET /api/cite/resolve` and `/api/cite/record`)
   reads pull requests and commits in the forms the page reads: `owner/repo#N`,
   `owner/repo@sha`, GitHub, GitLab and Codeberg pull request and commit URLs, and

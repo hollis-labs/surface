@@ -12,7 +12,7 @@ Not: a place for app-specific code (that is a module), an agent runtime (the age
 - `registry/` — the `@surface` component registry and the theme (`registry/README.md`). Installed copies are in `web/src/components/ui`; `ui.lock.json` records them.
 - `web/` — the page's core (`src/desk`, `src/agent`, `src/sdk`). A module's web code imports only `@hollis-labs/surface-page/sdk` (published from `packages/page`). Packages are installed at the repository root so `modules/*/web` resolves them.
 - `apps/<name>/surface.yaml` — an app: its modules. Everything else in the directory is GENERATED (`make generate`); do not edit it.
-- `cmd/surface` — the generator. `app/` — the generated main's body (Substrate boot, serve, the client CLI).
+- `cmd/surface` — the generator's command; `generate/` — the generator as a library. `app/` — the generated main's body (Substrate boot, serve, the client CLI).
 - `docs/architecture.md` first, then `docs/writing-a-module.md`.
 
 The embedded agent uses Nanite on the durable conversation wire by default. Runtime settings belong

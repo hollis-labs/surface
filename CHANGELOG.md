@@ -5,6 +5,18 @@ One version for the whole of Surface: the registry at the tag, the Go module and
 
 ## Unreleased
 
+- Agent: local Nanite seats are covered end to end. A seat's own `.mcp.json` servers
+  run in-process (its tools are in the seat's catalog only, as `mcp__<server>__<tool>`),
+  a `kind: stable` seat (`lifetime: on-demand`, `seat_id`) opens and answers like an
+  embedded one, and a stable seat set up wrong is listed with agentdir's reason and not
+  opened. A seat tool that asks first is answered in chat through the conversation's
+  approval request, as the embedded agent's are; denied, it does not run. Each run in
+  the run log now names its agent (`agent`: the app's name or `seat.<id>`; new
+  `agent_runs.agent` column), `GET /api/agent/runs?agent=seat.<id>` keeps one agent's,
+  `GET /api/agent/seats` gives each seat's `usage` (turns and tokens), and the agent
+  inspector's Usage & Runs list marks a seat's runs. Seats stay off unless a seats
+  folder is configured.
+
 ## [0.28.6] - 2026-12-01
 
 - With sign-in on, `GET /api/version` answers without a credential, like
@@ -25,17 +37,6 @@ One version for the whole of Surface: the registry at the tag, the Go module and
   and nothing is sent to the agent. Deleting a pinned context answers 409
   `context_pinned` unless the owner forces it, which removes its pins. Nothing
   changes until a context is pinned.
-- Agent: local Nanite seats are covered end to end. A seat's own `.mcp.json` servers
-  run in-process (its tools are in the seat's catalog only, as `mcp__<server>__<tool>`),
-  a `kind: stable` seat (`lifetime: on-demand`, `seat_id`) opens and answers like an
-  embedded one, and a stable seat set up wrong is listed with agentdir's reason and not
-  opened. A seat tool that asks first is answered in chat through the conversation's
-  approval request, as the embedded agent's are; denied, it does not run. Each run in
-  the run log now names its agent (`agent`: the app's name or `seat.<id>`; new
-  `agent_runs.agent` column), `GET /api/agent/runs?agent=seat.<id>` keeps one agent's,
-  `GET /api/agent/seats` gives each seat's `usage` (turns and tokens), and the agent
-  inspector's Usage & Runs list marks a seat's runs. Seats stay off unless a seats
-  folder is configured.
 
 ## [0.28.5] - 2026-12-01
 

@@ -51,6 +51,10 @@ export interface ViewDef {
   width?: number
   height?: number
   menu?: boolean
+  /** The menu group the module suggests (module.View.Group); the app's menu wins. */
+  group?: string
+  /** Shown in the menu and the palette only in developer mode (module.View.DevOnly). */
+  dev_only?: boolean
   multi?: boolean
   tiling?: "full" | "tile" | string
   bare?: boolean

@@ -26,13 +26,15 @@ import { AlignWorkbench } from "./AlignWorkbench"
 import { BuildEvidence } from "./BuildEvidence"
 import { ContextInspector } from "./ContextInspector"
 import {
+  appMeta,
   MAX_NAV_DEPTH,
   type NavGroupDef,
   type NavItemDef,
   type NavTreeNode,
   saveNavOverride,
+  TOP_LEVEL,
+  useAppMenu,
   useNavModel,
-  useNavTree,
 } from "./navGroups"
 import { ObjectActionsMenu } from "./ObjectActionsMenu"
 import { RequestsWindow } from "./RequestsWindow"
@@ -230,9 +232,13 @@ function SettingControl({
 }
 
 function NavGroupConfigEditor() {
-  const menuViews = useMemo(() => app().views.filter((v) => v.menu !== false), [])
-  const tree = useNavTree(menuViews, true)
-  const model = useNavModel(menuViews)
+  // The same views, layers and developer-mode rule as the desk's menu (navGroups.ts), hidden items included.
+  const views = app().views
+  const { top, tree } = useAppMenu(views, true)
+  const model = useNavModel(views)
+  // An app that declares its menu may place items at the top level, in no group.
+  const topLevel = !!appMeta()?.menu
+  const [saveError, setSaveError] = useState("")
   const [newTitle, setNewTitle] = useState("")
   const [newIcon, setNewIcon] = useState("folder")
   const [newParent, setNewParent] = useState<string>("__root__")
@@ -249,8 +255,13 @@ function NavGroupConfigEditor() {
     return out
   }, [tree])
 
+  const save = (config: Parameters<typeof saveNavOverride>[0]) => {
+    setSaveError("")
+    saveNavOverride(config).catch((err: Error) => setSaveError(`The menu was not saved: ${err.message}`))
+  }
+
   const commitModel = (nextGroups: NavGroupDef[], nextItems: NavItemDef[]) => {
-    saveNavOverride({
+    save({
       groups: nextGroups,
       items: nextItems.map((i) => ({
         id: i.id,
@@ -281,7 +292,8 @@ function NavGroupConfigEditor() {
     setNewTitle("")
   }
 
-  const moveItemToGroup = (itemId: string, groupId: string) => {
+  const moveItemToGroup = (itemId: string, choice: string) => {
+    const groupId = choice === "__top__" ? TOP_LEVEL : choice
     commitModel(
       model.groups,
       model.items.map((i) => (i.id === itemId ? { ...i, groupId } : i)),
@@ -319,7 +331,68 @@ function NavGroupConfigEditor() {
   }
 
   const resetMenu = () => {
-    saveNavOverride(null)
+    save(null)
+  }
+
+  const itemRow = (item: NavItemDef) => {
+    const hidden = item.hidden ?? false
+    return (
+      <div
+        key={item.id}
+        className="flex items-center gap-2 rounded-sm bg-muted/25 px-2 py-1 type-chrome hover:bg-muted/45"
+      >
+        <Icon name={item.icon || "app-window"} size={12} className="text-muted-foreground" />
+        <span className={hidden ? "text-muted-foreground line-through" : "font-medium text-foreground"}>
+          {item.title}
+        </span>
+        <span className="type-label text-muted-foreground">
+          <Identifier>{item.viewId || item.id}</Identifier>
+        </span>
+        <span className="ml-auto flex items-center gap-1">
+          <Select
+            value={item.groupId === TOP_LEVEL ? "__top__" : item.groupId}
+            onValueChange={(g) => moveItemToGroup(item.id, String(g))}
+          >
+            <SelectTrigger size="sm" className="h-6 w-36 " aria-label={`Group for ${item.title}`}>
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {topLevel && <SelectItem value="__top__">Top Level</SelectItem>}
+              {flatGroups.map((g) => (
+                <SelectItem key={g.group.id} value={g.group.id}>
+                  {"— ".repeat(g.depth - 1)}
+                  {g.group.title}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+          <IconButton
+            variant="chrome-icon"
+            size="icon-xs"
+            title="Move item up"
+            onClick={() => nudgeItemOrder(item.id, item.order, -15)}
+            label="Move item up"
+            icon={<Icon name="arrow-up" size={11} />}
+          />
+          <IconButton
+            variant="chrome-icon"
+            size="icon-xs"
+            title="Move item down"
+            onClick={() => nudgeItemOrder(item.id, item.order, 15)}
+            label="Move item down"
+            icon={<Icon name="arrow-down" size={11} />}
+          />
+          <IconButton
+            variant="chrome-icon"
+            size="icon-xs"
+            title={hidden ? "Show in menu" : "Hide from menu"}
+            onClick={() => toggleItemHidden(item.id, !hidden)}
+            label={hidden ? "Show in menu" : "Hide from menu"}
+            icon={<Icon name={hidden ? "eye-off" : "eye"} size={11} />}
+          />
+        </span>
+      </div>
+    )
   }
 
   return (
@@ -349,6 +422,12 @@ function NavGroupConfigEditor() {
           Reset Menu Defaults
         </Button>
       </div>
+
+      {saveError && (
+        <div className="rounded-md border border-destructive/50 bg-destructive/10 px-3 py-2 text-destructive type-chrome">
+          {saveError}
+        </div>
+      )}
 
       <form
         onSubmit={addGroup}
@@ -399,6 +478,15 @@ function NavGroupConfigEditor() {
       </form>
 
       <div className="flex flex-col gap-2.5">
+        {top.length > 0 && (
+          <div className="flex flex-col gap-2 rounded-md border border-border/80 bg-card/70 p-2.5">
+            <div className="flex flex-wrap items-center gap-2 border-b border-border/50 pb-2">
+              <Icon name="list" size={13} className="text-primary" />
+              <span className="text-foreground type-chrome">Top Level</span>
+            </div>
+            <div className="flex flex-col gap-1">{top.map(itemRow)}</div>
+          </div>
+        )}
         {flatGroups.map(({ group, depth }) => (
           <div
             key={group.id}
@@ -453,64 +541,7 @@ function NavGroupConfigEditor() {
             {group.items.length === 0 ? (
               <p className="px-1 type-label text-muted-foreground italic">No direct items in this group.</p>
             ) : (
-              <div className="flex flex-col gap-1">
-                {group.items.map((item) => {
-                  const hidden = item.hidden ?? false
-                  return (
-                    <div
-                      key={item.id}
-                      className="flex items-center gap-2 rounded-sm bg-muted/25 px-2 py-1 type-chrome hover:bg-muted/45"
-                    >
-                      <Icon name={item.icon || "app-window"} size={12} className="text-muted-foreground" />
-                      <span className={hidden ? "text-muted-foreground line-through" : "font-medium text-foreground"}>
-                        {item.title}
-                      </span>
-                      <span className="type-label text-muted-foreground">
-                        <Identifier>{item.viewId || item.id}</Identifier>
-                      </span>
-                      <span className="ml-auto flex items-center gap-1">
-                        <Select value={item.groupId} onValueChange={(g) => moveItemToGroup(item.id, String(g))}>
-                          <SelectTrigger size="sm" className="h-6 w-36 " aria-label={`Group for ${item.title}`}>
-                            <SelectValue />
-                          </SelectTrigger>
-                          <SelectContent>
-                            {flatGroups.map((g) => (
-                              <SelectItem key={g.group.id} value={g.group.id}>
-                                {"— ".repeat(g.depth - 1)}
-                                {g.group.title}
-                              </SelectItem>
-                            ))}
-                          </SelectContent>
-                        </Select>
-                        <IconButton
-                          variant="chrome-icon"
-                          size="icon-xs"
-                          title="Move item up"
-                          onClick={() => nudgeItemOrder(item.id, item.order, -15)}
-                          label="Move item up"
-                          icon={<Icon name="arrow-up" size={11} />}
-                        />
-                        <IconButton
-                          variant="chrome-icon"
-                          size="icon-xs"
-                          title="Move item down"
-                          onClick={() => nudgeItemOrder(item.id, item.order, 15)}
-                          label="Move item down"
-                          icon={<Icon name="arrow-down" size={11} />}
-                        />
-                        <IconButton
-                          variant="chrome-icon"
-                          size="icon-xs"
-                          title={hidden ? "Show in menu" : "Hide from menu"}
-                          onClick={() => toggleItemHidden(item.id, !hidden)}
-                          label={hidden ? "Show in menu" : "Hide from menu"}
-                          icon={<Icon name={hidden ? "eye-off" : "eye"} size={11} />}
-                        />
-                      </span>
-                    </div>
-                  )
-                })}
-              </div>
+              <div className="flex flex-col gap-1">{group.items.map(itemRow)}</div>
             )}
           </div>
         ))}

@@ -6,7 +6,11 @@ import (
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"strings"
+	"sync"
 	"testing"
+
+	"github.com/hollis-labs/surface/module"
 )
 
 func TestForgeRefsResolvePRIssueFallbackAndCommit(t *testing.T) {
@@ -153,4 +157,149 @@ func TestForgeRefsOnOtherForgesAreUnsupportedNotMissing(t *testing.T) {
 	if called {
 		t.Fatal("asked GitHub about another forge")
 	}
+}
+
+// An agent (cite_resolve) or the API may name a pull request or commit as people write it, not
+// only in the canonical form the page sends: each written form resolves the same entity, and the
+// answer is keyed by the id as the caller wrote it.
+func TestForgeRefsResolveWrittenForms(t *testing.T) {
+	ctx := context.Background()
+	var mu sync.Mutex
+	hits := map[string]int{}
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		mu.Lock()
+		hits[r.URL.Path]++
+		mu.Unlock()
+		w.Header().Set("Content-Type", "application/json")
+		switch r.URL.Path {
+		case "/repos/example/app/pulls/41":
+			_, _ = w.Write([]byte(`{"number": 41, "title": "Add the widget", "state": "open",
+				"html_url": "https://github.com/example/app/pull/41", "user": {"login": "example-user"}}`))
+		case "/repos/example/app/commits/8c99c71abc":
+			_, _ = w.Write([]byte(`{"sha": "8c99c71abcdef1234567890",
+				"html_url": "https://github.com/example/app/commit/8c99c71abcdef1234567890",
+				"commit": {"message": "Fix the widget", "author": {"name": "Example", "date": "2026-11-28T20:00:00Z"}}}`))
+		default:
+			w.WriteHeader(http.StatusNotFound)
+		}
+	}))
+	defer srv.Close()
+
+	dir := t.TempDir()
+	conf := filepath.Join(dir, "cite.yaml")
+	if err := os.WriteFile(conf, []byte("repo_shortcuts: [example/app, a-org/lib, b-org/lib]\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	a, err := New(ctx, Options{Name: "forgeforms", Title: "Forge Forms", DataDir: dir, Modules: []string{}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = a.Stop(ctx) })
+	a.forge.api = srv.URL
+	if err = a.cfg.Set(ctx, "surface.cite_config_file", conf); err != nil {
+		t.Fatal(err)
+	}
+
+	prForms := []string{
+		"github:example/app#41",
+		"example/app#41",
+		"https://github.com/example/app/pull/41",
+		"https://github.com/example/app/pull/41/files?w=1",
+		"http://www.github.com/example/app/pull/41#discussion_r1",
+		"app#41", // repo_shortcuts
+	}
+	prs, err := a.ResolveRefs(ctx, "forge.pr", append(prForms, "  example/app#41  "))
+	if err != nil {
+		t.Fatalf("ResolveRefs forge.pr: %v", err)
+	}
+	for _, id := range prForms {
+		e := prs[id]
+		if e == nil || e.Title != "Add the widget" || e.Subtitle != "example/app#41" {
+			t.Errorf("forge.pr %q = %+v, want the pull request", id, e)
+		}
+	}
+	if len(prs) != len(prForms) {
+		t.Errorf("forge.pr answered %d ids, want %d (keyed by the id as written): %v", len(prs), len(prForms), keys(prs))
+	}
+	if n := hits["/repos/example/app/pulls/41"]; n != 1 {
+		t.Errorf("GitHub was asked %d times for the one pull request, want 1", n)
+	}
+
+	commitForms := []string{
+		"github:example/app@8c99c71abc",
+		"example/app@8c99c71abc",
+		"example/app@8C99C71ABC",
+		"https://github.com/example/app/commit/8c99c71abc",
+	}
+	cos, err := a.ResolveRefs(ctx, "forge.commit", commitForms)
+	if err != nil {
+		t.Fatalf("ResolveRefs forge.commit: %v", err)
+	}
+	for _, id := range commitForms {
+		if e := cos[id]; e == nil || e.Title != "Fix the widget" {
+			t.Errorf("forge.commit %q = %+v, want the commit", id, e)
+		}
+	}
+
+	// The record window reads a written form too.
+	rec, err := a.RecordRef(ctx, "forge.pr", "https://github.com/example/app/pull/41")
+	if err != nil || rec.Title != "Add the widget" {
+		t.Errorf("RecordRef written URL = %+v, %v", rec, err)
+	}
+
+	// GitLab and Codeberg URLs map to their forge, which previews answer as elsewhere.
+	other, err := a.ResolveRefs(ctx, "forge.pr", []string{
+		"https://gitlab.com/example/app/-/merge_requests/7",
+		"https://codeberg.org/example/app/pulls/7",
+		"gitlab:example/app#7",
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	for id, e := range other {
+		if e == nil || e.Unavailable == nil || !strings.Contains(e.Unavailable.Message, "GitHub only") {
+			t.Errorf("forge.pr %q = %+v, want the other-forge answer", id, e)
+		}
+	}
+	if len(other) != 3 {
+		t.Errorf("other forges answered %v", keys(other))
+	}
+
+	// Still not understood: unsupported, saying how to write it, and GitHub is not asked.
+	before := len(hits)
+	cases := map[string][]string{
+		"forge.pr": {
+			"not a pull request",
+			"lib#3",      // listed under two owners: ambiguous, not read
+			"unlisted#3", // not in repo_shortcuts
+			"https://github.com/example/app/issues/41",
+			"https://example.com/example/app/pull/41",
+		},
+		"forge.commit": {"example/app@1234567", "example/app@xyz1234", "https://github.com/example/app/tree/main"},
+	}
+	want := map[string]string{"forge.pr": "Write it as github:owner/repo#N.", "forge.commit": "Write it as github:owner/repo@sha."}
+	for kind, ids := range cases {
+		got, err := a.ResolveRefs(ctx, kind, ids)
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, id := range ids {
+			e := got[id]
+			if e == nil || e.Unavailable == nil || e.Unavailable.Reason != module.RefUnsupported ||
+				!strings.HasSuffix(e.Unavailable.Message, want[kind]) || e.Title != id {
+				t.Errorf("%s %q = %+v, want unsupported with %q", kind, id, e, want[kind])
+			}
+		}
+	}
+	if len(hits) != before {
+		t.Errorf("GitHub was asked about a form not understood: %v", hits)
+	}
+}
+
+func keys[V any](m map[string]V) []string {
+	out := make([]string, 0, len(m))
+	for k := range m {
+		out = append(out, k)
+	}
+	return out
 }

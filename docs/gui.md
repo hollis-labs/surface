@@ -34,7 +34,8 @@ know about a server. An app joins the two in a small amount of glue code.
 | A module's view | whatever it composes from the registry | the module's own | `modules/<id>/web/` |
 
 Every installed component, in every variant and state, is drawn from fixtures in the **Components window**
-(`surface.gallery`, in the apps menu; source in `web/src/gallery/`). Design work happens against that window.
+(`surface.gallery`; source in `web/src/gallery/`). It is developer-only: it is in the apps menu and the palette
+with the setting `surface.developer_mode` on, and opens by command (`open.surface.gallery`) or link either way. Design work happens against that window.
 
 ## Building a view
 
@@ -144,7 +145,8 @@ engine or a server.
 |---|---|
 | A card kind of a module's own | Draw it with a new or existing registry component; register the renderer with `registerCard(kind, version, component)` (`web/src/cards/renderers.tsx`); show it from Go with `Host.Cards().Show`. An unregistered kind is drawn as a plain "no renderer" card, never as nothing |
 | An action on referenceable objects (`<ObjectActionsMenu />`) | Register a callback hook with `registerObjectAction(actionDef)` from `@hollis-labs/surface-page/sdk` (optionally scoped by `when: (obj) => boolean`), and render `<ObjectActionsMenu object={{ kind, id, title }} />` on any object header, row, or card |
-| A menu navigation group or item (up to 3 levels deep) | Call `registerNavGroup({ id, title, icon, parentId, order })` or `registerNavItem({ id, title, groupId, order, viewId })` from `@hollis-labs/surface-page/sdk`. Users can reorganize groups and items live in **Settings → Navigation & Menu** (`surface.nav_config`) |
+| A menu navigation group or item (up to 3 levels deep) | The app declares its menu (groups, where each view goes, pins) in its metadata, the generated `meta` passed to `mountPage`; without one the page's defaults apply. A module suggests a view's group with `Group` on `module.View` (the app's declaration wins), or calls `registerNavGroup({ id, title, icon, parentId, order })` or `registerNavItem({ id, title, groupId, order, viewId })` from `@hollis-labs/surface-page/sdk`. Users rearrange groups and items live in **Settings → Navigation & Menu**, kept in the app's database (`surface.nav_config`) so it follows them to another browser. The assembly is `web/src/desk/appMenu.ts` |
+| A view only developers should find | `DevOnly: true` on `module.View`, or the app's `meta.devOnly`: the view is in the menu, its pins and the palette only with `surface.developer_mode` on. It is about discovery, not access: the view still opens by command, from the agent, the API and a link |
 | Per-module autotiling vs full-frame window behavior | Set `Tiling: "tile"` on `module.View` (with `Multi: true`) when multiple windows of the module should autotile side-by-side within that module (e.g., `terminal`); leave `Tiling` unset (`"full"`) so the module opens full-frame by default and replaces the active module on switch |
 | A custom drawing for one of the agent's tools in the conversation | Add it to `toolCards` in `web/src/agent/items.tsx` |
 | A generated-UI pattern | Not in an app. The three patterns are a reviewed contract owned by Substrate (`genui/`); a new one is a contract change there, then a catalog entry in `core/internal/genui` and a branch in `genui-surface` |

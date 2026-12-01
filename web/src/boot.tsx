@@ -16,12 +16,14 @@ import { useCiteMarkdownExtensions } from "./cite/ui.tsx"
 import { coreWeb } from "./desk/coreViews"
 import { Desktop } from "./desk/Desktop"
 import { moduleApi } from "./desk/moduleApi"
+import { setAppMeta } from "./desk/navGroups"
 import { loadManifest } from "./desk/store"
 import { UpdateNotice } from "./desk/UpdateNotice"
 import { call, connect, loadSettings } from "./sdk/runtime"
-import type { ModuleWeb } from "./sdk/types"
+import type { AppMeta, ModuleWeb } from "./sdk/types"
 
 const registered = new Set<string>()
+let appMetaSeen: AppMeta | undefined
 
 /** Registers the card renderers the modules bring (ModuleWeb.cards), once per kind. */
 function registerModuleCards(modules: Record<string, ModuleWeb>) {
@@ -47,11 +49,22 @@ export interface PageProps {
    * Default: the document's title.
    */
   app?: { name: string; title: string }
+  /**
+   * The app's metadata (the generated module list exports it as `meta`): the view opened on an
+   * empty desk, the app's menu, and its developer-only views. Without it the page keeps its default
+   * menu and opens no home.
+   */
+  meta?: AppMeta
 }
 
 /** The whole page: a loading state until the server answers, then the desktop and the cards. */
-export function Page({ modules, core }: PageProps) {
+export function Page({ modules, core, meta }: PageProps) {
   registerModuleCards(modules)
+  // Before the first draw, so the desk's first menu is already the app's.
+  if (appMetaSeen !== meta) {
+    appMetaSeen = meta
+    setAppMeta(meta)
+  }
   const [ready, setReady] = useState(false)
   const [error, setError] = useState("")
   const citeExtensions = useCiteMarkdownExtensions()

@@ -22,6 +22,7 @@
     "test:align-endpoints": "node scripts/align-endpoints.mjs",
     "test:chat-queue": "node scripts/chat-queue.mjs",
     "test:cite-states": "node scripts/cite-states.mjs",
+    "test:card-modal": "node scripts/card-modal.mjs",
     "test:dialog-body": "node scripts/dialog-body.mjs",
     "test:diff-view": "node scripts/diff-view.mjs",
     "test:gallery-specimens": "node scripts/gallery-specimens.mjs",

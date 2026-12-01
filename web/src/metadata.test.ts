@@ -105,8 +105,10 @@ test("composition cleanup revokes retained callbacks and failed installs roll ba
   const cards = createCardRegistry<(props: Omit<CardProps, "api">) => unknown>()
   let called = 0
   let captured: CardProps | undefined
+  let receivedSignal: AbortSignal | undefined
   const api = {
-    get: async <T>() => {
+    get: async <T>(_path: string, options?: { signal?: AbortSignal }) => {
+      receivedSignal = options?.signal
       called++
       return null as T
     },
@@ -149,7 +151,11 @@ test("composition cleanup revokes retained callbacks and failed installs roll ba
     },
   })
   assert.ok(captured)
-  await captured.api.get("/item")
+  const abort = new AbortController()
+  await captured.api.get("/item", { signal: abort.signal })
+  assert.equal(receivedSignal, abort.signal)
+  abort.abort()
+  assert.equal(receivedSignal.aborted, true)
   await captured.respond({ status: "submitted" })
   assert.equal(called, 2)
   remove()

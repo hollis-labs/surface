@@ -18,9 +18,11 @@ import { Desktop } from "./desk/Desktop"
 import { moduleApi } from "./desk/moduleApi"
 import { setAppMeta } from "./desk/navGroups"
 import { followLinkHistory, openFromLocation } from "./desk/openLink"
+import { RequestSourcesContext } from "./desk/request-sources"
 import { app, loadManifest } from "./desk/store"
 import { UpdateNotice } from "./desk/UpdateNotice"
 import { installMetadata, selectedModules } from "./metadata.ts"
+import { type BoundRequestSource, bindRequestSources } from "./sdk/requests"
 import { call, connect, loadSettings } from "./sdk/runtime"
 import type { AppMeta, ModuleWeb } from "./sdk/types"
 
@@ -53,6 +55,7 @@ export function Page({ modules, core, meta }: PageProps) {
     setAppMeta(meta)
   }
   const [ready, setReady] = useState(false)
+  const [requestSources, setRequestSources] = useState<BoundRequestSource[]>([])
   const [error, setError] = useState("")
   const citeExtensions = useCiteMarkdownExtensions()
   useEffect(() => {
@@ -65,11 +68,14 @@ export function Page({ modules, core, meta }: PageProps) {
       .then(() => {
         if (!live) return
         const selected = selectedModules(modules, app().modules)
+        // Bind before installation so an invalid Requests contribution cannot leave metadata installed.
+        const sources = bindRequestSources(selected, Object.keys(selected), moduleApi)
         removeMetadata = installMetadata(selected, registry, citeKindOptions, {
           register: (kind, version, render) => registerCard(kind, version, (props) => render(props) as ReactNode),
           api: moduleApi,
           draw: (Component, props) => <Component {...props} />,
         })
+        setRequestSources(sources)
         citeKindsChanged()
         connect()
         setReady(true)
@@ -96,17 +102,19 @@ export function Page({ modules, core, meta }: PageProps) {
   // References in every Markdown on the page are chips (web/src/cite). The value changes only
   // when the Cite config file does, so the blocks are not redrawn otherwise.
   return (
-    <MarkdownExtensions value={citeExtensions}>
-      <Desktop modules={{ ...modules, surface: { ...coreWeb, views: { ...coreWeb.views, ...core } } }} />
-      <CardHost />
-      <UpdateNotice />
-      {Object.entries(modules).map(([id, m]) => {
-        const Overlay = m.overlay
-        return Overlay ? <Overlay key={id} api={moduleApi(id)} /> : null
-      })}
-      <CiteDrawer />
-      <CiteFloat />
-    </MarkdownExtensions>
+    <RequestSourcesContext.Provider value={requestSources}>
+      <MarkdownExtensions value={citeExtensions}>
+        <Desktop modules={{ ...modules, surface: { ...coreWeb, views: { ...coreWeb.views, ...core } } }} />
+        <CardHost />
+        <UpdateNotice />
+        {Object.entries(modules).map(([id, m]) => {
+          const Overlay = m.overlay
+          return Overlay ? <Overlay key={id} api={moduleApi(id)} /> : null
+        })}
+        <CiteDrawer />
+        <CiteFloat />
+      </MarkdownExtensions>
+    </RequestSourcesContext.Provider>
   )
 }
 

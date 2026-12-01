@@ -1,20 +1,18 @@
 import assert from "node:assert/strict"
-import { readFileSync } from "node:fs"
 import { test } from "node:test"
-import { anyGate, bulkExcluded, gateFacets, gateOf, isRequestCard, matchesGate } from "./request-contract.ts"
+import {
+  anyGate,
+  bulkApprovalAction,
+  bulkExcluded,
+  gateFacets,
+  gateOf,
+  isRequestCard,
+  matchesGate,
+} from "./request-contract.ts"
 
 test("progress plans and notices do not count as unanswered requests", () => {
   for (const kind of ["plan", "progress", "info", "error"]) assert.equal(isRequestCard({ kind }), false)
   for (const kind of ["confirm", "approval", "choice", "prompt", "entity"]) assert.equal(isRequestCard({ kind }), true)
-})
-
-test("Requests delegates card decisions to CardView, retaining registry risk confirmation", () => {
-  const requests = readFileSync(new URL("./RequestsWindow.tsx", import.meta.url), "utf8")
-  assert.match(requests, /<BoundedCard>\s*<CardView card=\{item.card\} \/>/)
-  assert.doesNotMatch(requests, /decisions:\s*\[/)
-  assert.match(requests, /if \(item.done \|\| item.card\) return null/)
-  assert.match(requests, /call<ServerAlignProposal\[\]>/)
-  assert.doesNotMatch(requests, /decision: "request_changes"|decideProposal\("approve"|decideProposal\("park"/)
 })
 
 test("Gatecrasher approvals filter by tier, source and kind from payload.gate", () => {
@@ -45,6 +43,32 @@ test("Approve all never answers a review batch or a critical Gatecrasher approva
   assert.equal(bulkExcluded({ kind: "approval", payload: { gate: { tier: "critical" } } }), true)
   assert.equal(bulkExcluded({ kind: "approval", payload: { gate: { tier: "elevated" } } }), false)
   assert.equal(bulkExcluded(undefined), false)
-  const requests = readFileSync(new URL("./RequestsWindow.tsx", import.meta.url), "utf8")
-  assert.match(requests, /bulkExcluded\(i\.card\)/)
+})
+
+test("bulk approval requires explicit capability and preserves held, risk and per-card exclusions", () => {
+  const action = { id: "approve", label: "Approve", primary: true, run: async () => {} }
+  const item = {
+    id: "fixture:1",
+    title: "Fixture",
+    agent: "Agent",
+    ageText: "",
+    category: "approval" as const,
+    done: false,
+    actions: [action],
+    bulkAction: "approve",
+  }
+  assert.equal(bulkApprovalAction(item), action)
+  assert.equal(bulkApprovalAction({ ...item, bulkAction: undefined }), undefined)
+  assert.equal(bulkApprovalAction({ ...item, bulkAction: "missing" }), undefined)
+  assert.equal(bulkApprovalAction({ ...item, done: true }), undefined)
+  assert.equal(bulkApprovalAction({ ...item, held: true }), undefined)
+  assert.equal(bulkApprovalAction({ ...item, category: "proposal" }), undefined)
+  for (const risk of ["high", "critical"]) assert.equal(bulkApprovalAction({ ...item, risk }), undefined)
+  assert.equal(bulkApprovalAction({ ...item, actions: [{ ...action, danger: true }] }), undefined)
+  for (const card of [
+    { kind: "approvals.review" },
+    { kind: "approval", payload: { danger: true } },
+    { kind: "approval", payload: { gate: { tier: "critical" } } },
+  ])
+    assert.equal(bulkApprovalAction({ ...item, card }), undefined)
 })

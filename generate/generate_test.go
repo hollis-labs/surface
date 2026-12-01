@@ -5,6 +5,7 @@ import (
 	"flag"
 	"go/parser"
 	"go/token"
+	"io/fs"
 	"os"
 	"path/filepath"
 	"strings"
@@ -263,7 +264,7 @@ func TestGenerateOutsideRoot(t *testing.T) {
 // A core-only app must generate valid wiring without importing optional implementations.
 func TestCoreOnly(t *testing.T) {
 	root := run(t, App{Name: "acme"})
-	raw, err := os.ReadFile(filepath.Join(root, "cmd/acme/surface_wiring.go"))
+	raw, err := fs.ReadFile(os.DirFS(root), "cmd/acme/surface_wiring.go")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -274,7 +275,7 @@ func TestCoreOnly(t *testing.T) {
 	if len(f.Imports) != 0 {
 		t.Fatalf("core-only wiring imports %v", f.Imports)
 	}
-	page, err := os.ReadFile(filepath.Join(root, "web/src/generated/acme.ts"))
+	page, err := fs.ReadFile(os.DirFS(root), "web/src/generated/acme.ts")
 	if err != nil {
 		t.Fatal(err)
 	}

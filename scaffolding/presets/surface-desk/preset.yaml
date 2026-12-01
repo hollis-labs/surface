@@ -48,7 +48,7 @@ inputs:
     description: How a person reads the app's name (default from repo_name)
   - name: surface_version
     type: string
-    default: "0.28.5"
+    default: "0.28.6"
     pattern: "^[0-9]+\\.[0-9]+\\.[0-9]+(-[0-9A-Za-z]+([.-][0-9A-Za-z]+)*)?$"
     description: The Surface release. The registry is read at the tag v<this>; @hollis-labs/surface-* and github.com/hollis-labs/surface are pinned to it exactly
   - name: github_owner

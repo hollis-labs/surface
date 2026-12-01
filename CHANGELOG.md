@@ -5,6 +5,8 @@ One version for the whole of Surface: the registry at the tag, the Go module and
 
 ## Unreleased
 
+## [0.28.7] - 2026-12-01
+
 - Agent: local Nanite seats are covered end to end. A seat's own `.mcp.json` servers
   run in-process (its tools are in the seat's catalog only, as `mcp__<server>__<tool>`),
   a `kind: stable` seat (`lifetime: on-demand`, `seat_id`) opens and answers like an

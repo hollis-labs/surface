@@ -338,19 +338,23 @@ function NavGroupConfigEditor() {
         className="flex items-center gap-2 rounded-sm bg-muted/25 px-2 py-1 type-chrome hover:bg-muted/45"
       >
         <Icon name={item.icon || "app-window"} size={12} className="text-muted-foreground" />
-        <span className={hidden ? "text-muted-foreground line-through" : "font-medium text-foreground"}>
+        <span
+          className={`min-w-0 truncate ${hidden ? "text-muted-foreground line-through" : "font-medium text-foreground"}`}
+        >
           {item.title}
         </span>
-        <span className="ml-auto flex items-center gap-1">
+        <span className="ml-auto flex shrink-0 items-center gap-1">
           <Select
             value={item.groupId === TOP_LEVEL ? TOP_CHOICE : item.groupId}
             onValueChange={(g) => moveItemToGroup(item.id, String(g))}
             items={groupChoices}
           >
-            <SelectTrigger size="sm" className="h-6 w-36 " aria-label={`Group for ${item.title}`}>
+            <SelectTrigger size="sm" className="h-6 w-44 shrink-0" aria-label={`Group for ${item.title}`}>
               <SelectValue />
             </SelectTrigger>
-            <SelectContent>{groupOptions(groupChoices)}</SelectContent>
+            <SelectContent alignItemWithTrigger={false} align="start" className="w-auto">
+              {groupOptions(groupChoices)}
+            </SelectContent>
           </Select>
           <IconButton
             variant="chrome-icon"
@@ -388,13 +392,15 @@ function NavGroupConfigEditor() {
       className="flex items-center gap-2 rounded-sm bg-muted/25 px-2 py-1 type-chrome hover:bg-muted/45"
     >
       <Icon name={item.icon || "app-window"} size={12} className="text-muted-foreground" />
-      <span className="text-muted-foreground">{item.title}</span>
-      <span className="ml-auto flex items-center gap-1">
+      <span className="min-w-0 truncate text-muted-foreground">{item.title}</span>
+      <span className="ml-auto flex shrink-0 items-center gap-1">
         <Select value={null} onValueChange={(g) => g && moveItemToGroup(item.id, String(g))} items={groupChoices}>
-          <SelectTrigger size="sm" className="h-6 w-36 " aria-label={`Place ${item.title} in the menu`}>
+          <SelectTrigger size="sm" className="h-6 w-44 shrink-0" aria-label={`Place ${item.title} in the menu`}>
             <SelectValue placeholder="Place in…" />
           </SelectTrigger>
-          <SelectContent>{groupOptions(groupChoices)}</SelectContent>
+          <SelectContent alignItemWithTrigger={false} align="start" className="w-auto">
+            {groupOptions(groupChoices)}
+          </SelectContent>
         </Select>
       </span>
     </div>
@@ -463,7 +469,9 @@ function NavGroupConfigEditor() {
             <SelectTrigger size="sm" className="h-7 " aria-label="Parent group">
               <SelectValue />
             </SelectTrigger>
-            <SelectContent>{groupOptions(parentChoices())}</SelectContent>
+            <SelectContent alignItemWithTrigger={false} align="start" className="w-auto">
+              {groupOptions(parentChoices())}
+            </SelectContent>
           </Select>
         </div>
         <Button type="submit" size="sm" disabled={!newTitle.trim()}>
@@ -504,10 +512,12 @@ function NavGroupConfigEditor() {
                   onValueChange={(v) => changeGroupParent(group, String(v))}
                   items={parentChoices(group.id)}
                 >
-                  <SelectTrigger size="sm" className="h-6 w-36 " aria-label={`Parent of ${label(group.id)}`}>
+                  <SelectTrigger size="sm" className="h-6 w-44 shrink-0" aria-label={`Parent of ${label(group.id)}`}>
                     <SelectValue />
                   </SelectTrigger>
-                  <SelectContent>{groupOptions(parentChoices(group.id))}</SelectContent>
+                  <SelectContent alignItemWithTrigger={false} align="start" className="w-auto">
+                    {groupOptions(parentChoices(group.id))}
+                  </SelectContent>
                 </Select>
                 <IconButton
                   variant="chrome-icon"

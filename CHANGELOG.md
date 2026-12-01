@@ -5,6 +5,9 @@ One version for the whole of Surface: the registry at the tag, the Go module and
 
 ## Unreleased
 
+- Module ownership: Align/Drop Pad and Trackers implementations now live with their modules. Align owns the `align` and `proposal` card renderers and the unchanged `droppad.toggle` command/shortcut. Saved `surface.align`, `surface.droppad`, and `surface.trackers` links resolve through explicit module views.
+- Developer demos: `surface.workflows` is now registered by the optional Workflows composition. Its Align, Drop Pad, Trackers, and golden workflow tabs remain available. The `workflows/golden-samples` and `cards/align-proposal` demo addresses move out of the generic Components catalogue into that developer view; registry component specimens remain in Components.
+
 - Test: a steering replay (`core/internal/agent/steer_replay_test.go`, in CI) sends 38 synthetic turns on the Nanite wire and checks each turn's slot, slots, why, route and fired reflexes against a golden file; `-update` rewrites it.
 
 ## [0.28.8] - 2026-12-01

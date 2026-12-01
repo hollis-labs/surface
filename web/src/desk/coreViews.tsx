@@ -18,11 +18,9 @@ import { CardsWindow } from "../cards/views"
 import { CiteRecordView } from "../cite/record.tsx"
 import { openCiteDrawer } from "../cite/store.ts"
 import { CiteText } from "../cite/ui.tsx"
-import { Workflows } from "../gallery/workflows"
 import { Icon, type Mark, type ModuleWeb, replyMark, resolveMark, useEvent, type ViewProps } from "../sdk"
 import { type SavedObjectItem, toggleObjectBookmark, toggleObjectPin, useSavedObjects } from "../sdk/objectActions"
 import { allSettings, call, loadSettings, type SettingEntry, setSetting } from "../sdk/runtime"
-import { AlignWorkbench } from "./AlignWorkbench"
 import { groupLabels, withGroupChange, withItemChange } from "./appMenu"
 import { BuildEvidence } from "./BuildEvidence"
 import { ContextInspector } from "./ContextInspector"
@@ -42,7 +40,6 @@ import {
 import { ObjectActionsMenu } from "./ObjectActionsMenu"
 import { RequestsWindow } from "./RequestsWindow"
 import { app, deleteLayout, deskState, type LayoutDef, listLayouts, loadLayout, saveLayout } from "./store"
-import { TrackersWorkbench } from "./TrackersWorkbench"
 
 type SettingsSectionId = "appearance" | "workspace" | "navigation" | "agent" | "connections" | "modules"
 
@@ -1168,12 +1165,6 @@ export const coreWeb: ModuleWeb = {
     "surface/cards": RequestsWindow,
     "surface/cards-legacy": CardsWindow,
     "surface/activity": ActivityTimelineWindow,
-    "surface/workflows": (props) => <Workflows {...props} />,
-    "surface/align": AlignWorkbench,
-    "surface/droppad": (props) => <AlignWorkbench {...props} initialMode="droppad" />,
-    "surface/trackers": TrackersWorkbench,
-    "align/main": AlignWorkbench,
-    "trackers/main": TrackersWorkbench,
     "surface/context": ContextInspector,
     "surface/cite": CiteRecordView,
   },

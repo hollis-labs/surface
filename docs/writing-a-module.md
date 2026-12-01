@@ -463,3 +463,47 @@ modules:
 
 `module/moduletest` gives a module a Host without the core. The seam test (`module/seam_test.go`) fails if a
 module imports anything of Surface but `module` and the helpers beside it: `module/tetherlink` (reaching Tether: Caster, Torque, mail, over MCP), `module/collab` (Caster's collab namespace as Basalisk keeps it, collab/v1: documents with revisions, conflicts and marks, so Desk and Basalisk share them) and the test helpers `module/moduletest` and `module/collab/collabtest`.
+
+### A desktop contribution
+
+`ModuleWeb.desktop` is one optional component, mounted by Desktop with the owning module's
+`api`, the `desk`, `narrow`, and two DOM portal targets: `toolbar` and `canvas`. Use
+`createPortal` to draw into either placement. The canvas is the positioning and bounds
+container before reservations; the host owns its layout, while the contribution owns its
+status, measurement, interactions, and persistence. `overlay` still means the whole-page
+placement outside the canvas.
+
+Call `reserveInsets({right: 312})` (pixel values) to reserve a shared edge strip for windows.
+Each contribution replaces its own reservation. The host combines reservations with the
+maximum on each edge, independent of module order; these are shared strips, not stacked
+panels. Omitted, negative, or non-finite values count as zero. Contributions sharing an edge
+must arrange their content within that shared strip. The host removes a reservation and
+its toolbar/canvas content when the contribution unmounts. Reserve `{}` when it closes or
+when narrow mode should use the full canvas. Align uses 312px side strips and a 202px bottom
+strip, retaining its existing placement storage key and narrow/floating/docked behavior.
+
+Use manifest commands and `Host.Events` for command/shortcut interactions. Align retains
+`droppad.toggle` / Ctrl+Alt+D and publishes `align.droppad.toggle`; no client command
+registration is needed. `useDesktopContribution(moduleID)` reports whether that module's
+desktop contribution is mounted, so optional actions can follow its lifetime.
+
+The optional Workflows developer composition explicitly depends on Align and Trackers web
+implementations for its demos. `moduleApi(id)` binds routes for such compositions; don't
+pass the composition's own API into another module's implementation. Requests temporarily
+imports Align's `RequestsWorkbench` binding until the request-source adapter owns it.
+
+For object actions, register with `registerObjectAction` from the mounted owning
+implementation and return its disposer from the effect. Registry replacement and
+removal invalidate retained action/child callbacks; an old disposer cannot remove
+a newer registration with the same ID. The module still owns cancellation of work
+already in flight. Align stops queued writes and late feedback when its DropPad
+instance leaves; an HTTP write already issued may finish on the server.
+
+`getObjectActions` and `useObjectActions` accept `{excludeBuiltins: true}` for inline
+placements that expose only applicable module actions. The chat reference tray
+uses `ObjectRef {kind: "surface.reference-tray", id: card.id, meta: {refs: string[]}}`
+and keeps its existing small ghost-button treatment. Modules own predicates,
+labels, icons, conversions and callbacks; the tray never constructs module events.
+Align preserves `builtin.send-droppad` as its single-object compatibility ID and
+registers `align.droppad.add-references` for the tray. Both await persistence before
+reporting success. The private toolbar/drop event stays entirely within Align.

@@ -29,6 +29,8 @@ import { SectionLabel } from "@/components/ui/section-label"
 import { Spinner } from "@/components/ui/spinner"
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group"
 import { ViewHeader } from "@/components/ui/view-header"
+import { fromServerProposal } from "../../../modules/align/web/align-contract"
+import { AlignWorkbenchInRequests as AlignWorkbench } from "../../../modules/align/web/RequestsWorkbench"
 import { CardView, describeOutcome } from "../cards/renderers"
 import {
   holdCard,
@@ -41,8 +43,6 @@ import {
 } from "../cards/store"
 import { Icon, isOwnerTyping, useEvent, useSetting, type ViewProps } from "../sdk"
 import { call } from "../sdk/runtime"
-import { AlignWorkbench } from "./AlignWorkbench"
-import { fromServerProposal } from "./align-contract"
 import { ObjectActionsMenu, showObjectActionToast } from "./ObjectActionsMenu"
 import {
   type AlignDecision,

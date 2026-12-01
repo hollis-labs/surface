@@ -18,7 +18,7 @@ import { Desktop } from "./desk/Desktop"
 import { moduleApi } from "./desk/moduleApi"
 import { setAppMeta } from "./desk/navGroups"
 import { followLinkHistory, openFromLocation } from "./desk/openLink"
-import { loadManifest } from "./desk/store"
+import { desk, loadManifest } from "./desk/store"
 import { UpdateNotice } from "./desk/UpdateNotice"
 import { call, connect, loadSettings } from "./sdk/runtime"
 import type { AppMeta, ModuleWeb } from "./sdk/types"
@@ -34,7 +34,7 @@ function registerModuleCards(modules: Record<string, ModuleWeb>) {
       if (registered.has(`${kind}@${version}`)) continue
       registered.add(`${kind}@${version}`)
       const api = moduleApi(id)
-      registerCard(kind, version, ({ card, respond }) => <Cmp card={card} respond={respond} api={api} />)
+      registerCard(kind, version, ({ card, respond }) => <Cmp card={card} respond={respond} api={api} desk={desk} />)
     }
   }
 }

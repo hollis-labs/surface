@@ -160,6 +160,9 @@ func (a *App) ResolveRefs(ctx context.Context, kind string, ids []string) (map[s
 		e := citeEntry{expires: now.Add(citeMissing)}
 		if f, ok := found[id]; ok {
 			f.Body = "" // a preview never carries the record
+			if f.Open == nil && f.Unavailable == nil {
+				f.Open = a.itemOpen(kind, id)
+			}
 			ttl := citeFound
 			if f.Unavailable != nil {
 				ttl = citeMissing // what could not be shown may be showable soon
@@ -188,16 +191,23 @@ func (a *App) RecordRef(ctx context.Context, kind, id string) (module.RefEntity,
 	}
 	cctx, cancel := context.WithTimeout(ctx, citeRecordT)
 	defer cancel()
+	var e module.RefEntity
 	if r.Record != nil {
-		return r.Record(cctx, r.h, id)
+		if e, err = r.Record(cctx, r.h, id); err != nil {
+			return e, err
+		}
+	} else {
+		found, err := r.Resolve(cctx, r.h, []string{id})
+		if err != nil {
+			return module.RefEntity{}, err
+		}
+		var ok bool
+		if e, ok = found[id]; !ok {
+			return module.RefEntity{}, module.ErrRefNotFound
+		}
 	}
-	found, err := r.Resolve(cctx, r.h, []string{id})
-	if err != nil {
-		return module.RefEntity{}, err
-	}
-	e, ok := found[id]
-	if !ok {
-		return module.RefEntity{}, module.ErrRefNotFound
+	if e.Open == nil && e.Unavailable == nil {
+		e.Open = a.itemOpen(kind, id)
 	}
 	return e, nil
 }

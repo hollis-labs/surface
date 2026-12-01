@@ -16,6 +16,7 @@ import { useCiteMarkdownExtensions } from "./cite/ui.tsx"
 import { coreWeb } from "./desk/coreViews"
 import { Desktop } from "./desk/Desktop"
 import { moduleApi } from "./desk/moduleApi"
+import { followLinkHistory, openFromLocation } from "./desk/openLink"
 import { loadManifest } from "./desk/store"
 import { UpdateNotice } from "./desk/UpdateNotice"
 import { call, connect, loadSettings } from "./sdk/runtime"
@@ -62,6 +63,9 @@ export function Page({ modules, core }: PageProps) {
         if (!live) return
         connect()
         setReady(true)
+        // A link to one item (/o/<kind>/<id>, or a legacy ?cite=) opens it in front.
+        followLinkHistory()
+        void openFromLocation().catch(() => {})
         void call("POST", "/api/events", { topic: "page.ready", data: {} }).catch(() => {})
       })
       .catch((err: Error) => live && setError(err.message))

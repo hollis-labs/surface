@@ -69,6 +69,7 @@ type App struct {
 	palette      map[string]boundPalette
 	paletteSlots chan struct{}
 	refs         map[string]*boundRef
+	kinds        map[string]*boundKind
 	cite         citeCache
 	forge        *forgeResolver
 	artifacts    *artifactsClient
@@ -120,7 +121,7 @@ func New(ctx context.Context, o Options) (*App, error) {
 	}
 	a := &App{name: o.Name, title: o.Title, dataDir: o.DataDir, db: o.DB, log: o.Log, keys: o.Keys,
 		bus: events.New(), byModule: map[string]*host{}, commands: map[string]boundCommand{}, routes: http.NewServeMux(), public: http.NewServeMux(),
-		palette: map[string]boundPalette{}, paletteSlots: make(chan struct{}, 6), refs: map[string]*boundRef{}, cite: citeCache{m: map[string]citeEntry{}}}
+		palette: map[string]boundPalette{}, paletteSlots: make(chan struct{}, 6), refs: map[string]*boundRef{}, kinds: map[string]*boundKind{}, cite: citeCache{m: map[string]citeEntry{}}}
 	if a.title == "" {
 		a.title = o.Name
 	}
@@ -203,7 +204,7 @@ func New(ctx context.Context, o Options) (*App, error) {
 	if err := a.addRefs(core); err != nil {
 		return nil, a.fail(err)
 	}
-	for _, c := range coreCommands(a) {
+	for _, c := range append(coreCommands(a), openItemCommand(a)) {
 		if err := a.addCommand(c, CoreScope, core); err != nil {
 			return nil, a.fail(err)
 		}
@@ -262,6 +263,13 @@ func New(ctx context.Context, o Options) (*App, error) {
 			return nil, a.fail(err)
 		}
 		if err := a.addRefs(h); err != nil {
+			return nil, a.fail(err)
+		}
+		own := map[string]bool{}
+		for _, v := range h.man.Views {
+			own[v.ID] = true
+		}
+		if err := a.addKinds(h, own); err != nil {
 			return nil, a.fail(err)
 		}
 		if h.man.Profile != nil {

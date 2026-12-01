@@ -5,6 +5,15 @@ One version for the whole of Surface: the registry at the tag, the Go module and
 
 ## Unreleased
 
+- Links to one item (S0.3): a module declares where each kind of its items
+  opens (`Manifest.Kinds`: a view and its arguments), the server answers
+  `GET /api/open/<kind>/<id>` (the record window for a kind no module
+  declares), and the page opens `/o/<kind>/<id>` on load. Copy link writes
+  `/o/` links; an old `?cite=` link is read and replaced by its `/o/` form.
+  Notes (`notes.note`), Drafts (`drafts.draft`), Design (`design.job`) and
+  Operations (`ops.workstream`) declare their kinds. See
+  docs/writing-a-module.md, "Links to one item".
+
 ## [0.28.2] - 2026-12-01
 
 - The Surface shell bridge v1 and native Browser views (#111): the Browser

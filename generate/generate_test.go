@@ -3,6 +3,8 @@ package generate
 import (
 	"context"
 	"flag"
+	"go/parser"
+	"go/token"
 	"os"
 	"path/filepath"
 	"strings"
@@ -174,7 +176,6 @@ func TestGenerateInvalid(t *testing.T) {
 		want string
 	}{
 		{"duplicate module", with(func(a *App) { a.Modules = []Module{mod("start"), mod("notes"), mod("start")} }), `module "start" is listed twice`},
-		{"empty module list", with(func(a *App) { a.Modules = nil }), "at least one module"},
 		{"empty app name", with(func(a *App) { a.Name = "" }), `app name ""`},
 		{"upper-case app name", with(func(a *App) { a.Name = "Acme" }), `app name "Acme"`},
 		{"app name with a path", with(func(a *App) { a.Name = "../acme" }), `app name "../acme"`},
@@ -256,5 +257,28 @@ func TestGenerateOutsideRoot(t *testing.T) {
 	err := Generate(context.Background(), filepath.Join(root, "sub"), root, minimal(), Options{SkipSubstrate: true})
 	if err == nil || !strings.Contains(err.Error(), "not inside") {
 		t.Fatalf("error = %v; want one saying the directory is not inside the root", err)
+	}
+}
+
+// A core-only app must generate valid wiring without importing optional implementations.
+func TestCoreOnly(t *testing.T) {
+	root := run(t, App{Name: "acme"})
+	raw, err := os.ReadFile(filepath.Join(root, "cmd/acme/surface_wiring.go"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	f, err := parser.ParseFile(token.NewFileSet(), "surface_wiring.go", raw, parser.AllErrors)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(f.Imports) != 0 {
+		t.Fatalf("core-only wiring imports %v", f.Imports)
+	}
+	page, err := os.ReadFile(filepath.Join(root, "web/src/generated/acme.ts"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(string(page), "export const modules: Record<string, ModuleWeb> = {\n\n}") {
+		t.Fatalf("core-only page has nonempty module wiring: %s", page)
 	}
 }

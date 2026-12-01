@@ -5,6 +5,9 @@ One version for the whole of Surface: the registry at the tag, the Go module and
 
 ## Unreleased
 
+- Module composition: core-only generation accepts an empty module list, and explicit web entries survive Go-import inference. The page plugin accepts declared local or pinned Go-module web sources, with app dependency resolution and canonical path containment.
+- Modules may own fixed-slot Cite previews through `ModuleWeb.citeTemplates`; Ops and Work previews move out of the core template table.
+
 - Test: a steering replay (`core/internal/agent/steer_replay_test.go`, in CI) sends 38 synthetic turns on the Nanite wire and checks each turn's slot, slots, why, route and fired reflexes against a golden file; `-update` rewrites it.
 
 ## [0.28.8] - 2026-12-01

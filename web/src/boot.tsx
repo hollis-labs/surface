@@ -11,6 +11,7 @@ import { registerCard } from "./cards/renderers"
 import { CardHost } from "./cards/views"
 import { CiteDrawer } from "./cite/record.tsx"
 import { initCite } from "./cite/store.ts"
+import { installModuleCiteTemplates } from "./cite/template-registry.ts"
 import { CiteFloat } from "./cite/terminal.tsx"
 import { useCiteMarkdownExtensions } from "./cite/ui.tsx"
 import { coreWeb } from "./desk/coreViews"
@@ -61,6 +62,7 @@ export interface PageProps {
 /** The whole page: a loading state until the server answers, then the desktop and the cards. */
 export function Page({ modules, core, meta }: PageProps) {
   registerModuleCards(modules)
+  useEffect(() => installModuleCiteTemplates(modules), [modules])
   // Before the first draw, so the desk's first menu is already the app's.
   if (appMetaSeen !== meta) {
     appMetaSeen = meta

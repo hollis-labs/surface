@@ -153,12 +153,14 @@ func load(file string) (*app, error) {
 			local := filepath.Join(root, "modules", r.ID)
 			if _, err := os.Stat(local); err == nil { //nolint:gosec // a module directory of the developer's repository; the id is checked above
 				r.Import = modPath + "/modules/" + r.ID
-				if _, err := os.Stat(filepath.Join(local, "web", "index.tsx")); err == nil { //nolint:gosec // same module directory
-					r.Web = "modules/" + r.ID + "/web/index.tsx"
+				if r.Web == "" {
+					if _, err := os.Stat(filepath.Join(local, "web", "index.tsx")); err == nil { //nolint:gosec // same module directory
+						r.Web = "modules/" + r.ID + "/web/index.tsx"
+					}
 				}
 			} else {
 				r.Import = surfaceModule + "/modules/" + r.ID
-				if modPath != surfaceModule {
+				if modPath != surfaceModule && r.Web == "" {
 					dir, err := surfaceDir(root)
 					if err != nil {
 						return nil, err

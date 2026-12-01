@@ -5,6 +5,8 @@ One version for the whole of Surface: the registry at the tag, the Go module and
 
 ## Unreleased
 
+- `/api/open/<kind>/<id>` (and so `/o/<kind>/<id>`) takes a reference kind's written forms, such as a GitHub URL, `owner/repo#n` or a repo shortcut, and opens the canonical id, as Cite's resolve does.
+
 - Links to one item (S0.3): a module declares where each kind of its items
   opens (`Manifest.Kinds`: one of its views and that view's arguments), the
   server answers `GET /api/open/<kind>/<id>` (the record window for a kind no

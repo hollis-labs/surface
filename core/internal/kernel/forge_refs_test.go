@@ -208,6 +208,23 @@ func TestForgeRefsResolveWrittenForms(t *testing.T) {
 		"http://www.github.com/example/app/pull/41#discussion_r1",
 		"app#41", // repo_shortcuts
 	}
+	// /api/open (OpenItem) takes the same written forms and opens the canonical id.
+	var opened string
+	for _, id := range append(prForms, "  example/app#41  ") {
+		o, err := a.OpenItem(ctx, "forge.pr", id)
+		if err != nil {
+			t.Fatalf("OpenItem forge.pr %q: %v", id, err)
+		}
+		if opened == "" {
+			opened = o.ID
+		}
+		if o.ID != opened || o.ID == id && id != opened {
+			t.Errorf("OpenItem forge.pr %q opened %q, want the canonical %q", id, o.ID, opened)
+		}
+	}
+	if opened == prForms[1] || opened == prForms[2] {
+		t.Errorf("OpenItem kept a written form (%q), not the canonical id", opened)
+	}
 	prs, err := a.ResolveRefs(ctx, "forge.pr", append(prForms, "  example/app#41  "))
 	if err != nil {
 		t.Fatalf("ResolveRefs forge.pr: %v", err)

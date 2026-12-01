@@ -83,6 +83,11 @@ func (a *App) OpenItem(ctx context.Context, kind, id string) (ItemOpen, error) {
 	if strings.TrimSpace(id) == "" || len(id) > maxItemID {
 		return ItemOpen{}, fmt.Errorf("%w: give an id of 1 to %d characters", ErrBadItem, maxItemID)
 	}
+	// A reference kind's written forms (a GitHub URL, owner/repo#n, a shortcut) open as its
+	// canonical id, as ResolveRefs and RecordRef answer them.
+	if r, err := a.ref(ctx, kind); err == nil {
+		id = r.canonical(ctx, strings.TrimSpace(id))
+	}
 	if k, ok := a.kinds[kind]; ok {
 		out := ItemOpen{Kind: kind, ID: id, View: k.View, Args: k.KindArgs(id), Module: k.Module}
 		if k.Key != nil {

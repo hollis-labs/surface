@@ -11,6 +11,8 @@ One version for the whole of Surface: the registry at the tag, the Go module and
   `~/.gemini/oauth_creds.json`), and the desktop keyrings
   (`~/.local/share/keyrings`). A test checks every guard pattern is valid, since
   an invalid one never matches.
+- Nanite is now v0.20.0 and substrate 147f32dc. The embedded agent's behaviour is
+  unchanged (Surface already used steer and chat v0.2.0).
 - The agent's per-turn context (what is in front, the slot, notes, top of mind)
   now goes in the turn through Nanite's `user_context` slot instead of the
   system prompt, so the system prompt stays the same from turn to turn and the

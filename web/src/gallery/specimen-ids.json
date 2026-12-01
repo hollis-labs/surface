@@ -93,6 +93,7 @@
   "cards/card-progress-failed",
   "cards/card-progress-indeterminate",
   "cards/card-plan",
+  "cards/card-frame-bounded",
   "cards/card-miss-unknown-kind",
   "cards/card-miss-version-skew",
   "cards/card-miss-failed",

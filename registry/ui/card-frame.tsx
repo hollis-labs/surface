@@ -107,6 +107,12 @@ const TONE_EDGE_STYLES: Record<NonNullable<CardFrameProps["tone"]>, string> = {
   success: "before:bg-success",
 }
 
+/**
+ * A card is as tall as its content, unless where it is drawn sets `--card-max-h` (a modal, a
+ * pop-up, a pane): then the card stops there, its header and its actions stay in view, and its
+ * body scrolls between them. The property is inherited, so the container sets it once for every
+ * card inside (`[--card-max-h:calc(100dvh-2rem)]`).
+ */
 function CardFrame({ title, icon, meta, tone = "default", density = "default", footer, className, children, ...props }: CardFrameProps) {
   return (
     <Card
@@ -115,7 +121,7 @@ function CardFrame({ title, icon, meta, tone = "default", density = "default", f
       data-tone={tone}
       data-density={density}
       className={cn(
-        "relative w-full overflow-hidden border border-border/90 bg-card/95 shadow-xs before:absolute before:inset-y-0 before:left-0 before:w-1",
+        "relative max-h-(--card-max-h) w-full overflow-hidden border border-border/90 bg-card/95 shadow-xs before:absolute before:inset-y-0 before:left-0 before:w-1",
         TONE_EDGE_STYLES[tone],
         "data-[tone=danger]:border-destructive/45 data-[tone=success]:border-success/45 data-[tone=warning]:border-warning/50",
         className,
@@ -123,7 +129,7 @@ function CardFrame({ title, icon, meta, tone = "default", density = "default", f
       {...props}
     >
       {(title || meta) && (
-        <CardHeader className="border-b border-border/65 bg-muted/35 px-3.5 py-2.5 group-data-[density=inline]/card:px-2 group-data-[density=inline]/card:py-1.5">
+        <CardHeader className="shrink-0 border-b border-border/65 bg-muted/35 px-3.5 py-2.5 group-data-[density=inline]/card:px-2 group-data-[density=inline]/card:py-1.5">
           <CardTitle className="flex min-w-0 items-center gap-2.5 text-foreground">
             {icon && (
               <span
@@ -140,9 +146,9 @@ function CardFrame({ title, icon, meta, tone = "default", density = "default", f
           {meta && <CardAction className="flex items-center gap-1.5">{meta}</CardAction>}
         </CardHeader>
       )}
-      {children && <CardContent className="flex flex-col gap-3 px-3.5 py-3 group-data-[density=inline]/card:px-2 group-data-[density=inline]/card:py-2">{children}</CardContent>}
+      {children && <CardContent className="flex min-h-0 flex-col gap-3 overflow-y-auto px-3.5 py-3 group-data-[density=inline]/card:px-2 group-data-[density=inline]/card:py-2">{children}</CardContent>}
       {footer && (
-        <CardFooter className="flex-col items-stretch gap-2 border-t border-border/65 bg-muted/20 px-3.5 py-2.5 group-data-[density=inline]/card:px-2 group-data-[density=inline]/card:py-1.5">
+        <CardFooter className="shrink-0 flex-col items-stretch gap-2 border-t border-border/65 bg-muted/20 px-3.5 py-2.5 group-data-[density=inline]/card:px-2 group-data-[density=inline]/card:py-1.5">
           {footer}
         </CardFooter>
       )}

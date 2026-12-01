@@ -5,6 +5,25 @@ One version for the whole of Surface: the registry at the tag, the Go module and
 
 ## Unreleased
 
+- Approvals: Gatecrasher review batches (gate v1 `type: "review"` cards) are shown as
+  the module's own card, `approvals.review`: a header (risk, tier, source, kind, who
+  asked, summary, expiry) and the items, each approved or rejected on its own, an
+  approved one optionally with its proposed `fields` edited (checkbox, number, text or
+  comma list by the value's type), with Approve all / Reject all and, for large batches,
+  filters by flag and by decision. Critical ones ask for the phrase at confirm. The
+  answer (`data.items`) is checked against the item ids and field keys kept from
+  Gatecrasher's card (new `items` column, migration `0002_review_items.sql`); one that
+  does not fit is not sent, the owner is told and the review is shown again. Dismissing
+  denies every item. The receipt counts approved, edited and rejected.
+- Approvals: every card the module shows carries `gate: {tier, source, kind}` in its
+  payload. The Requests window filters Gatecrasher approvals by tier, source and kind
+  (shown only when there are any), counts `approvals.review` as an approval, and its
+  Approve all never answers a review batch or a critical Gatecrasher approval.
+- Approvals: with the `url` / `key_file` settings empty, the module uses
+  `SURFACE_APPROVALS_URL` / `SURFACE_APPROVALS_KEY_FILE` from the environment (read at
+  the moment of use, checked the same way), for an app that embeds Surface.
+- The page sdk's `ModuleCard` gains `outcome` (read only), so a module's card can draw
+  what it was answered with.
 - Agent chat has no default seat host. `chat.url` and `chat.key_file` used to
   default to a loopback seat host and a token file path, so any copy of an app
   on a machine running a seat host (a demo, a test run) reached it with its

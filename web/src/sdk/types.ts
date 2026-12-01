@@ -91,6 +91,8 @@ export interface ModuleCard {
   payload?: Record<string, unknown>
   status?: string
   expires_at?: string
+  /** The answer, once the card was answered. */
+  outcome?: { readonly status: string; readonly data?: Readonly<Record<string, unknown>> }
 }
 
 /** An answer to a card (module.CardOutcome). */

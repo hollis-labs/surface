@@ -9,7 +9,6 @@ import (
 	"log/slog"
 	"net"
 	"net/http"
-	"os"
 	"path/filepath"
 	"sort"
 	"strings"
@@ -116,7 +115,7 @@ func New(ctx context.Context, o Options) (*App, error) {
 	if o.DataDir == "" {
 		return nil, errors.New("surface: no data directory")
 	}
-	if err := os.MkdirAll(o.DataDir, 0o700); err != nil {
+	if err := storage.PrivateDir(o.DataDir); err != nil {
 		return nil, err
 	}
 	a := &App{name: o.Name, title: o.Title, dataDir: o.DataDir, db: o.DB, log: o.Log, keys: o.Keys,
@@ -167,7 +166,7 @@ func New(ctx context.Context, o Options) (*App, error) {
 		man := m.Manifest()
 		h := &host{app: a, id: id, mod: m, man: man, log: o.Log.With("module", id)}
 		h.dir = filepath.Join(o.DataDir, "modules", id)
-		if err = os.MkdirAll(h.dir, 0o700); err != nil {
+		if err = storage.PrivateDir(h.dir); err != nil {
 			return nil, a.fail(err)
 		}
 		if man.Store != nil {

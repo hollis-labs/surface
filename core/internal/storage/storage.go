@@ -5,6 +5,7 @@ import (
 	"context"
 	"database/sql"
 	"embed"
+	"errors"
 	"fmt"
 	"io/fs"
 	"os"
@@ -15,15 +16,24 @@ import (
 	_ "modernc.org/sqlite" // the driver
 )
 
-// Open opens (creating it, mode 0600) the SQLite database at path, in WAL mode with foreign
-// keys on.
+// Open opens (creating it, mode 0600, in a 0700 directory) the SQLite database at path, in WAL
+// mode with foreign keys on. SQLite gives the -wal and -shm files the database's mode.
 func Open(ctx context.Context, path string) (*sql.DB, error) {
-	if err := os.MkdirAll(filepath.Dir(path), 0o700); err != nil {
+	if err := PrivateDir(filepath.Dir(path)); err != nil {
 		return nil, err
 	}
-	if f, err := os.OpenFile(path, os.O_CREATE|os.O_RDWR, 0o600); err == nil { //nolint:gosec // the app's own database path
-		_ = f.Close()
-	} else {
+	f, err := os.OpenFile(path, os.O_CREATE|os.O_EXCL|os.O_RDWR, 0o600) //nolint:gosec // the app's own database path
+	switch {
+	case err == nil:
+		// The umask can only take bits away; set the mode so it does not depend on it.
+		cerr := f.Chmod(0o600)
+		if err = f.Close(); cerr != nil {
+			err = cerr
+		}
+		if err != nil {
+			return nil, err
+		}
+	case !errors.Is(err, fs.ErrExist):
 		return nil, err
 	}
 	dsn := "file:" + path + "?_pragma=journal_mode(WAL)&_pragma=foreign_keys(1)&_pragma=busy_timeout(5000)"
@@ -36,6 +46,19 @@ func Open(ctx context.Context, path string) (*sql.DB, error) {
 		return nil, err
 	}
 	return db, nil
+}
+
+// PrivateDir makes dir (and its missing parents) if it is missing, and sets dir itself 0700
+// rather than trusting the umask. An existing dir is left as it is: the app checks and
+// tightens its data directory at start (app/datadir.go).
+func PrivateDir(dir string) error {
+	if _, err := os.Stat(dir); !errors.Is(err, fs.ErrNotExist) {
+		return err
+	}
+	if err := os.MkdirAll(dir, 0o700); err != nil {
+		return err
+	}
+	return os.Chmod(dir, 0o700) //nolint:gosec // a directory needs its search bit; 0700 is the owner's alone
 }
 
 // Migrate applies the *.sql files in dir of fsys that have not run yet, in name order,

@@ -5,6 +5,8 @@ One version for the whole of Surface: the registry at the tag, the Go module and
 
 ## Unreleased
 
+## [0.28.0] - 2026-12-01
+
 - Cite's shared values live in one **Cite config file**, never in code. The setting
   `surface.cite_config_file` names it, so apps can share one file or keep their own. It holds
   `repo_shortcuts`, `machines` (names with aliases), `artifacts_url`, `storage_machine` and

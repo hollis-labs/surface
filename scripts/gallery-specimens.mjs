@@ -92,7 +92,7 @@ try {
   // The full gallery: each tab's specimens are catalogued, under that tab, and drawn once.
   const drawn = new Map()
   for (const section of sections) {
-    await page.send("Page.navigate", { url: `${base}/gallery.html?theme=dark&palette=blade-runner#${section}` })
+    await page.navigate(`${base}/gallery.html?theme=dark&palette=blade-runner#${section}`)
     const sel = `[data-gallery-section="${section}"]`
     check(`${section}: tab renders`, await until(`!!document.querySelector('${sel} [data-gallery-specimen]')||!!document.querySelector('${sel} button')`))
     // Workflows keeps its one specimen behind its Golden Samples switch.
@@ -123,7 +123,7 @@ try {
   const alone = {}
   for (const { id } of SPECIMENS) {
     errors.length = 0
-    await page.send("Page.navigate", { url: `${base}/gallery.html?specimen=${encodeURIComponent(id)}&palette=blade-runner` })
+    await page.navigate(`${base}/gallery.html?specimen=${encodeURIComponent(id)}&palette=blade-runner`)
     const sel = `[data-gallery-specimen-view] [data-gallery-specimen="${id}"]`
     const found = await until(`(()=>{const e=document.querySelector('${sel}'); return !!e && e.getBoundingClientRect().height>0})()`)
     await sleep(100)
@@ -139,7 +139,7 @@ try {
   }
 
   // The control: an id the catalogue lacks draws the missing state and no specimen.
-  await page.send("Page.navigate", { url: `${base}/gallery.html?specimen=nowhere%2Fnothing` })
+  await page.navigate(`${base}/gallery.html?specimen=nowhere%2Fnothing`)
   check(
     "an unknown id draws 'No such specimen'",
     await until(`!!document.querySelector('[data-gallery-specimen-missing="nowhere/nothing"]') && !document.querySelector('[data-gallery-specimen]')`),

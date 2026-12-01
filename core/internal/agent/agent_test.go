@@ -454,3 +454,22 @@ func describe(raw json.RawMessage) string {
 	_ = json.Unmarshal(raw, &text)
 	return text
 }
+
+// agent.json's system text is not in the turn: Nanite takes it in the system prefix, and the
+// scripted runner takes none.
+func TestScriptedTurnContextLeavesOutSystemText(t *testing.T) {
+	s, _, _, _ := setup(t, Options{})
+	const standing = "Standing note from agent json: always answer in haiku."
+	s.cfg.System = standing
+	turn := chat.Turn{ConversationID: "c1", Text: "hello"}
+	if out := s.intercept(context.Background(), &turn); out != chat.Continue() {
+		t.Fatalf("the turn did not continue: %+v", out)
+	}
+	var block string
+	if err := json.Unmarshal(turn.Context, &block); err != nil || block == "" {
+		t.Fatalf("turn context: %v %q", err, turn.Context)
+	}
+	if strings.Contains(block, standing) {
+		t.Fatalf("a scripted turn's context carries the agent.json system text:\n%.400s", block)
+	}
+}

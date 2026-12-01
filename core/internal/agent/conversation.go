@@ -366,13 +366,11 @@ func (s *Service) intercept(ctx context.Context, turn *chat.Turn) chat.Outcome {
 			s.trace.SetRun(ctx, traced, turn.RunID)
 		}
 	}
-	// The runner places the context as text in one slot for this turn: the block alone, with
-	// the config's extra standing instructions (if any) in front. The panel reads the
-	// assembly from the app's own events, not from the turn.
+	// The runner places the context as text in the turn's user_context slot. The config's
+	// extra standing instructions are not in it: they sit in the system prefix (see
+	// putSystemText) when the runner is Nanite, and the scripted runner takes none. The panel reads the assembly from the app's
+	// own events, not from the turn.
 	block := asm.Block
-	if extra := strings.TrimSpace(s.cfg.System); extra != "" && s.wire != nil && s.wire.nanite != nil && !seatTurn {
-		block = extra + "\n\n" + block
-	}
 	if seatTurn {
 		if st := s.wire.seats[s.wire.agentOf(ctx, turn.ConversationID)]; st != nil && st.displayName() != "" {
 			block = "In this app the owner calls you " + st.displayName() + ".\n\n" + block
@@ -481,19 +479,15 @@ const naniteContextTokens = 2000
 const naniteContextBytes = naniteContextTokens*4 - 200
 
 // contextLimit is the hard cap, in bytes, on the context block for this agent's runner, or
-// 0 when the runner has no fixed room for it. The config's extra standing instructions go
-// in front of the block, in the same slot, so they come out of the room.
+// 0 when the runner has no fixed room for it. The config's extra standing instructions sit in
+// the system prefix, so they take nothing from it.
 //
 // Scripted runners have no Nanite context-slot cap.
 func (s *Service) contextLimit() int {
 	if s.wire == nil || s.wire.nanite == nil {
 		return 0
 	}
-	room := naniteContextBytes
-	if extra := strings.TrimSpace(s.cfg.System); extra != "" {
-		room -= len(extra) + 2
-	}
-	return max(room, 1000)
+	return naniteContextBytes
 }
 
 // Substrate leaves ordinary requests alive while draining. Long-lived conversation

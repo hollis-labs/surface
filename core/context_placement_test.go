@@ -44,6 +44,11 @@ func sentPrefix(t *testing.T, body string) (prefix, last string) {
 func TestTurnContextLeavesTheSystemPrefixAlone(t *testing.T) {
 	model := newFakeModel(t)
 	naniteConfig(t, model.srv.URL)
+	// agent.json's extra standing instructions are static authored text: they belong in the
+	// system prefix, not in the turn.
+	const standing = "Standing note from agent json: always answer in haiku."
+	cfgPath := os.Getenv("SURFACE_AGENT_CONFIG")
+	withSystemText(t, cfgPath, standing)
 	seats := t.TempDir()
 	dir := filepath.Join(seats, "researcher")
 	if err := os.MkdirAll(dir, 0o750); err != nil {
@@ -69,7 +74,7 @@ func TestTurnContextLeavesTheSystemPrefixAlone(t *testing.T) {
 	srv := httptest.NewServer(app.Handler())
 	t.Cleanup(func() { srv.CloseClientConnections(); srv.Close(); _ = app.Stop(context.Background()) })
 
-	twoTurns := func(t *testing.T, conv string) {
+	twoTurns := func(t *testing.T, conv string, wantSystem bool) {
 		var att struct {
 			ID string `json:"attachment_id"`
 		}
@@ -99,6 +104,14 @@ func TestTurnContextLeavesTheSystemPrefixAlone(t *testing.T) {
 			t.Errorf("the system prefix changed between turns at byte %d:\n--- turn 1\n…%s…\n--- turn 2\n…%s…", i,
 				prefix1[max(0, i-200):min(len(prefix1), i+200)], prefix2[max(0, i-200):min(len(prefix2), i+200)])
 		}
+		// The app agent's system text is in the system prefix, on both turns, and never in the
+		// turn. A seat has its own instructions and takes none from agent.json.
+		if got := strings.Contains(prefix1, standing) && strings.Contains(prefix2, standing); got != wantSystem {
+			t.Errorf("agent.json system text in the system prefix = %v, want %v:\n%.600s", got, wantSystem, prefix1)
+		}
+		if strings.Contains(last1, standing) || strings.Contains(last2, standing) {
+			t.Errorf("agent.json system text is in the turn:\n--- turn 1\n%.600s\n--- turn 2\n%.600s", last1, last2)
+		}
 		if !strings.Contains(last1, `In front: \"Scratch\"`) || !strings.Contains(last2, `In front: \"Drafts\"`) {
 			t.Errorf("each turn's context is not in its own message:\n--- turn 1\n%.600s\n--- turn 2\n%.600s", last1, last2)
 		}
@@ -113,14 +126,14 @@ func TestTurnContextLeavesTheSystemPrefixAlone(t *testing.T) {
 			ID string `json:"conversation_id"`
 		}
 		do(t, srv, "POST", "/api/agent/agents/placement/conversation", "{}", &conv)
-		twoTurns(t, conv.ID)
+		twoTurns(t, conv.ID, true)
 	})
 	t.Run("seat", func(t *testing.T) {
 		var sess struct {
 			ConversationID string `json:"conversation_id"`
 		}
 		do(t, srv, "POST", "/api/agent/seats/researcher/sessions", "", &sess)
-		twoTurns(t, sess.ConversationID)
+		twoTurns(t, sess.ConversationID, false)
 	})
 }
 
@@ -147,4 +160,22 @@ func (a *lateApp) eventsUntil(want string) string {
 		t.Fatalf("the events lack %q", want)
 	}
 	return all.String()
+}
+
+// withSystemText adds agent.json's optional system text to the config at path.
+func withSystemText(t *testing.T, path, text string) {
+	t.Helper()
+	var cfg map[string]any
+	raw, err := os.ReadFile(path) //nolint:gosec // the test's own file
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err = json.Unmarshal(raw, &cfg); err != nil {
+		t.Fatal(err)
+	}
+	cfg["system"] = text
+	raw, _ = json.Marshal(cfg)
+	if err = os.WriteFile(path, raw, 0o600); err != nil { //nolint:gosec // the test's own file
+		t.Fatal(err)
+	}
 }

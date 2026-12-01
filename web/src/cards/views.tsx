@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
-import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog"
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "@/components/ui/empty"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { desk, useDeskState } from "../desk/store"
@@ -80,7 +80,7 @@ export function CardDock() {
   return (
     <div
       data-slot="card-dock"
-      className="flex max-h-[60%] shrink-0 flex-col gap-1.5 overflow-y-auto border-t border-border/70 bg-card/40 px-2.5 py-2 *:shrink-0"
+      className="flex max-h-[60%] shrink-0 flex-col gap-1.5 overflow-y-auto border-t [--card-max-h:50dvh] border-border/70 bg-card/40 px-2.5 py-2 *:shrink-0"
     >
       {toasts.map((s) => (
         <div
@@ -132,7 +132,8 @@ export function CardHost() {
     (s) => isOpen(s.card) && !s.view.toastDismissed && (s.view.answerable || !inFront || s.card.subject !== inFront),
   )
   const blocking = useCards("modal").filter((s) => isOpen(s.card))
-  const [hidden, setHidden] = useState<string | null>(null)
+  // Closed (Esc, the X, a click outside): out of the way for this page, still waiting, in Requests.
+  const [hidden, setHidden] = useState<Set<string>>(new Set())
   // A question that arrives while the owner is typing does not take the screen: it waits behind
   // a small prompt until they choose to answer it.
   const [deferred, setDeferred] = useState<Set<string>>(new Set())
@@ -144,30 +145,43 @@ export function CardHost() {
     for (const id of fresh) seenBlocking.current.add(id)
     if (fresh.length && isOwnerTyping()) setDeferred((d) => new Set([...d, ...fresh]))
   }, [blockingIds])
-  const front = blocking.find((s) => s.card.id !== hidden && !deferred.has(s.card.id))
+  const front = blocking.find((s) => !hidden.has(s.card.id) && !deferred.has(s.card.id))
   const waiting = blocking.filter((s) => deferred.has(s.card.id))
   return (
     <>
       {toasts.length > 0 && (
         <div
           data-slot="card-toasts"
-          className="pointer-events-none fixed bottom-3 left-3 z-40 flex w-[min(24rem,calc(100vw-1.5rem))] flex-col gap-2"
+          className="pointer-events-none fixed bottom-3 left-3 z-40 flex max-h-[calc(100dvh-1.5rem)] w-[min(24.5rem,calc(100vw-1.5rem))] flex-col gap-2 overflow-y-auto pt-2 pr-2 [--card-max-h:calc(100dvh-1.5rem)]"
         >
           {toasts.slice(-4).map((s) => (
-            <div key={s.card.id} className="pointer-events-auto relative shadow-lg">
+            <section
+              key={s.card.id}
+              aria-label={s.card.title || "A request"}
+              data-slot="card-toast"
+              className="pointer-events-auto relative shadow-lg"
+              onKeyDown={(e) => {
+                // Esc closes the pop-up only: the card is not answered and stays in Requests.
+                if (e.key === "Escape" && s.view.answerable && !e.defaultPrevented) {
+                  e.preventDefault()
+                  dismissToast(s.card.id)
+                }
+              }}
+            >
               <CardView card={s.card} />
               {s.view.answerable && (
                 <Button
-                  variant="ghost"
-                  size="xs"
-                  className="absolute -top-2 -right-2 bg-background shadow-sm"
-                  title="Hide for now. It stays in the Cards window."
+                  variant="outline"
+                  size="icon-xs"
+                  className="absolute -top-2 -right-2"
+                  aria-label="Close. It stays waiting in Requests."
+                  title="Close. It stays waiting in Requests."
                   onClick={() => dismissToast(s.card.id)}
                 >
-                  Later
+                  <Icon name="x" />
                 </Button>
               )}
-            </div>
+            </section>
           ))}
         </div>
       )}
@@ -179,10 +193,15 @@ export function CardHost() {
           </Button>
         </div>
       )}
-      <Dialog open={!!front} onOpenChange={(open) => !open && front && setHidden(front.card.id)}>
-        <DialogContent className="max-w-md gap-0 p-0 ring-0" showCloseButton={false}>
-          <DialogTitle className="sr-only">{front?.card.title ?? "A question"}</DialogTitle>
-          <DialogDescription className="sr-only">Something is waiting on your answer.</DialogDescription>
+      <Dialog
+        open={!!front}
+        onOpenChange={(open) => !open && front && setHidden((h) => new Set([...h, front.card.id]))}
+      >
+        <DialogContent data-card-modal="" className="max-w-md gap-2 p-2 [--card-max-h:calc(100dvh-6rem)]">
+          <DialogHeader className="px-1 pt-1">
+            <DialogTitle>Waiting on your answer</DialogTitle>
+            <DialogDescription>Closing keeps it waiting; it stays in Requests.</DialogDescription>
+          </DialogHeader>
           {front && <CardView card={front.card} />}
         </DialogContent>
       </Dialog>

@@ -17,7 +17,7 @@
  * - Unified `"Later"` (Hold) action across all request kinds and unified bulk actions.
  * - Inline full Align board page view (`"Open the full board"`) with breadcrumb back link.
  */
-import { useCallback, useEffect, useMemo, useRef, useState } from "react"
+import { type CSSProperties, type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "@/components/ui/empty"
@@ -53,8 +53,8 @@ import {
   isRequestCard,
   matchesGate,
 } from "./request-contract"
-import { createRequestLoader } from "./request-loader"
-import { desk } from "./store"
+import { availableSources, createRequestLoader, type RequestSource } from "./request-loader"
+import { app, desk } from "./store"
 import { WindowPaneHeader, WindowStage } from "./WindowPane"
 
 export type RequestCategory = "question" | "approval" | "proposal"
@@ -141,6 +141,35 @@ function classifyCardCategory(c: ServerCard): RequestCategory {
   return "question"
 }
 
+/**
+ * Bounds a card to the room left in the pane it is drawn in (`data-requests-pane`): the card's
+ * header and actions stay in view and its body scrolls (card-frame's `--card-max-h`). A pane
+ * too short for that gives the card a usable minimum and scrolls itself.
+ */
+function BoundedCard({ children }: { children: ReactNode }) {
+  const ref = useRef<HTMLDivElement>(null)
+  const [room, setRoom] = useState<number>()
+  useEffect(() => {
+    const el = ref.current
+    const pane = el?.closest<HTMLElement>("[data-requests-pane]")
+    if (!el || !pane) return
+    const measure = () => {
+      const top = el.getBoundingClientRect().top - pane.getBoundingClientRect().top + pane.scrollTop
+      const bottom = Number.parseFloat(getComputedStyle(pane).paddingBottom) || 0
+      setRoom(Math.max(280, Math.floor(pane.clientHeight - top - bottom)))
+    }
+    measure()
+    const observer = new ResizeObserver(measure)
+    observer.observe(pane)
+    return () => observer.disconnect()
+  }, [])
+  return (
+    <div ref={ref} style={room ? ({ "--card-max-h": `${room}px` } as CSSProperties) : undefined}>
+      {children}
+    </div>
+  )
+}
+
 const HELD_KEY = "surface.requests.held"
 function readHeldIds(): Set<string> {
   try {
@@ -201,16 +230,30 @@ export function RequestsWindow({ win, api }: ViewProps) {
   const loaderRef = useRef<ReturnType<typeof createRequestLoader> | null>(null)
   const loadAll = useCallback(() => loaderRef.current?.refresh() ?? Promise.resolve(), [])
 
+  // The app's modules: seat approvals are the chat module's, proposals the align module's. An app
+  // without one does not ask for it (and so never reports it failed). Unknown: ask every source.
+  const appModules = useMemo(() => {
+    try {
+      return app().modules.map((m) => m.id)
+    } catch {
+      return undefined
+    }
+  }, [])
+  const hasAlign = !appModules || appModules.includes("align")
+
   useEffect(() => {
-    const loader = createRequestLoader(
+    const sources = availableSources(
       [
         {
+          name: "Cards",
           load: async (signal) => {
             const result = await call<ServerCard[]>("GET", "/api/cards?all=1", undefined, { signal })
             if (!signal.aborted) setCards((result ?? []).filter((card) => isRequestCard(card) && !isClaimed(card)))
           },
         },
         {
+          name: "Seat approvals",
+          module: "chat",
           load: async (signal) => {
             const result = await call<{ approvals: SeatApproval[] }>("GET", "/api/m/chat/h/approvals", undefined, {
               signal,
@@ -219,16 +262,22 @@ export function RequestsWindow({ win, api }: ViewProps) {
           },
         },
         {
+          name: "Align",
+          module: "align",
           load: async (signal) => {
             const result = await call<ServerAlignProposal[]>("GET", "/api/m/align/proposals", undefined, { signal })
             if (!signal.aborted) setProposals(result ?? [])
           },
         },
-      ],
+      ] satisfies RequestSource[],
+      appModules,
+    )
+    const loader = createRequestLoader(
+      sources,
       (failed) =>
         setError(
           failed.length
-            ? `Could not load ${failed.map((index) => ["Cards", "Seat approvals", "Align"][index]).join(", ")}. Available requests are shown; retry to refresh.`
+            ? `Could not load ${failed.map((index) => sources[index]?.name ?? "a source").join(", ")}. Available requests are shown; retry to refresh.`
             : "",
         ),
       () => setLoading(false),
@@ -243,7 +292,7 @@ export function RequestsWindow({ win, api }: ViewProps) {
       loaderRef.current = null
       loader.dispose()
     }
-  }, [])
+  }, [appModules])
 
   useEvent("cards.changed", () => void loadAll())
   useEvent("align.changed", () => void loadAll())
@@ -695,7 +744,11 @@ export function RequestsWindow({ win, api }: ViewProps) {
 
   const renderRequestBody = (item: UnifiedRequestItem) => {
     if (item.card) {
-      return <CardView card={item.card} />
+      return (
+        <BoundedCard>
+          <CardView card={item.card} />
+        </BoundedCard>
+      )
     }
     if (item.seatApproval) {
       const sa = item.seatApproval
@@ -929,7 +982,9 @@ export function RequestsWindow({ win, api }: ViewProps) {
         </div>
       )}
       {renderItemHeader(currentItem)}
-      <div className="min-h-0 flex-1 overflow-y-auto p-4">{renderRequestBody(currentItem)}</div>
+      <div data-requests-pane className="min-h-0 flex-1 overflow-y-auto p-4">
+        {renderRequestBody(currentItem)}
+      </div>
       {renderDecisionBar(currentItem)}
     </div>
   ) : (
@@ -952,7 +1007,9 @@ export function RequestsWindow({ win, api }: ViewProps) {
         title="Requests"
         icon={<Icon name="inbox" size={16} />}
         description={
-          waitingItems.length > 0 ? `${qCount} questions · ${aCount} approvals · ${pCount} proposals` : undefined
+          waitingItems.length > 0
+            ? `${qCount} questions · ${aCount} approvals${hasAlign ? ` · ${pCount} proposals` : ""}`
+            : undefined
         }
         primaryAction={{
           id: "work-through",
@@ -1054,7 +1111,7 @@ export function RequestsWindow({ win, api }: ViewProps) {
               </nav>
 
               {/* Guided Single Item Canvas */}
-              <div className="flex min-h-0 flex-1 flex-col">
+              <div className="flex min-h-0 min-w-0 flex-1 flex-col">
                 <div className="flex items-center gap-3 border-b border-border bg-card/30 px-4 py-2 type-chrome">
                   <span className="font-semibold text-foreground">
                     {idx + 1} of {w.length} waiting
@@ -1079,8 +1136,8 @@ export function RequestsWindow({ win, api }: ViewProps) {
                   )}
                 </div>
 
-                <div className="flex min-h-0 flex-1 justify-center overflow-y-auto p-5">
-                  <div className="flex w-full max-w-2xl flex-col gap-3">
+                <div data-requests-pane className="flex min-h-0 flex-1 justify-center overflow-y-auto p-5">
+                  <div className="flex w-full min-w-0 max-w-2xl flex-col gap-3">
                     {renderItemHeader(cur)}
                     <div className="px-1">{renderRequestBody(cur)}</div>
                   </div>
@@ -1105,7 +1162,7 @@ export function RequestsWindow({ win, api }: ViewProps) {
         })()
       ) : viewMode === "agent" ? (
         /* View C: Grouped By Agent */
-        <div className="flex min-h-0 flex-1 flex-col overflow-y-auto p-4">
+        <div data-requests-pane className="flex min-h-0 flex-1 flex-col overflow-y-auto p-4">
           <div className="mx-auto flex w-full max-w-4xl flex-col gap-5">
             {visibleRows.length === 0 ? (
               <Empty className="py-12">
@@ -1212,18 +1269,21 @@ export function RequestsWindow({ win, api }: ViewProps) {
                     { id: "approval", label: "Approvals", count: aCount },
                     { id: "proposal", label: "Proposals", count: pCount },
                   ] as const
-                ).map((f) => (
-                  <Button
-                    key={f.id}
-                    size="xs"
-                    variant={filterKind === f.id ? "secondary" : "ghost"}
-                    className=" gap-1  "
-                    onClick={() => setFilterKind(f.id)}
-                  >
-                    <span>{f.label}</span>
-                    <span className="text-muted-foreground">{f.count}</span>
-                  </Button>
-                ))}
+                )
+                  // Proposals are the align module's: not offered in an app without it.
+                  .filter((f) => f.id !== "proposal" || hasAlign)
+                  .map((f) => (
+                    <Button
+                      key={f.id}
+                      size="xs"
+                      variant={filterKind === f.id ? "secondary" : "ghost"}
+                      className=" gap-1  "
+                      onClick={() => setFilterKind(f.id)}
+                    >
+                      <span>{f.label}</span>
+                      <span className="text-muted-foreground">{f.count}</span>
+                    </Button>
+                  ))}
               </div>
 
               {/* Gatecrasher approvals: by tier, source and kind, only when there are any */}

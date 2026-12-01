@@ -10,7 +10,7 @@ test("progress plans and notices do not count as unanswered requests", () => {
 
 test("Requests delegates card decisions to CardView, retaining registry risk confirmation", () => {
   const requests = readFileSync(new URL("./RequestsWindow.tsx", import.meta.url), "utf8")
-  assert.match(requests, /return <CardView card=\{item.card\}/)
+  assert.match(requests, /<BoundedCard>\s*<CardView card=\{item.card\} \/>/)
   assert.doesNotMatch(requests, /decisions:\s*\[/)
   assert.match(requests, /if \(item.done \|\| item.card\) return null/)
   assert.match(requests, /call<ServerAlignProposal\[\]>/)

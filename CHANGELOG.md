@@ -30,7 +30,9 @@ One version for the whole of Surface: the registry at the tag, the Go module and
   now goes in the turn through Nanite's `user_context` slot instead of the
   system prompt, so the system prompt stays the same from turn to turn and the
   prompt cache holds. agent.json's optional `system` text stays in the system
-  prompt, in Nanite's `context` slot with the agent's context files. The app
+  prompt, in Nanite's `context` slot, after the agent's context files. When
+  `system` is set, Nanite labels each entry in the context block, so the prompt
+  shows `### file/standing.md` and `### surface/system` headings. The app
   agent and local seats both put the per-turn context in the turn.
 
 ## [0.28.1] - 2026-12-01

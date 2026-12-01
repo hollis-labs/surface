@@ -368,12 +368,9 @@ func (s *Service) intercept(ctx context.Context, turn *chat.Turn) chat.Outcome {
 	}
 	// The runner places the context as text in the turn's user_context slot. The config's
 	// extra standing instructions are not in it: they sit in the system prefix (see
-	// putSystemText) when the runner is Nanite. The panel reads the assembly from the app's
+	// putSystemText) when the runner is Nanite, and the scripted runner takes none. The panel reads the assembly from the app's
 	// own events, not from the turn.
 	block := asm.Block
-	if extra := strings.TrimSpace(s.cfg.System); extra != "" && (s.wire == nil || s.wire.nanite == nil) && !seatTurn {
-		block = extra + "\n\n" + block
-	}
 	if seatTurn {
 		if st := s.wire.seats[s.wire.agentOf(ctx, turn.ConversationID)]; st != nil && st.displayName() != "" {
 			block = "In this app the owner calls you " + st.displayName() + ".\n\n" + block

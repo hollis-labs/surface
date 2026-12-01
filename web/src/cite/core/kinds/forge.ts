@@ -120,33 +120,44 @@ export function parseForgeUrl(url: string): ParsedForgeUrl | null {
 }
 
 /**
- * The org's active repos, written bare with a number in chat (`surface#41`, `tether#490`).
- * Only these names are read as pull requests, so `issue#12` and `C#` stay plain text.
+ * Repositories whose bare name with a number is read as a pull request in chat (`app#41` for
+ * `example-org/app#41`), from the `surface.cite_repo_shortcuts` setting: `owner/name` entries,
+ * comma or space separated. Only these names are read, so `issue#12` and `C#` stay plain text.
+ * A name listed under two owners is ambiguous and is not read at all.
  */
-export const ORG = "hollis-labs"
-const ORG_REPOS = [
-  "surface",
-  "tether",
-  "tether-mail",
-  "nanite",
-  "tachyon",
-  "tesseract",
-  "loom",
-  "cerberus",
-  "parallax",
-  "tangent",
-  "mentat",
-  "basalisk",
-  "chimera",
-  "station",
-  "hadron",
-  "torque",
-  "sigil",
-  "fragments-engine",
-  "flux",
-  "nil",
-]
-const ORG_PR = new RegExp(`(?:${ORG_REPOS.join("|")})#(\\d{1,5})`, "g")
+export type RepoShortcuts = () => string | readonly string[] | undefined
+
+interface ShortcutTable {
+  re: RegExp | null
+  owners: Map<string, string>
+}
+
+const NAME_OK = /^[A-Za-z0-9][\w.-]{0,99}$/
+const OWNER_OK = /^[A-Za-z0-9][A-Za-z0-9-]{0,38}$/
+
+export function parseRepoShortcuts(spec: string | readonly string[] | undefined): Map<string, string> {
+  const owners = new Map<string, string>()
+  const ambiguous = new Set<string>()
+  const entries = typeof spec === "string" ? spec.split(/[\s,]+/) : (spec ?? [])
+  for (const raw of entries) {
+    const [owner, name, extra] = raw.trim().split("/")
+    if (extra !== undefined || !owner || !name || !OWNER_OK.test(owner) || !NAME_OK.test(name)) continue
+    const key = name
+    const prior = owners.get(key)
+    if (prior !== undefined && prior !== owner) ambiguous.add(key)
+    owners.set(key, owner)
+  }
+  for (const key of ambiguous) owners.delete(key)
+  return owners
+}
+
+const escapeRe = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")
+
+function shortcutTable(spec: string | readonly string[] | undefined): ShortcutTable {
+  const owners = parseRepoShortcuts(spec)
+  const names = [...owners.keys()].sort((a, b) => b.length - a.length).map(escapeRe)
+  return { owners, re: names.length ? new RegExp(`(?:${names.join("|")})#(\\d{1,5})`, "g") : null }
+}
 
 const FILE_EXT = /\.(?:ts|tsx|js|jsx|mjs|cjs|go|py|rs|md|json|ya?ml|toml|css|html|sh|txt|sql|lock|log|svg|png)$/i
 const HOST_PREFIX = `(?:(${KNOWN_HOSTS.join("|")}):)?`
@@ -207,17 +218,19 @@ function prShorthand(text: string): RefHit[] {
   return out
 }
 
-function orgPrShorthand(text: string): RefHit[] {
-  if (!text.includes("#")) return []
+function shortcutPrs(text: string, table: ShortcutTable): RefHit[] {
+  if (!table.re || !text.includes("#")) return []
   const out: RefHit[] = []
-  for (const m of matches(ORG_PR, text)) {
+  for (const m of matches(table.re, text)) {
     const end = m.index + m[0].length
     if (!boundedBefore(text, m.index) || !boundedAfter(text, end)) continue
-    const name = m[0].slice(0, m[0].indexOf("#"))
+    const written = m[0].slice(0, m[0].indexOf("#"))
+    const owner = table.owners.get(written)
+    if (!owner) continue
     out.push({
       start: m.index,
       end,
-      canonical: prCanonical({ repo: { host: "github", owner: ORG, name }, number: Number(m[1]) }),
+      canonical: prCanonical({ repo: { host: "github", owner, name: written }, number: Number(m[1]) }),
     })
   }
   return out
@@ -241,14 +254,25 @@ function commitShorthand(text: string): RefHit[] {
   return out
 }
 
-export function createForgeKinds(): RefKind[] {
+export function createForgeKinds(opts: { repoShortcuts?: RepoShortcuts } = {}): RefKind[] {
+  // Re-read at every scan (a setting changes live); parsed again only when it changed.
+  let seen: string | readonly string[] | undefined
+  let table: ShortcutTable = { owners: new Map(), re: null }
+  const shortcuts = () => {
+    const spec = opts.repoShortcuts?.()
+    if (spec !== seen) {
+      seen = spec
+      table = shortcutTable(spec)
+    }
+    return table
+  }
   return [
     {
       id: FORGE_PR_KIND,
       label: "Pull request",
       icon: "git-pull-request",
       priority: FORGE_PR_PRIORITY,
-      scan: (text) => [...urlHits(text, "pr"), ...prShorthand(text), ...orgPrShorthand(text)],
+      scan: (text) => [...urlHits(text, "pr"), ...prShorthand(text), ...shortcutPrs(text, shortcuts())],
       chipLabel(ref) {
         const p = parsePrCanonical(ref.canonical)
         return p ? `${repoLabel(p.repo)}#${p.number}` : ref.canonical

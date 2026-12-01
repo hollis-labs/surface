@@ -22,7 +22,8 @@ type RefKind struct {
 	// Label is the kind as a person reads it ("Torque task").
 	Label string `json:"label"`
 	// ID, when set, is what an id of this kind looks like. An id that does not match is not
-	// passed to Resolve or Record: it is not found.
+	// passed to Resolve or Record: it is answered as unsupported (RefUnsupported), since
+	// nothing was looked up.
 	ID *regexp.Regexp `json:"-"`
 	// Ready reports whether the kind can be resolved now (its service is configured). Nil is
 	// always. Read the module's settings here, at the moment of use. It must be quick.
@@ -64,6 +65,40 @@ type RefEntity struct {
 	// tool wrote): the page draws that as labeled fields and lists, with the raw JSON a toggle
 	// away. A Description is never a fragment of JSON text: summarize the document instead.
 	Body string `json:"body,omitempty"`
+	// Unavailable, when set, says the reference names something this app knows about but
+	// cannot show, and why. It is not "not found" (leave the id out of Resolve's map for that)
+	// and not a failed lookup of the whole batch (return an error for that). Title and Fields
+	// still describe what is known (the name, the path), so the card can say which thing.
+	Unavailable *RefUnavailable `json:"unavailable,omitempty"`
+}
+
+// RefUnavailable is why a reference cannot be shown.
+type RefUnavailable struct {
+	// Reason is one of the RefUnavailable* words.
+	Reason string `json:"reason"`
+	// Message says it to the owner, with what would make it work if anything would.
+	Message string `json:"message,omitempty"`
+}
+
+// Why a reference cannot be shown. Missing is not one of these: that is "not found".
+const (
+	// RefUnsupported: a form of the kind this app does not preview (a forge it has no reader
+	// for, an id shape it does not resolve).
+	RefUnsupported = "unsupported"
+	// RefOutside: outside every place or root this app is allowed to read.
+	RefOutside = "outside"
+	// RefRefused: deliberately not read (it looks like a credential).
+	RefRefused = "refused"
+	// RefUnreadable: it is there but could not be read (permissions).
+	RefUnreadable = "unreadable"
+	// RefUnreachable: the machine or service that holds it did not answer. Worth retrying.
+	RefUnreachable = "unreachable"
+)
+
+// Unavailable is a RefEntity for something known by name that cannot be shown.
+func Unavailable(title, reason, message string, fields ...RefField) RefEntity {
+	return RefEntity{Title: title, ChipLabel: title, Fields: fields,
+		Unavailable: &RefUnavailable{Reason: reason, Message: message}}
 }
 
 // RefStatus is a record's state as a label and a tone.

@@ -29,7 +29,15 @@ import { CiteChip, type CiteChipState } from "@/components/ui/cite-chip"
 import { HoverCard, HoverCardContent, HoverCardTrigger } from "@/components/ui/hover-card"
 import { ObjectActionsMenu } from "../desk/ObjectActionsMenu"
 import { CITE_COPY_ATTR, CITE_HREF_ATTR, citeCopyText, installCiteCopy } from "./copy.ts"
-import { buildPreviewCard, FORGE_COMMIT_KIND, FORGE_PR_KIND, forgeUrlFor, type RefIdentity } from "./core/index.ts"
+import {
+  buildPreviewCard,
+  FORGE_COMMIT_KIND,
+  FORGE_PR_KIND,
+  forgeUrlFor,
+  type RefIdentity,
+  type RefState,
+  unavailableTitle,
+} from "./core/index.ts"
 import { CITE_ATTR, CITE_ELEMENT, createRemarkCite } from "./remark.ts"
 import { canResolve, kindLabel, openCiteDrawer, openURL, registry, requestRef, segments, useRefState } from "./store.ts"
 import { CiteSlotVisual, resolveCiteSlots } from "./templates.tsx"
@@ -101,6 +109,23 @@ const NOTES: Partial<Record<string, string>> = {
   unresolved: "No preview for this kind yet.",
 }
 
+/** What the chip says about a reference that cannot be shown, for its accessible name. */
+const UNAVAILABLE_WORDS: Record<string, string> = {
+  unsupported: "no preview for this form",
+  outside: "outside what this app may read",
+  refused: "not shown, looks like a credential",
+  unreadable: "could not be read",
+  unreachable: "could not be reached",
+}
+
+/** The registry card's phase for a Cite phase: an unreachable holder looks like a failed lookup. */
+export const cardPhase = (card: { phase: string; unavailable?: { reason: string } }) =>
+  card.phase === "unavailable"
+    ? card.unavailable?.reason === "unreachable"
+      ? ("error" as const)
+      : ("unresolved" as const)
+    : (card.phase as "loading" | "ready" | "not-found" | "error" | "unresolved")
+
 /** The hover card's body for a reference: what it is, as far as is known now. */
 export function RefCard({ refId, onCloseHover }: { refId: RefIdentity; onCloseHover?: () => void }) {
   const state = useRefState(refId.kind, refId.canonical, canResolve(refId.kind))
@@ -119,16 +144,18 @@ export function RefCard({ refId, onCloseHover }: { refId: RefIdentity; onCloseHo
       ? "Not found"
       : card.phase === "error"
         ? "Could not be looked up"
-        : isURL
-          ? hostOf(refId.canonical)
-          : card.title
+        : card.phase === "unavailable"
+          ? unavailableTitle(card.unavailable?.reason)
+          : isURL
+            ? hostOf(refId.canonical)
+            : card.title
   const viewInDrawer = () => {
     onCloseHover?.()
     openCiteDrawer(refId)
   }
   return (
     <CiteCard
-      phase={card.phase}
+      phase={cardPhase(card)}
       icon={<Icon />}
       kindLabel={kindLabel(refId.kind)}
       canonical={refId.canonical}
@@ -141,7 +168,7 @@ export function RefCard({ refId, onCloseHover }: { refId: RefIdentity; onCloseHo
             : undefined
       }
       visual={card.phase === "ready" ? <CiteSlotVisual visual={slots.visual} /> : undefined}
-      note={isURL ? undefined : NOTES[card.phase]}
+      note={isURL ? undefined : card.phase === "unavailable" ? card.unavailable?.message : NOTES[card.phase]}
       description={slots.excerpt ?? card.description}
       status={card.status ? { label: card.status.label, tone: card.status.tone as CiteTone } : undefined}
       fields={slots.facts ?? card.fields}
@@ -195,8 +222,18 @@ export function RefCard({ refId, onCloseHover }: { refId: RefIdentity; onCloseHo
   )
 }
 
-const chipState = (s: string): CiteChipState =>
-  s === "found" || s === "not-found" || s === "error" || s === "loading" || s === "unsupported" ? s : "idle"
+const chipState = (s: RefState): CiteChipState =>
+  s.status === "unavailable"
+    ? s.reason === "unreachable"
+      ? "error"
+      : "unsupported"
+    : s.status === "found" ||
+        s.status === "not-found" ||
+        s.status === "error" ||
+        s.status === "loading" ||
+        s.status === "unsupported"
+      ? s.status
+      : "idle"
 
 /** The state said in words, for the chip's accessible name; nothing when there is nothing to say. */
 const STATE_WORDS: Partial<Record<CiteChipState, string>> = {
@@ -236,8 +273,13 @@ export function CiteRef({
   // layout shift in the source text and hover card when the first fetch resolves.
   const text =
     written || (state.status === "found" && state.entity.chipLabel ? state.entity.chipLabel : refId.canonical)
-  const shown = resolvable ? chipState(state.status) : "unsupported"
-  const words = refId.kind === "url" ? undefined : STATE_WORDS[shown]
+  const shown = resolvable ? chipState(state) : "unsupported"
+  const words =
+    refId.kind === "url"
+      ? undefined
+      : state.status === "unavailable"
+        ? (UNAVAILABLE_WORDS[state.reason] ?? "not shown")
+        : STATE_WORDS[shown]
   // What a copy of the surrounding text puts in the chip's place: the reference as written.
   const copy = citeCopyText(raw ?? text, label, href)
   return (

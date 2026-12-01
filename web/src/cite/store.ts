@@ -5,7 +5,7 @@
  */
 import { useSyncExternalStore } from "react"
 import { app, desk } from "../desk/store"
-import { call } from "../sdk/runtime"
+import { call, getSetting } from "../sdk/runtime"
 import {
   createDefaultRefRegistry,
   createRefResolverClient,
@@ -34,7 +34,12 @@ export interface ServerKind {
   record?: boolean
 }
 
-export const registry = createDefaultRefRegistry()
+/** The setting naming the repositories written bare in chat (`app#41`). */
+export const REPO_SHORTCUTS_SETTING = "surface.cite_repo_shortcuts"
+
+export const registry = createDefaultRefRegistry({
+  repoShortcuts: () => getSetting(REPO_SHORTCUTS_SETTING) as string | undefined,
+})
 
 function serverResolver(kind: string): KindResolver {
   return {

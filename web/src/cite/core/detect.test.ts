@@ -167,23 +167,41 @@ describe("surface kinds", () => {
     ])
     eq(refs("devops:thing ops:ab ops:Warden a/ops:warden"), [])
   })
-  it("forge pull requests and commits (shorthand, org shorthand, and URLs; never bare hashes)", () => {
+  it("forge pull requests and commits (shorthand, configured shorthand, and URLs; never bare hashes)", () => {
+    const withShortcuts = createDefaultRefRegistry({ repoShortcuts: () => "example-org/app, other-org/tool" })
     eq(
-      refs(
-        "see hollis-labs/surface#41, surface#39, https://github.com/hollis-labs/surface/pull/40, hollis-labs/surface@8c99c71, and https://github.com/hollis-labs/surface/commit/6fe7cba50c12faf25046d45d4f9bfe2225445f8e.",
-      ),
+      detectRefs(
+        "see example-org/app#41, app#39, tool#7, https://github.com/example-org/app/pull/40, example-org/app@8c99c71, and https://github.com/example-org/app/commit/6fe7cba50c12faf25046d45d4f9bfe2225445f8e.",
+        withShortcuts,
+      ).map((r) => [r.kind, r.canonical]),
       [
-        ["forge.pr", "github:hollis-labs/surface#41"],
-        ["forge.pr", "github:hollis-labs/surface#39"],
-        ["forge.pr", "github:hollis-labs/surface#40"],
-        ["forge.commit", "github:hollis-labs/surface@8c99c71"],
-        ["forge.commit", "github:hollis-labs/surface@6fe7cba50c12faf25046d45d4f9bfe2225445f8e"],
+        ["forge.pr", "github:example-org/app#41"],
+        ["forge.pr", "github:example-org/app#39"],
+        ["forge.pr", "github:other-org/tool#7"],
+        ["forge.pr", "github:example-org/app#40"],
+        ["forge.commit", "github:example-org/app@8c99c71"],
+        ["forge.commit", "github:example-org/app@6fe7cba50c12faf25046d45d4f9bfe2225445f8e"],
       ],
     )
     // Bare commit hashes and pure numbers after @ are not forge refs; a file path with #12 stays a path.
     eq(refs("8c99c71 6fe7cba50c12faf25046d45d4f9bfe2225445f8e foo/bar@1234567 src/app.ts#12"), [
       ["path.relative", "src/app.ts"],
     ])
+  })
+  it("bare name#N is read only for configured repositories", () => {
+    // No setting: nothing is assumed about which organisation a bare name belongs to.
+    eq(refs("app#39 and surface#41"), [])
+    const ambiguous = createDefaultRefRegistry({ repoShortcuts: () => ["a-org/app", "b-org/app", "a-org/lib"] })
+    eq(
+      detectRefs("app#1 lib#2 App#3", ambiguous).map((r) => r.canonical),
+      ["github:a-org/lib#2"],
+    )
+    // The setting is read at each scan: a change applies without a reload.
+    let spec = ""
+    const live = createDefaultRefRegistry({ repoShortcuts: () => spec })
+    eq(detectRefs("app#5", live).length, 0)
+    spec = "example-org/app"
+    eq(detectRefs("app#5", live)[0]?.canonical, "github:example-org/app#5")
   })
   it("tach links name every service", () => {
     eq(parseTachHref("tach:torque/cw-20261019-0028"), { kind: "torque.task", canonical: "CW-20261019-0028" })

@@ -5,7 +5,7 @@
 // with the kinds Surface's modules resolve. Keep the syntax in step with the Tether skill
 // `cite-references`, which teaches it to agents.
 import { createCasterKind } from "./kinds/caster.ts"
-import { createForgeKinds } from "./kinds/forge.ts"
+import { createForgeKinds, type RepoShortcuts } from "./kinds/forge.ts"
 import { createFragmentKind } from "./kinds/fragment.ts"
 import { createOpsKind } from "./kinds/ops.ts"
 import { createPathKinds } from "./kinds/path.ts"
@@ -44,7 +44,14 @@ function createPrefixKind(id: string, label: string, icon: string, prefix: strin
 
 export { codeRanges, detect, detectRefs, refKey, uniqueRefs } from "./detect.ts"
 export { CASTER_KIND } from "./kinds/caster.ts"
-export { createForgeKinds, FORGE_COMMIT_KIND, FORGE_PR_KIND, forgeUrlFor } from "./kinds/forge.ts"
+export {
+  createForgeKinds,
+  FORGE_COMMIT_KIND,
+  FORGE_PR_KIND,
+  forgeUrlFor,
+  parseRepoShortcuts,
+  type RepoShortcuts,
+} from "./kinds/forge.ts"
 export { FRAGMENT_KIND } from "./kinds/fragment.ts"
 export { OPS_WORKSTREAM_KIND } from "./kinds/ops.ts"
 export { PATH_KIND, RELATIVE_PATH_KIND } from "./kinds/path.ts"
@@ -52,17 +59,23 @@ export { REGISTRY_RECORD_KIND } from "./kinds/registry.ts"
 export { TESSERACT_ITEM_KIND, TESSERACT_KEY_KIND } from "./kinds/tesseract.ts"
 export { TETHER_AGENT_KIND, TETHER_MESSAGE_KIND } from "./kinds/tether.ts"
 export { WORK_ITEM_KIND } from "./kinds/work.ts"
-export { buildPreviewCard } from "./preview.ts"
+export { buildPreviewCard, unavailableTitle } from "./preview.ts"
 export { createRefRegistry, type RefRegistry } from "./registry.ts"
 export { createRefResolverClient, type RefResolverClient, type ResolverClientOptions } from "./resolver.ts"
 export { parseTachHref } from "./tach.ts"
 export type * from "./types.ts"
 
+/** What the default kinds read from the app (settings that change live). */
+export interface DefaultKindOptions {
+  /** `owner/name` entries whose bare `name#N` is read as a pull request. */
+  repoShortcuts?: RepoShortcuts
+}
+
 /** A registry with every kind Surface knows. */
-export function createDefaultRefRegistry(): RefRegistry {
+export function createDefaultRefRegistry(opts: DefaultKindOptions = {}): RefRegistry {
   const r = createRefRegistry()
   for (const k of [
-    ...createForgeKinds(),
+    ...createForgeKinds({ repoShortcuts: opts.repoShortcuts }),
     createUrlKind(),
     createFragmentKind(),
     ...createTesseractKinds(),

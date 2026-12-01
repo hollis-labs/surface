@@ -43,6 +43,14 @@ export function buildPreviewCard(registry: RefRegistry, ref: RefIdentity, state:
         : { ...base, phase: "loading", title }
     case "not-found":
       return { ...base, phase: "not-found", title, subtitle: `${base.kindLabel} not found` }
+    case "unavailable":
+      return {
+        ...base,
+        phase: "unavailable",
+        title: state.entity.title || title,
+        fields: state.entity.fields ?? [],
+        unavailable: { reason: state.reason, message: state.message },
+      }
     case "error":
       return {
         ...base,
@@ -57,3 +65,14 @@ export function buildPreviewCard(registry: RefRegistry, ref: RefIdentity, state:
       return { ...base, phase: "loading", title }
   }
 }
+
+const UNAVAILABLE_TITLES: Record<string, string> = {
+  unsupported: "No preview for this form",
+  outside: "Outside what this app may read",
+  refused: "Not shown: looks like a credential",
+  unreadable: "Could not be read",
+  unreachable: "Could not be reached",
+}
+
+/** A reference that cannot be shown, said as a card's title, by why. */
+export const unavailableTitle = (reason?: string): string => UNAVAILABLE_TITLES[reason ?? ""] ?? "Not shown"

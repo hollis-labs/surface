@@ -19,6 +19,7 @@
     "test:workbench": "node scripts/workbench-responsive.mjs",
     "test:desk-float": "node scripts/desk-float.mjs",
     "test:chat-queue": "node scripts/chat-queue.mjs",
+    "test:cite-states": "node scripts/cite-states.mjs",
     "test:dialog-body": "node scripts/dialog-body.mjs",
     "test:diff-view": "node scripts/diff-view.mjs",
     "test:gallery-specimens": "node scripts/gallery-specimens.mjs",

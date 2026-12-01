@@ -91,8 +91,9 @@ func TestReferencesResolveThroughTheModuleThatOwnsThem(t *testing.T) {
 	if e, ok := res.Results["T-9"]; !ok || e != nil {
 		t.Fatalf("T-9 should be null (not found): %+v", res.Results)
 	}
-	if e, ok := res.Results["nope"]; !ok || e != nil {
-		t.Fatalf("nope should be null: %+v", res.Results)
+	// A malformed id was not looked up: unsupported, not "not found".
+	if e := res.Results["nope"]; e == nil || e.Unavailable == nil || e.Unavailable.Reason != module.RefUnsupported {
+		t.Fatalf("nope should be unsupported: %+v", res.Results)
 	}
 	theCiteMod.mu.Lock()
 	first := slices.Clone(theCiteMod.batches)

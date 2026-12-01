@@ -117,8 +117,13 @@ func (a *App) ResolveRefs(ctx context.Context, kind string, ids []string) (map[s
 			continue
 		}
 		seen[id] = true
-		if len(id) > 2048 || (r.ID != nil && !r.ID.MatchString(id)) {
+		if len(id) > 2048 {
 			out[id] = nil
+			continue
+		}
+		if r.ID != nil && !r.ID.MatchString(id) {
+			e := unsupportedRef(r, id)
+			out[id] = &e
 			continue
 		}
 		if e, ok := a.cite.m[kind+"\x00"+id]; ok && now.Before(e.expires) {
@@ -155,7 +160,11 @@ func (a *App) ResolveRefs(ctx context.Context, kind string, ids []string) (map[s
 		e := citeEntry{expires: now.Add(citeMissing)}
 		if f, ok := found[id]; ok {
 			f.Body = "" // a preview never carries the record
-			e = citeEntry{entity: &f, expires: now.Add(citeFound)}
+			ttl := citeFound
+			if f.Unavailable != nil {
+				ttl = citeMissing // what could not be shown may be showable soon
+			}
+			e = citeEntry{entity: &f, expires: now.Add(ttl)}
 		}
 		a.cite.m[kind+"\x00"+id] = e
 		out[id] = e.entity
@@ -171,8 +180,11 @@ func (a *App) RecordRef(ctx context.Context, kind, id string) (module.RefEntity,
 	if err != nil {
 		return module.RefEntity{}, err
 	}
-	if id == "" || len(id) > 2048 || (r.ID != nil && !r.ID.MatchString(id)) {
+	if id == "" || len(id) > 2048 {
 		return module.RefEntity{}, module.ErrRefNotFound
+	}
+	if r.ID != nil && !r.ID.MatchString(id) {
+		return unsupportedRef(r, id), nil
 	}
 	cctx, cancel := context.WithTimeout(ctx, citeRecordT)
 	defer cancel()
@@ -188,4 +200,11 @@ func (a *App) RecordRef(ctx context.Context, kind, id string) (module.RefEntity,
 		return module.RefEntity{}, module.ErrRefNotFound
 	}
 	return e, nil
+}
+
+// unsupportedRef answers an id that is not a form the kind resolves: nothing was looked up, so
+// it is not "not found".
+func unsupportedRef(r *boundRef, id string) module.RefEntity {
+	return module.Unavailable(id, module.RefUnsupported,
+		fmt.Sprintf("This app does not preview this form of %s.", strings.ToLower(r.Label)))
 }

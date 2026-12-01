@@ -289,9 +289,14 @@ Refs: []module.RefKind{{
 `Resolve` gets a batch (at most 50) and leaves out what it did not find; an error means the lookup
 failed, not that the record is missing. `Record` returns the whole record with its `Body` (Markdown)
 for the record window, or `module.ErrRefNotFound`. A `RefEntity` may name a command that opens the
-record in the module's own window (`Open`) and an outside link (`URL`). Resolving is reading: never
-write anything, here or in a service it reaches. The core batches and caches the answers (45 s, 15 s
-for not found) and serves them at `GET /api/cite/resolve` and `/api/cite/record`; the agent has
+record in the module's own window (`Open`) and an outside link (`URL`). For something real that cannot
+be shown, answer `module.Unavailable(title, reason, message, fields...)` rather than leaving it out:
+`RefOutside` (outside what the module may read), `RefRefused` (a credential), `RefUnreadable`,
+`RefUnreachable` (the machine or service that holds it did not answer, for this id only) or
+`RefUnsupported`. The page says each in its own words; only a missing record is "not found". An id
+that does not match `ID` is answered as unsupported without asking the module. Resolving is reading:
+never write anything, here or in a service it reaches. The core batches and caches the answers (45 s,
+15 s for not found or unavailable) and serves them at `GET /api/cite/resolve` and `/api/cite/record`; the agent has
 `cite_resolve`. The page finds references with the detector in `web/src/cite/core`: a new kind needs
 a `RefKind` there too.
 

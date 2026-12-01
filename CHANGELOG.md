@@ -5,6 +5,8 @@ One version for the whole of Surface: the registry at the tag, the Go module and
 
 ## Unreleased
 
+- Modules contribute Requests sources through `ModuleWeb.requestSources`, with their owning API, cancellation, actions and expanded content. Align proposals and chat approvals move out of the core queue implementation; core cards and queue/navigation protections remain.
+
 - Test: a steering replay (`core/internal/agent/steer_replay_test.go`, in CI) sends 38 synthetic turns on the Nanite wire and checks each turn's slot, slots, why, route and fired reflexes against a golden file; `-update` rewrites it.
 
 ## [0.28.8] - 2026-12-01

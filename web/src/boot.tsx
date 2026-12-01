@@ -3,7 +3,7 @@
  * stream, then draw the desktop and the cards over it. Every app's page starts here, whether it is
  * built in this repository (main.tsx) or installs @hollis-labs/surface-page.
  */
-import { StrictMode, useEffect, useState } from "react"
+import { StrictMode, useEffect, useMemo, useState } from "react"
 import { createRoot, type Root } from "react-dom/client"
 import { MarkdownExtensions } from "@/components/ui/markdown"
 import { AuthGate } from "./auth/gate"
@@ -18,8 +18,10 @@ import { Desktop } from "./desk/Desktop"
 import { moduleApi } from "./desk/moduleApi"
 import { setAppMeta } from "./desk/navGroups"
 import { followLinkHistory, openFromLocation } from "./desk/openLink"
-import { loadManifest } from "./desk/store"
+import { RequestSourcesContext } from "./desk/request-sources"
+import { loadManifest, app as manifest } from "./desk/store"
 import { UpdateNotice } from "./desk/UpdateNotice"
+import { bindRequestSources } from "./sdk/requests"
 import { call, connect, loadSettings } from "./sdk/runtime"
 import type { AppMeta, ModuleWeb } from "./sdk/types"
 
@@ -86,6 +88,17 @@ export function Page({ modules, core, meta }: PageProps) {
       live = false
     }
   }, [])
+  const requestSources = useMemo(
+    () =>
+      ready
+        ? bindRequestSources(
+            modules,
+            manifest().modules.map((m) => m.id),
+            moduleApi,
+          )
+        : [],
+    [modules, ready],
+  )
   if (error)
     return (
       <div className="grid h-full place-items-center text-muted-foreground">
@@ -96,17 +109,19 @@ export function Page({ modules, core, meta }: PageProps) {
   // References in every Markdown on the page are chips (web/src/cite). The value changes only
   // when the Cite config file does, so the blocks are not redrawn otherwise.
   return (
-    <MarkdownExtensions value={citeExtensions}>
-      <Desktop modules={{ ...modules, surface: { ...coreWeb, views: { ...coreWeb.views, ...core } } }} />
-      <CardHost />
-      <UpdateNotice />
-      {Object.entries(modules).map(([id, m]) => {
-        const Overlay = m.overlay
-        return Overlay ? <Overlay key={id} api={moduleApi(id)} /> : null
-      })}
-      <CiteDrawer />
-      <CiteFloat />
-    </MarkdownExtensions>
+    <RequestSourcesContext.Provider value={requestSources}>
+      <MarkdownExtensions value={citeExtensions}>
+        <Desktop modules={{ ...modules, surface: { ...coreWeb, views: { ...coreWeb.views, ...core } } }} />
+        <CardHost />
+        <UpdateNotice />
+        {Object.entries(modules).map(([id, m]) => {
+          const Overlay = m.overlay
+          return Overlay ? <Overlay key={id} api={moduleApi(id)} /> : null
+        })}
+        <CiteDrawer />
+        <CiteFloat />
+      </MarkdownExtensions>
+    </RequestSourcesContext.Provider>
   )
 }
 

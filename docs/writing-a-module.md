@@ -430,6 +430,13 @@ document as fields, with the raw JSON a toggle away).
   `null` when this app has none: a module offers "open" without knowing which other modules are present.
 - Compose registry components and semantic type roles. Use Tailwind only for placement at component call sites; no raw CSS-variable classes or component restyling. Follow [Building a view](building-a-view.md) and run the source, registry and rendered checks.
 
+### Contributing to Requests
+
+A module can export `requestSources` alongside its views, cards, and overlay. Each source loads
+normalized requests with the owning module's API and supplies its actions and presentation. Core
+keeps queue state, filtering, work-through, hold, keyboard navigation, and partial-failure handling.
+See [Requests contributions](request-sources.md) for the contract, lifecycle, and extraction boundary.
+
 ### A card kind of the module's own
 
 A module that shows a card of a kind the core does not draw brings its renderer in its web entry:

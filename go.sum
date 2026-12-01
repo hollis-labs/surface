@@ -99,10 +99,10 @@ github.com/hollis-labs/libs/security/secrets v0.1.0 h1:/wrYAM5viUnYMpDhvbQmPlTMe
 github.com/hollis-labs/libs/security/secrets v0.1.0/go.mod h1:Krd1kgmisOVmeN1G/ltaLMva58tIBki9xShsySqd86Y=
 github.com/hollis-labs/libs/ui/ui-go v0.5.0 h1:A5xGebZ5zlel/Y04gbMO3iYYAgVhuE0Ex+bCJaKV20w=
 github.com/hollis-labs/libs/ui/ui-go v0.5.0/go.mod h1:MBO41Mrbgo6YfRbm8MI50qQXjDfwhkvA/WxRdtOiL38=
-github.com/hollis-labs/nanite v0.19.0 h1:7iSoOOMEzzPbzdjcOE5xiipNkxlmhT70heYn9M85VYI=
-github.com/hollis-labs/nanite v0.19.0/go.mod h1:oJlED/WcIVF/Mms8lfSNvgQvEA7L1XgBCe7AUXIlYBs=
-github.com/hollis-labs/substrate v0.1.1-0.20261129211305-786189ce2e4c h1:ztm9CQc4/IgLODaP3HKk5HTG/7FkeOMBms+Wkz3ZuFU=
-github.com/hollis-labs/substrate v0.1.1-0.20261129211305-786189ce2e4c/go.mod h1:hdokO/7sysmF+Pv2ryqvgOmk8gHTdBduf5oye8Ze/pM=
+github.com/hollis-labs/nanite v0.20.0 h1:OUjLhKbmgDbXCH85hrKzrC0DZjcdwypOvONs+0GIM5o=
+github.com/hollis-labs/nanite v0.20.0/go.mod h1:ZOL0i4q4BNRyMalj0iUgQTWpsUch8WQ95RelFKRtqOI=
+github.com/hollis-labs/substrate v0.1.1-0.20261130200758-147f32dc0b5f h1:BSsK76oOfkYojYcBbrXv5d+OuuYPpm/iEhG7DXKM9Qg=
+github.com/hollis-labs/substrate v0.1.1-0.20261130200758-147f32dc0b5f/go.mod h1:hdokO/7sysmF+Pv2ryqvgOmk8gHTdBduf5oye8Ze/pM=
 github.com/inconshreveable/mousetrap v1.1.0 h1:wN+x4NVGpMsO7ErUn/mUI3vEoE6Jt13X2s0bqwp9tc8=
 github.com/inconshreveable/mousetrap v1.1.0/go.mod h1:vpF70FUmC8bwa3OWnCshd2FqLfsEA9PFc4w1p2J65bw=
 github.com/invopop/jsonschema v0.14.0 h1:MHQqLhvpNUZfw+hM3AZDYK7jxO8FZoQeQM77g8iyZjg=

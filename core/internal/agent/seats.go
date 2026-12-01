@@ -372,7 +372,7 @@ func (s *Service) mountSeats(mux *http.ServeMux) {
 			name = string(r[:80])
 		}
 		dir := s.seatDataDir(st.id)
-		if err := os.MkdirAll(dir, 0o750); err != nil {
+		if err := os.MkdirAll(dir, 0o700); err != nil { // in the data directory: the owner's alone
 			fail(rw, 500, err.Error())
 			return
 		}

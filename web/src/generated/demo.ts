@@ -24,6 +24,7 @@ import m22 from "../../../modules/chat/web/index"
 import m23 from "../../../modules/builder/web/index"
 import m24 from "../../../modules/workbench/web/index"
 import m25 from "../../../modules/workflows/web/index"
+import m26 from "../../../modules/browserlive/web/index"
 
 export const app = { name: "demo", title: "Surface demo" }
 
@@ -52,4 +53,5 @@ export const modules: Record<string, ModuleWeb> = {
   "builder": m23,
   "workbench": m24,
   "workflows": m25,
+  "browserlive": m26,
 }

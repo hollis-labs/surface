@@ -31,3 +31,4 @@ modules:
   - builder
   - workbench
   - workflows
+  - browserlive

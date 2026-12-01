@@ -15,6 +15,7 @@
     "pack-check": "node scripts/pack-check.mjs",
     "style:check": "node scripts/style-check.mjs",
     "style:update": "node scripts/style-check.mjs --update",
+    "test:model-calls": "node --test scripts/model-calls-check.test.mjs && node scripts/model-calls-check.mjs",
     "test:style": "node --test scripts/style-check.test.mjs scripts/rendered-contract.test.mjs scripts/rendered-browser.test.mjs",
     "test:workbench": "node scripts/workbench-responsive.mjs",
     "test:desk-float": "node scripts/desk-float.mjs",

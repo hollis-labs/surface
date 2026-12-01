@@ -14,6 +14,7 @@ import (
 //
 //	GET /api/cite                          {kinds: [{kind, label, module, record}]}
 //	GET /api/cite/resolve?kind=K&ids=a,b   {results: {id: entity | null}}
+//	GET /api/cite/resolve?kind=K&id=a&id=b the same, for ids that may hold a comma (a path)
 //	GET /api/cite/record?kind=K&id=a       the entity with its body
 
 func (s *server) citeKinds(w http.ResponseWriter, r *http.Request) {
@@ -23,9 +24,16 @@ func (s *server) citeKinds(w http.ResponseWriter, r *http.Request) {
 func (s *server) citeResolve(w http.ResponseWriter, r *http.Request) {
 	q := r.URL.Query()
 	var ids []string
-	for _, id := range strings.Split(q.Get("ids"), ",") {
+	for _, id := range q["id"] {
 		if id = strings.TrimSpace(id); id != "" {
 			ids = append(ids, id)
+		}
+	}
+	if q.Has("ids") {
+		for _, id := range strings.Split(q.Get("ids"), ",") {
+			if id = strings.TrimSpace(id); id != "" {
+				ids = append(ids, id)
+			}
 		}
 	}
 	out, err := s.a.ResolveRefs(r.Context(), q.Get("kind"), ids)

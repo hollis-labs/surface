@@ -557,6 +557,16 @@ func (h *host) Desk() module.Desk     { return h.app.desk }
 func (h *host) Store() *sql.DB        { return h.db }
 func (h *host) DataDir() string       { return h.dir }
 func (h *host) Config() module.Config { return h.app.cfg.Scoped(h.id) }
+
+// Machines is the machines the app's settings name, read now (module.MachinesOf).
+func (h *host) Machines() module.Machines {
+	str := func(k string) string {
+		v, _ := h.app.cfg.Get(k)
+		s, _ := v.(string)
+		return s
+	}
+	return module.ParseMachines(str("surface.machines"), str("surface.this_machine"))
+}
 func (h *host) Events() module.Events { return h.app.bus }
 func (h *host) Marks() module.Marks   { return h.app.marks }
 func (h *host) Cards() module.Cards   { return h.app.cards }

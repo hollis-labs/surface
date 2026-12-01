@@ -39,7 +39,17 @@ import {
   unavailableTitle,
 } from "./core/index.ts"
 import { CITE_ATTR, CITE_ELEMENT, createRemarkCite } from "./remark.ts"
-import { canResolve, kindLabel, openCiteDrawer, openURL, registry, requestRef, segments, useRefState } from "./store.ts"
+import {
+  canResolve,
+  kindLabel,
+  machines,
+  openCiteDrawer,
+  openURL,
+  registry,
+  requestRef,
+  segments,
+  useRefState,
+} from "./store.ts"
 import { CiteSlotVisual, resolveCiteSlots } from "./templates.tsx"
 
 const ICONS: Record<string, LucideIcon> = {
@@ -379,7 +389,21 @@ export function CiteText({ text }: { text: string }) {
 }
 
 /** The remark plugin over the page's registry. */
-export const remarkCite = createRemarkCite(registry)
+export const remarkCite = createRemarkCite(registry, { machines })
+
+/** A cite element's meta: an object of strings and numbers, or nothing. */
+function parseMeta(json?: string): Record<string, string | number> | undefined {
+  if (!json) return undefined
+  try {
+    const v: unknown = JSON.parse(json)
+    if (!v || typeof v !== "object" || Array.isArray(v)) return undefined
+    const out: Record<string, string | number> = {}
+    for (const [k, x] of Object.entries(v)) if (typeof x === "string" || typeof x === "number") out[k] = x
+    return out
+  } catch {
+    return undefined
+  }
+}
 
 /** The `cite` element remarkCite makes, drawn as a chip; any other <cite> as it is. */
 function CiteElement({
@@ -392,9 +416,10 @@ function CiteElement({
   const id = p[CITE_ATTR.id]
   if (!kind || !id) return <cite {...props}>{children}</cite>
   const raw = typeof children === "string" ? children : Array.isArray(children) ? children.join("") : id
+  const meta = parseMeta(p[CITE_ATTR.meta])
   return (
     <CiteRef
-      refId={{ kind, canonical: id }}
+      refId={meta ? { kind, canonical: id, meta } : { kind, canonical: id }}
       raw={raw}
       label={p[CITE_ATTR.label]}
       mono={p[CITE_ATTR.mono] === "true"}

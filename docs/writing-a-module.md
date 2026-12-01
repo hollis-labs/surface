@@ -300,6 +300,14 @@ never write anything, here or in a service it reaches. The core batches and cach
 `cite_resolve`. The page finds references with the detector in `web/src/cite/core`: a new kind needs
 a `RefKind` there too.
 
+A file reference may name its machine: `<machine>:/absolute/path`, with an optional `:line`,
+`:line:col` or `:start-end`, and, inside backticks, spaces. `module.MachinesOf(h)` gives the machines
+the app's settings list (`surface.machines`: `name` or `name=alias|alias`, comma separated;
+`surface.this_machine`), read at the moment of use: `This()` and `Lookup(name)`, which gives the
+canonical name of a name or alias. A module never reads an unknown machine's path as this machine's.
+Files reads this machine's paths in its places and another machine's through a remote place whose
+host the settings name as that machine.
+
 ## The web side
 
 ```tsx

@@ -52,6 +52,7 @@ const home = join(temp, "home")
 for (const d of ["work", ".ssh", "notes"]) mkdirSync(join(home, d), { recursive: true })
 writeFileSync(join(home, "work", "plan.md"), "# Plan\n\nThe plan.\n")
 writeFileSync(join(home, ".ssh", "id_rsa"), "not a real key\n")
+writeFileSync(join(home, "work", "My Plan ü.md"), "# Ü\n")
 const CASES = [
   { label: "found", text: "~/work/plan.md", chip: "found", card: "plan.md" },
   { label: "missing", text: "~/work/nope.md", chip: "not-found", card: "Not found" },
@@ -64,6 +65,24 @@ const CASES = [
     chip: "unsupported",
     card: "No preview for this form",
   },
+  // Files on named machines (surface.machines below): this one by its alias, a spaced name in
+  // backticks, a known machine with no place, and a machine the settings do not list.
+  {
+    label: "this-machine",
+    text: `lt:${join(home, "work", "plan.md")}`,
+    chip: "found",
+    card: "plan.md",
+    chipText: "laptop:plan.md",
+  },
+  { label: "spaced", text: "`~/work/My Plan ü.md`", chip: "found", card: "My Plan ü.md" },
+  {
+    label: "other-machine",
+    text: "worker-2:/data/example/report.md",
+    chip: "unsupported",
+    card: "Outside what this app may read",
+    chipText: "worker-2:report.md",
+  },
+  { label: "unknown-machine", text: "worker-9:/data/example/report.md", chip: "unsupported", card: "No preview for this form" },
 ]
 writeFileSync(
   join(home, "notes", "cite-states.md"),
@@ -108,6 +127,8 @@ try {
     return r.status === 204 ? undefined : r.json()
   }
   await api("/api/settings/notes.folder", "PUT", { value: join(home, "notes") })
+  await api("/api/settings/surface.machines", "PUT", { value: "laptop=lt, worker-2" })
+  await api("/api/settings/surface.this_machine", "PUT", { value: "lt" })
   await api("/api/settings/files.remotes", "PUT", {
     value: JSON.stringify([{ id: "box", label: "box", host: "box.invalid", path: "/srv/box" }]),
   })
@@ -209,10 +230,12 @@ try {
       )
       if (got?.state !== c.chip) console.log(JSON.stringify(got))
       check(`${width}: ${c.label} chip is ${c.chip} (${got?.name})`, got?.state === c.chip)
+      if (c.chipText) check(`${width}: ${c.label} chip shows its machine`, got?.name?.includes(c.chipText))
       await hover(chipFor(c.text))
       await until(`${cardTitle}===${JSON.stringify(c.card)}`, `${c.label} card title at ${width}`, 60)
       check(`${width}: ${c.label} card says "${c.card}"`, true)
-      if (c.label === "outside" || c.label === "unreachable") await both(`hover-${c.label}-${width}`)
+      if (["outside", "unreachable", "this-machine", "other-machine"].includes(c.label))
+        await both(`hover-${c.label}-${width}`)
     }
     // Missing is never confused with the rest: only the missing file says "not found".
     const notFound = await ev(`${chips}.filter(c=>c.dataset.state==='not-found').length`)

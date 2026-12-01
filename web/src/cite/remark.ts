@@ -7,12 +7,23 @@
  * - Links: `[label](tach:<service>/<id>)` becomes a chip with that label; a bare URL (an autolink,
  *   its text the URL itself) becomes a chip, and so does a link that is a reference of another
  *   kind (a fragment's reader link). A labelled link to a web page stays a link.
- * - Code, fenced or inline, is left alone: what is in code is shown as written.
+ * - Code, fenced or inline, is left alone: what is in code is shown as written. One exception:
+ *   inline code that is wholly a file reference that cannot be written bare — a path with spaces,
+ *   or one on a named machine (`` `worker-2:/data/My Report.md` ``) — is that reference.
  *
  * A chip made from a link keeps the link's target (data-cite-href), so copying the text gives
  * back what was written (./copy.ts) and not only the chip's short label.
  */
-import { detect, detectRefs, parseTachHref, type RefRegistry } from "./core/index.ts"
+import {
+  detect,
+  detectRefs,
+  type Machines,
+  PATH_KIND,
+  parseFileRef,
+  parseMachines,
+  parseTachHref,
+  type RefRegistry,
+} from "./core/index.ts"
 
 interface MdNode {
   type: string
@@ -30,10 +41,21 @@ export const CITE_ATTR = {
   label: "data-cite-label",
   mono: "data-cite-mono",
   href: "data-cite-href",
+  /** The reference's meta (a file's cited line or range), as JSON. */
+  meta: "data-cite-meta",
 } as const
 
-function citeNode(kind: string, canonical: string, raw: string, label?: string, mono?: boolean, href?: string): MdNode {
+function citeNode(
+  kind: string,
+  canonical: string,
+  raw: string,
+  label?: string,
+  mono?: boolean,
+  href?: string,
+  meta?: Readonly<Record<string, string | number>>,
+): MdNode {
   const props: Record<string, string> = { dataCiteKind: kind, dataCiteId: canonical }
+  if (meta && Object.keys(meta).length) props.dataCiteMeta = JSON.stringify(meta)
   if (label) props.dataCiteLabel = label
   if (mono) props.dataCiteMono = "true"
   if (href) props.dataCiteHref = href
@@ -47,20 +69,46 @@ function textOf(n: MdNode): string {
 
 const SKIP = new Set(["code", "inlineCode", "html", "definition", "linkReference", "imageReference", "image", "cite"])
 
+/** What the transform reads besides the kinds. */
+export interface CiteTransformOptions {
+  /** The machines files are cited on, for a file reference in inline code. */
+  machines?: () => Machines
+}
+
+/** Inline code that is one file reference only a code span can hold: with spaces, or on a machine. */
+function codeFileRef(value: string, machines: Machines) {
+  const ref = parseFileRef(value, machines)
+  if (!ref) return null
+  return ref.meta.style === "machine" || /\s/.test(value.trim()) ? ref : null
+}
+
 /** The transform, over a registry of kinds. */
-export function citeTransform(registry: RefRegistry, tree: MdNode): void {
+export function citeTransform(registry: RefRegistry, tree: MdNode, opts: CiteTransformOptions = {}): void {
+  const machines = opts.machines?.() ?? parseMachines()
   const walk = (parent: MdNode) => {
     const kids = parent.children
     if (!kids) return
     const out: MdNode[] = []
     for (const n of kids) {
+      if (n.type === "inlineCode" && n.value && registry.get(PATH_KIND)) {
+        const ref = codeFileRef(n.value, machines)
+        if (ref) {
+          // As written, backticks and all: a copy or a drag gives back a reference that reads again.
+          out.push(citeNode(PATH_KIND, ref.canonical, `\`${n.value}\``, undefined, true, undefined, ref.meta))
+          continue
+        }
+      }
       if (SKIP.has(n.type)) {
         out.push(n)
         continue
       }
       if (n.type === "text" && n.value) {
         for (const s of detect(n.value, registry, { skipCode: false })) {
-          out.push(s.type === "text" ? { type: "text", value: s.text } : citeNode(s.kind, s.canonical, s.raw))
+          out.push(
+            s.type === "text"
+              ? { type: "text", value: s.text }
+              : citeNode(s.kind, s.canonical, s.raw, undefined, undefined, undefined, s.meta),
+          )
         }
         continue
       }
@@ -96,8 +144,8 @@ export function citeTransform(registry: RefRegistry, tree: MdNode): void {
 }
 
 /** A remark plugin over a registry: `remarkPlugins={[createRemarkCite(registry)]}`. */
-export function createRemarkCite(registry: RefRegistry) {
+export function createRemarkCite(registry: RefRegistry, opts: CiteTransformOptions = {}) {
   return function remarkCite() {
-    return (tree: unknown) => citeTransform(registry, tree as MdNode)
+    return (tree: unknown) => citeTransform(registry, tree as MdNode, opts)
   }
 }

@@ -63,7 +63,7 @@ function citeAnswer(path: string): { status: number; body: unknown } | null {
   const u = new URL(path, "http://page")
   if (u.pathname === "/api/cite") return { status: 200, body: { kinds: SERVED } }
   if (u.pathname !== "/api/cite/resolve") return { status: 404, body: { error: "no such route" } }
-  const ids = (u.searchParams.get("ids") ?? "").split(",").map(decodeURIComponent)
+  const ids = u.searchParams.getAll("id")
   const ask = ids.map((id) => modes.get(id) ?? "found")
   if (ask.includes("hang")) return null
   if (ask.includes("error")) return { status: 502, body: { error: "the resolver is unavailable" } }

@@ -5,6 +5,33 @@ One version for the whole of Surface: the registry at the tag, the Go module and
 
 ## Unreleased
 
+- Fix: a long card can be answered and closed wherever it opens. Gatecrasher review
+  batches of 20 items ran off the screen with no scroll, and the card in the middle of the
+  screen could not be closed.
+  - `card-frame` (registry): where a container sets `--card-max-h`, a card stops there,
+    its header and actions stay in view and its body scrolls. The modal, the pop-ups,
+    the agent panel's dock and the Requests window's focus, Work-through and By-agent
+    panes set it (Requests measures the room left in its pane). Gallery specimen
+    `cards/card-frame-bounded`.
+  - The modal card (one its sender waits on) has a visible close (X), closes with Esc and
+    with a click outside, and gives focus back to what had it. Closing answers nothing:
+    the card stays pending, in Requests. Each closed card stays closed for the page
+    (closing the second one no longer brought the first back).
+  - Pop-up cards that ask for an answer have a close (X) and close with Esc, answering
+    nothing. The Approvals module's own cards (`approvals.review`, `approvals.secret`)
+    count as asking: they pop up until answered or closed instead of timing out like a
+    notice, and one its sender waits on takes the middle of the screen.
+  - `approvals.review`: one compact row per item (title, Approve/Reject, Edit); flags and
+    the decision under it; facts and summary fold behind each row's chevron and the
+    field editor behind Edit; filters fold behind Filter. Approve all, Reject all and
+    Submit sit in the card's footer. Tier and item count moved from the header badges
+    to the details line.
+  - Requests' Work-through no longer runs wider than a phone screen.
+  - `npm run test:card-modal` (in CI) checks a 20-item batch in the modal, the pop-up and
+    Requests' focus and Work-through views at 1280x720 and 390x844, dark and light: the
+    header and Submit are in view and the body scrolls; Esc, the X and a click outside
+    close it, focus returns, and the card is still pending.
+
 - Agent: per-turn tool allowlists are enforced for the embedded agent and local
   Nanite seats. The owner pins a saved context to a conversation, and its
   `tools_only` becomes that conversation's Nanite tool policy from the next turn:

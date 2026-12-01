@@ -141,6 +141,9 @@ export const SPECIMENS: readonly SpecimenEntry[] = [
   ),
   entry("cards/card-progress-indeterminate", "Progress with no value", { item: "card-progress", state: "running" }),
   entry("cards/card-plan", "Plan with steps in every status", { item: "card-plan" }),
+  entry("cards/card-frame-bounded", "A long card in a bounded container: body scrolls, actions stay", {
+    item: "card-frame",
+  }),
   ...(["unknown-kind", "version-skew", "failed"] as const).map((reason) =>
     entry(`cards/card-miss-${reason}`, `No renderer: ${reason.replace("-", " ")}`, {
       item: "card-miss",

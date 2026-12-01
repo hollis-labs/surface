@@ -1,0 +1,68 @@
+{
+  "about": "Synthetic turns for the steering replay (steer_replay_test.go). No real user data. Each turn is the desk as the owner sent it, in the shape of a context_turns row (text, view, module, mode, layout, open_views) plus the auto flag, and the owner's controls set just before it (selector, pin). Turns run in order: the focus selector keeps state between them.",
+  "slots": [
+    {"name": "notes", "about": "notes and what the owner keeps", "module": "notes", "views": ["notes"], "tools": ["notes_read", "notes_write"]},
+    {"name": "scratch", "about": "quick capture", "module": "scratch", "views": ["scratch"], "tools": ["scratch_add", "scratch_list"]},
+    {"name": "tasks", "about": "what is due and who has it", "module": "tasks", "tools": ["scratch_list"]},
+    {"name": "writing", "about": "long-form drafting", "module": "writer", "views": ["writer"], "modes": ["writing"], "tools": ["notes_read"]}
+  ],
+  "layouts": {
+    "ops": {"reflexes": ["no-deploys"], "instructions": "Ops only."},
+    "writing-room": {"mode": "drafting"},
+    "focus": {"mode": "writing"}
+  },
+  "reflexes": [
+    {"name": "cite", "trigger_kind": "text", "trigger": {"pattern": "(?i)summar"}, "action_kind": "remind", "action": {"body": "Cite the note you summarize."}, "enabled": true},
+    {"name": "todo-nudge", "trigger_kind": "text", "trigger": {"pattern": "(?i)\\btodo\\b"}, "action_kind": "remind", "action": {"body": "Offer to file it in tasks."}, "enabled": true},
+    {"name": "weekly", "trigger_kind": "text", "trigger": {"pattern": "(?i)weekly"}, "action_kind": "remind", "action": {"body": "Use last week's dates."}, "enabled": true},
+    {"name": "no-deploys", "trigger_kind": "text", "trigger": {"pattern": "(?i)deploy"}, "action_kind": "halt", "action": {"message": "Not from here."}}
+  ],
+  "rules": [
+    {"id": "scratch-jot", "when": [{"field": "module", "op": "eq", "value": "scratch"}, {"field": "slash", "op": "eq", "value": "jot"}, {"field": "arg", "op": "exists"}], "target": "tool:scratch_add", "auto": true, "params": {"text": "{arg}"}},
+    {"id": "triage-list", "when": [{"field": "mode", "op": "eq", "value": "triage"}, {"field": "slash", "op": "eq", "value": "list"}], "target": "tool:scratch_list", "auto": true, "params": {}}
+  ],
+  "training": [
+    {"text": "jot down quick capture idea", "slot": "scratch", "times": 40},
+    {"text": "tighten the wording of this paragraph", "slot": "notes", "times": 40}
+  ],
+  "turns": [
+    {"id": "t01-no-window-default", "text": "hello there", "open_views": []},
+    {"id": "t02-focus-notes", "text": "tidy this paragraph", "view": "notes", "module": "notes", "open_views": ["notes", "scratch"]},
+    {"id": "t03-focus-scratch", "text": "what is on my list", "view": "scratch", "module": "scratch", "open_views": ["notes", "scratch"]},
+    {"id": "t04-view-without-slot-keeps", "text": "show me the folder", "view": "files", "module": "files", "open_views": ["notes", "scratch", "files"]},
+    {"id": "t05-module-view-selects-module-slot", "text": "what is due today", "view": "tasks.board", "module": "tasks", "open_views": ["notes", "tasks.board"]},
+    {"id": "t06-own-view-of-mode-slot", "text": "keep drafting the essay", "view": "writer", "module": "writer", "open_views": ["writer", "notes"]},
+    {"id": "t07-set-mode-with-focus", "text": "draft an intro", "view": "notes", "module": "notes", "mode": "writing", "open_views": ["notes", "writer"]},
+    {"id": "t08-set-mode-kept-slot", "text": "and the conclusion", "view": "files", "module": "files", "mode": "writing", "open_views": ["notes", "files"]},
+    {"id": "t09-free-mode-from-layout", "text": "start the morning pages", "view": "notes", "module": "notes", "mode": "drafting", "layout": "writing-room", "open_views": ["notes"]},
+    {"id": "t10-mode-unset", "text": "back to normal", "view": "notes", "module": "notes", "open_views": ["notes"]},
+    {"id": "t11-route-open", "text": "/open scratch", "view": "notes", "module": "notes", "open_views": ["notes"]},
+    {"id": "t12-route-open-without-arg", "text": "/open", "view": "notes", "module": "notes", "open_views": ["notes"]},
+    {"id": "t13-route-layout", "text": "/layout focus", "view": "notes", "module": "notes", "open_views": ["notes"]},
+    {"id": "t14-route-run", "text": "/run notes.export", "view": "notes", "module": "notes", "open_views": ["notes"]},
+    {"id": "t15-unknown-slash", "text": "/frobnicate now", "view": "notes", "module": "notes", "open_views": ["notes"]},
+    {"id": "t16-slash-not-first", "text": "and/or maybe /open scratch", "view": "notes", "module": "notes", "open_views": ["notes"]},
+    {"id": "t17-slash-with-space", "text": "/ open scratch", "view": "notes", "module": "notes", "open_views": ["notes"]},
+    {"id": "t18-auto-not-routed", "text": "/open scratch", "view": "notes", "module": "notes", "open_views": ["notes"], "auto": true},
+    {"id": "t19-module-rule", "text": "/jot buy oat milk", "view": "scratch", "module": "scratch", "open_views": ["notes", "scratch"]},
+    {"id": "t20-module-rule-other-module", "text": "/jot buy oat milk", "view": "notes", "module": "notes", "open_views": ["notes", "scratch"]},
+    {"id": "t21-mode-rule", "text": "/list", "view": "scratch", "module": "scratch", "mode": "triage", "open_views": ["scratch"]},
+    {"id": "t22-mode-rule-without-mode", "text": "/list", "view": "scratch", "module": "scratch", "open_views": ["scratch"]},
+    {"id": "t23-owner-pin", "text": "keep going here", "view": "notes", "module": "notes", "open_views": ["notes", "scratch"], "pin": "scratch"},
+    {"id": "t24-pin-holds-same-view", "text": "and one more thing", "view": "notes", "module": "notes", "open_views": ["notes", "scratch"]},
+    {"id": "t25-pin-goes-on-new-view", "text": "now this one", "view": "scratch", "module": "scratch", "open_views": ["notes", "scratch"]},
+    {"id": "t26-classifier-off", "text": "jot down quick capture idea", "view": "notes", "module": "notes", "open_views": ["notes", "scratch"]},
+    {"id": "t27-classifier-on-sure", "text": "jot down quick capture idea", "view": "notes", "module": "notes", "open_views": ["notes", "scratch"], "selector": "classifier"},
+    {"id": "t28-classifier-on-unsure", "text": "check the calendar for friday", "view": "notes", "module": "notes", "open_views": ["notes", "scratch"], "selector": "classifier"},
+    {"id": "t29-classifier-on-agrees", "text": "tighten the wording of this paragraph", "view": "notes", "module": "notes", "open_views": ["notes", "scratch"], "selector": "classifier"},
+    {"id": "t30-classifier-on-pinned", "text": "jot down quick capture idea", "view": "notes", "module": "notes", "open_views": ["notes", "scratch"], "selector": "classifier", "pin": "notes"},
+    {"id": "t31-classifier-on-routed", "text": "/open scratch", "view": "notes", "module": "notes", "open_views": ["notes", "scratch"], "selector": "classifier"},
+    {"id": "t32-classifier-back-off", "text": "jot down quick capture idea", "view": "notes", "module": "notes", "open_views": ["notes", "scratch"], "selector": "focus"},
+    {"id": "t33-reflex-fires", "text": "summarize this note", "view": "notes", "module": "notes", "open_views": ["notes"]},
+    {"id": "t34-reflex-does-not-fire", "text": "rename this note", "view": "notes", "module": "notes", "open_views": ["notes"]},
+    {"id": "t35-layout-reflex-off", "text": "deploy it", "view": "notes", "module": "notes", "open_views": ["notes"]},
+    {"id": "t36-layout-reflex-on", "text": "deploy it", "view": "notes", "module": "notes", "layout": "ops", "open_views": ["notes"]},
+    {"id": "t37-reflex-on-auto-turn", "text": "weekly review", "view": "notes", "module": "notes", "open_views": ["notes"], "auto": true},
+    {"id": "t38-reflex-and-route", "text": "/open tasks.board todo", "view": "notes", "module": "notes", "open_views": ["notes"]}
+  ]
+}

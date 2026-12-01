@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"path/filepath"
+	"strings"
 	"sync/atomic"
 	"testing"
 
@@ -85,6 +86,77 @@ func TestNanitePriorMessagesExcludesStepLimitPrompt(t *testing.T) {
 		prior[1].Role != "tool" ||
 		prior[2].Role != "assistant" || prior[2].ToolCalls != 1 ||
 		prior[3].Role != "user" || prior[3].Content != request {
+		t.Fatalf("unexpected prior messages: %+v", prior)
+	}
+}
+
+// answerProvider answers every request with one short text.
+type answerProvider struct{}
+
+func (answerProvider) StreamChat(_ context.Context, _ llmtypes.ChatRequest) (<-chan llmtypes.StreamEvent, error) {
+	out := make(chan llmtypes.StreamEvent, 2)
+	out <- llmtypes.StreamEvent{Type: llmtypes.EventDelta, Content: "Noted."}
+	out <- llmtypes.StreamEvent{Type: llmtypes.EventDone}
+	close(out)
+	return out, nil
+}
+func (answerProvider) Complete(context.Context, llmtypes.ChatRequest) (string, error) {
+	return "", errors.New("unexpected completion request")
+}
+func (answerProvider) Capabilities() llmtypes.ProviderCapabilities {
+	return llmtypes.ProviderCapabilities{}
+}
+
+// The turn's context is stored in front of the owner's message when it is placed in the
+// turn; the reflexes see only what the owner said.
+func TestNanitePriorMessagesExcludesTurnContext(t *testing.T) {
+	dir := filepath.Join(t.TempDir(), "seat")
+	if _, err := plantSeat(dir, "seat"); err != nil {
+		t.Fatal(err)
+	}
+	runner, err := chatrunner.Open(t.Context(), chatrunner.Options{Agent: nanite.Options{
+		Dir: dir, DataDir: t.TempDir(), GlobalSkillsDir: "-", Provider: answerProvider{},
+	}, ContextSlot: nanite.SlotUserContext})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = runner.Close() }()
+	store, err := sqlitestore.Open(t.Context(), filepath.Join(t.TempDir(), "chat.db"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = store.Close() }()
+	service := &Service{wire: &wire{nanite: runner, store: store}}
+	c, err := runner.Agent().EnsureConversation(t.Context(), chatrunner.ConversationID("context"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	const request = "what is in front?"
+	run, err := c.Send(t.Context(), nanite.Input{Text: request, Slots: []nanite.SlotUpdate{{Slot: nanite.SlotUserContext,
+		Entry: nanite.SlotEntry{Owner: "chat", Key: "turn-context", Content: "In front: Drafts"}}}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	for range run.Events() {
+	}
+	if _, err = run.Wait(); err != nil {
+		t.Fatal(err)
+	}
+	hist, err := c.History(t.Context())
+	if err != nil {
+		t.Fatal(err)
+	}
+	stored := false
+	for _, m := range hist {
+		for _, b := range m.Blocks {
+			stored = stored || (b.Name == nanite.TurnContextBlock && strings.Contains(b.Text, "In front: Drafts"))
+		}
+	}
+	if !stored {
+		t.Fatalf("the turn's context is not stored in the turn: %+v", hist)
+	}
+	prior := service.priorMessages(t.Context(), "context")
+	if len(prior) != 2 || prior[1].Role != "user" || prior[1].Content != request {
 		t.Fatalf("unexpected prior messages: %+v", prior)
 	}
 }

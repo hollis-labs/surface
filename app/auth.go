@@ -66,7 +66,7 @@ type gate struct {
 func (g *gate) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	path := r.URL.Path
 	guarded := strings.HasPrefix(path, "/api/") || path == "/mcp" || strings.HasPrefix(path, "/mcp/")
-	if !guarded || g.core.PublicRoute(r) {
+	if !guarded || g.core.PublicRoute(r) || publicVersion(r) {
 		g.next.ServeHTTP(w, r)
 		return
 	}
@@ -98,6 +98,13 @@ func (g *gate) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		u.Kind = "service"
 	}
 	g.next.ServeHTTP(w, r.WithContext(module.WithUser(r.Context(), u)))
+}
+
+// publicVersion is GET or HEAD /api/version: the build's version, revision and asset status,
+// which carry no secret. A tool that only reads versions (the App Manager) then needs no key,
+// where <app>.read would also read all of the app's data.
+func publicVersion(r *http.Request) bool {
+	return r.URL.Path == "/api/version" && (r.Method == http.MethodGet || r.Method == http.MethodHead)
 }
 
 func authFail(w http.ResponseWriter, status int, code, msg string) {

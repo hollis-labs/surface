@@ -5,6 +5,19 @@ One version for the whole of Surface: the registry at the tag, the Go module and
 
 ## Unreleased
 
+## [0.28.2] - 2026-12-01
+
+- The Surface shell bridge v1 and native Browser views (#111): the Browser
+  detects a compatible native host and, on the owner's explicit action, opens
+  native tabs, places or hides their overlays, and follows native tab focus.
+  Browser settings choose the preferred helper and the web fallback.
+- An owner-only Live Browser window (#112): an owner signed in through Identity
+  watches an agent's live browser and explicitly takes or releases control.
+  The server proxies the service with an operator credential read from a
+  private file; see docs/browser-live.md. Off unless configured.
+- docs/model-calls.md lists the allowed single-shot model calls outside
+  Nanite, and a CI check fails on a call not listed (#113). No behaviour
+  change.
 - Files also refuses sign-in files (security): under a dot-directory,
   `auth.json` and `auth-*`, `auth_*`, `auth.*` JSON, `auth.toml`, `auth.yaml`,
   and any name with "oauth" in it (`~/.codex/auth.json`,

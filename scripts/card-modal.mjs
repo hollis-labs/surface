@@ -278,6 +278,25 @@ try {
       )
       check(`pop-up ${at}: closing answered nothing (still pending)`, await pending(pop.id))
 
+      // Two long pop-ups stacked (36 batches waiting is the normal case): each keeps its header and
+      // actions in view, not only the first.
+      const pops = [await show(false), await show(false)]
+      await until(`document.querySelectorAll('[data-slot=card-toast] [data-slot=card-approvals-review]').length === 2`, "two pop-ups")
+      await sleep(400)
+      const stacked = await ev(`[...document.querySelectorAll('[data-slot=card-toast] [data-slot=card-approvals-review]')].map(c => {
+        const r = c.getBoundingClientRect(); const head = c.querySelector('[data-slot=card-header]')?.getBoundingClientRect()
+        const s = [...c.querySelectorAll('button')].find(b => b.textContent.includes('Submit'))?.getBoundingClientRect()
+        const body = c.querySelector('[data-slot=card-content]')
+        return { top: Math.round(r.top), headTop: head && Math.round(head.top), submitBottom: s && Math.round(s.bottom), vh: innerHeight, scrolls: !!body && body.scrollHeight > body.clientHeight + 1 } })`)
+      stacked.forEach((g, i) => {
+        check(`stacked pop-up ${i + 1} ${at}: header in view`, g.headTop >= 0, g)
+        check(`stacked pop-up ${i + 1} ${at}: actions (Submit) in view`, g.submitBottom > 0 && g.submitBottom <= g.vh, g)
+        check(`stacked pop-up ${i + 1} ${at}: body scrolls`, g.scrolls, g)
+      })
+      await shoot(file("popup-stacked"))
+      for (const p of pops) check(`stacked pop-up ${at}: still pending`, await pending(p.id))
+      for (const p of pops) await api(`/api/cards/${p.id}/response`, "POST", { status: "canceled" }).catch(() => {})
+
       // The Requests window: its focus view, then Work through.
       for (const [name, args] of [
         ["requests-focus", { manual: true, card: pop.id }],

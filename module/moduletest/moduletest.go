@@ -43,6 +43,8 @@ type Host struct {
 	// MachineList and ThisMachine are the surface.machines and surface.this_machine settings
 	// (module.MachinesOf).
 	MachineList, ThisMachine string
+	// ArtifactService is the artifacts service (module.ArtifactsOf); nil is none.
+	ArtifactService module.Artifacts
 
 	t   testing.TB
 	m   module.Module
@@ -192,6 +194,9 @@ func (h *Host) Desk() module.Desk     { return h.DeskState }
 func (h *Host) Store() *sql.DB        { return h.db }
 func (h *Host) DataDir() string       { return h.dir }
 func (h *Host) Config() module.Config { return h.Settings }
+
+// Artifacts is ArtifactService.
+func (h *Host) Artifacts() module.Artifacts { return h.ArtifactService }
 
 // Machines is MachineList and ThisMachine, as the app's settings would give them.
 func (h *Host) Machines() module.Machines { return module.ParseMachines(h.MachineList, h.ThisMachine) }

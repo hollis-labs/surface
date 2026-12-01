@@ -308,6 +308,13 @@ canonical name of a name or alias. A module never reads an unknown machine's pat
 Files reads this machine's paths in its places and another machine's through a remote place whose
 host the settings name as that machine.
 
+`module.ArtifactsOf(h)` is the artifacts service the settings name (`surface.artifacts_url`), or nil:
+`Resolve(ctx, ref, lines)` follows its resolve API (contract v1) and gives a `module.Resolved`, whose
+`Entity` is what Cite shows. `ErrNotServed` means the path is not one the service serves. Paths on
+`surface.storage_machine` go to the service before Files' own places. The core resolves the kinds
+`artifact` (`artifact:<id>` and the service's own URLs) and `artifact.preview` (an address under
+`surface.preview_domain`: whether the service has the preview live, never its page).
+
 ## The web side
 
 ```tsx

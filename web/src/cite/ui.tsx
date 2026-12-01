@@ -18,7 +18,9 @@ import {
   type LucideIcon,
   Mail,
   NotebookText,
+  Package,
   Radar,
+  Radio,
   Target,
   Zap,
 } from "lucide-react"
@@ -77,6 +79,8 @@ const ICONS: Record<string, LucideIcon> = {
   "path.relative": FileText,
   url: Link2,
   "fragments.fragment": Zap,
+  artifact: Package,
+  "artifact.preview": Radio,
 }
 export const iconFor = (kind: string): LucideIcon => ICONS[kind] ?? Link2
 

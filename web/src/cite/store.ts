@@ -59,6 +59,10 @@ export function machines(): Machines {
 export const registry = createDefaultRefRegistry({
   repoShortcuts: () => getSetting(REPO_SHORTCUTS_SETTING) as string | undefined,
   machines,
+  artifacts: () => ({
+    url: getSetting("surface.artifacts_url") as string | undefined,
+    previewDomain: getSetting("surface.preview_domain") as string | undefined,
+  }),
 })
 
 function serverResolver(kind: string): KindResolver {

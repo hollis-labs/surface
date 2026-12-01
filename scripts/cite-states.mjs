@@ -11,6 +11,7 @@
 import assert from "node:assert/strict"
 import { spawn } from "node:child_process"
 import { existsSync, mkdirSync, mkdtempSync, writeFileSync } from "node:fs"
+import { createServer } from "node:http"
 import { tmpdir } from "node:os"
 import { join, resolve } from "node:path"
 import { paletteCSS } from "../packages/theme/src/palette.ts"
@@ -44,6 +45,86 @@ const LIGHT_AUDIT = {
   blue: "#1756a9",
   magenta: "#943d87",
   cyan: "#00727a",
+}
+
+/**
+ * An artifacts service in memory: the resolve API (contract v1) for one artifact and one stored
+ * file, and the live previews list. CITE_LIVE_ARTIFACTS=<public URL> uses a running service
+ * instead, with its newest artifact and preview (a manual check; CI uses this fake).
+ */
+function fakeArtifacts() {
+  let base = ""
+  const report = {
+    kind: "file",
+    title: "Weekly report",
+    name: "index.md",
+    type: "text/markdown; charset=utf-8",
+    size: 24,
+    modified: "2026-11-30T12:00:00Z",
+    preview: { kind: "text", lines: ["# Weekly", "", "All good."], start: 1, end: 3, total_lines: 3 },
+  }
+  const server = createServer((req, res) => {
+    const u = new URL(req.url, "http://x")
+    const json = (code, body) => {
+      res.writeHead(code, { "Content-Type": "application/json" })
+      res.end(JSON.stringify(body))
+    }
+    if (u.pathname === "/api/previews") {
+      const until = new Date(Date.now() + 3600_000).toISOString()
+      return json(200, {
+        previews: [{ name: "myapp", host: "devbox", port: 5173, seat: "designer", expires: until, url: "https://myapp.previews.example/", expired: false }],
+      })
+    }
+    if (u.pathname !== "/api/resolve") return json(404, { error: "not found" })
+    const ref = u.searchParams.get("ref") ?? ""
+    const id = "seat/designer/2026-11-30-report"
+    if (ref === `artifact:${id}` || ref.startsWith(`${base}/a/${id}/`))
+      return json(200, {
+        ...report,
+        ref,
+        path: `/data/shared/artifacts/${id}/v1/index.md`,
+        url: `${base}/a/${id}/v1/index.md`,
+        raw_url: `${base}/a/${id}/v1/index.md?raw=1`,
+        artifact: { id, title: "Weekly report", version: 1, latest_version: 2, seat: "designer", file: "index.md", url: `${base}/a/${id}/v1/` },
+      })
+    if (ref === "/data/shared/work/report.md")
+      return json(200, { ...report, ref, title: "report.md", name: "report.md", path: ref, url: `${base}/fs/work/report.md` })
+    if (ref.startsWith("artifact:") || ref.startsWith("/data/shared/")) return json(404, { error: "no such thing" })
+    return json(403, { error: "not served" })
+  })
+  return {
+    server,
+    listen: () =>
+      new Promise((ok) =>
+        server.listen(0, "127.0.0.1", () => {
+          base = `http://127.0.0.1:${server.address().port}`
+          ok(base)
+        }),
+      ),
+  }
+}
+
+const live = process.env.CITE_LIVE_ARTIFACTS?.replace(/\/+$/, "")
+const fake = live ? null : fakeArtifacts()
+const artifactsURL = live ?? (await fake.listen())
+/** The artifact cases: the fake's, or the live service's newest artifact and preview. */
+async function artifactCases() {
+  if (!live)
+    return [
+      { label: "artifact-url", text: `${artifactsURL}/a/seat/designer/2026-11-30-report/v1/index.md`, chip: "found", card: "Weekly report" },
+      { label: "artifact-id", text: "artifact:seat/designer/2026-11-30-gone", chip: "not-found", card: "Not found" },
+      { label: "stored", text: "store:/data/shared/work/report.md", chip: "found", card: "report.md", chipText: "store:report.md" },
+      { label: "preview", text: "https://myapp.previews.example/", chip: "found", card: "myapp.previews.example" },
+    ]
+  const { artifacts } = await (await fetch(`${live}/api/artifacts?limit=1`)).json()
+  assert(artifacts?.length, "the live service lists an artifact")
+  const a = artifacts[0]
+  const resolved = await (await fetch(`${live}/api/resolve?ref=${encodeURIComponent(`artifact:${a.id}`)}`)).json()
+  return [
+    { label: "artifact-url", text: a.url, chip: "found", card: a.title },
+    { label: "artifact-id", text: `artifact:${a.id}`, chip: "found", card: a.title },
+    { label: "stored", text: `store:${resolved.path}`, chip: "found", card: resolved.title },
+  ]
 }
 
 // One reference per outcome. Paths are in the disposable HOME; the remote place's host is a
@@ -83,6 +164,8 @@ const CASES = [
     chipText: "worker-2:report.md",
   },
   { label: "unknown-machine", text: "worker-9:/data/example/report.md", chip: "unsupported", card: "No preview for this form" },
+  // The artifacts service: its links and ids, a path on its storage machine, a live preview.
+  ...(await artifactCases()),
 ]
 writeFileSync(
   join(home, "notes", "cite-states.md"),
@@ -127,7 +210,10 @@ try {
     return r.status === 204 ? undefined : r.json()
   }
   await api("/api/settings/notes.folder", "PUT", { value: join(home, "notes") })
-  await api("/api/settings/surface.machines", "PUT", { value: "laptop=lt, worker-2" })
+  await api("/api/settings/surface.machines", "PUT", { value: "laptop=lt, worker-2, store" })
+  await api("/api/settings/surface.artifacts_url", "PUT", { value: artifactsURL })
+  await api("/api/settings/surface.storage_machine", "PUT", { value: "store" })
+  await api("/api/settings/surface.preview_domain", "PUT", { value: "previews.example" })
   await api("/api/settings/surface.this_machine", "PUT", { value: "lt" })
   await api("/api/settings/files.remotes", "PUT", {
     value: JSON.stringify([{ id: "box", label: "box", host: "box.invalid", path: "/srv/box" }]),
@@ -234,12 +320,13 @@ try {
       await hover(chipFor(c.text))
       await until(`${cardTitle}===${JSON.stringify(c.card)}`, `${c.label} card title at ${width}`, 60)
       check(`${width}: ${c.label} card says "${c.card}"`, true)
-      if (["outside", "unreachable", "this-machine", "other-machine"].includes(c.label))
+      if (["outside", "unreachable", "this-machine", "other-machine", "artifact-url", "stored", "preview"].includes(c.label))
         await both(`hover-${c.label}-${width}`)
     }
     // Missing is never confused with the rest: only the missing file says "not found".
     const notFound = await ev(`${chips}.filter(c=>c.dataset.state==='not-found').length`)
-    check(`${width}: exactly one chip is not found`, notFound === 1)
+    const wantNotFound = CASES.filter((c) => c.chip === "not-found").length
+    check(`${width}: only the missing are not found (${wantNotFound})`, notFound === wantNotFound)
 
     // The drawer for a file outside the places says which file and why.
     await page.send("Input.dispatchMouseEvent", { type: "mouseMoved", x: 2, y: 2 })
@@ -278,5 +365,6 @@ try {
   throw err
 } finally {
   page?.close()
+  fake?.server.close()
   await stopAndRemove([browser, app], temp)
 }

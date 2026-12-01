@@ -129,7 +129,9 @@ export function citeTransform(registry: RefRegistry, tree: MdNode, opts: CiteTra
           `https://${label}` === url ||
           `http://${label}` === url
         if (whole && (whole.kind !== "url" || bare)) {
-          out.push(citeNode(whole.kind, whole.canonical, label || whole.raw, bare ? undefined : label, false, url))
+          out.push(
+            citeNode(whole.kind, whole.canonical, label || whole.raw, bare ? undefined : label, false, url, whole.meta),
+          )
           continue
         }
         out.push(n) // a labelled link to a page: a link; its text is left alone

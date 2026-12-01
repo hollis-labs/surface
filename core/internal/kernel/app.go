@@ -71,6 +71,7 @@ type App struct {
 	refs         map[string]*boundRef
 	cite         citeCache
 	forge        *forgeResolver
+	artifacts    *artifactsClient
 	asker        atomic.Pointer[askerBox]
 	gateway      atomic.Pointer[func(context.Context) (module.Gateway, error)]
 	routes       *http.ServeMux
@@ -196,7 +197,7 @@ func New(ctx context.Context, o Options) (*App, error) {
 
 	// Commands: the core's, an "Open" for every menu view, then each module's.
 	core := &host{app: a, id: CoreScope, log: o.Log.With("module", CoreScope), dir: o.DataDir}
-	core.man.Refs = coreRefs(a)
+	core.man.Refs = append(coreRefs(a), artifactRefs(a)...)
 	if err := a.addRefs(core); err != nil {
 		return nil, a.fail(err)
 	}
@@ -557,6 +558,10 @@ func (h *host) Desk() module.Desk     { return h.app.desk }
 func (h *host) Store() *sql.DB        { return h.db }
 func (h *host) DataDir() string       { return h.dir }
 func (h *host) Config() module.Config { return h.app.cfg.Scoped(h.id) }
+
+// Artifacts is the artifacts service the app's settings name, read now (module.ArtifactsOf);
+// nil when they name none.
+func (h *host) Artifacts() module.Artifacts { return h.app.artifactsClient().service() }
 
 // Machines is the machines the app's settings name, read now (module.MachinesOf).
 func (h *host) Machines() module.Machines {

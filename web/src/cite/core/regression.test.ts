@@ -18,6 +18,8 @@ import { createDefaultRefRegistry, detectRefs, parseMachines } from "./index.ts"
 
 /** The machine settings every case is read with (surface.machines, surface.this_machine). */
 const MACHINES = parseMachines("store=st, worker-1, worker-2=w2, laptop", "laptop")
+/** The artifacts service every case is read with (surface.artifacts_url, surface.preview_domain). */
+const ARTIFACTS = { url: "https://artifacts.example", previewDomain: "previews.example" }
 
 interface Case {
   /** What the case is, and where it came from when it is a failure seen in use. */
@@ -127,6 +129,35 @@ const CASES: Case[] = [
     want: [],
     markdown: true,
   },
+  // Artifacts: the service's own links and ids, and live previews, instead of local addresses.
+  {
+    name: "an artifact URL is an artifact, not a link",
+    text: "Published: https://artifacts.example/a/seat/designer/2026-11-30-report/v2/index.md.",
+    want: [["artifact", "https://artifacts.example/a/seat/designer/2026-11-30-report/v2/index.md"]],
+  },
+  {
+    name: "a storage file URL is an artifact",
+    text: "https://artifacts.example/fs/work/designer/list.md",
+    want: [["artifact", "https://artifacts.example/fs/work/designer/list.md"]],
+  },
+  {
+    name: "an artifact id",
+    text: "see artifact:seat/designer/2026-11-30-report/latest/index.md and artifact:shared/2026-11-30-notes",
+    want: [
+      ["artifact", "seat/designer/2026-11-30-report/latest/index.md"],
+      ["artifact", "shared/2026-11-30-notes"],
+    ],
+  },
+  {
+    name: "a live preview address",
+    text: "Try https://myapp.previews.example/ now",
+    want: [["artifact.preview", "myapp"]],
+  },
+  {
+    name: "another site's /a/ URL is a link",
+    text: "https://elsewhere.example/a/seat/x/2026-11-30-y",
+    want: [["url", "https://elsewhere.example/a/seat/x/2026-11-30-y"]],
+  },
   {
     name: "path with Unicode",
     text: "/data/example/résumé-ü.md",
@@ -164,7 +195,7 @@ function markdownRefs(md: string, reg: ReturnType<typeof createDefaultRefRegistr
 }
 
 describe("reference regression set", () => {
-  const reg = createDefaultRefRegistry({ machines: () => MACHINES })
+  const reg = createDefaultRefRegistry({ machines: () => MACHINES, artifacts: () => ARTIFACTS })
   for (const c of CASES) {
     it(c.name, { todo: c.todo }, () => {
       const got = c.markdown ? markdownRefs(c.text, reg) : detectRefs(c.text, reg).map((r) => [r.kind, r.canonical])

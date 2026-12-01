@@ -4,6 +4,7 @@
 import assert from "node:assert/strict"
 import { describe, it } from "node:test"
 import {
+  artifactLabel,
   codeRanges,
   createDefaultRefRegistry,
   createRefRegistry,
@@ -93,6 +94,25 @@ describe("tesseract", () => {
   })
   it("does not treat C#, issue#12, or a bare anchor as a key", () => {
     eq(refs("C# issue#12 foo/bar#baz README.md#install"), [])
+  })
+})
+
+describe("artifacts", () => {
+  it("reads nothing as an artifact until the service is configured", () => {
+    eq(refs("artifact:seat/a/2026-11-30-b https://myapp.previews.example/"), [
+      ["url", "https://myapp.previews.example/"],
+    ])
+  })
+  it("labels an artifact by its file, or its slug without the date", () => {
+    eq(
+      [
+        "seat/designer/2026-11-30-weekly-report",
+        "seat/designer/2026-11-30-weekly-report/v3/docs/index.md",
+        "https://artifacts.example/a/project/app/2026-11-30-site/latest/",
+        "https://artifacts.example/fs/work/list.md",
+      ].map(artifactLabel),
+      ["weekly-report", "index.md", "site", "list.md"],
+    )
   })
 })
 

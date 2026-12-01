@@ -5,6 +5,13 @@ One version for the whole of Surface: the registry at the tag, the Go module and
 
 ## Unreleased
 
+## [0.28.3] - 2026-12-01
+
+- agent.json's optional `system` text stays in the system prompt, in Nanite's
+  `context` slot after the agent's context files, instead of going in the turn
+  as 0.28.2 had it (#115). When `system` is set, Nanite labels each entry in the
+  context block, so the prompt shows `### file/standing.md` and
+  `### surface/system` headings.
 - Live Browser can serve the implicit owner of an app with auth off, when the
   deployer opts in with `SURFACE_BROWSERLIVE_ALLOW_UNAUTHENTICATED_OWNER=1`
   (see docs/browser-live.md for when that is safe). Without it, and in any app
@@ -35,11 +42,8 @@ One version for the whole of Surface: the registry at the tag, the Go module and
 - The agent's per-turn context (what is in front, the slot, notes, top of mind)
   now goes in the turn through Nanite's `user_context` slot instead of the
   system prompt, so the system prompt stays the same from turn to turn and the
-  prompt cache holds. agent.json's optional `system` text stays in the system
-  prompt, in Nanite's `context` slot, after the agent's context files. When
-  `system` is set, Nanite labels each entry in the context block, so the prompt
-  shows `### file/standing.md` and `### surface/system` headings. The app
-  agent and local seats both put the per-turn context in the turn.
+  prompt cache holds. agent.json's optional `system` text now goes in the turn
+  too. The app agent and local seats both do this.
 
 ## [0.28.1] - 2026-12-01
 

@@ -5,6 +5,8 @@ One version for the whole of Surface: the registry at the tag, the Go module and
 
 ## Unreleased
 
+- Cards: stacked pop-ups share the stack height, so a long card under another pop-up keeps its header and actions in view (its body scrolls).
+
 - An app's data directory is private to the user that runs it. At every
   start, whatever the umask, the app walks it and makes every directory 0700
   and every database (with -wal, -shm, -journal), lock file and key file

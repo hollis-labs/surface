@@ -5,6 +5,8 @@ One version for the whole of Surface: the registry at the tag, the Go module and
 
 ## Unreleased
 
+## [0.28.9] - 2026-12-01
+
 - Nanite v0.21.0 (was v0.20.0), with libs `agent/chat` v0.4.0 and Substrate at
   6f985c95 (its BOM moves `agent/chat` to v0.4.0 and adds `agent/acp`; the new
   `httphost.frame_ancestors` key is opt-in). Nanite 0.21 refuses to start when a

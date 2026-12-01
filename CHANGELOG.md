@@ -25,6 +25,12 @@ One version for the whole of Surface: the registry at the tag, the Go module and
   (see docs/browser-live.md for when that is safe). Without it, and in any app
   with sign-in, nothing changes: the signed-in owner is required, and the
   same-origin and lease checks always apply.
+- An app's data directory is private to the user that runs it: the
+  directory and its modules/ directories are made 0700 and its databases
+  (with -wal, -shm, -journal) and keys 0600 at every start, whatever the
+  umask. An older, looser install is tightened with a warning per path; one
+  the app cannot tighten stops the start, naming the path, its mode and the
+  fix. `SURFACE_ALLOW_LOOSE_DATA_DIR=1` starts anyway. See docs/architecture.md#data.
 
 ## [0.28.2] - 2026-12-01
 

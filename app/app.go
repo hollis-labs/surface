@@ -19,6 +19,7 @@ import (
 	"os"
 	"os/signal"
 	"path/filepath"
+	"slices"
 	"strings"
 	"syscall"
 
@@ -97,37 +98,49 @@ func Run(ctx context.Context, cfg Config, getenv func(string) string, args []str
 	if err != nil {
 		return err
 	}
-	started, err := boot.StartWith(ctx, cfg.Name, cfg.SubstrateModules, cfg.SubstrateConfigJSON, boot.Options{
-		AfterConfig: func(_ context.Context, app *smodule.App) error {
-			if mkErr := os.MkdirAll(dataDir, 0o700); mkErr != nil {
-				return fmt.Errorf("prepare the data directory %s: %w", dataDir, mkErr)
+	// The data directory is made private (datadir.go) before the database module opens it,
+	// and so after the logging module has started, which reports what was tightened.
+	var dbPath string
+	var keyFiles []string
+	secure := func(context.Context, *smodule.App) error {
+		return newPrivacy(getenv).secureDataDir(dataDir, dbPath, keyFiles)
+	}
+	opts := boot.Options{}
+	if slices.Contains(cfg.SubstrateModules, "database") {
+		opts.Before = map[string]boot.Hook{"database": secure}
+	}
+	opts.AfterConfig = func(ctx context.Context, app *smodule.App) error {
+		// The core database lives in the data directory unless the operator's override
+		// names an absolute path.
+		db := child(app.Config, "database")
+		sq := child(db, "sqlite")
+		if p, _ := sq["path"].(string); !filepath.IsAbs(p) {
+			if p == "" {
+				p = "surface.db"
 			}
-			// The core database lives in the data directory unless the operator's override
-			// names an absolute path.
-			db := child(app.Config, "database")
-			sq := child(db, "sqlite")
-			if p, _ := sq["path"].(string); !filepath.IsAbs(p) {
+			sq["path"] = filepath.Join(dataDir, p)
+		}
+		dbPath, _ = sq["path"].(string)
+		// So does the identity signing key, for an app with sign-in.
+		if id, ok := app.Config["identity"].(map[string]any); ok {
+			if p, _ := id["key_file"].(string); p == "" || !filepath.IsAbs(p) {
 				if p == "" {
-					p = "surface.db"
+					p = "identity-signing.key"
 				}
-				sq["path"] = filepath.Join(dataDir, p)
+				id["key_file"] = filepath.Join(dataDir, p)
 			}
-			// So does the identity signing key, for an app with sign-in.
-			if id, ok := app.Config["identity"].(map[string]any); ok {
-				if p, _ := id["key_file"].(string); p == "" || !filepath.IsAbs(p) {
-					if p == "" {
-						p = "identity-signing.key"
-					}
-					id["key_file"] = filepath.Join(dataDir, p)
-				}
-			}
-			serving.apply(app.Config) // public URL and trusted proxies, for sign-in (https.go)
-			if addr := getenv(envName(cfg.Name) + "_ADDR"); addr != "" {
-				child(app.Config, "httphost")["addr"] = addr
-			}
-			return nil
-		},
-	})
+			keyFiles = append(keyFiles, id["key_file"].(string))
+		}
+		serving.apply(app.Config) // public URL and trusted proxies, for sign-in (https.go)
+		if addr := getenv(envName(cfg.Name) + "_ADDR"); addr != "" {
+			child(app.Config, "httphost")["addr"] = addr
+		}
+		if opts.Before == nil {
+			return secure(ctx, app)
+		}
+		return nil
+	}
+	started, err := boot.StartWith(ctx, cfg.Name, cfg.SubstrateModules, cfg.SubstrateConfigJSON, opts)
 	if err != nil {
 		return err
 	}

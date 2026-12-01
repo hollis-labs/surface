@@ -87,6 +87,16 @@ one. The Interaction Builder is built on exactly this.
 files, recorded per set, so several sets share one database. Remote stores with a cache are a later kind of
 `module.Store`, not a change to this one.
 
+`<data>` is the running user's alone. At every start the app makes `<data>`, `<data>/modules` and each
+`<data>/modules/<id>` mode 0700, and the databases (`*.db` there and in each module's directory, with their
+`-wal`, `-shm` and `-journal` files) and keys (`operator.key`, the identity signing key) 0600. It creates what
+is missing with those modes and does not rely on the umask. An older install left looser is tightened: one
+warning per path, with the path (through a symlink, the path it names) and its old mode. A path the app
+cannot tighten, because another user owns it or the chmod is refused, stops the start with an error that
+names the path, its mode and the `chmod` to run as its owner. `SURFACE_ALLOW_LOOSE_DATA_DIR=1` starts the app
+anyway for a deliberate shared setup: loose paths are then left as they are and logged at warn, and new ones
+are still made private. Other files a module keeps in its directory are the module's to protect.
+
 ## Config
 
 Two different things:

@@ -249,6 +249,8 @@ func (s *Service) openNanite(ctx context.Context, w *wire) (*chatrunner.Runner, 
 			}
 			return meta.AgentDir, nil, nil
 		},
+		// The owner's pinned context's tool allowlist, for each new root turn (turntools.go).
+		TurnTools: s.turnTools(func() bool { return w.nanite != nil && w.nanite.Agent().Capabilities().ToolPolicy }),
 		// The turn's context changes every turn: user_context goes in the turn, so the system
 		// prefix (and the prompt cache) holds. The agent's authored context files stay in
 		// context, in the system prefix.

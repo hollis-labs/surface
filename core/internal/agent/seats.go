@@ -182,6 +182,7 @@ func (s *Service) openSeat(ctx context.Context, w *wire, st *seat) error {
 		// prefix (and the prompt cache) holds. The agent's authored context files stay in
 		// context, in the system prefix.
 		ContextSlot: nanite.SlotUserContext,
+		TurnTools:   s.turnTools(func() bool { return st.runner != nil && st.runner.Agent().Capabilities().ToolPolicy }),
 		Tools:       seatTools(s.runnerTools(), agentRef),
 		Observe: func(ctx context.Context, id string, turn chat.Turn, run chat.Run) error {
 			if w.svc == nil {

@@ -139,10 +139,10 @@ continue using the existing seat-overlay staging behavior.
 
 ## Saved Context definitions
 
-Owner-authored Contexts are stored in the core database. This authoring API saves
-definitions; activation, the Context picker, and runtime enforcement are not wired
-yet. A saved `tools_only` or `delivery` value does not claim an active restriction
-or delivery policy. Existing slots still select the live context below.
+Owner-authored Contexts are stored in the core database. A saved definition does
+nothing until the owner pins it to a conversation (below); there is no Context picker
+yet. Of a pinned context only `tools_only` is applied so far; `delivery` and the other
+fields are not. Existing slots still select the live context below.
 
 - `GET /api/agent/contexts` lists saved definitions; `GET /api/agent/contexts/{name}`
   returns one with its `revision` and `updated_at`.
@@ -151,8 +151,9 @@ or delivery policy. Existing slots still select the live context below.
   and token budget, skills, reflexes, rules, instructions, output style, delivery,
   dispatch, suggest-only clues, icon and color. Supply `revision: ""` to create;
   replacing requires the revision just read. Omitting it is invalid.
-- `DELETE /api/agent/contexts/{name}` takes `{revision, reason}`. A stale write or
-  delete returns 409. Replacements and deletions keep the previous definition in
+- `DELETE /api/agent/contexts/{name}` takes `{revision, reason, force?}`. A stale write or
+  delete returns 409. A context a pin names answers 409 `context_pinned` unless the
+  owner sends `force: true`, which removes its pins in the same transaction. Replacements and deletions keep the previous definition in
   the same database transaction. Recreating a deleted name gets a fresh revision.
 - `GET /api/agent/contexts/{name}/history` reads those backups, newest first.
   To restore one, put its `context` fields with the current revision (or an empty
@@ -163,6 +164,33 @@ or delivery policy. Existing slots still select the live context below.
 including when a standing write grant exists. They require the same revision and
 reason and cannot pin or activate a context. Successful writes publish
 `agent.contexts`; failed or conflicting writes publish nothing.
+
+### Pinning a context (API only)
+
+The owner pins a saved context to one conversation of the embedded agent or of a
+local Nanite seat. These routes answer the owner (the app's own page) only; an agent,
+a reflex or a client from outside gets 403, and no agent tool pins.
+
+- `POST /api/agent/contexts/pin` takes `{context, scope: {kind: "conversation", id}}`
+  and returns the pin `{id, context, scope, lifetime: {kind: "until-unpinned"},
+  origin: "owner", created_at}`. A conversation has one pin; a new one replaces it.
+  Pinning a context that does not exist is 404. Pins are kept in the core database
+  and survive a restart.
+- `DELETE /api/agent/contexts/pin/{id}` removes one.
+- `GET /api/agent/contexts/active?scope=conversation:<id>` returns `{scope, pins,
+  tool_policy}`: the pin and the tool policy the next turn would get.
+
+The pinned context is resolved through libs steer, and its `tools_only` becomes the
+turn's Nanite tool policy: a tool outside it is not offered to the model, and a call
+to one is denied ("tool X is not available in context Y"). `ask_user`,
+`return_result` and `card_ask` stay allowed. A change applies from the next turn; a
+resumed turn keeps the policy it started with. A context without `tools_only` restricts
+nothing.
+
+If the restriction cannot be confirmed (the pin or the context cannot be read, the
+pinned context is gone, the resolved policy is invalid, or the runtime does not
+report tool policy support) the turn is refused with `context_not_applied`: "The tool
+restriction for context X could not be applied. Nothing was sent to the agent."
 
 ## Context slots
 

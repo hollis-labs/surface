@@ -1,5 +1,6 @@
-// Package contextprofile stores the owner's named contexts. It owns persistence,
-// revision checks and backups; activation and tool enforcement belong to the host.
+// Package contextprofile stores the owner's named contexts and their pins. It owns
+// persistence, revision checks and backups; resolution and tool enforcement belong to
+// the host.
 package contextprofile
 
 import (
@@ -138,7 +139,9 @@ func (s *Store) Put(ctx context.Context, p steer.Preset, revision, reason string
 	return out, nil
 }
 
-func (s *Store) Delete(ctx context.Context, name, revision, reason string) error {
+// Delete removes a context. A context a pin names is refused with ErrPinned unless
+// force, which removes its pins in the same transaction.
+func (s *Store) Delete(ctx context.Context, name, revision, reason string, force bool) error {
 	if revision == "" || strings.TrimSpace(reason) == "" {
 		return fmt.Errorf("%w: revision and reason are required", ErrInvalid)
 	}
@@ -152,6 +155,9 @@ func (s *Store) Delete(ctx context.Context, name, revision, reason string) error
 	}
 	result, err := tx.ExecContext(ctx, `DELETE FROM agent_contexts WHERE name = ? AND revision = ?`, name, revision)
 	if err = changed(result, err); err != nil {
+		return err
+	}
+	if err = unpinned(ctx, tx, name, force); err != nil {
 		return err
 	}
 	return tx.Commit()

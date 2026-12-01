@@ -5,6 +5,8 @@ One version for the whole of Surface: the registry at the tag, the Go module and
 
 ## Unreleased
 
+## [0.28.5] - 2026-12-01
+
 - Approvals: Gatecrasher review batches (gate v1 `type: "review"` cards) are shown as
   the module's own card, `approvals.review`: a header (risk, tier, source, kind, who
   asked, summary, expiry) and the items, each approved or rejected on its own, an

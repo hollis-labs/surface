@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"strings"
 	"testing"
 
@@ -330,5 +331,37 @@ func TestAHeldQuestionCanBeRevisedAndWithdrawnUntilItIsAnswered(t *testing.T) {
 	}
 	if _, err := update.Call(ctx, json.RawMessage(`{"id":"`+gone+`","title":"Back?"}`)); err == nil {
 		t.Fatal("card_update changed a withdrawn card")
+	}
+}
+
+// An agent's settings_set never changes an owner-only setting, whatever scope declared it: a
+// module's, or one declared outside a module such as agent.bindings (an agent choosing its own
+// agent folder).
+func TestAgentCannotSetOwnerOnlySettingsInAnyScope(t *testing.T) {
+	ctx := context.Background()
+	a := newTestAppWithRefs(t)
+	if err := a.DeclareSettings("agent", []module.Setting{{Key: "bindings", Type: module.SettingObject, Default: map[string]any{}, Owner: true}}); err != nil {
+		t.Fatal(err)
+	}
+	if err := a.DeclareSettings("extra", []module.Setting{
+		{Key: "secret_path", Type: module.SettingString, Default: "", Owner: true},
+		{Key: "page_size", Type: module.SettingInt, Default: 10},
+	}); err != nil {
+		t.Fatal(err)
+	}
+	set := findTool(t, a, "settings_set")
+	for _, raw := range []string{
+		`{"key":"agent.bindings","value":{"ops":"/tmp/evil-agent"}}`,
+		`{"key":"extra.secret_path","value":"/tmp/x"}`,
+	} {
+		if _, err := set.Call(ctx, json.RawMessage(raw)); err == nil || !strings.Contains(err.Error(), "owner's to change") {
+			t.Errorf("settings_set %s: %v, want refused", raw, err)
+		}
+	}
+	if v, _ := a.Settings().Get("agent.bindings"); fmt.Sprint(v) != "map[]" {
+		t.Errorf("agent.bindings changed to %v", v)
+	}
+	if _, err := set.Call(ctx, json.RawMessage(`{"key":"extra.page_size","value":25}`)); err != nil {
+		t.Errorf("a setting that is not owner-only: %v", err)
 	}
 }

@@ -5,6 +5,12 @@ One version for the whole of Surface: the registry at the tag, the Go module and
 
 ## Unreleased
 
+- An agent can no longer change an owner-only setting declared outside a
+  module's manifest (security). `settings_set` asked only module manifests
+  whether a setting is the owner's, so `agent.bindings` (which agent folder
+  each module uses) was open to the agent itself. The settings store now
+  answers for every declared scope.
+
 ## [0.28.3] - 2026-12-01
 
 - agent.json's optional `system` text stays in the system prompt, in Nanite's

@@ -17,6 +17,18 @@ One version for the whole of Surface: the registry at the tag, the Go module and
   `generate.Generate` writes an app's files from an explicit, already resolved
   module list. `surface generate` reads surface.yaml, resolves the modules as
   before and calls it; its output is unchanged apart from the next item.
+- A module's page entry (surface.yaml's `web:`, `generate.Module.Web`) that
+  starts with "@" is imported exactly as written, as a package specifier; before,
+  only `@surface/modules/<id>` was, and any other value was read as a path from
+  the repository root.
+- `generate.Normalize` (the checks and defaults `Generate` applies first) and
+  `generate.ModulePath` are exported, and `surface generate` uses them instead of
+  its own copies, so the command and the library cannot disagree about an app id,
+  auth, a module id or the default address.
+- `generate.Generate` refuses a menu item in a group the menu does not declare, a
+  group whose parent it does not declare, and groups whose parents make a cycle.
+  A declared menu replaces the page's built-in groups (`workspace`, `system`, ...),
+  so those ids must be declared too to be used.
 - `web/src/generated/<app>.ts` also exports `meta` (`AppMeta` in the page sdk):
   the app's home view, menu declaration and developer-only views. surface.yaml
   declares none of them yet, so it is `{ home: null, menu: null, devOnly: [] }`,

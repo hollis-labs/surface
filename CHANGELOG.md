@@ -31,6 +31,11 @@ One version for the whole of Surface: the registry at the tag, the Go module and
   umask. An older, looser install is tightened with a warning per path; one
   the app cannot tighten stops the start, naming the path, its mode and the
   fix. `SURFACE_ALLOW_LOOSE_DATA_DIR=1` starts anyway. See docs/architecture.md#data.
+  **What deployers see on upgrade:** an install made with the usual umask (a 0755
+  or 0775 data directory, 0644 databases) starts normally and logs one
+  `data path was readable by others than its owner; made private` warning per
+  path it tightened, once. Nothing to do. Only a path owned by another user, or a
+  read-only file system, stops the start, with the path and the command to fix it.
 
 ## [0.28.2] - 2026-12-01
 

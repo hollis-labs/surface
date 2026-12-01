@@ -150,6 +150,30 @@ func TestLooseDataDirIsTightened(t *testing.T) {
 	}
 }
 
+// An install made before this change, with the umask most systems use (022): a 0755 data
+// directory with 0644 databases and keys. Upgrading tightens it in place and starts.
+func TestUpgradeFrom0755IsTightened(t *testing.T) {
+	p, logs := testPrivacy(t)
+	dir := filepath.Join(t.TempDir(), "app")
+	mkdir(t, dir, 0o755)
+	mkdir(t, filepath.Join(dir, "modules"), 0o755)
+	db := filepath.Join(dir, "surface.db")
+	key := filepath.Join(dir, operatorKeyFile)
+	write(t, db, 0o644)
+	write(t, key, 0o644)
+
+	if err := p.secureDataDir(dir, db, nil); err != nil {
+		t.Fatalf("an upgrade from 0755 must start: %v", err)
+	}
+	wantMode(t, dir, 0o700)
+	wantMode(t, filepath.Join(dir, "modules"), 0o700)
+	wantMode(t, db, 0o600)
+	wantMode(t, key, 0o600)
+	if !strings.Contains(logs.String(), "path="+dir+" mode=0755") {
+		t.Errorf("the warning does not name the old 0755 mode:\n%s", logs)
+	}
+}
+
 func TestUnfixableDataDirRefusesToStart(t *testing.T) {
 	for _, tc := range []struct {
 		name string

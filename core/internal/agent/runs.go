@@ -44,6 +44,8 @@ type watchedRunner struct {
 	// log keeps the run log (nil: none); model is the app's configured model, for the log.
 	log   *runLog
 	model string
+	// agent is who runs on this runner, for the log: the app's name, or "seat.<id>".
+	agent string
 	event func(string, chatstream.Event)
 	// replaced is the runner's own Replaced signal merged with the app's: at start, the
 	// agent's side is new, so every attachment and lease from before is void (relaunched).
@@ -83,7 +85,7 @@ func (w watchedRunner) Start(ctx context.Context, turn chat.Turn) (chat.Run, err
 		return nil, err
 	}
 	w.started(turn.RunID)
-	c := w.log.begin(turn.RunID, w.model)
+	c := w.log.begin(turn.RunID, w.model, w.agent)
 	log := w.log
 	ended := func(id, status, reason string) {
 		log.end(c, status, reason)
@@ -147,12 +149,13 @@ func firstOf(a, b string) string {
 	return b
 }
 
-// watchWireRun gives runner-initiated recovery and notice runs the same bus and log hooks.
-func (s *Service) watchWireRun(turn chat.Turn, run chat.Run) chat.Run {
+// watchWireRun gives runner-initiated recovery and notice runs the same bus and log hooks;
+// agent and model are the runner's, for the log.
+func (s *Service) watchWireRun(turn chat.Turn, run chat.Run, agent, model string) chat.Run {
 	if turn.RunID == "" {
 		return watchedRun{Run: run, event: s.wireEvent, conversation: turn.ConversationID, ended: func(string, string, string) {}}
 	}
-	c := s.runs.begin(turn.RunID, s.cfg.Model)
+	c := s.runs.begin(turn.RunID, model, agent)
 	if turn.RunID != "" {
 		s.runStarted(turn.RunID)
 	}

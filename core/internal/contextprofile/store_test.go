@@ -54,7 +54,7 @@ func TestRevisionChecksAndBackupsSurviveReopen(t *testing.T) {
 	if _, err = s.Put(ctx, first.Preset, first.Revision, "stale edit"); !errors.Is(err, ErrConflict) {
 		t.Fatalf("stale edit: %v", err)
 	}
-	if err = s.Delete(ctx, p.Name, first.Revision, "stale delete"); !errors.Is(err, ErrConflict) {
+	if err = s.Delete(ctx, p.Name, first.Revision, "stale delete", false); !errors.Is(err, ErrConflict) {
 		t.Fatalf("stale delete: %v", err)
 	}
 	s, err = Open(ctx, db)
@@ -65,7 +65,7 @@ func TestRevisionChecksAndBackupsSurviveReopen(t *testing.T) {
 	if err != nil || !reflect.DeepEqual(got, second) {
 		t.Fatalf("reopened context: %+v, %v", got, err)
 	}
-	if err = s.Delete(ctx, p.Name, second.Revision, "remove"); err != nil {
+	if err = s.Delete(ctx, p.Name, second.Revision, "remove", false); err != nil {
 		t.Fatal(err)
 	}
 	if _, err = s.Get(ctx, p.Name); !errors.Is(err, ErrNotFound) {
@@ -85,7 +85,7 @@ func TestRevisionChecksAndBackupsSurviveReopen(t *testing.T) {
 	if third.Revision == second.Revision {
 		t.Fatal("recreation reused revision")
 	}
-	if err = s.Delete(ctx, p.Name, second.Revision, "old client"); !errors.Is(err, ErrConflict) {
+	if err = s.Delete(ctx, p.Name, second.Revision, "old client", false); !errors.Is(err, ErrConflict) {
 		t.Fatalf("old token deleted recreated record: %v", err)
 	}
 }

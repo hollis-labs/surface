@@ -5,6 +5,7 @@ One version for the whole of Surface: the registry at the tag, the Go module and
 
 ## Unreleased
 
+## [0.28.8] - 2026-12-01
 - Cards: stacked pop-ups share the stack height, so a long card under another pop-up keeps its header and actions in view (its body scrolls).
 
 - `/api/open/<kind>/<id>` (and so `/o/<kind>/<id>`) takes a reference kind's written forms, such as a GitHub URL, `owner/repo#n` or a repo shortcut, and opens the canonical id, as Cite's resolve does.

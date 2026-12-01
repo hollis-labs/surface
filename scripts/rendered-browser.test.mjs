@@ -52,3 +52,40 @@ test("stopAndRemove stops a detached process's whole group, so nothing writes in
   assert.notEqual(browser.exitCode ?? browser.signalCode, null, "the main process has exited")
   assert.equal(existsSync(dir), false, "the directory is gone and nothing wrote it back")
 })
+
+test("navigate waits for the page to load, and returns at once for a fragment change", async (t) => {
+  const { existsSync, mkdtempSync } = await import("node:fs")
+  const { spawn } = await import("node:child_process")
+  const { tmpdir } = await import("node:os")
+  const { join } = await import("node:path")
+  const { stopAndRemove } = await import("./rendered-browser.mjs")
+  const chrome = process.env.CHROME || ["/usr/bin/google-chrome", "/usr/bin/chromium"].find(existsSync)
+  if (!chrome) return t.skip("no Chrome")
+  // The page's load event waits for an image the server answers after 800 ms.
+  const port = await freePort()
+  const server = createServer((req, res) => {
+    if (req.url.startsWith("/slow.png")) return setTimeout(() => res.end(), 800)
+    res.setHeader("Content-Type", "text/html")
+    res.end('<!doctype html><title>t</title><img src="/slow.png">')
+  })
+  await new Promise((r) => server.listen(port, "127.0.0.1", r))
+  const cdp = await freePort()
+  const dir = mkdtempSync(join(tmpdir(), "surface-nav-"))
+  const browser = spawn(chrome, ["--headless=new", "--no-sandbox", "--disable-gpu", "--no-first-run", `--remote-debugging-port=${cdp}`, `--user-data-dir=${join(dir, "chrome")}`, "about:blank"], { stdio: "ignore", detached: true })
+  try {
+    const page = await openPage(cdp)
+    await page.send("Page.enable")
+    const started = Date.now()
+    await page.navigate(`http://127.0.0.1:${port}/`)
+    assert.ok(Date.now() - started >= 700, "returned before the load event")
+    assert.equal(await page.evaluate("document.readyState"), "complete")
+    const hashed = Date.now()
+    await page.navigate(`http://127.0.0.1:${port}/#section`)
+    assert.ok(Date.now() - hashed < 2000, "a fragment change waited for a load event")
+    assert.equal(await page.evaluate("location.hash"), "#section")
+    page.close()
+  } finally {
+    server.close()
+    await stopAndRemove([browser], dir)
+  }
+})

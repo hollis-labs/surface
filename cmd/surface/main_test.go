@@ -1,12 +1,15 @@
 package main
 
 import (
+	"context"
 	"go/parser"
 	"go/token"
 	"os"
 	"path/filepath"
 	"strconv"
 	"testing"
+
+	gen "github.com/hollis-labs/surface/generate"
 )
 
 // repo writes a repository with go.mod, a local module modules/start (so load needs no go
@@ -61,13 +64,20 @@ func TestLoadAppPackage(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			if a.pkg != tc.pkg || a.rel != tc.rel {
-				t.Errorf("pkg, rel = %q, %q; want %q, %q", a.pkg, a.rel, tc.pkg, tc.rel)
+			if a.rel != tc.rel {
+				t.Errorf("rel = %q; want %q", a.rel, tc.rel)
 			}
 			if got := a.Modules[0].Import; got != "example.com/acme/modules/start" {
 				t.Errorf("module import = %q", got)
 			}
-			if got, want := webuiImport(t, mainSource(a)), tc.pkg+"/webui"; got != want {
+			if err = gen.Generate(context.Background(), a.root, a.dir, a.spec(), gen.Options{SkipSubstrate: true}); err != nil {
+				t.Fatal(err)
+			}
+			src, err := os.ReadFile(filepath.Join(a.dir, "main.go")) //nolint:gosec // the test's own temporary directory
+			if err != nil {
+				t.Fatal(err)
+			}
+			if got, want := webuiImport(t, string(src)), tc.pkg+"/webui"; got != want {
 				t.Errorf("main.go imports %q, want %q", got, want)
 			}
 		})

@@ -6,6 +6,9 @@ One version for the whole of Surface: the registry at the tag, the Go module and
 ## Unreleased
 
 - Test: a steering replay (`core/internal/agent/steer_replay_test.go`, in CI) sends 38 synthetic turns on the Nanite wire and checks each turn's slot, slots, why, route and fired reflexes against a golden file; `-update` rewrites it.
+
+## [0.28.7] - 2026-12-01
+
 - Fix: the Requests window asks only the sources the app has. Seat approvals are the chat
   module's and proposals the align module's; an app without one (Gatecrasher composes
   only approvals) no longer asks for it, so it no longer shows "Could not load Seat

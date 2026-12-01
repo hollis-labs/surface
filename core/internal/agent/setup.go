@@ -34,7 +34,7 @@ func (s *Service) SetupProblem() string {
 
 // keyFileProblem says why the key file cannot be used, or "".
 func keyFileProblem(path string) string {
-	info, err := os.Stat(path)
+	info, err := os.Stat(path) // #nosec G703 -- the key file path is the operator's own config
 	switch {
 	case errors.Is(err, fs.ErrNotExist):
 		return fmt.Sprintf("The key file %s does not exist.", path)

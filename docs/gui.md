@@ -209,4 +209,4 @@ The standing design direction is **[`docs/taste.md`](taste.md)** (*Surface taste
    - **Contained in-module navigation** when clicking items inside a module (modifier-click or pop-out icon opens a new window).
    - **Slide-over `<CiteDrawer />`** opened via the `"View"` action on Cite hover cards (auto-closing the hover card, with boot-time `initCite()` prefetching to prevent layout shift).
    - **Reusable `<ObjectActionsMenu />`** on every referenceable object.
-   - **Workflow Golden Samples (`surface.workflows`)** demonstrating "Show, Don't Tell" architecture exploration, guided repo/prior-art review sessions, and staged fleet operations pipelines.
+   - **Workflow samples (`surface.workflows`, developer-only)** demonstrating "Show, Don't Tell" architecture exploration, guided repo/prior-art review sessions, and staged fleet operations pipelines.

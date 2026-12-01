@@ -74,6 +74,12 @@ One version for the whole of Surface: the registry at the tag, the Go module and
   and icons in a snapshot are dropped (that editor could not rename, so a
   difference is the app's), as are groups the snapshot copied from the page's
   defaults and views the old fallback had put at the top level.
+- The core's workflow samples view (`surface.workflows`) is titled "Workflow
+  samples" and is developer-only, like the Components gallery: with developer mode
+  off it is not in the menu, its pins or the palette, and it still opens by
+  command and link. Its default pin is labelled "Workflow samples". The workflows
+  module's own view keeps the title "Workflows", so the two are no longer two
+  "Workflows" entries.
 - With developer mode off, the palette also leaves out the commands of a module
   whose views are all developer-only ("Terminal: open" as well as "Open Terminal"
   when the app lists `terminal` in `meta.devOnly`). They still run by shortcut,

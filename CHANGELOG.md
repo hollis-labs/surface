@@ -5,20 +5,6 @@ One version for the whole of Surface: the registry at the tag, the Go module and
 
 ## Unreleased
 
-- Agent: local Nanite seats are covered end to end. A seat's own `.mcp.json` servers
-  run in-process (its tools are in the seat's catalog only, as `mcp__<server>__<tool>`),
-  a `kind: stable` seat (`lifetime: on-demand`, `seat_id`) opens and answers like an
-  embedded one, and a stable seat set up wrong is listed with agentdir's reason and not
-  opened. A seat tool that asks first is answered in chat through the conversation's
-  approval request, as the embedded agent's are; denied, it does not run. Each run in
-  the run log now names its agent (`agent`: the app's name or `seat.<id>`; new
-  `agent_runs.agent` column), `GET /api/agent/runs?agent=seat.<id>` keeps one agent's,
-  `GET /api/agent/seats` gives each seat's `usage` (turns and tokens), and the agent
-  inspector's Usage & Runs list marks a seat's runs. Seats stay off unless a seats
-  folder is configured.
-
-## [0.28.6] - 2026-12-01
-
 - Fix: the Requests window asks only the sources the app has. Seat approvals are the chat
   module's and proposals the align module's; an app without one (Gatecrasher composes
   only approvals) no longer asks for it, so it no longer shows "Could not load Seat
@@ -51,6 +37,20 @@ One version for the whole of Surface: the registry at the tag, the Go module and
     Requests' focus and Work-through views at 1280x720 and 390x844, dark and light: the
     header and Submit are in view and the body scrolls; Esc, the X and a click outside
     close it, focus returns, and the card is still pending.
+- Agent: local Nanite seats are covered end to end. A seat's own `.mcp.json` servers
+  run in-process (its tools are in the seat's catalog only, as `mcp__<server>__<tool>`),
+  a `kind: stable` seat (`lifetime: on-demand`, `seat_id`) opens and answers like an
+  embedded one, and a stable seat set up wrong is listed with agentdir's reason and not
+  opened. A seat tool that asks first is answered in chat through the conversation's
+  approval request, as the embedded agent's are; denied, it does not run. Each run in
+  the run log now names its agent (`agent`: the app's name or `seat.<id>`; new
+  `agent_runs.agent` column), `GET /api/agent/runs?agent=seat.<id>` keeps one agent's,
+  `GET /api/agent/seats` gives each seat's `usage` (turns and tokens), and the agent
+  inspector's Usage & Runs list marks a seat's runs. Seats stay off unless a seats
+  folder is configured.
+
+## [0.28.6] - 2026-12-01
+
 - With sign-in on, `GET /api/version` answers without a credential, like
   `/healthz`: the build's version, revision, Surface versions, theme hash and
   asset status, no secret. A tool that only reads versions (the App Manager)

@@ -5,6 +5,12 @@ One version for the whole of Surface: the registry at the tag, the Go module and
 
 ## Unreleased
 
+- Files also refuses sign-in files (security): under a dot-directory,
+  `auth.json` and `auth-*`, `auth_*`, `auth.*` JSON, `auth.toml`, `auth.yaml`,
+  and any name with "oauth" in it (`~/.codex/auth.json`,
+  `~/.gemini/oauth_creds.json`), and the desktop keyrings
+  (`~/.local/share/keyrings`). A test checks every guard pattern is valid, since
+  an invalid one never matches.
 - The agent's per-turn context (what is in front, the slot, notes, top of mind)
   now goes in the turn through Nanite's `user_context` slot instead of the
   system prompt, so the system prompt stays the same from turn to turn and the

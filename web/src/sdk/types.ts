@@ -64,7 +64,7 @@ export interface Desk {
 
 /** Calls to the module's own routes: path is relative to /api/m/<module>/. */
 export interface ModuleAPI {
-  get<T = unknown>(path: string): Promise<T>
+  get<T = unknown>(path: string, options?: { signal?: AbortSignal }): Promise<T>
   post<T = unknown>(path: string, body?: unknown): Promise<T>
   put<T = unknown>(path: string, body?: unknown): Promise<T>
   del<T = unknown>(path: string): Promise<T>
@@ -113,6 +113,8 @@ export interface CardProps {
 
 /** A module's web entry. */
 export interface ModuleWeb {
+  /** Optional sources for the core Requests queue, bound to this module’s API. */
+  requestSources?: readonly import("./requests").RequestSourceDefinition[]
   /** By Render.Entry. */
   views: Record<string, ComponentType<ViewProps>>
   /** Renderers for card kinds of the module's own, by kind (version 1), or "kind@version". */

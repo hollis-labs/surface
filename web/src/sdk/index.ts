@@ -65,6 +65,16 @@ export {
   toggleObjectPin,
   useObjectActions,
 } from "./objectActions"
+export type {
+  RequestAction,
+  RequestCategory,
+  RequestItem,
+  RequestRenderProps,
+  RequestSourceContext,
+  RequestSourceDefinition,
+  RequestSourceSession,
+} from "./requests"
+export { requestAge } from "./requests"
 export { ApiError, setSetting } from "./runtime"
 export * from "./types"
 export { isOwnerTyping } from "./typing"

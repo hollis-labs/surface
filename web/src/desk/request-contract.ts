@@ -1,10 +1,9 @@
+import type { RequestItem } from "../sdk/requests"
+
 /** Informational cards never ask for an answer; the registry renderer owns all card answers. */
 export function isRequestCard(card: { kind: string }): boolean {
   return !["info", "error", "progress", "plan"].includes(card.kind)
 }
-
-/** The owning Align store accepts these terminal states, not UI action verbs. */
-export type AlignDecision = "approved" | "changes_requested" | "parked"
 
 /** Which Gatecrasher approval a card is: the approvals module puts `gate` in every card it shows. */
 export interface GateInfo {
@@ -60,4 +59,13 @@ export function matchesGate(card: { payload?: Record<string, unknown> } | undefi
 export function bulkExcluded(card?: { kind: string; payload?: Record<string, unknown> }): boolean {
   if (!card) return false
   return card.kind === "approvals.review" || gateOf(card)?.tier === "critical"
+}
+
+/** Bulk is explicit capability, then subject to the queue's existing approval exclusions. */
+export function bulkApprovalAction(item: RequestItem & { card?: { kind: string; payload?: Record<string, unknown> } }) {
+  if (item.done || item.category !== "approval" || item.held || !item.bulkAction || bulkExcluded(item.card))
+    return undefined
+  if (item.risk === "high" || item.risk === "critical" || item.card?.payload?.danger === true) return undefined
+  const action = item.actions.find((action) => action.id === item.bulkAction)
+  return action && !action.danger ? action : undefined
 }

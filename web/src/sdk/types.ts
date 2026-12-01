@@ -122,6 +122,51 @@ export interface ModuleWeb {
   overlay?: ComponentType<{ api: ModuleAPI }>
 }
 
+/** A group of the app's menu (generate.MenuGroup). `parent` is another group's id. */
+export interface AppMenuGroup {
+  id: string
+  title: string
+  parent?: string
+  order: number
+}
+
+/** Where the app's menu places a view (generate.MenuItem). `group` is a group's id; absent is the top level. */
+export interface AppMenuItem {
+  view: string
+  group?: string
+  order: number
+  hidden?: boolean
+  title?: string
+}
+
+/** A pinned entry of the app's menu (generate.MenuPin): a view opened with `args`. */
+export interface AppMenuPin {
+  view: string
+  args?: Record<string, unknown>
+  icon?: string
+  label?: string
+}
+
+/** The app's declaration of its desk menu (generate.Menu). */
+export interface AppMenu {
+  groups: AppMenuGroup[]
+  items: AppMenuItem[]
+  pins: AppMenuPin[]
+}
+
+/**
+ * The app's metadata, as its generated module list exports it (`meta` in src/generated/<app>.ts,
+ * written by `surface generate` or the generate package).
+ */
+export interface AppMeta {
+  /** The view opened on an empty desk; null when the app names none. */
+  home: string | null
+  /** The app's menu; null when the app declares none, and the page keeps its defaults. */
+  menu: AppMenu | null
+  /** The ids of views shown only in developer mode. */
+  devOnly: string[]
+}
+
 /** A mark (module.Mark). */
 export interface Mark {
   id: string

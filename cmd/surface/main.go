@@ -3,23 +3,27 @@
 // A Surface app is a directory with a surface.yaml: the app's name, the modules it is made
 // of and where it listens. From it `surface generate` writes the Substrate manifest and
 // wiring, the Surface wiring (which modules are compiled in, and in what order), a main
-// and the page's module list; `surface build` then builds the page and the binary.
+// and the page's module list; `surface build` then builds the page and the binary. The
+// writing is the generate package's (github.com/hollis-labs/surface/generate); this command
+// reads surface.yaml and resolves each module for it.
 //
 //	surface generate -f examples/demo/surface.yaml
 //	surface build    -f examples/demo/surface.yaml
 package main
 
 import (
+	"context"
 	"errors"
 	"flag"
 	"fmt"
 	"os"
 	"os/exec"
 	"path/filepath"
-	"regexp"
 	"strings"
 
 	"gopkg.in/yaml.v3"
+
+	gen "github.com/hollis-labs/surface/generate"
 )
 
 // manifest is surface.yaml.
@@ -64,8 +68,6 @@ func (m *moduleRef) UnmarshalYAML(n *yaml.Node) error {
 	return n.Decode((*plain)(m))
 }
 
-var idRe = regexp.MustCompile(`^[a-z][a-z0-9-]{0,39}$`)
-
 const surfaceModule = "github.com/hollis-labs/surface"
 
 func main() {
@@ -102,7 +104,6 @@ type app struct {
 	manifest
 	dir  string // the app's directory
 	root string // the repository root (where go.mod is)
-	pkg  string // the app's Go import path
 	rel  string // the app's directory, relative to the root
 }
 
@@ -117,7 +118,7 @@ func load(file string) (*app, error) {
 	if err = dec.Decode(&m); err != nil {
 		return nil, fmt.Errorf("%s: %w", file, err)
 	}
-	if !idRe.MatchString(m.App) {
+	if !gen.ValidID(m.App) {
 		return nil, fmt.Errorf("%s: app must be lower case letters, digits and dashes", file)
 	}
 	if m.Title == "" {
@@ -163,11 +164,11 @@ func load(file string) (*app, error) {
 		}
 	}
 	rel, _ := filepath.Rel(root, dir)
-	a := &app{manifest: m, dir: dir, root: root, pkg: appPackage(modPath, filepath.ToSlash(rel)), rel: filepath.ToSlash(rel)}
+	a := &app{manifest: m, dir: dir, root: root, rel: filepath.ToSlash(rel)}
 	seen := map[string]bool{}
 	for i := range a.Modules {
 		r := &a.Modules[i]
-		if !idRe.MatchString(r.ID) {
+		if !gen.ValidID(r.ID) {
 			return nil, fmt.Errorf("%s: module id %q is not valid", file, r.ID)
 		}
 		if seen[r.ID] {
@@ -197,15 +198,6 @@ func load(file string) (*app, error) {
 		}
 	}
 	return a, nil
-}
-
-// appPackage is the Go import path of the app's directory: the module path itself when
-// surface.yaml sits beside go.mod (rel "."), never "<module>/.".
-func appPackage(modPath, rel string) string {
-	if rel == "." || rel == "" {
-		return modPath
-	}
-	return modPath + "/" + rel
 }
 
 // surfaceDir is where the Surface module the app requires is on disk (the Go module cache, or a
@@ -244,177 +236,35 @@ func surfaceDir(root string) (string, error) {
 	return d, nil
 }
 
-func write(path, body string) error {
-	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil { //nolint:gosec // source directories in the developer's repository
-		return err
-	}
-	if old, err := os.ReadFile(path); err == nil && string(old) == body { //nolint:gosec // a generated file inside the app's directory
-		return nil
-	}
-	return os.WriteFile(path, []byte(body), 0o644) //nolint:gosec // generated source files are world-readable like the rest of the repository
-}
-
 func run(dir string, name string, args ...string) error {
 	c := exec.Command(name, args...) //nolint:gosec // only go, npm and npx, with fixed arguments
 	c.Dir, c.Stdout, c.Stderr = dir, os.Stdout, os.Stderr
 	return c.Run()
 }
 
-// generate writes everything that follows from surface.yaml.
+// generate writes everything that follows from surface.yaml: it resolves the modules (load)
+// and hands the app to the generate package.
 func generate(file string) (*app, error) {
 	a, err := load(file)
 	if err != nil {
 		return nil, err
 	}
-	logging := a.Log
-	if logging == nil {
-		logging = map[string]any{"level": "info", "format": "text"}
-	}
-	subModules := []string{"database", "cli"}
-	subConfig := map[string]any{
-		"logging":  logging,
-		"httphost": map[string]any{"addr": a.Addr},
-		// Relative: the binary joins it onto the app's data directory at boot.
-		"database": map[string]any{"sqlite": map[string]any{"path": "surface.db"}},
-	}
-	if a.Auth == "identity" {
-		subModules = append(subModules, "auth", "identity")
-		subConfig["auth"] = map[string]any{"mode": "enforce"}
-		// key_file is relative, joined onto the data directory at boot like the database.
-		subConfig["identity"] = map[string]any{"key_file": "identity-signing.key", "setup": "offline"}
-	}
-	sub := map[string]any{
-		"app": a.App, "variant": "app-host", "profiles": []string{"minimal"},
-		"modules": map[string]any{"add": subModules},
-		"config":  subConfig,
-	}
-	y, err := yaml.Marshal(sub)
+	err = gen.Generate(context.Background(), a.root, a.dir, a.spec(), gen.Options{Stdout: os.Stdout, Stderr: os.Stderr})
 	if err != nil {
-		return nil, err
-	}
-	if err := write(filepath.Join(a.dir, "substrate.yaml"),
-		"# Generated by `surface generate` from surface.yaml; DO NOT EDIT.\n# Substrate supplies the shell (config, logging, health, HTTP host, database, CLI skeleton).\n# The app's own settings are not here: they live in its database and change live.\n"+string(y)); err != nil {
-		return nil, err
-	}
-	if err := run(a.root, "go", "run", "github.com/hollis-labs/substrate/cmd/substrate", "generate", "-f", filepath.Join(a.dir, "substrate.yaml")); err != nil {
-		return nil, fmt.Errorf("substrate generate: %w", err)
-	}
-
-	var imports, ids strings.Builder
-	for _, r := range a.Modules {
-		fmt.Fprintf(&imports, "\t_ %q\n", r.Import)
-		fmt.Fprintf(&ids, "%q, ", r.ID)
-	}
-	wiring := fmt.Sprintf(`// Code generated by surface from surface.yaml; DO NOT EDIT.
-
-package main
-
-import (
-%s)
-
-const (
-	surfaceApp   = %q
-	surfaceTitle = %q
-	surfaceAuth  = %q
-)
-
-// surfaceModules is the start order.
-var surfaceModules = []string{%s}
-`, imports.String(), a.App, a.Title, a.Auth, strings.TrimSuffix(ids.String(), ", "))
-	if err := write(filepath.Join(a.dir, "surface_wiring.go"), wiring); err != nil {
-		return nil, err
-	}
-
-	mainGo := mainSource(a)
-	if err := write(filepath.Join(a.dir, "main.go"), mainGo); err != nil {
-		return nil, err
-	}
-	embed := `// Code generated by surface from surface.yaml; DO NOT EDIT.
-
-// Package webui embeds the app's built page (dist/).
-package webui
-
-import (
-	"embed"
-	"io/fs"
-)
-
-//go:embed all:dist
-var embedded embed.FS
-
-// Assets returns the built page rooted at dist/, or nil when the page was not built: an
-// unbuilt tree holds only dist/.gitkeep, which still compiles.
-func Assets() (fs.FS, error) {
-	sub, err := fs.Sub(embedded, "dist")
-	if err != nil {
-		return nil, err
-	}
-	if _, err := fs.Stat(sub, "index.html"); err != nil {
-		return nil, nil
-	}
-	return sub, nil
-}
-`
-	if err := write(filepath.Join(a.dir, "webui", "embed.go"), embed); err != nil {
-		return nil, err
-	}
-	keep := filepath.Join(a.dir, "webui", "dist", ".gitkeep")
-	if _, err := os.Stat(keep); err != nil { //nolint:gosec // a generated file inside the app's directory
-		if err := write(keep, ""); err != nil {
-			return nil, err
-		}
-	}
-
-	// The page's side: which modules' views are compiled into this app's page.
-	var web strings.Builder
-	web.WriteString("// Code generated by surface from surface.yaml; DO NOT EDIT.\nimport type { ModuleWeb } from \"@hollis-labs/surface-page/sdk\"\n")
-	var entries []string
-	genDir := filepath.Join(a.root, "web", "src", "generated")
-	for i, r := range a.Modules {
-		if r.Web == "" {
-			continue
-		}
-		spec := r.Web
-		if !strings.HasPrefix(spec, surfaceSpecifier) {
-			rel, err := filepath.Rel(genDir, filepath.Join(a.root, strings.TrimSuffix(r.Web, filepath.Ext(r.Web))))
-			if err != nil {
-				return nil, err
-			}
-			spec = filepath.ToSlash(rel)
-		}
-		fmt.Fprintf(&web, "import m%d from %q\n", i, spec)
-		entries = append(entries, fmt.Sprintf("  %q: m%d,", r.ID, i))
-	}
-	fmt.Fprintf(&web, "\nexport const app = { name: %q, title: %q }\n\nexport const modules: Record<string, ModuleWeb> = {\n%s\n}\n", a.App, a.Title, strings.Join(entries, "\n"))
-	if err := write(filepath.Join(genDir, a.App+".ts"), web.String()); err != nil {
-		return nil, err
+		return nil, fmt.Errorf("%s: %w", file, err)
 	}
 	fmt.Printf("generated %s: %d modules\n", a.App, len(a.Modules))
 	return a, nil
 }
 
-// mainSource is the app's generated main.go: it imports the app's own webui package.
-func mainSource(a *app) string {
-	return fmt.Sprintf(`// Code generated by surface from surface.yaml; DO NOT EDIT.
-
-// Command %s is a Surface app: the Surface core plus the modules surface.yaml lists.
-package main
-
-import (
-	"github.com/hollis-labs/surface/app"
-
-	"%s/webui"
-)
-
-func main() {
-	assets, _ := webui.Assets()
-	app.Main(app.Config{
-		Name: surfaceApp, Title: surfaceTitle, Modules: surfaceModules, Auth: surfaceAuth,
-		SubstrateModules: substrateModules, SubstrateConfigJSON: substrateConfigJSON,
-		Assets: assets,
-	})
-}
-`, a.App, a.pkg)
+// spec is the app as the generate package takes it: surface.yaml's fields with every module
+// resolved. surface.yaml declares no app metadata, so the page keeps its defaults.
+func (a *app) spec() gen.App {
+	mods := make([]gen.Module, len(a.Modules))
+	for i, r := range a.Modules {
+		mods[i] = gen.Module{ID: r.ID, Import: r.Import, Web: r.Web}
+	}
+	return gen.App{Name: a.App, Title: a.Title, Addr: a.Addr, Auth: a.Auth, Log: a.Log, Modules: mods}
 }
 
 // viteConfigs are where an app's Vite config may be, relative to the repository root, in the

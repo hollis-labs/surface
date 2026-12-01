@@ -5,6 +5,15 @@ One version for the whole of Surface: the registry at the tag, the Go module and
 
 ## Unreleased
 
+- The app generator is a library, `github.com/hollis-labs/surface/generate`:
+  `generate.Generate` writes an app's files from an explicit, already resolved
+  module list. `surface generate` reads surface.yaml, resolves the modules as
+  before and calls it; its output is unchanged apart from the next item.
+- `web/src/generated/<app>.ts` also exports `meta` (`AppMeta` in the page sdk):
+  the app's home view, menu declaration and developer-only views. surface.yaml
+  declares none of them yet, so it is `{ home: null, menu: null, devOnly: [] }`,
+  and the page does not read it yet.
+
 ## [0.28.4] - 2026-12-01
 
 - An agent can no longer change an owner-only setting declared outside a

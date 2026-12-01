@@ -8,7 +8,7 @@ It serves on loopback, for one owner, unless its `surface.yaml` sets `auth: iden
 apps/<name>/surface.yaml ──surface generate──▶ substrate.yaml + substrate_wiring.go   (Substrate's shell)
                                                surface_wiring.go                      (blank imports of the modules)
                                                main.go, webui/embed.go
-                                               web/src/generated/<name>.ts            (the modules' views)
+                                               web/src/generated/<name>.ts            (the modules' views, the app's meta)
 
 main ─▶ app.Main ─▶ Substrate boot (config, logging, health, database, cli)
                  └▶ core.New ─▶ kernel: desk · commands · settings · marks · events
@@ -31,7 +31,8 @@ main ─▶ app.Main ─▶ Substrate boot (config, logging, health, database, c
 | `modules/<id>/` | A module: Go, and its views under `web/`. |
 | `web/src/sdk` | `@hollis-labs/surface-page/sdk`: the page's side of the contract. `web/src/desk`: the desktop. `web/src/agent`: the agent panel. |
 | `app/` | The body of a generated main: Substrate boot, serve, and the client commands. |
-| `cmd/surface` | The generator. |
+| `cmd/surface` | The generator's command: reads `surface.yaml`, resolves each module, and calls `generate`. |
+| `generate/` | The generator as a library: writes an app's files from an explicit module list and its metadata (home, menu, developer-only views), exported to the page as `meta`. |
 
 ## The seam
 

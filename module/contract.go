@@ -21,7 +21,8 @@ type View struct {
 	Menu bool `json:"menu,omitempty"`
 	// Group is the menu group the view goes in when the app's menu does not place it: a group
 	// id of the app's menu declaration (or of the page's default groups when the app declares
-	// none). A hint: the app's declaration wins, and an id the menu has no group for is ignored.
+	// none). A hint: the app's declaration wins. When the app declares its menu and Group names
+	// no group it declares, the view is not in the menu (it keeps its palette command).
 	Group string `json:"group,omitempty"`
 	// DevOnly keeps the view out of the menu, the menu's pins and the palette unless the
 	// surface.developer_mode setting is on. It is about discovery, not access: the view still

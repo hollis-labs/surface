@@ -52,6 +52,32 @@ One version for the whole of Surface: the registry at the tag, the Go module and
   in that browser's localStorage only, silently. An arrangement a browser kept
   that way is sent to the server once. A failed save is shown in the editor, and
   the editor lists the same views as the menu (it listed views not in the menu).
+- A declared menu is the whole menu (the Surface/ADE Designer's decision): a view
+  the app does not place, and whose `View.Group` names no group the app declares,
+  is no longer put at the top level. It keeps its "Open" command in the palette;
+  the menu editor lists it under "Not in the menu", where the person can place it;
+  and in developer mode the menu shows it in a last group, "Unplaced". A module's
+  registered groups are not added to a declared menu, and its items go only into
+  declared groups. Apps that declare no menu are unchanged.
+- One menu entry per view: when two layers give the same view an entry, only the
+  higher layer's stays (the person's, then the app's, a module's item, the view's
+  hint). In a declared menu the menu's own Settings and Layouts entries give way to
+  an item the app places for the same view (they appeared twice).
+- The menu editor names groups by title and icon, never by id: the top level is
+  "Top level", and a title two groups share shows its parent ("Tools › Advanced").
+- The menu editor saves only the person's changes over the app's menu
+  (`surface.nav_config` with `version: 2`) instead of a snapshot of the whole
+  menu, so a later change to the app's menu reaches every item they did not touch.
+  A snapshot saved by the older editor is read, and saved once, as the changes it
+  makes to the present menu: a group the person made, a group's order or parent,
+  an item's group (while that group exists), its order and its visibility. Titles
+  and icons in a snapshot are dropped (that editor could not rename, so a
+  difference is the app's), as are groups the snapshot copied from the page's
+  defaults and views the old fallback had put at the top level.
+- With developer mode off, the palette also leaves out the commands of a module
+  whose views are all developer-only ("Terminal: open" as well as "Open Terminal"
+  when the app lists `terminal` in `meta.devOnly`). They still run by shortcut,
+  by name and from the agent.
 ## [0.28.4] - 2026-12-01
 
 - An agent can no longer change an owner-only setting declared outside a

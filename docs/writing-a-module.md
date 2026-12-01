@@ -46,9 +46,12 @@ component the web entry exports. `Multi` allows several windows, told apart by `
 or `"tile"`) controls window tiling behavior: modules open full-frame by default and replace the active module on
 switch, whereas a module with `Multi: true, Tiling: "tile"` (such as `terminal`) autotiles multiple windows of that
 module side-by-side within its workspace. `Group` suggests the menu group a `Menu` view goes in when the app's
-menu does not place it (a group id of the app's menu, or of the page's defaults); the app's declaration wins.
-`DevOnly` keeps the view out of the menu, the menu's pins and the palette unless the setting
-`surface.developer_mode` is on; it still opens by command, from the agent, the API and a link. `Describe` adds what the module knows about one of its windows (`Kind`,
+menu does not place it (a group id of the app's menu, or of the page's defaults); the app's declaration wins. An
+app that declares its menu declares the whole of it: a view it does not place and whose `Group` names no group it
+declares is not in the menu (it keeps its "Open" command in the palette, and the person can place it from the menu
+editor). `DevOnly` keeps the view out of the menu, the menu's pins and the palette unless the setting
+`surface.developer_mode` is on; it still opens by command, from the agent, the API and a link. When every view of a
+module is developer-only, the module's own commands leave the palette too. `Describe` adds what the module knows about one of its windows (`Kind`,
 `Ref`, `Extra`) to what the page reported: it is what the agent is told about where the owner is. Use a stable `Ref`
 (`"<module>:<id>"`): marks are pinned to it.
 
@@ -378,7 +381,7 @@ document as fields, with the raw JSON a toggle away).
 - **Reusable Object Actions (`<ObjectActionsMenu />`):** Render `<ObjectActionsMenu object={{ kind, id, title, subtitle, url, body }} />` on any referenceable object so the owner can copy its reference/Markdown link, add it to agent context, pin, bookmark, add a mark, forward it (Agent chat, Tether mail, Request status), send it to a location (Scratchpad, Frag, Notes, Drafts), or download it. Modules can register additional object actions with `registerObjectAction(actionDef)`.
 - **Page overlay (`ModuleWeb.overlay`):** a component drawn once over the whole page, whatever window is in front, with the module's `api`: for something that must reach the owner anywhere, such as the chat module's approvals queue (a modal that opens itself). Keep it small; it lives as long as the page.
 - **Claiming cards (`claimCards(id, predicate)`):** a module that draws some cards in a place of its own (the approvals queue claims the MCP approval-bridge cards) claims them, and the Cards window leaves them out.
-- **Menu Nav Groups (`registerNavGroup`, `registerNavItem`):** Modules can register custom navigation groups (up to 3 levels deep, `MAX_NAV_DEPTH = 3`) or attach views/commands to existing nav groups with explicit `order` weights.
+- **Menu Nav Groups (`registerNavGroup`, `registerNavItem`):** Modules can register custom navigation groups (up to 3 levels deep, `MAX_NAV_DEPTH = 3`) or attach views/commands to existing nav groups with explicit `order` weights. In an app that declares its menu, a module's groups are not added and its items go only into groups the app declares.
 
 - `desk.report(win.id, state)` replaces what the window says it is showing; send the whole state each time.
   The keys the desk reads are `kind`, `ref`, `url` and `selection`.

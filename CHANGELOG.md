@@ -6,11 +6,18 @@ One version for the whole of Surface: the registry at the tag, the Go module and
 ## Unreleased
 
 - Links to one item (S0.3): a module declares where each kind of its items
-  opens (`Manifest.Kinds`: a view and its arguments), the server answers
-  `GET /api/open/<kind>/<id>` (the record window for a kind no module
-  declares), and the page opens `/o/<kind>/<id>` on load. Copy link writes
-  `/o/` links; an old `?cite=` link is read and replaced by its `/o/` form.
-  Notes (`notes.note`), Drafts (`drafts.draft`), Design (`design.job`) and
+  opens (`Manifest.Kinds`: one of its views and that view's arguments), the
+  server answers `GET /api/open/<kind>/<id>` (the record window for a kind no
+  module declares), and the page opens `/o/<kind>/<id>` on load. A link opens
+  the module's registered view: for a note that is today the Notes window on
+  that note; single-item views for the core modules come later. Copy link
+  writes `/o/` links for in-app kinds and the outside address, as before, for
+  a web page, a GitHub pull request or commit, or any object with an outside
+  URL. An old `?cite=` link is read and replaced by its `/o/` form, and Back,
+  Forward and a page restored from the back/forward cache open the item their
+  address names. The SDK's `followOpenTarget` follows only `/o/` links of the
+  app and opens only http and https addresses. Notes
+  (`notes.note`), Drafts (`drafts.draft`), Design (`design.job`) and
   Operations (`ops.workstream`) declare their kinds. See
   docs/writing-a-module.md, "Links to one item".
 - The app generator is a library, `github.com/hollis-labs/surface/generate`:

@@ -120,11 +120,71 @@ export function linkFromLocation(
 }
 
 /**
- * What Copy link puts on the clipboard for an object: the link to it in this app
- * (`<origin>/o/<kind>/<id>`). A web address is its own link. With no origin (not in a page), the
- * path alone.
+ * The item a route open target names, when it is one this page may follow: a path of this app
+ * (`/` and not `//`, no backslash, no scheme, no control character or space) that is a link to
+ * one item (`/o/<kind>/<id>`). Anything else (another site, `javascript:`, `data:`) is null: a
+ * route is never followed off the app or into script.
+ */
+export function routeLink(to: unknown): ItemLink | null {
+  if (typeof to !== "string" || !to.startsWith("/") || to.startsWith("//")) return null
+  if (/[\\\s]/.test(to) || [...to].some((ch) => ch.charCodeAt(0) < 0x20 || ch.charCodeAt(0) === 0x7f)) return null
+  let u: URL
+  try {
+    u = new URL(to, "https://app.invalid")
+  } catch {
+    return null
+  }
+  if (u.origin !== "https://app.invalid" || u.search || u.hash) return null
+  return parseItemPath(u.pathname)
+}
+
+/** An outside address an external open target may open: http or https only. */
+export function safeExternal(href: unknown): string | null {
+  if (typeof href !== "string") return null
+  try {
+    const u = new URL(href)
+    return u.protocol === "http:" || u.protocol === "https:" ? u.href : null
+  } catch {
+    return null
+  }
+}
+
+/**
+ * Back and Forward onto a link open its item again: on popstate, and on a page brought back from
+ * the back/forward cache (pageshow, persisted), whose desk may since show another item. `open`
+ * gets the item the address names now; an address that names none opens nothing.
+ */
+export function watchLinkHistory(
+  target: EventTarget,
+  pathname: () => string,
+  open: (link: ItemLink) => void,
+): () => void {
+  const follow = () => {
+    const link = parseItemPath(pathname())
+    if (link) open(link)
+  }
+  const onShow = (e: Event) => {
+    if ((e as Event & { persisted?: boolean }).persisted) follow()
+  }
+  target.addEventListener("popstate", follow)
+  target.addEventListener("pageshow", onShow)
+  return () => {
+    target.removeEventListener("popstate", follow)
+    target.removeEventListener("pageshow", onShow)
+  }
+}
+
+const externalURL = (s?: string) => (s && /^https?:\/\//i.test(s) ? s : undefined)
+
+/**
+ * What Copy link puts on the clipboard for an object. Something outside the app (a web page, a
+ * GitHub pull request or commit, any object with an outside URL) is its outside address, as it
+ * always was. Anything else is the link to it in this app (`<origin>/o/<kind>/<id>`); with no
+ * origin (not in a page), the path alone.
  */
 export function copyLinkFor(obj: { kind: string; id: string; url?: string }, origin?: string): string {
+  const outside = externalURL(obj.url) ?? (obj.kind === "url" ? externalURL(obj.id) : undefined)
+  if (outside) return outside
   if (obj.kind === "url") return obj.url || obj.id
   // An id written as a whole reference ("<kind>:<id>") is the id after it.
   const id = obj.id.startsWith(`${obj.kind}:`) ? obj.id.slice(obj.kind.length + 1) : obj.id

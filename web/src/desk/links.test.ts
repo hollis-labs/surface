@@ -8,6 +8,9 @@ import {
   parseCiteRef,
   parseItemPath,
   REF_PREFIXES,
+  routeLink,
+  safeExternal,
+  watchLinkHistory,
 } from "./links.ts"
 
 test("a link to an item escapes its kind and its id, slashes and all", () => {
@@ -79,18 +82,113 @@ test("on boot, /o/ opens in place and ?cite= is replaced by its /o/ link", () =>
   assert.deepEqual(linkFromLocation({ pathname: "/", search: "?theme=dark" }), { link: null })
 })
 
-test("Copy link writes the item's /o/ link on this origin; a web address is its own link", () => {
+test("Copy link writes the item's /o/ link on this origin for an in-app kind", () => {
   assert.equal(
     copyLinkFor({ kind: "notes.note", id: "daily/2026-12-01.md" }, "https://app.example"),
     "https://app.example/o/notes.note/daily%2F2026-12-01.md",
   )
   assert.equal(
-    copyLinkFor({ kind: "forge.pr", id: "o/r#1", url: "https://example.com/o/r/pull/1" }, "https://app.example/"),
-    "https://app.example/o/forge.pr/o%2Fr%231",
+    copyLinkFor({ kind: "drafts.draft", id: "d1" }, "https://app.example/"),
+    "https://app.example/o/drafts.draft/d1",
   )
   assert.equal(copyLinkFor({ kind: "ops.workstream", id: "ops.workstream:ws-1" }), "/o/ops.workstream/ws-1")
+  // A forge kind with no outside address known keeps its in-app link.
   assert.equal(
-    copyLinkFor({ kind: "url", id: "x", url: "https://example.com/" }, "http://localhost"),
-    "https://example.com/",
+    copyLinkFor({ kind: "forge.pr", id: "o/r#1" }, "https://app.example"),
+    "https://app.example/o/forge.pr/o%2Fr%231",
   )
+  // An address that is not a web address is not an outside link.
+  assert.equal(copyLinkFor({ kind: "notes.note", id: "a", url: "javascript:alert(1)" }), "/o/notes.note/a")
+})
+
+test("Copy link writes the outside address for a web page, a GitHub item, or anything with one", () => {
+  const origin = "https://app.example"
+  assert.equal(copyLinkFor({ kind: "url", id: "x", url: "https://example.com/" }, origin), "https://example.com/")
+  assert.equal(copyLinkFor({ kind: "url", id: "https://example.com/p" }, origin), "https://example.com/p")
+  assert.equal(
+    copyLinkFor({ kind: "forge.pr", id: "o/r#1", url: "https://github.com/o/r/pull/1" }, origin),
+    "https://github.com/o/r/pull/1",
+  )
+  assert.equal(
+    copyLinkFor({ kind: "forge.commit", id: "o/r@abc", url: "https://github.com/o/r/commit/abc" }, origin),
+    "https://github.com/o/r/commit/abc",
+  )
+  assert.equal(
+    copyLinkFor({ kind: "registry.record", id: "r1", url: "http://records.example/r1" }, origin),
+    "http://records.example/r1",
+  )
+})
+
+test("a route is followed only when it is a link to an item of this app", () => {
+  assert.deepEqual(routeLink("/o/notes.note/x"), { kind: "notes.note", id: "x" })
+  assert.deepEqual(routeLink("/o/notes.note/a%2Fb.md"), { kind: "notes.note", id: "a/b.md" })
+  for (const bad of [
+    "//evil.example",
+    "//evil.example/o/notes.note/x",
+    "/\\evil",
+    "/\\evil.example/o/notes.note/x",
+    "javascript:alert(1)",
+    "JavaScript:alert(1)",
+    "https://other.example/o/notes.note/x",
+    "data:text/html,<script>alert(1)</script>",
+    "o/notes.note/x",
+    "/o/notes.note/x?y=1",
+    "/o/notes.note/x#h",
+    "/o/notes.note/a b",
+    "/o/notes.note/a\\b",
+    "/o/notes.note/a\tb",
+    "/o/notes.note/a\u0000b",
+    "/settings",
+    "/",
+    "",
+    undefined,
+    42,
+  ]) {
+    assert.equal(routeLink(bad), null, String(bad))
+  }
+})
+
+test("an external open target opens only a web address", () => {
+  assert.equal(safeExternal("https://example.com/a"), "https://example.com/a")
+  assert.equal(safeExternal("http://example.com/"), "http://example.com/")
+  for (const bad of [
+    "javascript:alert(1)",
+    "data:text/html,x",
+    "file:///etc/passwd",
+    "/o/notes.note/x",
+    "//evil.example",
+    "",
+    null,
+  ]) {
+    assert.equal(safeExternal(bad), null, String(bad))
+  }
+})
+
+test("Back, Forward and a page restored from the back/forward cache open the item the address names", () => {
+  const target = new EventTarget()
+  let path = "/o/notes.note/a.md"
+  const opened: unknown[] = []
+  const stop = watchLinkHistory(
+    target,
+    () => path,
+    (l) => opened.push(l),
+  )
+  const pageshow = (persisted: boolean) => Object.assign(new Event("pageshow"), { persisted })
+  target.dispatchEvent(pageshow(true))
+  assert.deepEqual(opened, [{ kind: "notes.note", id: "a.md" }])
+  // A first load is not a restore: boot opens it.
+  target.dispatchEvent(pageshow(false))
+  assert.equal(opened.length, 1)
+  path = "/o/notes.note/b.md"
+  target.dispatchEvent(new Event("popstate"))
+  assert.deepEqual(opened[1], { kind: "notes.note", id: "b.md" })
+  // An address that names no item opens nothing.
+  path = "/"
+  target.dispatchEvent(new Event("popstate"))
+  target.dispatchEvent(pageshow(true))
+  assert.equal(opened.length, 2)
+  stop()
+  path = "/o/notes.note/c.md"
+  target.dispatchEvent(new Event("popstate"))
+  assert.equal(opened.length, 2)
 })

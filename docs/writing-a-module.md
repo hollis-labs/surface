@@ -360,8 +360,12 @@ A link to one item is `/o/<kind>/<id>` on the app's address, the id escaped (it 
 a note's path). The page opens it on load: it asks `GET /api/open/<kind>/<id>`, which answers
 `{kind, id, view, args, key?, title?, module?}`, and opens that window in front. A kind no module
 declares opens in the core's record window (`surface.cite` with `{kind, id}`), and the answer says
-`fallback: true`. Copy link in an object's actions menu writes the `/o/` link, and an old
-`?cite=<ref>` link is read the same way and replaced by its `/o/` form. The core command
+`fallback: true`. The link opens the view the module registered: for a note that is the Notes
+window on that note today (single-item views for the core modules come later). Copy link in an
+object's actions menu writes the `/o/` link for an in-app kind, and the outside address for a web
+page, a GitHub pull request or commit, or any object with an outside URL. An old `?cite=<ref>` link
+is read the same way and replaced by its `/o/` form; Back, Forward and a page restored from the
+back/forward cache open the item their address names. The core command
 `surface.open` (`{kind, id}`) opens an item the same way, for the agent and a script. `Title` is
 reading and quick: an error only leaves the title out, and the view says when the item is gone.
 
@@ -369,7 +373,10 @@ Each kind is declared once in the app, and its view must be one of the declaring
 that is also a reference kind (`Refs`) opens through its `Kind`: a `RefEntity` of it that names no
 `Open` is given `surface.open` for its id. On the page, a reference kind's `open(ref)` returns
 `itemTarget(kind, id)` (a `route` to `/o/…`) to open an item in the app, and `followOpenTarget`
-from the SDK does what any open target says.
+from the SDK does what any open target says. It follows a route only when it is a link to an item
+of this app (`/o/<kind>/<id>`, a path of the app's own origin) and opens an external target only
+when it is an http or https address; anything else is refused with a console warning, never
+navigated to.
 
 ## The web side
 

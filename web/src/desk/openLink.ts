@@ -6,7 +6,7 @@ import type { OpenTarget } from "../cite/core/types.ts"
 import { openURL, segments } from "../cite/store"
 import { ApiError, call } from "../sdk/runtime"
 import type { Win } from "../sdk/types"
-import { type ItemLink, linkFromLocation, parseItemPath } from "./links"
+import { type ItemLink, itemPath, linkFromLocation, routeLink, safeExternal, watchLinkHistory } from "./links"
 import { desk } from "./store"
 
 /** Where an item opens: the server's answer (kernel.ItemOpen). */
@@ -64,36 +64,48 @@ export async function openFromLocation(): Promise<void> {
 
 let listening = false
 
-/** Back and Forward onto a link open its item again. Installed once. */
+/**
+ * Back and Forward onto a link open its item again, including a page restored from the
+ * back/forward cache (watchLinkHistory). Installed once.
+ */
 export function followLinkHistory() {
   if (listening || typeof window === "undefined") return
   listening = true
-  window.addEventListener("popstate", () => {
-    const link = parseItemPath(window.location.pathname)
-    if (link) void openItem(link).catch(() => {})
-  })
+  watchLinkHistory(
+    window,
+    () => window.location.pathname,
+    (link) => void openItem(link).catch(() => {}),
+  )
 }
 
 /**
- * Does what an open target says: a route to an item (`/o/…`) opens it in this page and becomes
- * a history entry; any other route is a page of this app's origin; an external address opens as
- * openURL does; copy puts the text on the clipboard.
+ * Does what an open target says. A route is followed only when it is a link to one item of this
+ * app (`/o/…`, routeLink): it opens in this page and becomes a history entry; any other route is
+ * refused, never navigated to. An external address opens as openURL does, http and https only;
+ * copy puts the text on the clipboard.
  */
 export async function followOpenTarget(t: OpenTarget): Promise<void> {
   switch (t.type) {
     case "route": {
-      const link = parseItemPath(t.to)
+      const link = routeLink(t.to)
       if (!link) {
-        window.location.assign(t.to)
+        console.warn("surface: refused an open target that is not a link to an item of this app", t.to)
         return
       }
-      if (window.location.pathname !== t.to) window.history.pushState(null, "", t.to)
+      const to = itemPath(link.kind, link.id)
+      if (window.location.pathname !== to) window.history.pushState(null, "", to)
       await openItem(link)
       return
     }
-    case "external":
-      openURL(t.href)
+    case "external": {
+      const href = safeExternal(t.href)
+      if (!href) {
+        console.warn("surface: refused an open target that is not a web address", t.href)
+        return
+      }
+      openURL(href)
       return
+    }
     case "copy":
       await navigator.clipboard?.writeText(t.text)
       return

@@ -100,6 +100,15 @@ jobs:
           name: cite-states
           path: artifacts/cite-states
           if-no-files-found: ignore
+      - name: A 20-item review batch scrolls, keeps its actions in view and closes without an answer
+        run: npm run test:card-modal -- --out artifacts/card-modal
+      - name: Card modal report and screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: card-modal
+          path: artifacts/card-modal
+          if-no-files-found: ignore
       - name: Model calls go through Nanite (exceptions in docs/model-calls.md)
         run: npm run test:model-calls
       - run: go vet ./...

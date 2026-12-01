@@ -12,8 +12,8 @@ import (
 	"github.com/hollis-labs/surface/module"
 )
 
-// Context authoring is deliberately separate from activation. A saved definition
-// does not claim that its tool restriction or delivery policy is currently enforced.
+// Context authoring is separate from activation: a saved definition takes effect only
+// where the owner pins it (turntools.go).
 type contextWrite struct {
 	Context  steer.Preset `json:"context"`
 	Revision *string      `json:"revision"`
@@ -24,6 +24,8 @@ type contextDelete struct {
 	Name     string `json:"name"`
 	Revision string `json:"revision"`
 	Reason   string `json:"reason"`
+	// Force deletes a pinned context and its pins (owner only).
+	Force bool `json:"force,omitempty"`
 }
 
 func (s *Service) putContext(ctx context.Context, in contextWrite) (contextprofile.Record, error) {
@@ -38,7 +40,7 @@ func (s *Service) putContext(ctx context.Context, in contextWrite) (contextprofi
 }
 
 func (s *Service) deleteContext(ctx context.Context, in contextDelete) error {
-	err := s.contexts.Delete(ctx, in.Name, in.Revision, in.Reason)
+	err := s.contexts.Delete(ctx, in.Name, in.Revision, in.Reason, in.Force)
 	if err == nil {
 		s.k.Events().Publish("agent.contexts", map[string]string{"name": in.Name, "deleted": "true"})
 	}
@@ -46,6 +48,10 @@ func (s *Service) deleteContext(ctx context.Context, in contextDelete) error {
 }
 
 func contextError(w http.ResponseWriter, err error) {
+	if errors.Is(err, contextprofile.ErrPinned) {
+		reply(w, http.StatusConflict, map[string]string{"code": "context_pinned", "message": err.Error()})
+		return
+	}
 	status := http.StatusInternalServerError
 	switch {
 	case errors.Is(err, contextprofile.ErrNotFound):
@@ -59,6 +65,7 @@ func contextError(w http.ResponseWriter, err error) {
 }
 
 func (s *Service) contextRoutes(mux *http.ServeMux) {
+	s.pinRoutes(mux)
 	mux.HandleFunc("GET "+Prefix+"/contexts", func(w http.ResponseWriter, r *http.Request) {
 		v, err := s.contexts.List(r.Context())
 		if err != nil {
@@ -107,6 +114,10 @@ func (s *Service) contextRoutes(mux *http.ServeMux) {
 			return
 		}
 		in.Name = r.PathValue("name")
+		if in.Force && module.ActorOf(r.Context()) != module.ActorOwner {
+			fail(w, http.StatusForbidden, "Only the owner can delete a pinned context.")
+			return
+		}
 		if err := s.deleteContext(r.Context(), in); err != nil {
 			contextError(w, err)
 			return
@@ -150,6 +161,7 @@ func (s *Service) contextTools() []kernel.BoundTool {
 				if err := json.Unmarshal(raw, &in); err != nil {
 					return nil, err
 				}
+				in.Force = false // pins are the owner's: a pinned context stays
 				if err := s.deleteContext(ctx, in); err != nil {
 					return nil, err
 				}

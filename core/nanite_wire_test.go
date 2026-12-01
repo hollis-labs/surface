@@ -24,8 +24,8 @@ type fakeModel struct {
 	srv  *httptest.Server
 	mu   sync.Mutex
 	sent []string
-	// next is what the next answers are instead of text: a tool to call, or "hold" (an
-	// answer that never ends).
+	// next is what the next answers are instead of text: a tool to call ("tool" or
+	// "tool|{input}"), or "hold" (an answer that never ends).
 	next []string
 	// inputs, when set, are the uncached input tokens the n-th request (from 1) reports
 	// instead of 120.
@@ -75,8 +75,12 @@ func newFakeModel(t *testing.T) *fakeModel {
 			<-r.Context().Done()
 			return
 		default:
-			frame("content_block_start", fmt.Sprintf(`{"type":"content_block_start","index":0,"content_block":{"type":"tool_use","id":"toolu_%d","name":%q}}`, n, next))
+			// "tool|{json}" calls tool with that input.
 			input := "{}"
+			if name, in, ok := strings.Cut(next, "|"); ok {
+				next, input = name, in
+			}
+			frame("content_block_start", fmt.Sprintf(`{"type":"content_block_start","index":0,"content_block":{"type":"tool_use","id":"toolu_%d","name":%q}}`, n, next))
 			if next == "agent_reflex_put" {
 				input = `{"name":"test-reflex","trigger_kind":"text","trigger":{"pattern":"never-match"},"action_kind":"remind","action":{"body":"a reminder"}}`
 			}

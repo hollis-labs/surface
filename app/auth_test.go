@@ -203,6 +203,16 @@ func TestSignInGuardsTheApp(t *testing.T) {
 	if rr := e.do("POST", "/mcp", map[string]any{}, nil); rr.code != 401 {
 		t.Fatalf("mcp signed out: %d", rr.code)
 	}
+	// The build's version is public (the App Manager reads it without a key); only GET and HEAD.
+	if rr := e.do("GET", "/api/version", nil, nil); rr.code != 200 || !strings.Contains(rr.body, "assets_status") {
+		t.Fatalf("version signed out: %d %s", rr.code, rr.body)
+	}
+	if rr := e.do("POST", "/api/version", map[string]any{}, nil); rr.code != 401 {
+		t.Fatalf("version POST signed out: %d", rr.code)
+	}
+	if rr := e.do("GET", "/api/versions", nil, nil); rr.code != 401 {
+		t.Fatalf("a path that only starts like /api/version: %d", rr.code)
+	}
 	if rr := e.do("POST", "/api/m/authprobe/hook", map[string]any{}, nil); rr.code != 200 || !strings.Contains(rr.body, `"signed":false`) {
 		t.Fatalf("public route: %d %s", rr.code, rr.body)
 	}

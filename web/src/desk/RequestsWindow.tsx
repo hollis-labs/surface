@@ -7,7 +7,8 @@
  *   2. Outside seat cards over MCP
  *   3. Seat host tool approvals (`/api/m/chat/h/approvals`)
  *   4. MCP bridge approvals (`subject` starting with `mcp:`)
- *   5. Gatecrasher approvals (`approvals` module cards & `approvals.secret`)
+ *   5. Gatecrasher approvals (`approvals` module cards, `approvals.secret` and `approvals.review`),
+ *      filterable by tier, source and kind (`payload.gate`) when there are any
  *   6. Align proposals (`/api/m/align/proposals`)
  * - Two views under one switcher: `Queue` (queue + focus) and `By agent`.
  * - `Work through` mode (`w`) turns either view into a focused one-at-a-time guided session with
@@ -43,7 +44,15 @@ import { call } from "../sdk/runtime"
 import { AlignWorkbench } from "./AlignWorkbench"
 import { fromServerProposal } from "./align-contract"
 import { ObjectActionsMenu, showObjectActionToast } from "./ObjectActionsMenu"
-import { type AlignDecision, isRequestCard } from "./request-contract"
+import {
+  type AlignDecision,
+  anyGate,
+  bulkExcluded,
+  type GateFilter,
+  gateFacets,
+  isRequestCard,
+  matchesGate,
+} from "./request-contract"
 import { createRequestLoader } from "./request-loader"
 import { desk } from "./store"
 import { WindowPaneHeader, WindowStage } from "./WindowPane"
@@ -122,6 +131,7 @@ function classifyCardCategory(c: ServerCard): RequestCategory {
   if (
     c.kind === "approval" ||
     c.kind === "approvals.secret" ||
+    c.kind === "approvals.review" ||
     c.kind === "plan" ||
     c.source === "approvals" ||
     (c.subject ?? "").startsWith("mcp:")
@@ -161,6 +171,7 @@ export function RequestsWindow({ win, api }: ViewProps) {
   const [viewMode, setViewMode] = useState<"queue" | "agent">(win.args?.sort === "agent" ? "agent" : "queue")
   const [workThrough, setWorkThrough] = useState<boolean>(win.args?.work === true)
   const [filterKind, setFilterKind] = useState<"all" | RequestCategory>("all")
+  const [gateFilter, setGateFilter] = useState<GateFilter>(anyGate)
   const [showDone, setShowDone] = useState<boolean>(win.args?.done === true)
   const [selectedId, setSelectedId] = useState<string>(
     typeof win.args?.id === "string"
@@ -469,14 +480,18 @@ export function RequestsWindow({ win, api }: ViewProps) {
     }
   }, [hadOpenOnMount, waitingItems.length, isAutoFromChat, win.id])
 
-  const filteredWaiting = useMemo(
-    () => waitingItems.filter((i) => filterKind === "all" || i.category === filterKind),
-    [waitingItems, filterKind],
+  // Gatecrasher approvals: their tiers, sources and kinds, for the filters (shown only when any exist).
+  const gateOptions = useMemo(() => gateFacets(items.map((i) => i.card)), [items])
+  const hasGate = gateOptions.tier.length + gateOptions.source.length + gateOptions.kind.length > 0
+  useEffect(() => {
+    if (!hasGate) setGateFilter(anyGate)
+  }, [hasGate])
+  const passes = useCallback(
+    (i: UnifiedRequestItem) => (filterKind === "all" || i.category === filterKind) && matchesGate(i.card, gateFilter),
+    [filterKind, gateFilter],
   )
-  const filteredDone = useMemo(
-    () => doneItems.filter((i) => filterKind === "all" || i.category === filterKind),
-    [doneItems, filterKind],
-  )
+  const filteredWaiting = useMemo(() => waitingItems.filter(passes), [waitingItems, passes])
+  const filteredDone = useMemo(() => doneItems.filter(passes), [doneItems, passes])
   const visibleRows = useMemo(
     () => (showDone ? [...filteredWaiting, ...filteredDone] : filteredWaiting),
     [showDone, filteredWaiting, filteredDone],
@@ -581,11 +596,12 @@ export function RequestsWindow({ win, api }: ViewProps) {
   }
 
   // Approve all: the approvals shown (filter applied), waiting and not held for later, never a
-  // high-risk or dangerous one (those ask every time, one by one), after the owner confirms.
+  // high-risk or dangerous one, a review batch or a critical Gatecrasher approval (those ask
+  // every time, one by one), after the owner confirms.
   const bulkApprovable = useMemo(
     () =>
       filteredWaiting.filter((i) => {
-        if (i.category !== "approval" || i.held || i.actions.length === 0) return false
+        if (i.category !== "approval" || i.held || i.actions.length === 0 || bulkExcluded(i.card)) return false
         const primary = i.actions.find((a) => a.primary) ?? i.actions[0]
         return i.risk !== "high" && i.card?.payload?.danger !== true && !primary?.danger
       }),
@@ -599,7 +615,7 @@ export function RequestsWindow({ win, api }: ViewProps) {
       title: `Approve ${items.length} ${items.length === 1 ? "request" : "requests"}?`,
       message:
         skipped > 0
-          ? `${skipped} high-risk or held ${skipped === 1 ? "one is" : "ones are"} left to answer one by one.`
+          ? `${skipped} high-risk, critical, review-batch or held ${skipped === 1 ? "one is" : "ones are"} left to answer one by one.`
           : undefined,
       confirmLabel: "Approve all",
     })
@@ -1209,6 +1225,47 @@ export function RequestsWindow({ win, api }: ViewProps) {
                   </Button>
                 ))}
               </div>
+
+              {/* Gatecrasher approvals: by tier, source and kind, only when there are any */}
+              {hasGate && (
+                <fieldset
+                  className="flex flex-col gap-1 border-b border-border bg-card/30 px-2.5 py-2"
+                  aria-label="Gatecrasher approvals"
+                >
+                  {(
+                    [
+                      { key: "tier", label: "Tier" },
+                      { key: "source", label: "Source" },
+                      { key: "kind", label: "Kind" },
+                    ] as const
+                  ).map(
+                    (facet) =>
+                      gateOptions[facet.key].length > 0 && (
+                        <div key={facet.key} className="flex flex-wrap items-center gap-1">
+                          <span className="w-12 type-label text-muted-foreground">{facet.label}</span>
+                          <Button
+                            size="xs"
+                            variant={gateFilter[facet.key] === "" ? "secondary" : "ghost"}
+                            onClick={() => setGateFilter((f) => ({ ...f, [facet.key]: "" }))}
+                          >
+                            Any
+                          </Button>
+                          {gateOptions[facet.key].map((v) => (
+                            <Button
+                              key={v}
+                              size="xs"
+                              variant={gateFilter[facet.key] === v ? "secondary" : "ghost"}
+                              aria-pressed={gateFilter[facet.key] === v}
+                              onClick={() => setGateFilter((f) => ({ ...f, [facet.key]: v }))}
+                            >
+                              {v}
+                            </Button>
+                          ))}
+                        </div>
+                      ),
+                  )}
+                </fieldset>
+              )}
 
               {/* Queue Listbox */}
               <div role="listbox" aria-label="Requests" className="min-h-0 flex-1 overflow-y-auto">

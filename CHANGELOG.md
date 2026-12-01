@@ -5,6 +5,12 @@ One version for the whole of Surface: the registry at the tag, the Go module and
 
 ## Unreleased
 
+- List every registry item `@hollis-labs/surface-page` draws with in its
+  `registry-items.json`, the gallery's too. 0.28.0 left the gallery's items
+  out, so `surface-ui add --for @hollis-labs/surface-page` and `sync` did not
+  add diff-view and an app showing the gallery failed to build. pack-check now
+  fails when an output imports an unlisted item, and bundles the page,
+  sdk and gallery with only the `--for` items installed.
 - Files refuses more credentials (security). The guard now also refuses a key
   named for what it is (`*-key`, `*_key` with no extension, such as
   `~/.config/basalisk/agent-key`), a dotfile named for credentials

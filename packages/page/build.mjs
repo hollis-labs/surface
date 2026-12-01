@@ -33,11 +33,13 @@ const result = await build({
   metafile: true,
 })
 
-// The registry items the page draws with, for `surface-ui add --for @hollis-labs/surface-page`.
-// The gallery is left out: it draws every item, and an app opts into it.
+// The registry items the package draws with, for `surface-ui add --for @hollis-labs/surface-page`
+// and `sync`: every output's, the gallery's too. An app that shows the gallery
+// (@hollis-labs/surface-page/gallery) cannot build without each item it draws, and a new item
+// (diff-view in 0.28.0) must reach it through `sync`. An item an app installs but never imports
+// is not bundled. scripts/pack-check.mjs fails when an output imports an item not listed here.
 const items = new Set()
-for (const [file, o] of Object.entries(result.metafile.outputs)) {
-  if (file.endsWith("gallery.js")) continue
+for (const o of Object.values(result.metafile.outputs)) {
   for (const i of o.imports)
     if (i.path.startsWith("@/components/ui/")) items.add(i.path.slice("@/components/ui/".length))
 }

@@ -40,6 +40,52 @@ for (const p of ["chat", "cards", "genui", "theme"]) {
 const ui = join(dir, "node_modules/.bin/surface-ui")
 const registry = join(root, "registry/r")
 run(ui, ["init", "--dir", "src/components/ui", "--registry", registry], dir)
+
+// The page's own list of the items it draws with must name every item its outputs import,
+// the gallery's too, or `add --for` / `sync` leave an app that shows the gallery unable to
+// build (0.28.0 shipped without diff-view on the list). Checked twice: the list against the
+// packed dist, then a bundle of index, sdk and gallery built with only those items installed.
+{
+  const pageDir = join(dir, "node_modules/@hollis-labs/surface-page")
+  const listed = new Set(JSON.parse(readFileSync(join(pageDir, "dist/registry-items.json"), "utf8")))
+  const imported = new Set()
+  const walk = (d) => {
+    for (const e of readdirSync(d, { withFileTypes: true })) {
+      const f = join(d, e.name)
+      if (e.isDirectory()) walk(f)
+      else if (f.endsWith(".js"))
+        for (const m of readFileSync(f, "utf8").matchAll(/["']@\/components\/ui\/([\w-]+)["']/g)) imported.add(m[1])
+    }
+  }
+  walk(join(pageDir, "dist"))
+  const unlisted = [...imported].filter((i) => !listed.has(i)).sort()
+  if (unlisted.length) throw new Error(`@hollis-labs/surface-page imports registry items its registry-items.json does not list: ${unlisted.join(", ")}`)
+  run(ui, ["add", "--for", "@hollis-labs/surface-page", "--registry", registry], dir)
+  // The components' own packages, as an app installs them with its items.
+  const have = JSON.parse(readFileSync(join(dir, "package.json"), "utf8")).dependencies ?? {}
+  const deps = new Set(readdirSync(registry).filter((name) => name.endsWith(".json"))
+    .flatMap((name) => JSON.parse(readFileSync(join(registry, name), "utf8")).dependencies ?? []))
+  const need = [...deps].filter((spec) => !have[spec.replace(/(?<=.)@[^/]+$/, "")])
+  if (need.length) run("npm", ["install", "--silent", "--no-audit", "--no-fund", "--save-exact", ...need], dir)
+  writeFileSync(
+    join(dir, "entry-for.js"),
+    'import * as page from "@hollis-labs/surface-page"\nimport * as sdk from "@hollis-labs/surface-page/sdk"\nimport * as gallery from "@hollis-labs/surface-page/gallery"\nconsole.log(Object.keys(page).length, Object.keys(sdk).length, Object.keys(gallery).length)\n',
+  )
+  const { build } = await import(join(root, "node_modules/esbuild/lib/main.js"))
+  await build({
+    entryPoints: [join(dir, "entry-for.js")],
+    bundle: true,
+    write: false,
+    format: "esm",
+    jsx: "automatic",
+    alias: { "@": join(dir, "src") },
+    nodePaths: [join(dir, "node_modules")],
+    loader: { ".css": "empty" },
+    logLevel: "error",
+  })
+  console.log(`@hollis-labs/surface-page: registry-items.json lists all ${imported.size} items its outputs import; index, sdk and gallery bundle with only \`add --for\` installed`)
+}
+
 run(ui, ["add", "--all", "--registry", registry], dir)
 const installed = JSON.parse(readFileSync(join(dir, "package.json"), "utf8")).dependencies ?? {}
 const registryDeps = new Set(readdirSync(registry).filter((name) => name.endsWith(".json"))

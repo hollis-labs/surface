@@ -5,6 +5,12 @@ One version for the whole of Surface: the registry at the tag, the Go module and
 
 ## Unreleased
 
+- Fix: the Requests window asks only the sources the app has. Seat approvals are the chat
+  module's and proposals the align module's; an app without one (Gatecrasher composes
+  only approvals) no longer asks for it, so it no longer shows "Could not load Seat
+  approvals, Align" after every refresh, and its Proposals filter is not offered. A
+  source the app does have that fails (a 5xx, the network, a 404 from it) is still
+  reported.
 - Fix: a long card can be answered and closed wherever it opens. Gatecrasher review
   batches of 20 items ran off the screen with no scroll, and the card in the middle of the
   screen could not be closed.

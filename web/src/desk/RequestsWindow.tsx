@@ -53,8 +53,8 @@ import {
   isRequestCard,
   matchesGate,
 } from "./request-contract"
-import { createRequestLoader } from "./request-loader"
-import { desk } from "./store"
+import { availableSources, createRequestLoader, type RequestSource } from "./request-loader"
+import { app, desk } from "./store"
 import { WindowPaneHeader, WindowStage } from "./WindowPane"
 
 export type RequestCategory = "question" | "approval" | "proposal"
@@ -230,16 +230,30 @@ export function RequestsWindow({ win, api }: ViewProps) {
   const loaderRef = useRef<ReturnType<typeof createRequestLoader> | null>(null)
   const loadAll = useCallback(() => loaderRef.current?.refresh() ?? Promise.resolve(), [])
 
+  // The app's modules: seat approvals are the chat module's, proposals the align module's. An app
+  // without one does not ask for it (and so never reports it failed). Unknown: ask every source.
+  const appModules = useMemo(() => {
+    try {
+      return app().modules.map((m) => m.id)
+    } catch {
+      return undefined
+    }
+  }, [])
+  const hasAlign = !appModules || appModules.includes("align")
+
   useEffect(() => {
-    const loader = createRequestLoader(
+    const sources = availableSources(
       [
         {
+          name: "Cards",
           load: async (signal) => {
             const result = await call<ServerCard[]>("GET", "/api/cards?all=1", undefined, { signal })
             if (!signal.aborted) setCards((result ?? []).filter((card) => isRequestCard(card) && !isClaimed(card)))
           },
         },
         {
+          name: "Seat approvals",
+          module: "chat",
           load: async (signal) => {
             const result = await call<{ approvals: SeatApproval[] }>("GET", "/api/m/chat/h/approvals", undefined, {
               signal,
@@ -248,16 +262,22 @@ export function RequestsWindow({ win, api }: ViewProps) {
           },
         },
         {
+          name: "Align",
+          module: "align",
           load: async (signal) => {
             const result = await call<ServerAlignProposal[]>("GET", "/api/m/align/proposals", undefined, { signal })
             if (!signal.aborted) setProposals(result ?? [])
           },
         },
-      ],
+      ] satisfies RequestSource[],
+      appModules,
+    )
+    const loader = createRequestLoader(
+      sources,
       (failed) =>
         setError(
           failed.length
-            ? `Could not load ${failed.map((index) => ["Cards", "Seat approvals", "Align"][index]).join(", ")}. Available requests are shown; retry to refresh.`
+            ? `Could not load ${failed.map((index) => sources[index]?.name ?? "a source").join(", ")}. Available requests are shown; retry to refresh.`
             : "",
         ),
       () => setLoading(false),
@@ -272,7 +292,7 @@ export function RequestsWindow({ win, api }: ViewProps) {
       loaderRef.current = null
       loader.dispose()
     }
-  }, [])
+  }, [appModules])
 
   useEvent("cards.changed", () => void loadAll())
   useEvent("align.changed", () => void loadAll())
@@ -987,7 +1007,9 @@ export function RequestsWindow({ win, api }: ViewProps) {
         title="Requests"
         icon={<Icon name="inbox" size={16} />}
         description={
-          waitingItems.length > 0 ? `${qCount} questions · ${aCount} approvals · ${pCount} proposals` : undefined
+          waitingItems.length > 0
+            ? `${qCount} questions · ${aCount} approvals${hasAlign ? ` · ${pCount} proposals` : ""}`
+            : undefined
         }
         primaryAction={{
           id: "work-through",
@@ -1247,18 +1269,21 @@ export function RequestsWindow({ win, api }: ViewProps) {
                     { id: "approval", label: "Approvals", count: aCount },
                     { id: "proposal", label: "Proposals", count: pCount },
                   ] as const
-                ).map((f) => (
-                  <Button
-                    key={f.id}
-                    size="xs"
-                    variant={filterKind === f.id ? "secondary" : "ghost"}
-                    className=" gap-1  "
-                    onClick={() => setFilterKind(f.id)}
-                  >
-                    <span>{f.label}</span>
-                    <span className="text-muted-foreground">{f.count}</span>
-                  </Button>
-                ))}
+                )
+                  // Proposals are the align module's: not offered in an app without it.
+                  .filter((f) => f.id !== "proposal" || hasAlign)
+                  .map((f) => (
+                    <Button
+                      key={f.id}
+                      size="xs"
+                      variant={filterKind === f.id ? "secondary" : "ghost"}
+                      className=" gap-1  "
+                      onClick={() => setFilterKind(f.id)}
+                    >
+                      <span>{f.label}</span>
+                      <span className="text-muted-foreground">{f.count}</span>
+                    </Button>
+                  ))}
               </div>
 
               {/* Gatecrasher approvals: by tier, source and kind, only when there are any */}

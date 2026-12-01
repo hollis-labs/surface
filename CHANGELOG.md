@@ -5,6 +5,13 @@ One version for the whole of Surface: the registry at the tag, the Go module and
 
 ## Unreleased
 
+- Agent chat has no default seat host. `chat.url` and `chat.key_file` used to
+  default to a loopback seat host and a token file path, so any copy of an app
+  on a machine running a seat host (a demo, a test run) reached it with its
+  token. Both are now empty: chat says it is not configured until the app sets
+  them. Deployers: set `chat.url` and `chat.key_file` explicitly before
+  upgrading.
+
 - The app generator is a library, `github.com/hollis-labs/surface/generate`:
   `generate.Generate` writes an app's files from an explicit, already resolved
   module list. `surface generate` reads surface.yaml, resolves the modules as

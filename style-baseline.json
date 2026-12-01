@@ -1221,7 +1221,7 @@
     },
     "web/src/desk/navGroups.ts": {
       "browser-storage": {
-        "localStorage": 3
+        "localStorage": 1
       }
     },
     "web/src/desk/ObjectActionsMenu.tsx": {

@@ -87,15 +87,23 @@ one. The Interaction Builder is built on exactly this.
 files, recorded per set, so several sets share one database. Remote stores with a cache are a later kind of
 `module.Store`, not a change to this one.
 
-`<data>` is the running user's alone. At every start the app makes `<data>`, `<data>/modules` and each
-`<data>/modules/<id>` mode 0700, and the databases (`*.db` there and in each module's directory, with their
-`-wal`, `-shm` and `-journal` files) and keys (`operator.key`, the identity signing key) 0600. It creates what
-is missing with those modes and does not rely on the umask. An older install left looser is tightened: one
-warning per path, with the path (through a symlink, the path it names) and its old mode. A path the app
-cannot tighten, because another user owns it or the chmod is refused, stops the start with an error that
-names the path, its mode and the `chmod` to run as its owner. `SURFACE_ALLOW_LOOSE_DATA_DIR=1` starts the app
-anyway for a deliberate shared setup: loose paths are then left as they are and logged at warn, and new ones
-are still made private. Other files a module keeps in its directory are the module's to protect.
+`<data>` is the running user's alone. At every start the app walks it and makes every directory mode 0700,
+and every database (`*.db`, with its `-wal`, `-shm` and `-journal` files), lock file (`*.lock`) and key file
+(`*.key`, `operator.key`, the identity signing key) 0600. It creates `<data>`, `<data>/modules` and the core
+database with those modes when they are missing and does not rely on the umask. Other files a module keeps in
+its directory are the module's to protect. An older install left looser is tightened: one warning per path,
+with the path and its old mode.
+
+Symbolic links: a `<data>` that is itself a link is followed, once. A link inside it is not followed: its
+target is left as it is and a warning names the link, its target and the target's mode, since an operator may
+keep a key or a module's directory elsewhere on purpose. A database or key path the config names outside
+`<data>` is checked where it points.
+
+A path the app cannot tighten, because another user owns it, the chmod is refused or the file system is
+read-only, stops the start with one error: the first few paths with their modes, a count of the rest, and the
+fix (the `chmod` to run as the owner, or that the file system is read-only). `SURFACE_ALLOW_LOOSE_DATA_DIR=1`
+starts the app anyway for a deliberate shared setup: loose paths are then left as they are and summarized in
+one warning, and new ones are still made private.
 
 ## Config
 

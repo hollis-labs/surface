@@ -3,6 +3,7 @@
 package app
 
 import (
+	"errors"
 	"io/fs"
 	"syscall"
 )
@@ -15,3 +16,6 @@ func fileOwner(fi fs.FileInfo) (int, bool) {
 	}
 	return int(st.Uid), true
 }
+
+// isReadOnly says whether err is a read-only file system's refusal.
+func isReadOnly(err error) bool { return errors.Is(err, syscall.EROFS) }

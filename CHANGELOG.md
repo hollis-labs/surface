@@ -5,6 +5,22 @@ One version for the whole of Surface: the registry at the tag, the Go module and
 
 ## Unreleased
 
+- An app's data directory is private to the user that runs it. At every
+  start, whatever the umask, the app walks it and makes every directory 0700
+  and every database (with -wal, -shm, -journal), lock file and key file
+  0600; other files a module keeps are the module's. Symbolic links inside
+  the data directory are not followed: their targets keep their modes and
+  each link is named in a warning (a data directory that is itself a link is
+  followed). A path the app cannot tighten stops the start with one error: the
+  first few paths, a count of the rest, and the fix (or that the file system
+  is read-only). `SURFACE_ALLOW_LOOSE_DATA_DIR=1` starts anyway. See
+  docs/architecture.md#data.
+  **What deployers see on upgrade:** an install made with the usual umask (a 0755
+  or 0775 data directory, 0644 databases) starts normally and logs one
+  `data path was readable by others than its owner; made private` warning per
+  path it tightened, once. Nothing to do. Only a path owned by another user, or a
+  read-only file system, stops the start, with the paths and what to do.
+
 ## [0.28.4] - 2026-12-01
 
 - An agent can no longer change an owner-only setting declared outside a
@@ -25,17 +41,6 @@ One version for the whole of Surface: the registry at the tag, the Go module and
   (see docs/browser-live.md for when that is safe). Without it, and in any app
   with sign-in, nothing changes: the signed-in owner is required, and the
   same-origin and lease checks always apply.
-- An app's data directory is private to the user that runs it: the
-  directory and its modules/ directories are made 0700 and its databases
-  (with -wal, -shm, -journal) and keys 0600 at every start, whatever the
-  umask. An older, looser install is tightened with a warning per path; one
-  the app cannot tighten stops the start, naming the path, its mode and the
-  fix. `SURFACE_ALLOW_LOOSE_DATA_DIR=1` starts anyway. See docs/architecture.md#data.
-  **What deployers see on upgrade:** an install made with the usual umask (a 0755
-  or 0775 data directory, 0644 databases) starts normally and logs one
-  `data path was readable by others than its owner; made private` warning per
-  path it tightened, once. Nothing to do. Only a path owned by another user, or a
-  read-only file system, stops the start, with the path and the command to fix it.
 
 ## [0.28.2] - 2026-12-01
 

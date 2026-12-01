@@ -5,6 +5,7 @@ package app
 import (
 	"bytes"
 	"context"
+	"fmt"
 	"io/fs"
 	"log/slog"
 	"net"
@@ -37,6 +38,16 @@ func testPrivacy(t *testing.T) (privacy, *bytes.Buffer) {
 	p := newPrivacy(func(string) string { return "" })
 	p.log = slog.New(slog.NewTextHandler(&buf, &slog.HandlerOptions{Level: slog.LevelWarn}))
 	return p, &buf
+}
+
+// tempDir is a temporary directory with its links resolved, as the walk reports paths.
+func tempDir(t *testing.T) string {
+	t.Helper()
+	d, err := filepath.EvalSymlinks(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	return d
 }
 
 func mode(t *testing.T, path string) os.FileMode {
@@ -80,13 +91,18 @@ func mkdir(t *testing.T, path string, m os.FileMode) {
 // It returns the paths it made, the directories first.
 func looseInstall(t *testing.T, dir string) (dirs, files []string) {
 	t.Helper()
-	dirs = []string{dir, filepath.Join(dir, "modules"), filepath.Join(dir, "modules", "notes")}
+	dirs = []string{dir, filepath.Join(dir, "modules"), filepath.Join(dir, "modules", "notes"),
+		filepath.Join(dir, "modules", "workbench"), filepath.Join(dir, "modules", "workbench", "agents"),
+		filepath.Join(dir, "agents"), filepath.Join(dir, "agents", "seats"), filepath.Join(dir, "agents", "seats", "s1")}
 	mkdir(t, dirs[0], 0o775)
-	mkdir(t, dirs[1], 0o755)
-	mkdir(t, dirs[2], 0o755)
+	for _, d := range dirs[1:] {
+		mkdir(t, d, 0o755)
+	}
+	mkdir(t, dirs[len(dirs)-1], 0o750)
 	files = []string{
 		filepath.Join(dir, "surface.db"), filepath.Join(dir, "surface.db-wal"), filepath.Join(dir, "surface.db-shm"),
-		filepath.Join(dir, "modules", "notes", "notes.db"), filepath.Join(dir, operatorKeyFile), filepath.Join(dir, "identity-signing.key"),
+		filepath.Join(dir, "surface.db.open.lock"), filepath.Join(dir, "modules", "notes", "notes.db"),
+		filepath.Join(dir, operatorKeyFile), filepath.Join(dir, "identity-signing.key"),
 	}
 	for _, f := range files {
 		write(t, f, 0o644)
@@ -96,7 +112,7 @@ func looseInstall(t *testing.T, dir string) (dirs, files []string) {
 
 func TestNewDataDirIsPrivate(t *testing.T) {
 	p, logs := testPrivacy(t)
-	dir := filepath.Join(t.TempDir(), "share", "surface", "app")
+	dir := filepath.Join(tempDir(t), "share", "surface", "app")
 	db := filepath.Join(dir, "surface.db")
 	if err := p.secureDataDir(dir, db, nil); err != nil {
 		t.Fatal(err)
@@ -111,7 +127,7 @@ func TestNewDataDirIsPrivate(t *testing.T) {
 
 func TestLooseDataDirIsTightened(t *testing.T) {
 	p, logs := testPrivacy(t)
-	dir := filepath.Join(t.TempDir(), "app")
+	dir := filepath.Join(tempDir(t), "app")
 	dirs, files := looseInstall(t, dir)
 	other := filepath.Join(dir, "modules", "notes", "page.md") // not a database or key: left alone
 	write(t, other, 0o644)
@@ -154,7 +170,7 @@ func TestLooseDataDirIsTightened(t *testing.T) {
 // directory with 0644 databases and keys. Upgrading tightens it in place and starts.
 func TestUpgradeFrom0755IsTightened(t *testing.T) {
 	p, logs := testPrivacy(t)
-	dir := filepath.Join(t.TempDir(), "app")
+	dir := filepath.Join(tempDir(t), "app")
 	mkdir(t, dir, 0o755)
 	mkdir(t, filepath.Join(dir, "modules"), 0o755)
 	db := filepath.Join(dir, "surface.db")
@@ -190,7 +206,7 @@ func TestUnfixableDataDirRefusesToStart(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			p, _ := testPrivacy(t)
 			tc.set(&p)
-			dir := filepath.Join(t.TempDir(), "app")
+			dir := filepath.Join(tempDir(t), "app")
 			db := filepath.Join(dir, "surface.db")
 			mkdir(t, dir, 0o700)
 			mkdir(t, filepath.Join(dir, "modules"), 0o700)
@@ -213,51 +229,139 @@ func TestUnfixableDataDirRefusesToStart(t *testing.T) {
 	p, logs := testPrivacy(t)
 	p.allowLoose = true
 	p.chmod = func(string, os.FileMode) error { t.Fatal("chmod with the escape hatch set"); return nil }
-	dir := filepath.Join(t.TempDir(), "app")
+	dir := filepath.Join(tempDir(t), "app")
 	dirs, files := looseInstall(t, dir)
 	if err := p.secureDataDir(dir, files[0], nil); err != nil {
 		t.Fatal(err)
 	}
 	wantMode(t, dirs[0], 0o775)
 	wantMode(t, files[0], 0o644)
-	if n := strings.Count(logs.String(), "level=WARN"); n != len(dirs)+len(files)-1 { // the identity key is not named here
-		t.Errorf("want a warning per loose path, got %d:\n%s", n, logs)
+	out := logs.String()
+	if n := strings.Count(out, "level=WARN"); n != 1 || !strings.Contains(out, fmt.Sprintf("count=%d ", len(dirs)+len(files))) || !strings.Contains(out, "and ") {
+		t.Errorf("want one warning summarizing the %d loose paths:\n%s", len(dirs)+len(files), out)
 	}
 }
 
-func TestSymlinkedDataDirIsTightenedAtItsTarget(t *testing.T) {
+// Many paths that cannot be tightened make one error: a count, the first few, and the fix.
+func TestManyUnfixablePathsAreSummarized(t *testing.T) {
+	p, _ := testPrivacy(t)
+	p.chmod = func(string, os.FileMode) error { return &fs.PathError{Op: "chmod", Err: syscall.EPERM} }
+	dir := filepath.Join(tempDir(t), "app")
+	mkdir(t, dir, 0o700)
+	mkdir(t, filepath.Join(dir, "modules"), 0o700)
+	write(t, filepath.Join(dir, "surface.db"), 0o600)
+	for i := range 40 {
+		mkdir(t, filepath.Join(dir, "modules", fmt.Sprintf("m%02d", i)), 0o755)
+	}
+	err := p.secureDataDir(dir, filepath.Join(dir, "surface.db"), nil)
+	if err == nil {
+		t.Fatal("started")
+	}
+	msg := err.Error()
+	if n := strings.Count(msg, " is mode 0755"); n != listProblems {
+		t.Errorf("want the first %d paths listed, got %d:\n%s", listProblems, n, msg)
+	}
+	for _, w := range []string{"40 path(s)", fmt.Sprintf("and %d more", 40-listProblems), "chmod -R go-rwx " + dir, AllowLooseDataDirEnv + "=1"} {
+		if !strings.Contains(msg, w) {
+			t.Errorf("the error does not say %q:\n%s", w, msg)
+		}
+	}
+	if strings.Count(msg, "\n") > listProblems+4 {
+		t.Errorf("the error is a line per path:\n%s", msg)
+	}
+}
+
+// On a read-only file system the error says so, and does not suggest a chmod.
+func TestReadOnlyDataDirSaysSo(t *testing.T) {
+	p, _ := testPrivacy(t)
+	p.chmod = func(string, os.FileMode) error { return &fs.PathError{Op: "chmod", Err: syscall.EROFS} }
+	dir := filepath.Join(tempDir(t), "app")
+	mkdir(t, dir, 0o755)
+	mkdir(t, filepath.Join(dir, "modules"), 0o700)
+	write(t, filepath.Join(dir, "surface.db"), 0o644)
+	err := p.secureDataDir(dir, filepath.Join(dir, "surface.db"), nil)
+	if err == nil {
+		t.Fatal("started")
+	}
+	msg := err.Error()
+	if !strings.Contains(msg, "read-only") || strings.Contains(msg, "chmod") {
+		t.Errorf("want a read-only error without a chmod:\n%s", msg)
+	}
+}
+
+// A data directory that is a link is followed, once. Links inside it are not: their targets,
+// outside the data directory, keep their modes, and each link is named in a warning.
+func TestSymlinksInTheDataDirAreNotFollowed(t *testing.T) {
 	p, logs := testPrivacy(t)
-	base := t.TempDir()
+	base := tempDir(t)
 	target := filepath.Join(base, "target")
 	mkdir(t, target, 0o775)
 	link := filepath.Join(base, "link")
 	if err := os.Symlink(target, link); err != nil {
 		t.Fatal(err)
 	}
-	// A key kept elsewhere through a symlink.
-	keyTarget := filepath.Join(base, "keys", "signing.key")
-	mkdir(t, filepath.Dir(keyTarget), 0o700)
-	write(t, keyTarget, 0o644)
-	keyLink := filepath.Join(target, "identity-signing.key")
-	if err := os.Symlink(keyTarget, keyLink); err != nil {
-		t.Fatal(err)
+	outside := filepath.Join(base, "outside")
+	mkdir(t, outside, 0o755)
+	secret := filepath.Join(outside, "secret.txt")
+	write(t, secret, 0o644)
+	db := filepath.Join(outside, "other.db")
+	write(t, db, 0o644)
+	modDir := filepath.Join(outside, "inbox")
+	mkdir(t, modDir, 0o755)
+	modDB := filepath.Join(modDir, "inbox.db")
+	write(t, modDB, 0o644)
+	mkdir(t, filepath.Join(target, "modules"), 0o700)
+	links := map[string]string{
+		filepath.Join(target, operatorKeyFile):        secret,
+		filepath.Join(target, "linked.db"):            db,
+		filepath.Join(target, "modules", "inbox"):     modDir,
+		filepath.Join(target, "identity-signing.key"): secret,
+	}
+	for l, to := range links {
+		if err := os.Symlink(to, l); err != nil {
+			t.Fatal(err)
+		}
 	}
 
 	if err := p.secureDataDir(link, filepath.Join(link, "surface.db"), []string{filepath.Join(link, "identity-signing.key")}); err != nil {
-		t.Fatal(err)
+		t.Fatalf("a link inside the data directory stopped the start: %v", err)
 	}
 	wantMode(t, target, 0o700)
-	wantMode(t, keyTarget, 0o600)
 	wantMode(t, filepath.Join(target, "surface.db"), 0o600)
-	if fi, err := os.Lstat(link); err != nil || fi.Mode()&os.ModeSymlink == 0 {
-		t.Errorf("the link itself changed: %v", err)
+	for _, x := range []struct {
+		path string
+		mode os.FileMode
+	}{{outside, 0o755}, {secret, 0o644}, {db, 0o644}, {modDir, 0o755}, {modDB, 0o644}} {
+		wantMode(t, x.path, x.mode)
 	}
 	out := logs.String()
 	if !strings.Contains(out, "path="+target+" mode=0775") || !strings.Contains(out, "via="+link) {
-		t.Errorf("the warning does not name the resolved directory and the link:\n%s", out)
+		t.Errorf("the warning does not name the resolved data directory and the link:\n%s", out)
 	}
-	if !strings.Contains(out, "path="+keyTarget+" mode=0644") {
-		t.Errorf("the warning does not name the resolved key:\n%s", out)
+	for l, to := range links {
+		if !strings.Contains(out, "is a symbolic link; its target is not checked or changed\" path="+l+" target="+to+" ") {
+			t.Errorf("no warning names the link %s:\n%s", l, out)
+		}
+	}
+	if strings.Contains(out, "path="+outside) || strings.Contains(out, "path="+secret) || strings.Contains(out, "path="+modDB) {
+		t.Errorf("a target outside the data directory was reported as changed:\n%s", out)
+	}
+}
+
+// A key file the config names outside the data directory is checked where it is.
+func TestConfiguredKeyOutsideTheDataDirIsTightened(t *testing.T) {
+	p, logs := testPrivacy(t)
+	base := tempDir(t)
+	dir := filepath.Join(base, "app")
+	key := filepath.Join(base, "keys", "signing.key")
+	mkdir(t, filepath.Dir(key), 0o700)
+	write(t, key, 0o644)
+	if err := p.secureDataDir(dir, filepath.Join(dir, "surface.db"), []string{key}); err != nil {
+		t.Fatal(err)
+	}
+	wantMode(t, key, 0o600)
+	if !strings.Contains(logs.String(), "path="+key+" mode=0644") {
+		t.Errorf("no warning names the key:\n%s", logs)
 	}
 }
 
@@ -265,7 +369,7 @@ func TestSymlinkedDataDirIsTightenedAtItsTarget(t *testing.T) {
 // returns its stop.
 func runApp(t *testing.T, dir string) func() {
 	t.Helper()
-	env := map[string]string{"PRIVAPP_DATA_DIR": dir, "XDG_CONFIG_HOME": t.TempDir(), "HOME": t.TempDir()}
+	env := map[string]string{"PRIVAPP_DATA_DIR": dir, "XDG_CONFIG_HOME": tempDir(t), "HOME": tempDir(t)}
 	getenv := func(k string) string {
 		if v, ok := env[k]; ok {
 			return v
@@ -315,13 +419,13 @@ func TestRunKeepsTheDataDirPrivate(t *testing.T) {
 	t.Run("new", func(t *testing.T) {
 		old := syscall.Umask(0o002) // a umask that would leave the database group- and other-readable
 		defer syscall.Umask(old)
-		dir := filepath.Join(t.TempDir(), "data")
+		dir := filepath.Join(tempDir(t), "data")
 		stop := runApp(t, dir)
 		defer stop()
 		check(t, dir)
 	})
 	t.Run("loose", func(t *testing.T) {
-		dir := filepath.Join(t.TempDir(), "data")
+		dir := filepath.Join(tempDir(t), "data")
 		mkdir(t, dir, 0o775)
 		db := filepath.Join(dir, "surface.db")
 		if err := os.WriteFile(db, nil, 0o600); err != nil { // an empty file is a new database
@@ -334,12 +438,40 @@ func TestRunKeepsTheDataDirPrivate(t *testing.T) {
 		defer stop()
 		check(t, dir)
 	})
+	// An install made with umask 022: every directory 0755, the databases, lock and key 0644,
+	// and a directory nested inside a module's.
+	t.Run("upgrade from 0755", func(t *testing.T) {
+		dir := filepath.Join(tempDir(t), "data")
+		nested := filepath.Join(dir, "modules", "storeprobe", "agents", "a1")
+		for _, d := range []string{dir, filepath.Join(dir, "modules"), filepath.Join(dir, "modules", "storeprobe"), filepath.Dir(nested), nested} {
+			mkdir(t, d, 0o755)
+		}
+		for _, f := range []string{"surface.db", "surface.db.open.lock", operatorKeyFile} {
+			path := filepath.Join(dir, f)
+			if err := os.WriteFile(path, nil, 0o600); err != nil { // an empty file is a new database
+				t.Fatal(err)
+			}
+			if err := os.Chmod(path, 0o644); err != nil { //nolint:gosec // an older install's loose file, to be tightened
+				t.Fatal(err)
+			}
+		}
+		page := filepath.Join(dir, "modules", "storeprobe", "page.md") // the module's own file: left alone
+		write(t, page, 0o644)
+		stop := runApp(t, dir)
+		defer stop()
+		check(t, dir)
+		wantMode(t, filepath.Dir(nested), 0o700)
+		wantMode(t, nested, 0o700)
+		wantMode(t, filepath.Join(dir, "surface.db.open.lock"), 0o600)
+		wantMode(t, filepath.Join(dir, operatorKeyFile), 0o600)
+		wantMode(t, page, 0o644)
+	})
 	t.Run("refused", func(t *testing.T) {
 		defer func(c func(string, os.FileMode) error) { chmod = c }(chmod)
 		chmod = func(path string, _ os.FileMode) error {
 			return &fs.PathError{Op: "chmod", Path: path, Err: syscall.EPERM}
 		}
-		dir := filepath.Join(t.TempDir(), "data")
+		dir := filepath.Join(tempDir(t), "data")
 		mkdir(t, dir, 0o775)
 		mkdir(t, filepath.Join(dir, "modules"), 0o700)
 		write(t, filepath.Join(dir, "surface.db"), 0o600)

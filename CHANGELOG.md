@@ -5,6 +5,13 @@ One version for the whole of Surface: the registry at the tag, the Go module and
 
 ## Unreleased
 
+- Fix the Workflows view's Align and Drop Pad tabs (and the core Align views):
+  they asked the hosting module's API, so as core views they requested
+  `/api/m/surface/proposals` and `/api/m/surface/droppads`, got 404 and showed
+  "404 Not Found". The Align workbench now always asks the align module. A
+  browser check (`npm run test:align-endpoints`) covers both windows at 1280
+  and 390.
+
 - The actions menu says what each action does to what. **Download** gets the original bytes and is
   offered only for a file: through Files, or the file's own link on the artifacts service
   (`RefEntity.Download`). **Export as Markdown** is what is shown, as a Markdown file. It was the

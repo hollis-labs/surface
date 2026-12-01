@@ -77,6 +77,10 @@ type Manifest struct {
 	// named in any text (a task id, a path) and shown there as a chip with a preview. Each
 	// kind is declared by one module. Optional.
 	Refs []RefKind `json:"refs,omitempty"`
+	// EntityCards are aliases for the core entity card payload and interaction contract.
+	// They are advertised by card_show/card_ask only when this module is selected.
+	// Renderers remain a separate ModuleWeb.cards contribution.
+	EntityCards []string `json:"entity_cards,omitempty"`
 	// Kinds say where one item of each of the module's kinds opens: which of its views, with
 	// what arguments. A link to a single item (/o/<kind>/<id>) goes through them. Optional.
 	Kinds []Kind `json:"kinds,omitempty"`

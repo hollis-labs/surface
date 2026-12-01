@@ -8,11 +8,12 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+	"testing/fstest"
 
-	_ "github.com/hollis-labs/surface/modules/workbench"
+	"github.com/hollis-labs/surface/module"
 )
 
-func TestNaniteWorkbenchProfileContextArrivesWhole(t *testing.T) {
+func TestNaniteModuleProfileContextArrivesWhole(t *testing.T) {
 	testNaniteContextArrivesWhole(t, true)
 }
 
@@ -52,7 +53,7 @@ func testNaniteContextArrivesWhole(t *testing.T, withProfile bool) {
 	}
 	modules := []string{"scratch"}
 	if withProfile {
-		modules = append(modules, "workbench")
+		modules = append(modules, "profile-fixture")
 	}
 	app, err := New(t.Context(), Options{Name: "profilefacts", DataDir: t.TempDir(), Modules: modules})
 	if err != nil {
@@ -73,7 +74,7 @@ func testNaniteContextArrivesWhole(t *testing.T, withProfile bool) {
 	do(t, srv, "POST", "/api/agent/conversations/"+conv.ID+"/attachments", `{"role":"controller","stream":"committed"}`, &att)
 	a := &lateApp{t: t, srv: srv, conv: conv.ID, att: att.ID}
 	if withProfile {
-		if code := do(t, srv, "POST", "/api/agent/profiles/pin", `{"profile":"workbench"}`, nil); code != 200 {
+		if code := do(t, srv, "POST", "/api/agent/profiles/pin", `{"profile":"profile-fixture"}`, nil); code != 200 {
 			t.Fatalf("pin: %d", code)
 		}
 	}
@@ -105,16 +106,8 @@ func testNaniteContextArrivesWhole(t *testing.T, withProfile bool) {
 	collect(req)
 	sent := strings.Join(texts, "\n")
 	if withProfile {
-		files, err := filepath.Glob("../modules/workbench/profile/context/*.md")
-		if err != nil || len(files) == 0 {
-			t.Fatalf("profile files: %v", err)
-		}
-		for _, name := range files {
-			raw, err := os.ReadFile(name) //nolint:gosec // paths come from the fixed repository fixture glob
-			if err != nil {
-				t.Fatal(err)
-			}
-			if !strings.Contains(sent, strings.TrimSpace(string(raw))) {
+		for name, file := range fixtureProfile {
+			if strings.HasPrefix(name, "context/") && !strings.Contains(sent, strings.TrimSpace(string(file.Data))) {
 				t.Errorf("profile context was cut: %s", name)
 			}
 		}
@@ -194,3 +187,18 @@ func TestNaniteAgentConfigOverridesRuntimeLimits(t *testing.T) {
 		}
 	}
 }
+
+// A deliberately large authored profile proves the core carries every byte without
+// coupling runtime regressions to an optional module's implementation or prose.
+var fixtureProfile = fstest.MapFS{
+	"agent.md":           {Data: []byte("---\nschema_version: \"2\"\ndefinition_id: def:profile-fixture\nrevision: \"1\"\nname: profile-fixture\ndescription: Synthetic context fixture.\nbehavior:\n  purpose: Exercise module context delivery.\nrequirements: {}\nharness_profile:\n  permissions:\n    profile: default\ncontinuity:\n  mode: durable\n---\nUse the supplied facts.\n")},
+	"context/facts.md":   {Data: []byte("# Facts\n" + strings.Repeat("A synthetic fact for the profile. ", 1200) + "\nEND-PROFILE-FACTS")},
+	"context/lessons.md": {Data: []byte("# Lessons\n" + strings.Repeat("A synthetic lesson for the profile. ", 1200) + "\nEND-PROFILE-LESSONS")},
+}
+
+type profileFixtureModule struct{ module.Base }
+
+func (profileFixtureModule) Manifest() module.Manifest {
+	return module.Manifest{ID: "profile-fixture", Title: "Profile fixture", Profile: fixtureProfile}
+}
+func init() { module.Register(profileFixtureModule{}) }

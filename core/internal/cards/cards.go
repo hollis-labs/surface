@@ -34,8 +34,8 @@ const Abandoned = "abandoned"
 // LateAnswerable says whether a closed card still takes the user's answer: an agent's
 // question (card_ask) the agent stopped waiting for, because its run ended (abandoned) or
 // its wait ran out (expired), and that has had no late answer yet.
-func LateAnswerable(c module.Card) bool {
-	return c.Source == "agent" && AnswerableCard(c) && !c.Late && (c.Status == Abandoned || c.Status == "expired")
+func (s *Store) LateAnswerable(c module.Card) bool {
+	return c.Source == "agent" && s.AnswerableCard(c) && !c.Late && (c.Status == Abandoned || c.Status == "expired")
 }
 
 // ErrNotFound is returned for an id no card has.
@@ -43,17 +43,22 @@ var ErrNotFound = errors.New("no such card")
 
 // Store is the cards, in the core database.
 type Store struct {
-	db  *sql.DB
-	pub Publisher
-	now func() time.Time
+	db          *sql.DB
+	pub         Publisher
+	now         func() time.Time
+	entityKinds map[string]bool
 
 	mu      sync.Mutex
 	waiters map[string][]chan struct{}
 }
 
 // New returns the store. Its table is created by the core's migrations.
-func New(db *sql.DB, pub Publisher) *Store {
-	return &Store{db: db, pub: pub, now: time.Now, waiters: map[string][]chan struct{}{}}
+func New(db *sql.DB, pub Publisher, entityKinds ...string) *Store {
+	kinds := make(map[string]bool, len(entityKinds))
+	for _, kind := range entityKinds {
+		kinds[kind] = true
+	}
+	return &Store{db: db, pub: pub, now: time.Now, waiters: map[string][]chan struct{}{}, entityKinds: kinds}
 }
 
 func stamp(t time.Time) string { return t.UTC().Format(time.RFC3339) }
@@ -125,7 +130,7 @@ func (s *Store) Show(ctx context.Context, c module.Card) (module.Card, error) {
 	if !json.Valid(c.Payload) {
 		return c, errors.New("cards: the payload is not JSON")
 	}
-	if err := check(c); err != nil {
+	if err := s.check(c); err != nil {
 		return c, err
 	}
 	if c.ExpiresAt != "" {
@@ -181,7 +186,7 @@ func (s *Store) Update(ctx context.Context, id, title string, payload json.RawMe
 	if !ok {
 		return c, ErrNotFound
 	}
-	if c.Status != "" && !LateAnswerable(c) {
+	if c.Status != "" && !s.LateAnswerable(c) {
 		return c, ErrClosed
 	}
 	if len(payload) > 0 {
@@ -193,7 +198,7 @@ func (s *Store) Update(ctx context.Context, id, title string, payload json.RawMe
 	if title != "" {
 		c.Title = title
 	}
-	if err = check(c); err != nil {
+	if err = s.check(c); err != nil {
 		return c, err
 	}
 	c.Revision++
@@ -251,7 +256,7 @@ func (s *Store) End(ctx context.Context, id, status string) (module.Card, error)
 		return module.Card{}, fmt.Errorf("cards: a card cannot end as %q", status)
 	}
 	c, err := s.close(ctx, id, status, nil, "")
-	if errors.Is(err, ErrClosed) && LateAnswerable(c) && status != Abandoned && status != "expired" {
+	if errors.Is(err, ErrClosed) && s.LateAnswerable(c) && status != Abandoned && status != "expired" {
 		// The agent withdraws a question that still takes a late answer (held in the Cards
 		// window, or past its expiry): it takes none after this.
 		c, err = s.withdraw(ctx, id, status)
@@ -302,7 +307,7 @@ func (s *Store) Respond(ctx context.Context, id string, o module.CardOutcome) (m
 		return module.Card{}, err
 	}
 	c, err := s.close(ctx, id, o.Status, &o, "")
-	if errors.Is(err, ErrClosed) && LateAnswerable(c) {
+	if errors.Is(err, ErrClosed) && s.LateAnswerable(c) {
 		c, err = s.closeLate(ctx, id, o)
 	}
 	if err != nil {
@@ -396,7 +401,7 @@ func (s *Store) LateOpen(ctx context.Context) ([]module.Card, error) {
 			_ = rows.Close()
 			return nil, err
 		}
-		if LateAnswerable(c) {
+		if s.LateAnswerable(c) {
 			out = append(out, c)
 		}
 	}
@@ -419,7 +424,7 @@ func (s *Store) AbandonOrphans(ctx context.Context) (int, error) {
 			_ = rows.Close()
 			return 0, err
 		}
-		if blocking != 0 || AnswerableCard(module.Card{Kind: kind, Payload: json.RawMessage(payload)}) {
+		if blocking != 0 || s.AnswerableCard(module.Card{Kind: kind, Payload: json.RawMessage(payload)}) {
 			ids = append(ids, id)
 		}
 	}

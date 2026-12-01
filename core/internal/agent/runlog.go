@@ -14,7 +14,8 @@ import (
 // The run log: one row per run on the conversation wire, kept in the core database, so the way
 // the agent works can be looked at and improved. Each row records who started the run (the
 // owner, a module's errand, a reflex), the slot it ran in, the model, the token usage, the
-// tools it called, how it ended, and how long it took. GET /api/agent/runs reads it;
+// tools it called, how it ended, and how long it took, and which agent ran it (the app's own
+// agent, or a seat "seat.<id>"). GET /api/agent/runs reads it (?agent= keeps one agent's);
 // ?format=jsonl exports it.
 
 const runLogSchema = `CREATE TABLE IF NOT EXISTS agent_runs (
@@ -34,7 +35,8 @@ const runLogSchema = `CREATE TABLE IF NOT EXISTS agent_runs (
 	tools TEXT NOT NULL DEFAULT '[]',
 	ms INTEGER NOT NULL DEFAULT 0,
 	profile TEXT NOT NULL DEFAULT '',
- agent_dir TEXT NOT NULL DEFAULT ''
+ agent_dir TEXT NOT NULL DEFAULT '',
+	agent TEXT NOT NULL DEFAULT ''
 );
 CREATE INDEX IF NOT EXISTS agent_runs_started ON agent_runs(started_at);`
 
@@ -48,7 +50,9 @@ type RunRecord struct {
 	Origin    string `json:"origin,omitempty"`
 	Slot      string `json:"slot,omitempty"`
 	// Profile is the agent profile the run acted as: a module's id, or "default" (the seat).
-	AgentDir  string   `json:"agent_dir,omitempty"`
+	AgentDir string `json:"agent_dir,omitempty"`
+	// Agent is the agent that ran it on the wire: the app's name, or "seat.<id>" for a seat.
+	Agent     string   `json:"agent,omitempty"`
 	Profile   string   `json:"profile,omitempty"`
 	Provider  string   `json:"provider,omitempty"`
 	Model     string   `json:"model,omitempty"`
@@ -75,22 +79,16 @@ func openRunLog(ctx context.Context, db *sql.DB) (*runLog, error) {
 	if _, err := db.ExecContext(ctx, runLogSchema); err != nil {
 		return nil, err
 	}
-	// A log kept before runs recorded their profile gets the column.
-	var n int
-	if err := db.QueryRowContext(ctx, `SELECT COUNT(*) FROM pragma_table_info('agent_runs') WHERE name = 'profile'`).Scan(&n); err != nil {
-		return nil, err
-	}
-	if n == 0 {
-		if _, err := db.ExecContext(ctx, `ALTER TABLE agent_runs ADD COLUMN profile TEXT NOT NULL DEFAULT ''`); err != nil {
+	// A log kept before runs recorded their profile, directory or agent gets the column.
+	for _, col := range []string{"profile", "agent_dir", "agent"} {
+		var n int
+		if err := db.QueryRowContext(ctx, `SELECT COUNT(*) FROM pragma_table_info('agent_runs') WHERE name = ?`, col).Scan(&n); err != nil {
 			return nil, err
 		}
-	}
-	if err := db.QueryRowContext(ctx, `SELECT COUNT(*) FROM pragma_table_info('agent_runs') WHERE name = 'agent_dir'`).Scan(&n); err != nil {
-		return nil, err
-	}
-	if n == 0 {
-		if _, err := db.ExecContext(ctx, `ALTER TABLE agent_runs ADD COLUMN agent_dir TEXT NOT NULL DEFAULT ''`); err != nil {
-			return nil, err
+		if n == 0 {
+			if _, err := db.ExecContext(ctx, `ALTER TABLE agent_runs ADD COLUMN `+col+` TEXT NOT NULL DEFAULT ''`); err != nil {
+				return nil, err
+			}
 		}
 	}
 	return &runLog{db: db, pending: map[string]runTurn{}}, nil
@@ -119,7 +117,7 @@ type collector struct {
 	start time.Time
 }
 
-func (l *runLog) begin(runID, model string) *collector {
+func (l *runLog) begin(runID, model, agent string) *collector {
 	if l == nil {
 		return nil
 	}
@@ -131,10 +129,10 @@ func (l *runLog) begin(runID, model string) *collector {
 		t.origin = "owner"
 	}
 	// The model the app's config names; a run.start that names one wins.
-	c := &collector{start: time.Now(), rec: RunRecord{RunID: runID, Origin: t.origin, Slot: t.slot, Profile: t.profile, AgentDir: t.agentDir, Model: model, Tools: []string{}}}
+	c := &collector{start: time.Now(), rec: RunRecord{RunID: runID, Origin: t.origin, Slot: t.slot, Profile: t.profile, AgentDir: t.agentDir, Model: model, Agent: agent, Tools: []string{}}}
 	c.rec.StartedAt = c.start.UTC().Format(time.RFC3339)
-	_, _ = l.db.ExecContext(context.Background(), `INSERT OR IGNORE INTO agent_runs(run_id, started_at, origin, slot, profile, agent_dir) VALUES(?,?,?,?,?,?)`,
-		runID, c.rec.StartedAt, t.origin, t.slot, t.profile, t.agentDir)
+	_, _ = l.db.ExecContext(context.Background(), `INSERT OR IGNORE INTO agent_runs(run_id, started_at, origin, slot, profile, agent_dir, agent) VALUES(?,?,?,?,?,?,?)`,
+		runID, c.rec.StartedAt, t.origin, t.slot, t.profile, t.agentDir, agent)
 	return c
 }
 
@@ -180,13 +178,14 @@ func (l *runLog) end(c *collector, status, reason string) {
 		c.rec.Uncached, c.rec.CacheRead, c.rec.CacheWrit, c.rec.Output, string(tools), time.Since(c.start).Milliseconds(), c.rec.RunID)
 }
 
-// recent is the newest runs, newest first.
-func (l *runLog) recent(ctx context.Context, limit int) ([]RunRecord, error) {
+// recent is the newest runs, newest first; agent, when set, keeps that agent's.
+func (l *runLog) recent(ctx context.Context, limit int, agent string) ([]RunRecord, error) {
 	if limit <= 0 {
 		limit = 50
 	}
 	rows, err := l.db.QueryContext(ctx, `SELECT run_id, started_at, ended_at, status, reason, origin, slot, provider, model,
-		uncached_input, cache_read, cache_write, output, tools, ms, profile, agent_dir FROM agent_runs ORDER BY started_at DESC, rowid DESC LIMIT ?`, limit)
+		uncached_input, cache_read, cache_write, output, tools, ms, profile, agent_dir, agent FROM agent_runs
+		WHERE ? = '' OR agent = ? ORDER BY started_at DESC, rowid DESC LIMIT ?`, agent, agent, limit)
 	if err != nil {
 		return nil, err
 	}
@@ -196,11 +195,44 @@ func (l *runLog) recent(ctx context.Context, limit int) ([]RunRecord, error) {
 		var r RunRecord
 		var tools string
 		if err := rows.Scan(&r.RunID, &r.StartedAt, &r.EndedAt, &r.Status, &r.Reason, &r.Origin, &r.Slot, &r.Provider, &r.Model,
-			&r.Uncached, &r.CacheRead, &r.CacheWrit, &r.Output, &tools, &r.Ms, &r.Profile, &r.AgentDir); err != nil {
+			&r.Uncached, &r.CacheRead, &r.CacheWrit, &r.Output, &tools, &r.Ms, &r.Profile, &r.AgentDir, &r.Agent); err != nil {
 			return nil, err
 		}
 		_ = json.Unmarshal([]byte(tools), &r.Tools)
 		out = append(out, r)
+	}
+	return out, rows.Err()
+}
+
+// AgentUsage is what one agent's runs used, in the chat module's usage shape: its turns (runs)
+// and their tokens.
+type AgentUsage struct {
+	Turns      int `json:"turns"`
+	Input      int `json:"input_tokens"`
+	Output     int `json:"output_tokens"`
+	CacheRead  int `json:"cache_read_tokens"`
+	CacheWrite int `json:"cache_write_tokens"`
+}
+
+// usage is each agent's total over the whole log.
+func (l *runLog) usage(ctx context.Context) (map[string]AgentUsage, error) {
+	out := map[string]AgentUsage{}
+	if l == nil {
+		return out, nil
+	}
+	rows, err := l.db.QueryContext(ctx, `SELECT agent, COUNT(*), SUM(uncached_input), SUM(output), SUM(cache_read), SUM(cache_write)
+		FROM agent_runs GROUP BY agent`)
+	if err != nil {
+		return nil, err
+	}
+	defer func() { _ = rows.Close() }()
+	for rows.Next() {
+		var agent string
+		var u AgentUsage
+		if err := rows.Scan(&agent, &u.Turns, &u.Input, &u.Output, &u.CacheRead, &u.CacheWrite); err != nil {
+			return nil, err
+		}
+		out[agent] = u
 	}
 	return out, rows.Err()
 }

@@ -591,7 +591,7 @@ All routes are under `/api/agent`. The app is single-user and loopback-only, so 
 | `POST /api/agent/classify`, `GET /api/agent/classify/replay` | the classifier's result for a draft (records nothing); a fresh classifier replayed over the trace against the selector |
 | `POST /api/agent/classify/feedback` | `{text, facet, label, accepted}`: the owner's answer to a hint; an accepted slot pins it |
 | `GET /api/agent/classify/emerging` | `?facet=&limit=`: clusters among turns the facet abstained on (409 without an embedder) |
-| `GET /api/agent/runs` | the run log (conversation wire): each run's origin (`owner`, `errand:<module>`, `auto`), slot, model, token usage, tools called, end and duration, newest first; `?limit=`, `?format=jsonl` |
+| `GET /api/agent/runs` | the run log (conversation wire): each run's agent (the app's name or `seat.<id>`), origin (`owner`, `errand:<module>`, `auto`), slot, model, token usage, tools called, end and duration, newest first; `?limit=`, `?agent=`, `?format=jsonl` |
 | `GET /api/agent/reflexes`, `PUT`/`DELETE /api/agent/reflexes/{name}` | the reflexes |
 | `GET /api/agent/rules`, `PUT`/`DELETE /api/agent/rules/{id}` | the owner's and the built-in routing rules |
 
@@ -808,14 +808,30 @@ front desk or the mailbox. Its tool calls carry its name (`module.AgentOf`), so 
 to its question goes back to it (cards `reply_to` `seat.<id>`), and windows it opens open behind (desk rules).
 "Always" approvals are kept per seat.
 
+What is tested in-process (`core/seats_local_test.go`, `core/seats_test.go`):
+
+- `host.yaml` `kind: embedded` (`lifetime: application`, `application_id`) and `kind: stable` (`lifetime:
+  on-demand`, `seat_id`). A host profile agentdir rejects (a stable seat without `seat_id`, or with an
+  application lifetime) lists the seat with agentdir's reason, and the seat does not open (502 on its session).
+- The seat's own `.mcp.json` servers (stdio): their tools are in the seat's catalog only, as
+  `mcp__<server>__<tool>`, and run in the seat's turn. A tool the server marks read-only runs unasked; any
+  other asks first, per the seat's `permissions.mode`.
+- Approvals: a seat's tool that asks first sends `approval.request` on the seat's conversation, and the chat
+  answers it with `POST /api/agent/conversations/{id}/approvals/{approval}` `{attachment, decision, scope}`,
+  as for the embedded agent. Denied, the tool does not run and the model is told; allowed, it runs.
+- Usage: each run in the run log names its agent (`agent`: the app's name, or `seat.<id>`).
+  `GET /api/agent/runs?agent=seat.<id>` lists a seat's runs, `GET /api/agent/seats` gives each seat's
+  `usage` (`turns`, `input_tokens` uncached, `output_tokens`, `cache_read_tokens`, `cache_write_tokens`, over
+  the whole log), and the agent inspector's Usage & Runs list marks a seat's runs with its name.
+
 | Route | Does |
 |---|---|
-| `GET /api/agent/seats` | the seats, in the seat host's shape (`local: true`, `wire_base: /api/agent`), each with its one session |
+| `GET /api/agent/seats` | the seats, in the seat host's shape (`local: true`, `wire_base: /api/agent`), each with its one session and its `usage` |
 | `POST /api/agent/seats/{seat}/sessions` | open its conversation (one, kept) |
 | `POST /api/agent/seats/{seat}/send` `{text}` | hand it text as a turn (409 while it works) |
 
 The Agent chat module lists them beside a seat host's seats (keys `local:<id>`), chats on their wire, and leaves
-out what only a seat host's processes have (start/stop, restart, logs, usage, ask mode).
+out what only a seat host's processes have (start/stop, restart, logs, the priced usage meter, ask mode).
 
 ### Seat-host browser proxy
 

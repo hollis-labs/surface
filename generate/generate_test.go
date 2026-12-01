@@ -185,8 +185,8 @@ func TestGenerateInvalid(t *testing.T) {
 		{"duplicate group", with(func(a *App) { a.Menu = &Menu{Groups: []MenuGroup{{ID: "g"}, {ID: "g"}}} }), `menu group "g" is declared twice`},
 		{"self-parented group", with(func(a *App) { a.Menu = &Menu{Groups: []MenuGroup{{ID: "g", Parent: "g"}}} }), `menu group "g" is its own parent`},
 		{"item in an undeclared group", with(func(a *App) {
-			a.Menu = &Menu{Groups: []MenuGroup{{ID: "work"}}, Items: []MenuItem{{View: "a.b", Group: "wrok"}}}
-		}), `menu item "a.b": group "wrok" is not a declared group`},
+			a.Menu = &Menu{Groups: []MenuGroup{{ID: "work"}}, Items: []MenuItem{{View: "a.b", Group: "works"}}}
+		}), `menu item "a.b": group "works" is not a declared group`},
 		// The page's built-in groups are not declared groups: a declared menu replaces them.
 		{"item in a built-in group", with(func(a *App) { a.Menu = &Menu{Items: []MenuItem{{View: "a.b", Group: "workspace"}}} }), `group "workspace" is not a declared group`},
 		{"group with an undeclared parent", with(func(a *App) { a.Menu = &Menu{Groups: []MenuGroup{{ID: "g", Parent: "system"}}} }), `menu group "g": its parent "system" is not a declared group`},

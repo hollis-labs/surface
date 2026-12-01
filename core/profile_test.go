@@ -61,7 +61,7 @@ func TestModuleProfilesOnTheNaniteRunner(t *testing.T) {
 	naniteConfig(t, model.srv.URL)
 	ctx := context.Background()
 	data := t.TempDir()
-	app, err := New(ctx, Options{Name: "profiles", Title: "Profiles", DataDir: data, Modules: []string{"scratch", "profiletest", "emptyslot"}})
+	app, err := New(ctx, Options{Name: "profiles", Title: "Profiles", DataDir: data, Modules: []string{"contextfixture", "profiletest", "emptyslot"}})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -114,7 +114,7 @@ func TestModuleProfilesOnTheNaniteRunner(t *testing.T) {
 	}
 
 	// Scratch in front: the app's own agent.
-	do(t, srv, "POST", "/api/desk/actions", `{"type":"open","view":"scratch"}`, nil)
+	do(t, srv, "POST", "/api/desk/actions", `{"type":"open","view":"fixture.notes"}`, nil)
 	body := turn("first question", 1)
 	if strings.Contains(body, "SAMPLE-PROFILE-MARKER") || !strings.Contains(body, "card_ask") {
 		t.Errorf("the seat's turn: %s", body)
@@ -266,7 +266,7 @@ func TestModuleProfilesAreOffOnTheScriptedRunner(t *testing.T) {
 	naniteConfig(t, model.srv.URL)
 	t.Setenv("SURFACE_AGENT_RUNNER", "scripted")
 	ctx := context.Background()
-	app, err := New(ctx, Options{Name: "profilehost", Title: "Profile host", DataDir: t.TempDir(), Modules: []string{"scratch", "profiletest"}})
+	app, err := New(ctx, Options{Name: "profilehost", Title: "Profile host", DataDir: t.TempDir(), Modules: []string{"contextfixture", "profiletest"}})
 	if err != nil {
 		t.Fatal(err)
 	}

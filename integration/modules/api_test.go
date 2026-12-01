@@ -1,9 +1,14 @@
-package core
+package modules_test
 
 import (
 	"bufio"
 	"context"
 	"encoding/json"
+	"github.com/hollis-labs/surface/core"
+	_ "github.com/hollis-labs/surface/modules/browser"
+	_ "github.com/hollis-labs/surface/modules/builder"
+	_ "github.com/hollis-labs/surface/modules/drafts"
+	_ "github.com/hollis-labs/surface/modules/scratch"
 	"io"
 	"net/http"
 	"net/http/httptest"
@@ -18,7 +23,7 @@ func boot(t *testing.T, modules ...string) *httptest.Server {
 	t.Helper()
 	t.Setenv("SURFACE_AGENT_CONFIG", filepath.Join(t.TempDir(), "absent.json"))
 	ctx := context.Background()
-	app, err := New(ctx, Options{Name: "apitest", Title: "API test", DataDir: t.TempDir(), Modules: modules})
+	app, err := core.New(ctx, core.Options{Name: "apitest", Title: "API test", DataDir: t.TempDir(), Modules: modules})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -202,7 +207,7 @@ func TestACrossOriginPageCannotDriveTheApp(t *testing.T) {
 }
 
 func TestAnUnknownModuleStopsTheBoot(t *testing.T) {
-	_, err := New(context.Background(), Options{Name: "apitest", DataDir: t.TempDir(), Modules: []string{"nope"}})
+	_, err := core.New(context.Background(), core.Options{Name: "apitest", DataDir: t.TempDir(), Modules: []string{"nope"}})
 	if err == nil || !strings.Contains(err.Error(), "not compiled into this binary") {
 		t.Errorf("booting with an unknown module: %v", err)
 	}

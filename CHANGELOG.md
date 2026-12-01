@@ -5,6 +5,8 @@ One version for the whole of Surface: the registry at the tag, the Go module and
 
 ## Unreleased
 
+- The page installs optional entity-card bodies, reference scanners and Cite templates only from selected modules, with cleanup and stale-callback protection. Core tests use synthetic fixtures; real-module behavior remains in integration coverage.
+
 - Module manifests own entity-card capabilities and reference parsers; core schemas, validation and resolution use only selected module declarations. Unknown cards retain generic storage fallback.
 
 - Module composition: core-only generation accepts an empty module list, and explicit web entries survive Go-import inference. The page plugin accepts declared local or pinned Go-module web sources, with app dependency resolution and canonical path containment.

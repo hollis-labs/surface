@@ -22,7 +22,7 @@ func TestTheConversationWireOnTheRealKernel(t *testing.T) {
 	t.Setenv("SURFACE_AGENT_RUNNER", "scripted")
 	t.Setenv("SURFACE_AGENT_SCRIPT_DELAY", "0s")
 	ctx := context.Background()
-	app, err := New(ctx, Options{Name: "wiretest", Title: "Wire test", DataDir: t.TempDir(), Modules: []string{"scratch"}})
+	app, err := New(ctx, Options{Name: "wiretest", Title: "Wire test", DataDir: t.TempDir(), Modules: []string{"contextfixture"}})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -160,7 +160,7 @@ func TestTheConversationWireOnTheRealKernel(t *testing.T) {
 		if asker == nil {
 			t.Fatal("agent service missing")
 		}
-		run, err := asker.AskFrom(ctx, "scratch", module.Ask{Title: "A reflex", Text: "from inside"})
+		run, err := asker.AskFrom(ctx, "fixture.notes", module.Ask{Title: "A reflex", Text: "from inside"})
 		if err == nil && run != "" {
 			break
 		}
@@ -169,7 +169,7 @@ func TestTheConversationWireOnTheRealKernel(t *testing.T) {
 		}
 		time.Sleep(20 * time.Millisecond) // the run before it is still ending
 	}
-	events("part.end:You said: [An errand from the scratch module, not a message from the owner: A reflex]\n\nfrom inside")
+	events("part.end:You said: [An errand from the fixture.notes module, not a message from the owner: A reflex]\n\nfrom inside")
 
 	// A standing approval is handed to the host and kept.
 	for turn("approval") != 202 {

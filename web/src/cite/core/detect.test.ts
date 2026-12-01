@@ -13,7 +13,7 @@ import {
   parseMachines,
   parseTachHref,
   uniqueRefs,
-} from "./index.ts"
+} from "../test-support/registry.ts"
 import type { RefKind } from "./types.ts"
 
 const reg = createDefaultRefRegistry()
@@ -237,20 +237,20 @@ describe("surface kinds", () => {
     eq(detectRefs("app#5", live)[0]?.canonical, "github:example-org/app#5")
   })
   it("tach links name every service", () => {
-    eq(parseTachHref("tach:torque/cw-20261019-0028"), { kind: "torque.task", canonical: "CW-20261019-0028" })
-    eq(parseTachHref("tach:tesseract/01M4SCJHDM8FV6MDPSDTMZ0X44"), {
+    eq(parseTachHref("tach:torque/cw-20261019-0028", reg), { kind: "torque.task", canonical: "CW-20261019-0028" })
+    eq(parseTachHref("tach:tesseract/01M4SCJHDM8FV6MDPSDTMZ0X44", reg), {
       kind: "tesseract.item",
       canonical: "01M4SCJHDM8FV6MDPSDTMZ0X44",
     })
-    eq(parseTachHref("tach:tesseract/project/x/workspace/decisions#k"), {
+    eq(parseTachHref("tach:tesseract/project/x/workspace/decisions#k", reg), {
       kind: "tesseract.key",
       canonical: "project/x/workspace/decisions#k",
     })
-    eq(parseTachHref(`tach:fragment/${frag}`), { kind: "fragments.fragment", canonical: frag })
-    eq(parseTachHref("tach:work/portfolio/ab12cd34"), { kind: "work.item", canonical: "portfolio/ab12cd34" })
-    eq(parseTachHref("tach:caster/notes/plan"), { kind: "caster.doc", canonical: "caster://notes/plan" })
-    assert.equal(parseTachHref("tach:nowhere/x"), null)
-    assert.equal(parseTachHref("https://example.com"), null)
+    eq(parseTachHref(`tach:fragment/${frag}`, reg), { kind: "fragments.fragment", canonical: frag })
+    eq(parseTachHref("tach:work/portfolio/ab12cd34", reg), { kind: "work.item", canonical: "portfolio/ab12cd34" })
+    eq(parseTachHref("tach:caster/notes/plan", reg), { kind: "caster.doc", canonical: "caster://notes/plan" })
+    assert.equal(parseTachHref("tach:nowhere/x", reg), null)
+    assert.equal(parseTachHref("https://example.com", reg), null)
   })
 })
 

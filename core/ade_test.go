@@ -16,7 +16,7 @@ import (
 func TestAdeOverlaysOnTheRealKernel(t *testing.T) {
 	t.Setenv("SURFACE_AGENT_CONFIG", filepath.Join(t.TempDir(), "absent.json"))
 	ctx := context.Background()
-	app, err := New(ctx, Options{Name: "adetest", Title: "ADE test", DataDir: t.TempDir(), Modules: []string{"scratch", "drafts"}})
+	app, err := New(ctx, Options{Name: "adetest", Title: "ADE test", DataDir: t.TempDir(), Modules: []string{"contextfixture"}})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -53,7 +53,7 @@ func TestAdeOverlaysOnTheRealKernel(t *testing.T) {
 		return s
 	}
 
-	if code, body := tool("desk_open", `{"view":"drafts"}`); code != 200 {
+	if code, body := tool("desk_open", `{"view":"fixture.document"}`); code != 200 {
 		t.Fatalf("open: %d %s", code, body)
 	}
 	_, body := tool("desk_windows", `{}`)
@@ -78,20 +78,20 @@ func TestAdeOverlaysOnTheRealKernel(t *testing.T) {
 	}
 
 	// Pointing at a declared anchor by view works; an undeclared one says what there is.
-	if code, body := tool("ade_point", `{"targets":[{"view":"drafts","anchor":"marks"}],"style":"spotlight","note":"Your marks are here."}`); code != 200 || !strings.Contains(body, "The marks") {
+	if code, body := tool("ade_point", `{"targets":[{"view":"fixture.document","anchor":"marks"}],"style":"spotlight","note":"Your marks are here."}`); code != 200 || !strings.Contains(body, "The marks") {
 		t.Fatalf("point: %d %s", code, body)
 	}
 	att, _ := state()["attention"].(map[string]any)
 	if att["style"] != "spotlight" || att["note"] != "Your marks are here." {
 		t.Fatalf("attention: %v", att)
 	}
-	if code, body := tool("ade_point", `{"targets":[{"view":"drafts","anchor":"nope"}]}`); code == 200 || !strings.Contains(body, "marks, modes") {
+	if code, body := tool("ade_point", `{"targets":[{"view":"fixture.document","anchor":"nope"}]}`); code == 200 || !strings.Contains(body, "marks, modes") {
 		t.Fatalf("bad anchor: %d %s", code, body)
 	}
 	if code, body := tool("ade_point", `{"targets":[{"view":"notes"}]}`); code == 200 || !strings.Contains(body, "no open window") {
 		t.Fatalf("closed view: %d %s", code, body)
 	}
-	if code, body := tool("ade_point", `{"targets":[{"view":"drafts"}],"style":"arrow"}`); code == 200 || !strings.Contains(body, "from") {
+	if code, body := tool("ade_point", `{"targets":[{"view":"fixture.document"}],"style":"arrow"}`); code == 200 || !strings.Contains(body, "from") {
 		t.Fatalf("arrow without from: %d %s", code, body)
 	}
 	tool("ade_clear", `{}`)
@@ -103,7 +103,7 @@ func TestAdeOverlaysOnTheRealKernel(t *testing.T) {
 	if code, body := tool("ade_guide_start", `{"title":"Tour","steps":[{"say":"x","await":{"kind":"open"}}]}`); code == 200 || !strings.Contains(body, "name the view") {
 		t.Fatalf("guide without a view: %d %s", code, body)
 	}
-	if code, body := tool("ade_guide_start", `{"title":"Tour","steps":[{"say":"These are the modes.","point":[{"view":"drafts","anchor":"modes"}]},{"say":"Open Scratch.","await":{"kind":"open","view":"scratch"}}]}`); code != 200 {
+	if code, body := tool("ade_guide_start", `{"title":"Tour","steps":[{"say":"These are the modes.","point":[{"view":"fixture.document","anchor":"modes"}]},{"say":"Open Scratch.","await":{"kind":"open","view":"fixture.notes"}}]}`); code != 200 {
 		t.Fatalf("guide: %d %s", code, body)
 	}
 	g, _ := state()["guide"].(map[string]any)

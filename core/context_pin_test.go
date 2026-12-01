@@ -45,7 +45,7 @@ func openPinApp(t *testing.T, seat bool) *pinApp {
 		t.Setenv("SURFACE_SEATS_DIR", seats)
 	}
 	data := t.TempDir()
-	app, err := New(t.Context(), Options{Name: "pinapp", Title: "Pins", DataDir: data, Modules: []string{"scratch"}})
+	app, err := New(t.Context(), Options{Name: "pinapp", Title: "Pins", DataDir: data, Modules: []string{"contextfixture"}})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -116,28 +116,28 @@ func (a *pinApp) send(text string) (int, map[string]any) {
 // offered says whether a model request offered a tool.
 func offered(request, tool string) bool { return strings.Contains(request, `"name":"`+tool+`"`) }
 
-// Under a pinned context whose tools_only leaves scratch_add out, the model is not
+// Under a pinned context whose tools_only leaves fixture_capture out, the model is not
 // offered it, its call is denied by Nanite, and an allowed tool still runs.
 func checkPinnedAllowlist(t *testing.T, a *pinApp) {
 	t.Helper()
-	a.pinContext("lookup", `{"tools_only":["scratch_list"]}`)
-	a.model.script("scratch_add", "scratch_list")
+	a.pinContext("lookup", `{"tools_only":["fixture_list"]}`)
+	a.model.script("fixture_capture", "fixture_list")
 	if code, out := a.send("keep this"); code != 202 {
 		t.Fatalf("turn: %d %v", code, out)
 	}
 	a.partsUntil("Answer 3.")
 	first := a.model.request(1)
-	if offered(first, "scratch_add") || offered(first, "desk_windows") {
+	if offered(first, "fixture_capture") || offered(first, "desk_windows") {
 		t.Fatal("a tool outside the allowlist was offered")
 	}
-	if !offered(first, "scratch_list") || !offered(first, "card_ask") {
+	if !offered(first, "fixture_list") || !offered(first, "card_ask") {
 		t.Fatal("the allowlist or the floor was not offered")
 	}
-	if !strings.Contains(a.model.request(2), "tool scratch_add is not available in context lookup@") {
+	if !strings.Contains(a.model.request(2), "tool fixture_capture is not available in context lookup@") {
 		t.Fatalf("the call outside the allowlist was not denied: %s", a.model.request(2))
 	}
 	third := a.model.request(3)
-	if strings.Contains(third, "scratch_list is not available") || !strings.Contains(third, `"tool_use_id":"toolu_2"`) {
+	if strings.Contains(third, "fixture_list is not available") || !strings.Contains(third, `"tool_use_id":"toolu_2"`) {
 		t.Fatalf("the allowed tool did not run: %s", third)
 	}
 }
@@ -158,13 +158,13 @@ func TestNoToolRestrictionWithoutARestrictingPin(t *testing.T) {
 	}
 	a.partsUntil("Answer 1.")
 	a.waitIdle()
-	a.pinContext("advisory", `{"tools":["scratch_list"],"instructions":"Be brief."}`)
+	a.pinContext("advisory", `{"tools":["fixture_list"],"instructions":"Be brief."}`)
 	if code, out := a.send("second"); code != 202 {
 		t.Fatalf("turn: %d %v", code, out)
 	}
 	a.partsUntil("Answer 2.")
 	for i := 1; i <= 2; i++ {
-		if r := a.model.request(i); !offered(r, "scratch_add") || !offered(r, "scratch_list") {
+		if r := a.model.request(i); !offered(r, "fixture_capture") || !offered(r, "fixture_list") {
 			t.Fatalf("request %d was restricted", i)
 		}
 	}
@@ -186,11 +186,11 @@ func TestUnconfirmedToolRestrictionRefusesTheTurn(t *testing.T) {
 	for _, tc := range []struct {
 		name, context, query, shown string
 	}{
-		{"pin store unreadable", `{"tools_only":["scratch_list"]}`, `DROP TABLE agent_context_pins`, "pinned to this conversation"},
-		{"context unreadable", `{"tools_only":["scratch_list"]}`, `UPDATE agent_contexts SET body = '{'`, "lookup"},
-		{"pinned context deleted", `{"tools_only":["scratch_list"]}`, `DELETE FROM agent_contexts`, "lookup"},
+		{"pin store unreadable", `{"tools_only":["fixture_list"]}`, `DROP TABLE agent_context_pins`, "pinned to this conversation"},
+		{"context unreadable", `{"tools_only":["fixture_list"]}`, `UPDATE agent_contexts SET body = '{'`, "lookup"},
+		{"pinned context deleted", `{"tools_only":["fixture_list"]}`, `DELETE FROM agent_contexts`, "lookup"},
 		// The store keeps names without glob characters; Nanite also refuses brackets.
-		{"policy invalid", `{"tools_only":["scratch_list]"]}`, ``, "lookup"},
+		{"policy invalid", `{"tools_only":["fixture_list]"]}`, ``, "lookup"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			a := openPinApp(t, false)
@@ -219,11 +219,11 @@ func TestContextPinAPI(t *testing.T) {
 	t.Setenv("SURFACE_AGENT_SCRIPT_DELAY", "0s")
 	data := t.TempDir()
 	// A module is one value per process, so the app is stopped before it is opened again: two
-	// running apps would share the scratch module's fields (a data race under -race).
+	// running apps would share the fixture.notes module's fields (a data race under -race).
 	stop := func() {}
 	open := func() *httptest.Server {
 		stop()
-		app, err := New(t.Context(), Options{Name: "pinapi", Title: "Pins", DataDir: data, Modules: []string{"scratch"}})
+		app, err := New(t.Context(), Options{Name: "pinapi", Title: "Pins", DataDir: data, Modules: []string{"contextfixture"}})
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -246,7 +246,7 @@ func TestContextPinAPI(t *testing.T) {
 	var saved struct {
 		Revision string `json:"revision"`
 	}
-	if code := do(t, srv, "PUT", "/api/agent/contexts/lookup", `{"context":{"tools_only":["scratch_list"]},"revision":"","reason":"test"}`, &saved); code != 200 {
+	if code := do(t, srv, "PUT", "/api/agent/contexts/lookup", `{"context":{"tools_only":["fixture_list"]},"revision":"","reason":"test"}`, &saved); code != 200 {
 		t.Fatalf("save: %d", code)
 	}
 	pin := `{"context":"lookup","scope":{"kind":"conversation","id":"` + conv.ID + `"}}`
@@ -284,7 +284,7 @@ func TestContextPinAPI(t *testing.T) {
 		t.Fatalf("a client from outside read: %d", code)
 	}
 	if code := ownerDo(t, srv, "GET", "/api/agent/contexts/active?scope=conversation:"+conv.ID, "", &got); code != 200 ||
-		len(got.Pins) != 1 || got.Pins[0].ID != p.ID || !got.Policy.Restricted || len(got.Policy.Allow) != 1 || got.Policy.Allow[0] != "scratch_list" {
+		len(got.Pins) != 1 || got.Pins[0].ID != p.ID || !got.Policy.Restricted || len(got.Policy.Allow) != 1 || got.Policy.Allow[0] != "fixture_list" {
 		t.Fatalf("after restart: %d %+v", code, got)
 	}
 

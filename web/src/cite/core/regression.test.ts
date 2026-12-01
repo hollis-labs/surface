@@ -14,7 +14,7 @@ import { renderToStaticMarkup } from "react-dom/server"
 import ReactMarkdown from "react-markdown"
 import remarkGfm from "remark-gfm"
 import { CITE_ATTR, createRemarkCite } from "../remark.ts"
-import { createDefaultRefRegistry, detectRefs, parseMachines } from "./index.ts"
+import { createDefaultRefRegistry, detectRefs, parseMachines } from "../test-support/registry.ts"
 
 /** The machine settings every case is read with (the Cite config file's machines, surface.this_machine). */
 const MACHINES = parseMachines("store=st, worker-1, worker-2=w2, laptop", "laptop")

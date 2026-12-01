@@ -43,7 +43,7 @@ func TestFrontDeskDecisionsSurviveRestart(t *testing.T) {
 			} //nolint:gosec // test config
 			data := t.TempDir()
 			open := func() (*App, *httptest.Server, *lateApp) {
-				a, openErr := New(t.Context(), Options{Name: "plans", DataDir: data, Modules: []string{"scratch"}})
+				a, openErr := New(t.Context(), Options{Name: "plans", DataDir: data, Modules: []string{"contextfixture"}})
 				if openErr != nil {
 					t.Fatal(openErr)
 				}
@@ -132,7 +132,7 @@ func TestFrontDeskDecisionsSurviveRestart(t *testing.T) {
 func TestPanelStreamsDrainOnServerShutdown(t *testing.T) {
 	t.Setenv("SURFACE_AGENT_CONFIG", filepath.Join(t.TempDir(), "absent.json"))
 	t.Setenv("SURFACE_AGENT_RUNNER", "scripted")
-	app, err := New(t.Context(), Options{Name: "drain", DataDir: t.TempDir(), Modules: []string{"scratch"}})
+	app, err := New(t.Context(), Options{Name: "drain", DataDir: t.TempDir(), Modules: []string{"contextfixture"}})
 	if err != nil {
 		t.Fatal(err)
 	}

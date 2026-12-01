@@ -3,15 +3,14 @@
  * stream, then draw the desktop and the cards over it. Every app's page starts here, whether it is
  * built in this repository (main.tsx) or installs @hollis-labs/surface-page.
  */
-import { StrictMode, useEffect, useState } from "react"
+import { type ReactNode, StrictMode, useEffect, useState } from "react"
 import { createRoot, type Root } from "react-dom/client"
 import { MarkdownExtensions } from "@/components/ui/markdown"
 import { AuthGate } from "./auth/gate"
 import { registerCard } from "./cards/renderers"
 import { CardHost } from "./cards/views"
 import { CiteDrawer } from "./cite/record.tsx"
-import { initCite } from "./cite/store.ts"
-import { installModuleCiteTemplates } from "./cite/template-registry.ts"
+import { citeKindOptions, citeKindsChanged, initCite, registry, watchCiteConfig } from "./cite/store.ts"
 import { CiteFloat } from "./cite/terminal.tsx"
 import { useCiteMarkdownExtensions } from "./cite/ui.tsx"
 import { coreWeb } from "./desk/coreViews"
@@ -19,26 +18,13 @@ import { Desktop } from "./desk/Desktop"
 import { moduleApi } from "./desk/moduleApi"
 import { setAppMeta } from "./desk/navGroups"
 import { followLinkHistory, openFromLocation } from "./desk/openLink"
-import { loadManifest } from "./desk/store"
+import { app, loadManifest } from "./desk/store"
 import { UpdateNotice } from "./desk/UpdateNotice"
+import { installMetadata, selectedModules } from "./metadata.ts"
 import { call, connect, loadSettings } from "./sdk/runtime"
 import type { AppMeta, ModuleWeb } from "./sdk/types"
 
-const registered = new Set<string>()
 let appMetaSeen: AppMeta | undefined
-
-/** Registers the card renderers the modules bring (ModuleWeb.cards), once per kind. */
-function registerModuleCards(modules: Record<string, ModuleWeb>) {
-  for (const [id, m] of Object.entries(modules)) {
-    for (const [key, Cmp] of Object.entries(m.cards ?? {})) {
-      const [kind, version = "1"] = key.split("@")
-      if (registered.has(`${kind}@${version}`)) continue
-      registered.add(`${kind}@${version}`)
-      const api = moduleApi(id)
-      registerCard(kind, version, ({ card, respond }) => <Cmp card={card} respond={respond} api={api} />)
-    }
-  }
-}
 
 export interface PageProps {
   /** The views compiled into this app's page, by module id. */
@@ -61,8 +47,6 @@ export interface PageProps {
 
 /** The whole page: a loading state until the server answers, then the desktop and the cards. */
 export function Page({ modules, core, meta }: PageProps) {
-  registerModuleCards(modules)
-  useEffect(() => installModuleCiteTemplates(modules), [modules])
   // Before the first draw, so the desk's first menu is already the app's.
   if (appMetaSeen !== meta) {
     appMetaSeen = meta
@@ -73,9 +57,20 @@ export function Page({ modules, core, meta }: PageProps) {
   const citeExtensions = useCiteMarkdownExtensions()
   useEffect(() => {
     let live = true
+    let removeMetadata = () => {}
+    const stopCite = watchCiteConfig()
+    setReady(false)
+    setError("")
     Promise.all([loadManifest(), loadSettings(), initCite()])
       .then(() => {
         if (!live) return
+        const selected = selectedModules(modules, app().modules)
+        removeMetadata = installMetadata(selected, registry, citeKindOptions, {
+          register: (kind, version, render) => registerCard(kind, version, (props) => render(props) as ReactNode),
+          api: moduleApi,
+          draw: (Component, props) => <Component {...props} />,
+        })
+        citeKindsChanged()
         connect()
         setReady(true)
         // A link to one item (/o/<kind>/<id>, or a legacy ?cite=) opens it in front.
@@ -86,8 +81,11 @@ export function Page({ modules, core, meta }: PageProps) {
       .catch((err: Error) => live && setError(err.message))
     return () => {
       live = false
+      removeMetadata()
+      citeKindsChanged()
+      stopCite()
     }
-  }, [])
+  }, [modules])
   if (error)
     return (
       <div className="grid h-full place-items-center text-muted-foreground">

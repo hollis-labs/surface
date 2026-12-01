@@ -29,7 +29,10 @@ export function createRefRegistry(): RefRegistry {
       if (kinds.has(kind.id) && !opts?.replace) throw new Error(`ref kind already registered: ${kind.id}`)
       kinds.set(kind.id, kind)
       version++
+      let active = true
       return () => {
+        if (!active) return
+        active = false
         // Only remove our own registration, not a replacement.
         if (kinds.get(kind.id) === kind) registry.unregister(kind.id)
       }

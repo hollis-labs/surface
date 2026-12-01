@@ -490,7 +490,7 @@ The bundled consumers are Ops (`ops.workstream`, `ops.agent`, `ops.host`, `ops.f
 Registry (`registry.record`), Trackers (`tracker.list`, `tracker.item`), Align
 (`align.proposal`, `align.droppad`) and Work (`work.item`). Ref parsers are contributed by
 those modules and by Files, Frag and Tether. The Go capability and parser APIs are additive;
-page scanner and entity renderer ownership still need separate contributions.
+page scanners and renderers are contributed by their selected web entries.
 
 ## Add it to an app
 
@@ -522,3 +522,25 @@ no optional Go imports or module web entries.
 
 `module/moduletest` gives a module a Host without the core. The seam test (`module/seam_test.go`) fails if a
 module imports anything of Surface but `module` and the helpers beside it: `module/tetherlink` (reaching Tether: Caster, Torque, mail, over MCP), `module/collab` (Caster's collab namespace as Basalisk keeps it, collab/v1: documents with revisions, conflicts and marks, so Desk and Basalisk share them) and the test helpers `module/moduletest` and `module/collab/collabtest`.
+
+### Reference scanners and entity renderers
+
+`ModuleWeb.citeKinds(options)` returns the module's pure `RefKind` scanners. The page installs
+these with `cards` and `citeTemplates` only for modules that are both compiled and selected by
+`/api/app`. Cleanup removes them when the composition changes or the page unmounts. Duplicate
+owners fail installation and roll back the contributions already installed.
+
+A kind can implement `parseTach(service, id)` for its `tach:` aliases. The page decodes the
+protocol; the module validates the decoded ID and returns its canonical value or `null`.
+Keep scanners pure and bounded. The public SDK exports `matches`, `isWordChar`, `trimTrailing`
+and `createPrefixKind` for the common scanning rules. The options contain live configuration
+readers; read them when scanning so Cite config reloads take effect. Explicit caller options
+continue to take precedence over scanner defaults.
+
+For an entity card, declare its existing wire kind in `ModuleWeb.cards` and use the SDK's
+`createEntityCardRenderer({ body, open, match })` helper. `open` returns a command target;
+`match` optionally recognizes legacy aliases in entity payloads. The page owns questions, outcomes,
+late answers, drafts, hydration and dismissal; the module owns its body and open command.
+The same contributed renderer supplies a body inside a mixed `entity` card, retaining one
+shared question and footer. Unknown or absent contributions retain the generic fallback.
+The Ops, Registry and Trackers entries demonstrate this without importing page internals.

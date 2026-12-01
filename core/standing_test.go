@@ -45,7 +45,7 @@ func TestNaniteReloadsStandingAndKeepsNotesCurrent(t *testing.T) {
 	ctx := context.Background()
 	data := t.TempDir()
 	open := func() (*App, *httptest.Server, func()) {
-		app, err := New(ctx, Options{Name: "hoststanding", Title: "Host standing", DataDir: data, Modules: []string{"scratch"}})
+		app, err := New(ctx, Options{Name: "hoststanding", Title: "Host standing", DataDir: data, Modules: []string{"contextfixture"}})
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -128,16 +128,16 @@ func TestNaniteReloadsStandingAndKeepsNotesCurrent(t *testing.T) {
 		t.Fatalf("first turn: system has standing=%v, section=%v", strings.Contains(system, "Chief goes first"), strings.Contains(last, "<standing changed>"))
 	}
 
-	// The owner's agent updates standing, and the owner moves to the scratch slot.
+	// The owner's agent updates standing, and the owner moves to the fixture.notes slot.
 	var res struct{ Result string }
 	if code := do(t, srv, "POST", "/api/tools/standing_update", `{"text":"- Chief goes first.\n- Use the cards.","why":"the owner said cards"}`, &res); code != 200 ||
 		!strings.Contains(res.Result, "+1 -0 lines") {
 		t.Fatalf("standing_update: %d %+v", code, res)
 	}
-	if code := do(t, srv, "POST", "/api/agent/slots/pin", `{"slot":"scratch"}`, nil); code != 200 {
+	if code := do(t, srv, "POST", "/api/agent/slots/pin", `{"slot":"fixture.notes"}`, nil); code != 200 {
 		t.Fatalf("pin: %d", code)
 	}
-	system, last = turn(a, "now in scratch")
+	system, last = turn(a, "now in fixture.notes")
 	if !strings.Contains(system, "Use the cards.") {
 		t.Fatal("Nanite did not reload updated standing")
 	}

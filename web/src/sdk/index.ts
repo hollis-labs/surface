@@ -5,7 +5,16 @@
 export { describeToolCall } from "../agent/ActivityTimeline"
 export { baseToolName, ItemView as ChatItemView } from "../agent/items"
 export { handleComposerSmallPieceShortcut, useCurrentSmallPiece } from "../agent/SmallPieces"
+export {
+  createEntityCardRenderer,
+  type EntityCardBodyProps,
+  EntityCardRenderer,
+  type ModuleEntitySnapshot,
+} from "../cards/EntityCard"
 export { claimCards, type ServerCard } from "../cards/store"
+export type { DefaultKindOptions, RefEntity, RefHit, RefIdentity, RefKind } from "../cite/core/index.ts"
+export { createPrefixKind } from "../cite/core/prefix.ts"
+export { isWordChar, matches, trimTrailing } from "../cite/core/scan-utils.ts"
 export { RecordBody } from "../cite/record.tsx"
 export {
   type CiteDetailSection,

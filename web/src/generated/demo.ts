@@ -12,6 +12,7 @@ import m8 from "../../../modules/diagram/web/index"
 import m9 from "../../../modules/inbox/web/index"
 import m10 from "../../../modules/reader/web/index"
 import m11 from "../../../modules/assist/web/index"
+import m13 from "../../../modules/tether/web/index"
 import m14 from "../../../modules/work/web/index"
 import m15 from "../../../modules/frag/web/index"
 import m16 from "../../../modules/approvals/web/index"
@@ -41,6 +42,7 @@ export const modules: Record<string, ModuleWeb> = {
   "inbox": m9,
   "reader": m10,
   "assist": m11,
+  "tether": m13,
   "work": m14,
   "frag": m15,
   "approvals": m16,

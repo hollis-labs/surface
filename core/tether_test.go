@@ -42,7 +42,7 @@ func TestTetherAttachmentForwardsWireAndFreshContext(t *testing.T) {
 	t.Setenv("SURFACE_TETHER_KEY_FILE", key)
 	// Tether takes precedence without constructing an embedded runner.
 	t.Setenv("SURFACE_AGENT_RUNNER", "nanite")
-	srv := boot(t, "scratch")
+	srv := boot(t, "contextfixture")
 	var setup struct {
 		Ready       bool
 		Wire, Agent string
@@ -60,14 +60,14 @@ func TestTetherAttachmentForwardsWireAndFreshContext(t *testing.T) {
 	if code := do(t, srv, "POST", setup.Base+"/agents/other/conversation", `{}`, nil); code != 404 {
 		t.Fatalf("other seat: %d", code)
 	}
-	do(t, srv, "POST", "/api/desk/actions", `{"type":"open","view":"scratch"}`, nil)
+	do(t, srv, "POST", "/api/desk/actions", `{"type":"open","view":"fixture.notes"}`, nil)
 	do(t, srv, "POST", setup.Base+"/conversations/c1/turns", `{"attachment":"a1","text":"look here","request_id":"r1","context":"untrusted stale context"}`, nil)
 	turn := <-seen
 	var block string
 	if err := json.Unmarshal(turn.body["context"], &block); err != nil {
 		t.Fatal(err)
 	}
-	if !strings.Contains(block, "scratch") || strings.Contains(block, "untrusted stale context") {
+	if !strings.Contains(block, "fixture.notes") || strings.Contains(block, "untrusted stale context") {
 		t.Fatalf("context: %s", block)
 	}
 	if string(turn.body["text"]) != `"look here"` || string(turn.body["request_id"]) != `"r1"` {
@@ -104,7 +104,7 @@ func TestTetherAttachmentForwardsWireAndFreshContext(t *testing.T) {
 }
 
 func TestMCPOnlyListsAndCallsReadAndAct(t *testing.T) {
-	srv := boot(t, "scratch")
+	srv := boot(t, "contextfixture")
 	var list struct {
 		Result struct{ Tools []struct{ Name string } }
 	}
@@ -113,10 +113,10 @@ func TestMCPOnlyListsAndCallsReadAndAct(t *testing.T) {
 	for _, tool := range list.Result.Tools {
 		names[tool.Name] = true
 	}
-	if !names["scratch_list"] || !names["desk_open"] {
+	if !names["fixture_list"] || !names["desk_open"] {
 		t.Fatalf("read/act missing: %v", names)
 	}
-	for _, name := range []string{"scratch_add", "scratch_update", "scratch_delete", "agent_reflex_put", "agent_reflex_delete"} {
+	for _, name := range []string{"fixture_write", "fixture_edit", "fixture_capture", "agent_reflex_put", "agent_reflex_delete"} {
 		if names[name] {
 			t.Errorf("restricted tool listed: %s", name)
 		}

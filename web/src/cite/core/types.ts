@@ -50,6 +50,8 @@ export interface RefKind {
    * spans), and must not throw on any input.
    */
   scan(text: string): RefHit[]
+  /** Parse the decoded service and ID of a tach: link. Absent: this kind owns no tach links. */
+  parseTach?(service: string, id: string): string | null
   /** Short text for the inline chip. Defaults to the matched text. */
   chipLabel?(ref: RefIdentity, raw: string): string
   open(ref: RefIdentity): OpenTarget

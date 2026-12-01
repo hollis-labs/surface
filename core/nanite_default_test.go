@@ -18,7 +18,7 @@ func TestDefaultRunnerUsesNaniteAndSteersReflexesOnce(t *testing.T) {
 	naniteConfig(t, model.srv.URL)
 	t.Setenv("SURFACE_AGENT_RUNNER", "")
 	t.Setenv("NANITE_DEFAULT_MODEL", "test-model")
-	app, err := New(t.Context(), Options{Name: "nanitedefault", Title: "Nanite", DataDir: t.TempDir(), Modules: []string{"scratch"}})
+	app, err := New(t.Context(), Options{Name: "nanitedefault", Title: "Nanite", DataDir: t.TempDir(), Modules: []string{}})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -95,7 +95,7 @@ func TestNaniteForcedCompactionKeepsContextAndWholeTurns(t *testing.T) {
 	if err = os.WriteFile(filepath.Join(dir, "host.yaml"), []byte("kind: embedded\nlifetime: application\napplication_id: compacttest\nruntime:\n  provider: anthropic\n  compact_at: 18000\n  compact_keep_tokens: 6000\n"), 0600); err != nil {
 		t.Fatal(err)
 	}
-	app, err := New(t.Context(), Options{Name: "compacttest", DataDir: t.TempDir(), Modules: []string{"scratch"}})
+	app, err := New(t.Context(), Options{Name: "compacttest", DataDir: t.TempDir(), Modules: []string{}})
 	if err != nil {
 		t.Fatal(err)
 	}

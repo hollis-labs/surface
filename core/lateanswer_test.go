@@ -27,7 +27,7 @@ func newLateApp(t *testing.T, name string) *lateApp {
 	t.Setenv("SURFACE_AGENT_RUNNER", "scripted")
 	t.Setenv("SURFACE_AGENT_SCRIPT_DELAY", "0s")
 	ctx := context.Background()
-	app, err := New(ctx, Options{Name: name, Title: name, DataDir: t.TempDir(), Modules: []string{"scratch"}})
+	app, err := New(ctx, Options{Name: name, Title: name, DataDir: t.TempDir(), Modules: []string{"contextfixture"}})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -296,7 +296,7 @@ func TestAnAgentsQuestionLeftOpenIsAbandonedAtStart(t *testing.T) {
 	ctx := context.Background()
 	dir := t.TempDir()
 	open := func() (*App, *httptest.Server) {
-		app, err := New(ctx, Options{Name: "lateorphan", Title: "Orphans", DataDir: dir, Modules: []string{"scratch"}})
+		app, err := New(ctx, Options{Name: "lateorphan", Title: "Orphans", DataDir: dir, Modules: []string{"contextfixture"}})
 		if err != nil {
 			t.Fatal(err)
 		}

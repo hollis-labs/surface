@@ -51,7 +51,7 @@ func testNaniteContextArrivesWhole(t *testing.T, withProfile bool) {
 			t.Fatal(err)
 		}
 	}
-	modules := []string{"scratch"}
+	modules := []string{"contextfixture"}
 	if withProfile {
 		modules = append(modules, "profile-fixture")
 	}
@@ -124,7 +124,7 @@ func testNaniteContextArrivesWhole(t *testing.T, withProfile bool) {
 
 func TestNaniteAgentConfigOverridesRuntimeLimits(t *testing.T) {
 	model := newFakeModel(t)
-	model.script("scratch_list")
+	model.script("fixture_list")
 	naniteConfig(t, model.srv.URL)
 	path := os.Getenv("SURFACE_AGENT_CONFIG")
 	raw, err := os.ReadFile(path) //nolint:gosec // naniteConfig just set this path to a test-owned temporary file
@@ -143,7 +143,7 @@ func TestNaniteAgentConfigOverridesRuntimeLimits(t *testing.T) {
 	if err = os.WriteFile(path, raw, 0600); err != nil { //nolint:gosec // the same test-owned config file created by naniteConfig
 		t.Fatal(err)
 	}
-	app, err := New(t.Context(), Options{Name: "limits", DataDir: t.TempDir(), Modules: []string{"scratch"}})
+	app, err := New(t.Context(), Options{Name: "limits", DataDir: t.TempDir(), Modules: []string{"contextfixture"}})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -161,7 +161,7 @@ func TestNaniteAgentConfigOverridesRuntimeLimits(t *testing.T) {
 	}
 	do(t, srv, "POST", "/api/agent/conversations/"+conv.ID+"/attachments", `{"role":"controller","stream":"committed"}`, &att)
 	a := &lateApp{t: t, srv: srv, conv: conv.ID, att: att.ID}
-	if code := do(t, srv, "POST", "/api/agent/conversations/"+conv.ID+"/turns", `{"attachment":"`+att.ID+`","text":"look at scratch"}`, nil); code != 202 {
+	if code := do(t, srv, "POST", "/api/agent/conversations/"+conv.ID+"/turns", `{"attachment":"`+att.ID+`","text":"look at fixture.notes"}`, nil); code != 202 {
 		t.Fatalf("turn: %d", code)
 	}
 	a.partsUntil("Answer 2.")

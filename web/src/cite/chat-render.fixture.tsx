@@ -9,9 +9,13 @@ import { createElement } from "react"
 import { createRoot } from "react-dom/client"
 import { renderToStaticMarkup } from "react-dom/server"
 import { MarkdownExtensions } from "@/components/ui/markdown"
+import { citeKinds } from "../../../modules/tether/web/refs.ts"
 import { ItemView } from "../agent/items"
-import { initCite, requestRef } from "./store.ts"
+import { initCite, registry, requestRef, watchCiteConfig } from "./store.ts"
 import { citeMarkdownExtensions } from "./ui.tsx"
+
+for (const kind of citeKinds()) registry.register(kind)
+watchCiteConfig()
 
 export { initCite, requestRef }
 

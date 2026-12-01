@@ -1,8 +1,13 @@
-package core
+package modules_test
 
 import (
 	"context"
 	"encoding/json"
+	"github.com/hollis-labs/surface/core"
+	_ "github.com/hollis-labs/surface/modules/browser"
+	_ "github.com/hollis-labs/surface/modules/builder"
+	_ "github.com/hollis-labs/surface/modules/drafts"
+	_ "github.com/hollis-labs/surface/modules/scratch"
 	"io"
 	"net/http"
 	"net/http/httptest"
@@ -18,7 +23,7 @@ import (
 func TestBuilderFlowOnTheRealKernel(t *testing.T) {
 	t.Setenv("SURFACE_AGENT_CONFIG", filepath.Join(t.TempDir(), "absent.json"))
 	ctx := context.Background()
-	app, err := New(ctx, Options{Name: "buildertest", Title: "Builder test", DataDir: t.TempDir(),
+	app, err := core.New(ctx, core.Options{Name: "buildertest", Title: "Builder test", DataDir: t.TempDir(),
 		Modules: []string{"scratch", "drafts", "browser", "builder"}})
 	if err != nil {
 		t.Fatal(err)

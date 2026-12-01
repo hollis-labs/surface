@@ -251,6 +251,7 @@ export function AgentInspectorModal({ open, onOpenChange, asm, setup, slots, pro
                       {r.slot || "general"}
                     </Badge>
                     {r.profile && <Badge variant="outline">profile:{r.profile}</Badge>}
+                    {r.agent?.startsWith("seat.") && <Badge variant="outline">{r.agent}</Badge>}
                     {r.origin && <span className="text-muted-foreground">{r.origin}</span>}
                     <span className="font-mono text-muted-foreground">{r.model}</span>
                     <span className="ml-auto font-mono text-muted-foreground">

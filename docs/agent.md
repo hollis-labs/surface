@@ -139,10 +139,10 @@ continue using the existing seat-overlay staging behavior.
 
 ## Saved Context definitions
 
-Owner-authored Contexts are stored in the core database. This authoring API saves
-definitions; activation, the Context picker, and runtime enforcement are not wired
-yet. A saved `tools_only` or `delivery` value does not claim an active restriction
-or delivery policy. Existing slots still select the live context below.
+Owner-authored Contexts are stored in the core database. A saved definition does
+nothing until the owner pins it to a conversation (below); there is no Context picker
+yet. Of a pinned context only `tools_only` is applied so far; `delivery` and the other
+fields are not. Existing slots still select the live context below.
 
 - `GET /api/agent/contexts` lists saved definitions; `GET /api/agent/contexts/{name}`
   returns one with its `revision` and `updated_at`.
@@ -151,8 +151,9 @@ or delivery policy. Existing slots still select the live context below.
   and token budget, skills, reflexes, rules, instructions, output style, delivery,
   dispatch, suggest-only clues, icon and color. Supply `revision: ""` to create;
   replacing requires the revision just read. Omitting it is invalid.
-- `DELETE /api/agent/contexts/{name}` takes `{revision, reason}`. A stale write or
-  delete returns 409. Replacements and deletions keep the previous definition in
+- `DELETE /api/agent/contexts/{name}` takes `{revision, reason, force?}`. A stale write or
+  delete returns 409. A context a pin names answers 409 `context_pinned` unless the
+  owner sends `force: true`, which removes its pins in the same transaction. Replacements and deletions keep the previous definition in
   the same database transaction. Recreating a deleted name gets a fresh revision.
 - `GET /api/agent/contexts/{name}/history` reads those backups, newest first.
   To restore one, put its `context` fields with the current revision (or an empty
@@ -163,6 +164,33 @@ or delivery policy. Existing slots still select the live context below.
 including when a standing write grant exists. They require the same revision and
 reason and cannot pin or activate a context. Successful writes publish
 `agent.contexts`; failed or conflicting writes publish nothing.
+
+### Pinning a context (API only)
+
+The owner pins a saved context to one conversation of the embedded agent or of a
+local Nanite seat. These routes answer the owner (the app's own page) only; an agent,
+a reflex or a client from outside gets 403, and no agent tool pins.
+
+- `POST /api/agent/contexts/pin` takes `{context, scope: {kind: "conversation", id}}`
+  and returns the pin `{id, context, scope, lifetime: {kind: "until-unpinned"},
+  origin: "owner", created_at}`. A conversation has one pin; a new one replaces it.
+  Pinning a context that does not exist is 404. Pins are kept in the core database
+  and survive a restart.
+- `DELETE /api/agent/contexts/pin/{id}` removes one.
+- `GET /api/agent/contexts/active?scope=conversation:<id>` returns `{scope, pins,
+  tool_policy}`: the pin and the tool policy the next turn would get.
+
+The pinned context is resolved through libs steer, and its `tools_only` becomes the
+turn's Nanite tool policy: a tool outside it is not offered to the model, and a call
+to one is denied ("tool X is not available in context Y"). `ask_user`,
+`return_result` and `card_ask` stay allowed. A change applies from the next turn; a
+resumed turn keeps the policy it started with. A context without `tools_only` restricts
+nothing.
+
+If the restriction cannot be confirmed (the pin or the context cannot be read, the
+pinned context is gone, the resolved policy is invalid, or the runtime does not
+report tool policy support) the turn is refused with `context_not_applied`: "The tool
+restriction for context X could not be applied. Nothing was sent to the agent."
 
 ## Context slots
 
@@ -563,7 +591,7 @@ All routes are under `/api/agent`. The app is single-user and loopback-only, so 
 | `POST /api/agent/classify`, `GET /api/agent/classify/replay` | the classifier's result for a draft (records nothing); a fresh classifier replayed over the trace against the selector |
 | `POST /api/agent/classify/feedback` | `{text, facet, label, accepted}`: the owner's answer to a hint; an accepted slot pins it |
 | `GET /api/agent/classify/emerging` | `?facet=&limit=`: clusters among turns the facet abstained on (409 without an embedder) |
-| `GET /api/agent/runs` | the run log (conversation wire): each run's origin (`owner`, `errand:<module>`, `auto`), slot, model, token usage, tools called, end and duration, newest first; `?limit=`, `?format=jsonl` |
+| `GET /api/agent/runs` | the run log (conversation wire): each run's agent (the app's name or `seat.<id>`), origin (`owner`, `errand:<module>`, `auto`), slot, model, token usage, tools called, end and duration, newest first; `?limit=`, `?agent=`, `?format=jsonl` |
 | `GET /api/agent/reflexes`, `PUT`/`DELETE /api/agent/reflexes/{name}` | the reflexes |
 | `GET /api/agent/rules`, `PUT`/`DELETE /api/agent/rules/{id}` | the owner's and the built-in routing rules |
 
@@ -780,14 +808,30 @@ front desk or the mailbox. Its tool calls carry its name (`module.AgentOf`), so 
 to its question goes back to it (cards `reply_to` `seat.<id>`), and windows it opens open behind (desk rules).
 "Always" approvals are kept per seat.
 
+What is tested in-process (`core/seats_local_test.go`, `core/seats_test.go`):
+
+- `host.yaml` `kind: embedded` (`lifetime: application`, `application_id`) and `kind: stable` (`lifetime:
+  on-demand`, `seat_id`). A host profile agentdir rejects (a stable seat without `seat_id`, or with an
+  application lifetime) lists the seat with agentdir's reason, and the seat does not open (502 on its session).
+- The seat's own `.mcp.json` servers (stdio): their tools are in the seat's catalog only, as
+  `mcp__<server>__<tool>`, and run in the seat's turn. A tool the server marks read-only runs unasked; any
+  other asks first, per the seat's `permissions.mode`.
+- Approvals: a seat's tool that asks first sends `approval.request` on the seat's conversation, and the chat
+  answers it with `POST /api/agent/conversations/{id}/approvals/{approval}` `{attachment, decision, scope}`,
+  as for the embedded agent. Denied, the tool does not run and the model is told; allowed, it runs.
+- Usage: each run in the run log names its agent (`agent`: the app's name, or `seat.<id>`).
+  `GET /api/agent/runs?agent=seat.<id>` lists a seat's runs, `GET /api/agent/seats` gives each seat's
+  `usage` (`turns`, `input_tokens` uncached, `output_tokens`, `cache_read_tokens`, `cache_write_tokens`, over
+  the whole log), and the agent inspector's Usage & Runs list marks a seat's runs with its name.
+
 | Route | Does |
 |---|---|
-| `GET /api/agent/seats` | the seats, in the seat host's shape (`local: true`, `wire_base: /api/agent`), each with its one session |
+| `GET /api/agent/seats` | the seats, in the seat host's shape (`local: true`, `wire_base: /api/agent`), each with its one session and its `usage` |
 | `POST /api/agent/seats/{seat}/sessions` | open its conversation (one, kept) |
 | `POST /api/agent/seats/{seat}/send` `{text}` | hand it text as a turn (409 while it works) |
 
 The Agent chat module lists them beside a seat host's seats (keys `local:<id>`), chats on their wire, and leaves
-out what only a seat host's processes have (start/stop, restart, logs, usage, ask mode).
+out what only a seat host's processes have (start/stop, restart, logs, the priced usage meter, ask mode).
 
 ### Seat-host browser proxy
 

@@ -106,6 +106,8 @@ export interface RunRecord {
   origin?: string
   slot?: string
   profile?: string
+  /** The agent that ran it: the app's own, or a seat ("seat.<id>"). */
+  agent?: string
   provider?: string
   model?: string
   uncached_input: number

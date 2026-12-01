@@ -20,6 +20,66 @@ One version for the whole of Surface: the registry at the tag, the Go module and
   `data path was readable by others than its owner; made private` warning per
   path it tightened, once. Nothing to do. Only a path owned by another user, or a
   read-only file system, stops the start, with the paths and what to do.
+- Agent: local Nanite seats are covered end to end. A seat's own `.mcp.json` servers
+  run in-process (its tools are in the seat's catalog only, as `mcp__<server>__<tool>`),
+  a `kind: stable` seat (`lifetime: on-demand`, `seat_id`) opens and answers like an
+  embedded one, and a stable seat set up wrong is listed with agentdir's reason and not
+  opened. A seat tool that asks first is answered in chat through the conversation's
+  approval request, as the embedded agent's are; denied, it does not run. Each run in
+  the run log now names its agent (`agent`: the app's name or `seat.<id>`; new
+  `agent_runs.agent` column), `GET /api/agent/runs?agent=seat.<id>` keeps one agent's,
+  `GET /api/agent/seats` gives each seat's `usage` (turns and tokens), and the agent
+  inspector's Usage & Runs list marks a seat's runs. Seats stay off unless a seats
+  folder is configured.
+
+## [0.28.6] - 2026-12-01
+
+- With sign-in on, `GET /api/version` answers without a credential, like
+  `/healthz`: the build's version, revision, Surface versions, theme hash and
+  asset status, no secret. A tool that only reads versions (the App Manager)
+  no longer needs `<app>.read`, which also reads all of the app's data. Every
+  other `/api` route still needs sign-in.
+
+- Agent: per-turn tool allowlists are enforced for the embedded agent and local
+  Nanite seats. The owner pins a saved context to a conversation, and its
+  `tools_only` becomes that conversation's Nanite tool policy from the next turn:
+  tools outside it are not offered, and a call to one is denied. `card_ask` stays
+  allowed, beside Nanite's `ask_user` and `return_result`. Activation is API-only
+  for now: conversation-scope pins until unpinned, kept across restarts, through
+  the owner-only `POST /api/agent/contexts/pin`, `DELETE /api/agent/contexts/pin/{id}`
+  and `GET /api/agent/contexts/active` (migration `0002_pins.sql`); there is no UI.
+  A restriction that cannot be confirmed refuses the turn with `context_not_applied`,
+  and nothing is sent to the agent. Deleting a pinned context answers 409
+  `context_pinned` unless the owner forces it, which removes its pins. Nothing
+  changes until a context is pinned.
+
+## [0.28.5] - 2026-12-01
+
+- Approvals: Gatecrasher review batches (gate v1 `type: "review"` cards) are shown as
+  the module's own card, `approvals.review`: a header (risk, tier, source, kind, who
+  asked, summary, expiry) and the items, each approved or rejected on its own, an
+  approved one optionally with its proposed `fields` edited (checkbox, number, text or
+  comma list by the value's type), with Approve all / Reject all and, for large batches,
+  filters by flag and by decision. Critical ones ask for the phrase at confirm. The
+  answer (`data.items`) is checked against the item ids and field keys kept from
+  Gatecrasher's card (new `items` column, migration `0002_review_items.sql`); one that
+  does not fit is not sent, the owner is told and the review is shown again. Dismissing
+  denies every item. The receipt counts approved, edited and rejected.
+- Approvals: every card the module shows carries `gate: {tier, source, kind}` in its
+  payload. The Requests window filters Gatecrasher approvals by tier, source and kind
+  (shown only when there are any), counts `approvals.review` as an approval, and its
+  Approve all never answers a review batch or a critical Gatecrasher approval.
+- Approvals: with the `url` / `key_file` settings empty, the module uses
+  `SURFACE_APPROVALS_URL` / `SURFACE_APPROVALS_KEY_FILE` from the environment (read at
+  the moment of use, checked the same way), for an app that embeds Surface.
+- The page sdk's `ModuleCard` gains `outcome` (read only), so a module's card can draw
+  what it was answered with.
+- Agent chat has no default seat host. `chat.url` and `chat.key_file` used to
+  default to a loopback seat host and a token file path, so any copy of an app
+  on a machine running a seat host (a demo, a test run) reached it with its
+  token. Both are now empty: chat says it is not configured until the app sets
+  them. Deployers: set `chat.url` and `chat.key_file` explicitly before
+  upgrading.
 - Cite's server side (`cite_resolve`, `GET /api/cite/resolve` and `/api/cite/record`)
   reads pull requests and commits in the forms the page reads: `owner/repo#N`,
   `owner/repo@sha`, GitHub, GitLab and Codeberg pull request and commit URLs, and
@@ -446,7 +506,7 @@ One version for the whole of Surface: the registry at the tag, the Go module and
   environment); without one, previews are of public repositories.
 
 - Upgrade the embedded Nanite runtime to v0.19.0, providing durable per-turn tool-policy
-  support for the context integration. Surface context activation and enforcement remain pending.
+  support for the context integration. Surface context activation and enforcement came in a later release.
 
 - **Agent chat: usage at API prices, and subscription windows.** The session usage strip shows what its tokens
   would have cost at API rates, priced per model from llm-gateway's catalog (models.dev prices), and its
@@ -463,7 +523,7 @@ One version for the whole of Surface: the registry at the tag, the Go module and
 - Saved owner Context definitions: revision-checked CRUD, transactional backups,
   history reads, and agent authoring tools that require fresh owner approval.
   This is the authoring backend; context activation and hard tool enforcement
-  are still pending.
+  came in a later release.
 - **Seat-host proxy:** browser requests now use an explicit route and method allowlist. Existing chat,
   session and approval operations remain available; policy writes, replays and unknown endpoints are refused.
 - **Chat correlation:** text items retain their wire run, message and part identities across history and

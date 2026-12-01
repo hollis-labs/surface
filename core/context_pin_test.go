@@ -9,6 +9,7 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"sync"
 	"testing"
 
 	"github.com/hollis-labs/surface/core/internal/storage"
@@ -217,7 +218,11 @@ func TestContextPinAPI(t *testing.T) {
 	t.Setenv("SURFACE_AGENT_RUNNER", "scripted")
 	t.Setenv("SURFACE_AGENT_SCRIPT_DELAY", "0s")
 	data := t.TempDir()
+	// A module is one value per process, so the app is stopped before it is opened again: two
+	// running apps would share the scratch module's fields (a data race under -race).
+	stop := func() {}
 	open := func() *httptest.Server {
+		stop()
 		app, err := New(t.Context(), Options{Name: "pinapi", Title: "Pins", DataDir: data, Modules: []string{"scratch"}})
 		if err != nil {
 			t.Fatal(err)
@@ -226,7 +231,11 @@ func TestContextPinAPI(t *testing.T) {
 			t.Fatal(err)
 		}
 		srv := httptest.NewServer(app.Handler())
-		t.Cleanup(func() { srv.CloseClientConnections(); srv.Close(); _ = app.Stop(context.Background()) })
+		var once sync.Once
+		stop = func() {
+			once.Do(func() { srv.CloseClientConnections(); srv.Close(); _ = app.Stop(context.Background()) })
+		}
+		t.Cleanup(stop)
 		return srv
 	}
 	srv := open()
@@ -260,8 +269,6 @@ func TestContextPinAPI(t *testing.T) {
 		t.Fatalf("pin: %d %+v", code, p)
 	}
 
-	srv.CloseClientConnections()
-	srv.Close()
 	srv = open()
 	type active struct {
 		Pins []struct {

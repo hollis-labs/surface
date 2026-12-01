@@ -37,6 +37,11 @@ One version for the whole of Surface: the registry at the tag, the Go module and
     Requests' focus and Work-through views at 1280x720 and 390x844, dark and light: the
     header and Submit are in view and the body scrolls; Esc, the X and a click outside
     close it, focus returns, and the card is still pending.
+- With sign-in on, `GET /api/version` answers without a credential, like
+  `/healthz`: the build's version, revision, Surface versions, theme hash and
+  asset status, no secret. A tool that only reads versions (the App Manager)
+  no longer needs `<app>.read`, which also reads all of the app's data. Every
+  other `/api` route still needs sign-in.
 
 - Agent: per-turn tool allowlists are enforced for the embedded agent and local
   Nanite seats. The owner pins a saved context to a conversation, and its

@@ -5,6 +5,13 @@ One version for the whole of Surface: the registry at the tag, the Go module and
 
 ## Unreleased
 
+- List every registry item `@hollis-labs/surface-page` draws with in its
+  `registry-items.json`, the gallery's too. 0.28.0 left the gallery's items
+  out, so `surface-ui add --for @hollis-labs/surface-page` and `sync` did not
+  add diff-view and an app showing the gallery failed to build. pack-check now
+  fails when an output imports an unlisted item, and bundles the page,
+  sdk and gallery with only the `--for` items installed.
+
 ## [0.28.0] - 2026-12-01
 
 - Cite's shared values live in one **Cite config file**, never in code. The setting

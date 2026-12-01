@@ -96,8 +96,10 @@ func (a *App) RefKinds(ctx context.Context) []RefKindInfo {
 }
 
 // ResolveRefs looks up ids of one kind: what each stands for, nil for one not found. Answers
-// are cached briefly (found 45 s, not found 15 s); the rest go to the module in one batch. An
-// error is returned only when the module failed and nothing could be answered.
+// are keyed by the id as given (trimmed), though the kind may read it in its canonical form
+// (RefKind.Normalize). They are cached briefly (found 45 s, not found 15 s); the rest go to the
+// module in one batch. An error is returned only when the module failed and nothing could be
+// answered.
 func (a *App) ResolveRefs(ctx context.Context, kind string, ids []string) (map[string]*module.RefEntity, error) {
 	r, err := a.ref(ctx, kind)
 	if err != nil {
@@ -108,6 +110,7 @@ func (a *App) ResolveRefs(ctx context.Context, kind string, ids []string) (map[s
 	}
 	out := make(map[string]*module.RefEntity, len(ids))
 	var ask []string
+	asked := map[string][]string{} // canonical id -> the ids as given that name it
 	seen := map[string]bool{}
 	now := time.Now()
 	a.cite.mu.Lock()
@@ -121,16 +124,22 @@ func (a *App) ResolveRefs(ctx context.Context, kind string, ids []string) (map[s
 			out[id] = nil
 			continue
 		}
-		if r.ID != nil && !r.ID.MatchString(id) {
+		canon := r.canonical(ctx, id)
+		if _, ok := asked[canon]; ok { // another form of an id already being asked
+			asked[canon] = append(asked[canon], id)
+			continue
+		}
+		if r.ID != nil && !r.ID.MatchString(canon) {
 			e := unsupportedRef(r, id)
 			out[id] = &e
 			continue
 		}
-		if e, ok := a.cite.m[kind+"\x00"+id]; ok && now.Before(e.expires) {
+		if e, ok := a.cite.m[kind+"\x00"+canon]; ok && now.Before(e.expires) {
 			out[id] = e.entity
 			continue
 		}
-		ask = append(ask, id)
+		ask = append(ask, canon)
+		asked[canon] = []string{id}
 	}
 	a.cite.mu.Unlock()
 	if len(ask) == 0 {
@@ -140,13 +149,7 @@ func (a *App) ResolveRefs(ctx context.Context, kind string, ids []string) (map[s
 	defer cancel()
 	found, err := r.Resolve(cctx, r.h, ask)
 	if err != nil {
-		cached := 0
-		for _, id := range ids {
-			if _, ok := out[id]; ok {
-				cached++
-			}
-		}
-		if cached == 0 {
+		if len(out) == 0 {
 			return nil, err
 		}
 		return out, nil // what was cached; the rest are left out, to be asked again
@@ -156,12 +159,12 @@ func (a *App) ResolveRefs(ctx context.Context, kind string, ids []string) (map[s
 	if len(a.cite.m) > citeCacheMax {
 		a.cite.m = map[string]citeEntry{}
 	}
-	for _, id := range ask {
+	for _, canon := range ask {
 		e := citeEntry{expires: now.Add(citeMissing)}
-		if f, ok := found[id]; ok {
+		if f, ok := found[canon]; ok {
 			f.Body = "" // a preview never carries the record
 			if f.Open == nil && f.Unavailable == nil {
-				f.Open = a.itemOpen(kind, id)
+				f.Open = a.itemOpen(kind, canon) // cached by the canonical id, so opened by it
 			}
 			ttl := citeFound
 			if f.Unavailable != nil {
@@ -169,8 +172,10 @@ func (a *App) ResolveRefs(ctx context.Context, kind string, ids []string) (map[s
 			}
 			e = citeEntry{entity: &f, expires: now.Add(ttl)}
 		}
-		a.cite.m[kind+"\x00"+id] = e
-		out[id] = e.entity
+		a.cite.m[kind+"\x00"+canon] = e
+		for _, id := range asked[canon] {
+			out[id] = e.entity
+		}
 	}
 	a.cite.mu.Unlock()
 	return out, nil
@@ -186,35 +191,51 @@ func (a *App) RecordRef(ctx context.Context, kind, id string) (module.RefEntity,
 	if id == "" || len(id) > 2048 {
 		return module.RefEntity{}, module.ErrRefNotFound
 	}
-	if r.ID != nil && !r.ID.MatchString(id) {
+	canon := r.canonical(ctx, id)
+	if r.ID != nil && !r.ID.MatchString(canon) {
 		return unsupportedRef(r, id), nil
 	}
 	cctx, cancel := context.WithTimeout(ctx, citeRecordT)
 	defer cancel()
 	var e module.RefEntity
 	if r.Record != nil {
-		if e, err = r.Record(cctx, r.h, id); err != nil {
+		if e, err = r.Record(cctx, r.h, canon); err != nil {
 			return e, err
 		}
 	} else {
-		found, err := r.Resolve(cctx, r.h, []string{id})
+		found, err := r.Resolve(cctx, r.h, []string{canon})
 		if err != nil {
 			return module.RefEntity{}, err
 		}
 		var ok bool
-		if e, ok = found[id]; !ok {
+		if e, ok = found[canon]; !ok {
 			return module.RefEntity{}, module.ErrRefNotFound
 		}
 	}
 	if e.Open == nil && e.Unavailable == nil {
-		e.Open = a.itemOpen(kind, id)
+		e.Open = a.itemOpen(kind, canon)
 	}
 	return e, nil
 }
 
+// canonical is the id in the kind's canonical form (RefKind.Normalize); the id itself when the
+// kind has no Normalize or it does not know the form.
+func (r *boundRef) canonical(ctx context.Context, id string) string {
+	if r.Normalize == nil {
+		return id
+	}
+	if c := strings.TrimSpace(r.Normalize(ctx, r.h, id)); c != "" {
+		return c
+	}
+	return id
+}
+
 // unsupportedRef answers an id that is not a form the kind resolves: nothing was looked up, so
-// it is not "not found".
+// it is not "not found". When the kind names its canonical form, the answer says to write it so.
 func unsupportedRef(r *boundRef, id string) module.RefEntity {
-	return module.Unavailable(id, module.RefUnsupported,
-		fmt.Sprintf("This app does not preview this form of %s.", strings.ToLower(r.Label)))
+	msg := fmt.Sprintf("This app does not preview this form of %s.", strings.ToLower(r.Label))
+	if r.Form != "" {
+		msg += " Write it as " + r.Form + "."
+	}
+	return module.Unavailable(id, module.RefUnsupported, msg)
 }

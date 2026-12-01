@@ -20,6 +20,14 @@ One version for the whole of Surface: the registry at the tag, the Go module and
   (`notes.note`), Drafts (`drafts.draft`), Design (`design.job`) and
   Operations (`ops.workstream`) declare their kinds. See
   docs/writing-a-module.md, "Links to one item".
+- Cite's server side (`cite_resolve`, `GET /api/cite/resolve` and `/api/cite/record`)
+  reads pull requests and commits in the forms the page reads: `owner/repo#N`,
+  `owner/repo@sha`, GitHub, GitLab and Codeberg pull request and commit URLs, and
+  `name#N` for a repository in the Cite config's `repo_shortcuts`. Each answers
+  under the id as written. A form still not understood is answered as
+  unsupported with the form to use ("Write it as github:owner/repo#N.").
+  `module.RefKind` gains two optional fields for this, `Normalize` and `Form`;
+  a module written against the old contract compiles unchanged.
 - The app generator is a library, `github.com/hollis-labs/surface/generate`:
   `generate.Generate` writes an app's files from an explicit, already resolved
   module list. `surface generate` reads surface.yaml, resolves the modules as
@@ -28,7 +36,25 @@ One version for the whole of Surface: the registry at the tag, the Go module and
   the app's home view, menu declaration and developer-only views. surface.yaml
   declares none of them yet, so it is `{ home: null, menu: null, devOnly: [] }`,
   and the page does not read it yet.
-
+- The page builds the desk menu from the app's `meta` (`mountPage({ ..., meta })`):
+  the app's groups, its placement of each view (group, order, hidden, title) and
+  its pins replace the page's default groups, placement and pins; without a
+  declaration the defaults apply as before. A module may suggest a view's group
+  with `View.Group`; the app's declaration wins. The person's arrangement from
+  Settings → Navigation & Menu stays on top.
+- `meta.home` opens on a desk that starts empty (once per page load), and the
+  menu gains a Home entry.
+- Developer-only views (`meta.devOnly`, or `View.DevOnly`) are left out of the
+  menu, its pins and the palette unless `surface.developer_mode` is on. They still
+  open by command, from the agent, the API and a link. The Components gallery
+  (`surface.gallery`) is developer-only: with developer mode off it is no longer
+  in the menu, its first pin or the palette.
+- Fix: the menu manager's arrangement (`surface.nav_config`) is a declared core
+  setting (an owner-only object), stored in the app's database, so it follows the
+  person to another browser; before, the server refused it and the page kept it
+  in that browser's localStorage only, silently. An arrangement a browser kept
+  that way is sent to the server once. A failed save is shown in the editor, and
+  the editor lists the same views as the menu (it listed views not in the menu).
 ## [0.28.4] - 2026-12-01
 
 - An agent can no longer change an owner-only setting declared outside a

@@ -22,10 +22,19 @@ type RefKind struct {
 	Kind string `json:"kind"`
 	// Label is the kind as a person reads it ("Torque task").
 	Label string `json:"label"`
-	// ID, when set, is what an id of this kind looks like. An id that does not match is not
-	// passed to Resolve or Record: it is answered as unsupported (RefUnsupported), since
-	// nothing was looked up.
+	// ID, when set, is what an id of this kind looks like. An id that does not match (after
+	// Normalize) is not passed to Resolve or Record: it is answered as unsupported
+	// (RefUnsupported), since nothing was looked up.
 	ID *regexp.Regexp `json:"-"`
+	// Normalize, when set, maps a written form of an id to the kind's canonical id before the
+	// ID check ("example/app#41" or a pull request URL to "github:example/app#41"), so Resolve
+	// and Record only ever see canonical ids. The answer is still keyed by the id as the
+	// caller wrote it. It returns the id unchanged (or "") for a form it does not know. It
+	// must be quick and must not reach a service: it is run for every id, cached or not.
+	Normalize func(ctx context.Context, h Host, id string) string `json:"-"`
+	// Form is the canonical form as a person writes it ("github:owner/repo#N"). When set, an
+	// id still not understood is answered with "Write it as <Form>."
+	Form string `json:"-"`
 	// Ready reports whether the kind can be resolved now (its service is configured). Nil is
 	// always. Read the module's settings here, at the moment of use. It must be quick.
 	Ready func(ctx context.Context, h Host) bool `json:"-"`

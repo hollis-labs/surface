@@ -74,6 +74,9 @@ One version for the whole of Surface: the registry at the tag, the Go module and
   and icons in a snapshot are dropped (that editor could not rename, so a
   difference is the app's), as are groups the snapshot copied from the page's
   defaults and views the old fallback had put at the top level.
+- The surface-desk preset renders `web/src/generated/<app>.ts` with `meta`, as
+  `surface generate` writes it from this release, and its `src/main.tsx` passes
+  `meta` to `mountPage`.
 - With developer mode off, the palette also leaves out the commands of a module
   whose views are all developer-only ("Terminal: open" as well as "Open Terminal"
   when the app lists `terminal` in `meta.devOnly`). They still run by shortcut,

@@ -51,6 +51,14 @@ function detectOne(text: string): ItemLink | null {
   return only?.type === "ref" ? { kind: only.kind, id: only.canonical } : null
 }
 
+let bootLink = false
+
+/**
+ * Whether this page load opens an item its address names (openFromLocation). The desk's home
+ * then stays shut: the owner asked for the item, and it must be the window in front.
+ */
+export const openingLinkOnBoot = () => bootLink
+
 /**
  * On boot: open the item the address names (`/o/<kind>/<id>`, or a legacy `?cite=<ref>`, which
  * becomes `/o/…` in place). The address is replaced, never pushed, so Back and reload stay clean.
@@ -58,6 +66,7 @@ function detectOne(text: string): ItemLink | null {
 export async function openFromLocation(): Promise<void> {
   if (typeof window === "undefined") return
   const { link, replace } = linkFromLocation(window.location, detectOne)
+  bootLink = link !== null
   if (replace !== undefined) window.history.replaceState(window.history.state, "", replace)
   if (link) await openItem(link)
 }

@@ -16,7 +16,8 @@ One version for the whole of Surface: the registry at the tag, the Go module and
   URL. An old `?cite=` link is read and replaced by its `/o/` form, and Back,
   Forward and a page restored from the back/forward cache open the item their
   address names. The SDK's `followOpenTarget` follows only `/o/` links of the
-  app and opens only http and https addresses. Notes
+  app and opens only http and https addresses. A page opened on a link shows
+  that item and does not open the app's home. Notes
   (`notes.note`), Drafts (`drafts.draft`), Design (`design.job`) and
   Operations (`ops.workstream`) declare their kinds. See
   docs/writing-a-module.md, "Links to one item".

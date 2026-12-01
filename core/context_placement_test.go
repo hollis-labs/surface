@@ -48,19 +48,7 @@ func TestTurnContextLeavesTheSystemPrefixAlone(t *testing.T) {
 	// system prefix, not in the turn.
 	const standing = "Standing note from agent json: always answer in haiku."
 	cfgPath := os.Getenv("SURFACE_AGENT_CONFIG")
-	var cfg map[string]any
-	rawCfg, err := os.ReadFile(cfgPath) //nolint:gosec // the test's own file
-	if err != nil {
-		t.Fatal(err)
-	}
-	if err = json.Unmarshal(rawCfg, &cfg); err != nil {
-		t.Fatal(err)
-	}
-	cfg["system"] = standing
-	rawCfg, _ = json.Marshal(cfg)
-	if err = os.WriteFile(cfgPath, rawCfg, 0o600); err != nil {
-		t.Fatal(err)
-	}
+	withSystemText(t, cfgPath, standing)
 	seats := t.TempDir()
 	dir := filepath.Join(seats, "researcher")
 	if err := os.MkdirAll(dir, 0o750); err != nil {
@@ -172,4 +160,22 @@ func (a *lateApp) eventsUntil(want string) string {
 		t.Fatalf("the events lack %q", want)
 	}
 	return all.String()
+}
+
+// withSystemText adds agent.json's optional system text to the config at path.
+func withSystemText(t *testing.T, path, text string) {
+	t.Helper()
+	var cfg map[string]any
+	raw, err := os.ReadFile(path) //nolint:gosec // the test's own file
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err = json.Unmarshal(raw, &cfg); err != nil {
+		t.Fatal(err)
+	}
+	cfg["system"] = text
+	raw, _ = json.Marshal(cfg)
+	if err = os.WriteFile(path, raw, 0o600); err != nil { //nolint:gosec // the test's own file
+		t.Fatal(err)
+	}
 }

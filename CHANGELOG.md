@@ -5,6 +5,19 @@ One version for the whole of Surface: the registry at the tag, the Go module and
 
 ## Unreleased
 
+- Agent: per-turn tool allowlists are enforced for the embedded agent and local
+  Nanite seats. The owner pins a saved context to a conversation, and its
+  `tools_only` becomes that conversation's Nanite tool policy from the next turn:
+  tools outside it are not offered, and a call to one is denied. `card_ask` stays
+  allowed, beside Nanite's `ask_user` and `return_result`. Activation is API-only
+  for now: conversation-scope pins until unpinned, kept across restarts, through
+  the owner-only `POST /api/agent/contexts/pin`, `DELETE /api/agent/contexts/pin/{id}`
+  and `GET /api/agent/contexts/active` (migration `0002_pins.sql`); there is no UI.
+  A restriction that cannot be confirmed refuses the turn with `context_not_applied`,
+  and nothing is sent to the agent. Deleting a pinned context answers 409
+  `context_pinned` unless the owner forces it, which removes its pins. Nothing
+  changes until a context is pinned.
+
 ## [0.28.5] - 2026-12-01
 
 - Approvals: Gatecrasher review batches (gate v1 `type: "review"` cards) are shown as
@@ -458,7 +471,7 @@ One version for the whole of Surface: the registry at the tag, the Go module and
   environment); without one, previews are of public repositories.
 
 - Upgrade the embedded Nanite runtime to v0.19.0, providing durable per-turn tool-policy
-  support for the context integration. Surface context activation and enforcement remain pending.
+  support for the context integration. Surface context activation and enforcement came in a later release.
 
 - **Agent chat: usage at API prices, and subscription windows.** The session usage strip shows what its tokens
   would have cost at API rates, priced per model from llm-gateway's catalog (models.dev prices), and its
@@ -475,7 +488,7 @@ One version for the whole of Surface: the registry at the tag, the Go module and
 - Saved owner Context definitions: revision-checked CRUD, transactional backups,
   history reads, and agent authoring tools that require fresh owner approval.
   This is the authoring backend; context activation and hard tool enforcement
-  are still pending.
+  came in a later release.
 - **Seat-host proxy:** browser requests now use an explicit route and method allowlist. Existing chat,
   session and approval operations remain available; policy writes, replays and unknown endpoints are refused.
 - **Chat correlation:** text items retain their wire run, message and part identities across history and

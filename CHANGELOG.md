@@ -13,6 +13,13 @@ One version for the whole of Surface: the registry at the tag, the Go module and
   unsupported with the form to use ("Write it as github:owner/repo#N.").
   `module.RefKind` gains two optional fields for this, `Normalize` and `Form`;
   a module written against the old contract compiles unchanged.
+## [0.28.4] - 2026-12-01
+
+- An agent can no longer change an owner-only setting declared outside a
+  module's manifest (security). `settings_set` asked only module manifests
+  whether a setting is the owner's, so `agent.bindings` (which agent folder
+  each module uses) was open to the agent itself. The settings store now
+  answers for every declared scope.
 
 ## [0.28.3] - 2026-12-01
 

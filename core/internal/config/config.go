@@ -88,6 +88,16 @@ func (s *Store) Declare(scope string, settings []module.Setting) error {
 	return nil
 }
 
+// Owner reports whether a declared setting is the owner's alone: changed by the person in
+// Settings, never by an agent's tool. It covers every scope the store holds (the core's, each
+// module's, and scopes such as "agent" declared outside a module).
+func (s *Store) Owner(fullKey string) bool {
+	s.mu.RLock()
+	defer s.mu.RUnlock()
+	d, ok := s.decl[fullKey]
+	return ok && d.s.Owner
+}
+
 // Get returns the present value of a full key: the user's, or the default.
 func (s *Store) Get(fullKey string) (any, bool) {
 	s.mu.RLock()

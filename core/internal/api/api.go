@@ -81,6 +81,7 @@ func Handler(a *kernel.App, assets fs.FS, services ...Mounter) http.Handler {
 	mux.HandleFunc("GET /api/cite", s.citeKinds)
 	mux.HandleFunc("GET /api/cite/resolve", s.citeResolve)
 	mux.HandleFunc("GET /api/cite/record", s.citeRecord)
+	mux.HandleFunc("GET /api/open/{kind}/{id...}", s.openItem)
 
 	mux.HandleFunc("GET /api/tools", s.tools)
 	mux.HandleFunc("POST /api/tools/{name}", s.callTool)

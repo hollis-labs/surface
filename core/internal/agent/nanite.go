@@ -282,7 +282,7 @@ func (s *Service) openNanite(ctx context.Context, w *wire) (*chatrunner.Runner, 
 				return mailErr
 			}
 			turn.ConversationID = id
-			return w.svc.Observe(ctx, id, turn, s.watchWireRun(turn, run))
+			return w.svc.Observe(ctx, id, turn, s.watchWireRun(turn, run, w.agent, s.cfg.Model))
 		},
 		Situation: func(turn chat.Turn) steer.Situation { return s.steerSituation(context.Background(), turn.Text) },
 		OnSteered: func(_ string, event nanite.Steered) {

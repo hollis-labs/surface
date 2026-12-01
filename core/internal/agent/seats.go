@@ -189,7 +189,7 @@ func (s *Service) openSeat(ctx context.Context, w *wire, st *seat) error {
 				return errors.New("agent: chat service is not ready")
 			}
 			turn.ConversationID = id
-			return w.svc.Observe(ctx, id, turn, s.watchWireRun(turn, run))
+			return w.svc.Observe(ctx, id, turn, s.watchWireRun(turn, run, agentName, firstNonEmpty(st.model, c.Model)))
 		},
 		Situation: func(turn chat.Turn) steer.Situation { return s.steerSituation(context.Background(), turn.Text) },
 		OnSteered: func(_ string, event nanite.Steered) {
@@ -214,7 +214,7 @@ func (s *Service) openSeat(ctx context.Context, w *wire, st *seat) error {
 	replaced := make(chan string, 4)
 	mergeReplaced(context.WithoutCancel(ctx), st.control.Replaced(), replaced)
 	st.run = watchedRunner{Runner: st.control, started: s.runStarted, ended: s.runEnded, log: s.runs,
-		model: firstNonEmpty(st.model, c.Model), event: s.wireEvent, replaced: replaced}
+		model: firstNonEmpty(st.model, c.Model), agent: agentName, event: s.wireEvent, replaced: replaced}
 	return nil
 }
 
@@ -293,6 +293,9 @@ type seatView struct {
 	Local       bool          `json:"local"`
 	WireBase    string        `json:"wire_base"`
 	Sessions    []seatSession `json:"sessions"`
+	// Usage is what the seat's runs used, from the run log (GET /api/agent/runs?agent=seat.<id>
+	// lists them).
+	Usage AgentUsage `json:"usage"`
 }
 
 // seatSession is a seat's one conversation, as a session (a local seat keeps one).
@@ -317,10 +320,14 @@ func (s *Service) mountSeats(mux *http.ServeMux) {
 	w := s.wire
 	mux.HandleFunc("GET "+Prefix+"/seats", func(rw http.ResponseWriter, r *http.Request) {
 		out := []seatView{}
+		used, err := s.runs.usage(r.Context())
+		if err != nil {
+			s.log.Warn("seat usage not read", "err", err)
+		}
 		for _, st := range w.sortedSeats() {
 			v := seatView{Seat: st.id, Name: st.name, DisplayName: st.displayName(), Summary: st.summary, Shape: "continuity", MaxSessions: 1,
 				Runtime: "nanite", Adapter: "nanite", Model: firstNonEmpty(st.model, s.cfg.Model), Dir: st.dir,
-				Error: st.err, Local: true, WireBase: Prefix, Sessions: []seatSession{}}
+				Error: st.err, Local: true, WireBase: Prefix, Sessions: []seatSession{}, Usage: used[st.agent()]}
 			if st.err == "" {
 				if sess, err := s.seatSession(r.Context(), w, st); err == nil && sess != nil {
 					v.Sessions = append(v.Sessions, *sess)

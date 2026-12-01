@@ -132,11 +132,9 @@ test("an app's declaration replaces the defaults: groups, placement, titles, hid
     [`surface.gallery@${UNPLACED_GROUP}`, `debug@${UNPLACED_GROUP}`, `tools@${UNPLACED_GROUP}`],
   )
   assert.equal(m.items.find((i) => i.id === "notes")?.title, "All notes")
-  // Pins: the app's, in its order, skipping a view it does not serve; label and icon default to the view's.
-  assert.deepEqual(m.pins, [
-    { view: "files", args: { tag: "today" }, icon: "folder", label: "Today's files" },
-    { view: "terminal", icon: "square-terminal", label: "Terminal" },
-  ])
+  // Pins: the app's, in its order, skipping a view it does not serve; the icon defaults to the view's.
+  // The terminal pin has no args and the menu shows terminal at the top level: one entry, the item.
+  assert.deepEqual(m.pins, [{ view: "files", args: { tag: "today" }, icon: "folder", label: "Today's files" }])
   assert.deepEqual(m.home, { view: "notes", title: "Home", icon: "house" })
 })
 
@@ -200,7 +198,11 @@ test("developer-only views leave the menu, the pins and the home entry unless de
   const meta: AppMeta = {
     ...declared,
     home: "debug",
-    menu: { groups: declared.menu?.groups ?? [], items: declared.menu?.items ?? [], pins: [{ view: "debug" }] },
+    menu: {
+      groups: declared.menu?.groups ?? [],
+      items: declared.menu?.items ?? [],
+      pins: [{ view: "debug", args: { level: "all" } }],
+    },
   }
   const declaredOff = resolveMenu({ views, meta, devMode: false, defaults })
   assert.equal(
@@ -556,4 +558,58 @@ test("the palette leaves out a dev-only module's commands, and a dev-only view's
   assert.deepEqual([...paletteHidden(commands, mv, meta, true)], [])
   // Nothing dev-only: nothing hidden.
   assert.deepEqual([...paletteHidden(commands, mv.slice(0, 2), noMeta, false)], [])
+})
+
+test("a pin with no args goes when the menu already shows its view; one with args, or for a hidden item, stays", () => {
+  const meta: AppMeta = {
+    home: "notes",
+    menu: {
+      groups: [{ id: "work", title: "Work", order: 1 }],
+      items: [
+        { view: "files", group: "work", order: 1 },
+        { view: "terminal", group: "work", order: 2 },
+        { view: "debug", group: "work", order: 3, hidden: true },
+      ],
+      pins: [
+        // The view is in the menu: a second entry for it, dropped.
+        { view: "terminal", label: "Terminal pin" },
+        // Home shows notes already: dropped too.
+        { view: "notes" },
+        // Args open a particular place in the view: kept, though files is in the menu.
+        { view: "files", args: { tag: "today" }, label: "Today's files" },
+        // The app hid the item: the pin is the only entry, kept (label and icon from the view).
+        { view: "debug" },
+      ],
+    },
+    devOnly: [],
+  }
+  const m = resolveMenu({ views, meta, devMode: true, defaults })
+  assert.deepEqual(m.pins, [
+    { view: "files", args: { tag: "today" }, icon: "folder", label: "Today's files" },
+    { view: "debug", icon: "bug", label: "Debug" },
+  ])
+  // The person's changes count: hiding terminal brings its pin back; un-hiding debug drops its pin.
+  const ov = {
+    version: NAV_CONFIG_VERSION,
+    groups: [],
+    items: [
+      { id: "terminal", hidden: true },
+      { id: "debug", hidden: false },
+    ],
+  }
+  assert.deepEqual(
+    resolveMenu({ views, meta, devMode: true, defaults, override: ov }).pins.map((p) => p.view),
+    ["terminal", "files"],
+  )
+  // Without a declaration the page's default pins are left as they were.
+  const plain = resolveMenu({
+    views,
+    meta: noMeta,
+    devMode: true,
+    defaults: { ...defaults, pins: [{ view: "notes", icon: "notebook", label: "Notes" }] },
+  })
+  assert.deepEqual(
+    plain.pins.map((p) => p.view),
+    ["notes"],
+  )
 })

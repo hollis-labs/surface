@@ -13,6 +13,8 @@
  *      MENU_PINS, the fallback group) and groups modules register (registerNavGroup), so an app
  *      without one is unchanged.
  *
+ * One entry per view also holds between pins and the rest of a declared menu (dedupePins).
+ *
  * A declared menu is the whole menu: a group is one the app declares (or the person made), and a
  * view no layer places in one is not in the menu. It keeps its "Open ..." command in the palette,
  * the editor lists it under "Not in the menu" where the person can place it, and in developer mode
@@ -458,11 +460,26 @@ function applyDeltas(base: MenuModel, deltas: NavConfigOverride, input: MenuInpu
   }
 }
 
+/**
+ * In a declared menu, a pin with no args whose view the menu already shows (a visible item, the
+ * home entry or the page's own entry) is a second entry for that view, and goes. A pin with args
+ * opens a particular place in the view and stays, and so does one whose item the app or the
+ * person hid: then the pin is the view's only entry. The page's default pins, in an app that
+ * declares no menu, are left as they were.
+ */
+function dedupePins(model: MenuModel): MenuModel {
+  if (!model.declared) return model
+  const shown = new Set<string>(model.fixed)
+  if (model.home) shown.add(model.home.view)
+  for (const i of model.items) if (i.viewId && !i.hidden) shown.add(i.viewId)
+  return { ...model, pins: model.pins.filter((p) => p.args || !shown.has(p.view)) }
+}
+
 /** Merge the layers into a flat list of groups and items, and the pins and home. */
 export function resolveMenu(input: MenuInput): MenuModel {
   const base = assemble(input)
-  if (!input.override) return base
-  return applyDeltas(base, asDeltas(input.override, base), input)
+  if (!input.override) return dedupePins(base)
+  return dedupePins(applyDeltas(base, asDeltas(input.override, base), input))
 }
 
 /** The same model with no arrangement of the person's: what the editor compares a change with. */

@@ -63,6 +63,11 @@ One version for the whole of Surface: the registry at the tag, the Go module and
   higher layer's stays (the person's, then the app's, a module's item, the view's
   hint). In a declared menu the menu's own Settings and Layouts entries give way to
   an item the app places for the same view (they appeared twice).
+- In a declared menu, a pin with no args whose view the menu already shows (as
+  an item, the Home entry or the menu's own Settings and Layouts) is left out: one
+  entry per view. A pin with args, which opens a particular place in the view,
+  stays, and so does a pin for a view whose item is hidden (then the pin is its
+  only entry). The page's default pins, without a declared menu, are unchanged.
 - The menu editor names groups by title and icon, never by id: the top level is
   "Top level", and a title two groups share shows its parent ("Tools › Advanced").
 - The menu editor saves only the person's changes over the app's menu

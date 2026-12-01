@@ -235,7 +235,7 @@ func (s *Service) openNanite(ctx context.Context, w *wire) (*chatrunner.Runner, 
 			AutoApprove:       c.AutoApprove,
 			CompactAt:         compact,
 			CompactKeepTokens: keep,
-			SlotBudgets:       map[nanite.SlotName]int{nanite.SlotContext: contextBudget},
+			SlotBudgets:       naniteSlotBudgets(contextBudget),
 			Steering:          s.naniteSteering(),
 			// The agent's own Tether address (host.yaml identity.tether), when it has one.
 			Tether: tether,
@@ -249,7 +249,10 @@ func (s *Service) openNanite(ctx context.Context, w *wire) (*chatrunner.Runner, 
 			}
 			return meta.AgentDir, nil, nil
 		},
-		ContextSlot:       nanite.SlotContext,
+		// The turn's context changes every turn: user_context goes in the turn, so the system
+		// prefix (and the prompt cache) holds. The agent's authored context files stay in
+		// context, in the system prefix.
+		ContextSlot:       nanite.SlotUserContext,
 		Desk:              c.FrontDesk.options(),
 		ResumeInterrupted: c.FrontDesk != nil && c.FrontDesk.ResumeInterrupted,
 		Tools:             s.runnerTools(),
@@ -320,7 +323,8 @@ func (s *Service) openNanite(ctx context.Context, w *wire) (*chatrunner.Runner, 
 	return r, nil
 }
 
-// naniteContextBudget reserves the bounded turn block plus room for authored files.
+// naniteContextBudget is room for the authored context files (the turn's block has its own
+// slot, user_context).
 // Profiles switch on the same runner, so reserve the largest loaded profile rather
 // than only the initially staged seat. This does not enlarge Surface's turn block.
 func (s *Service) naniteContextBudget(dir string) (int, error) {
@@ -344,7 +348,17 @@ func (s *Service) naniteContextBudget(dir string) (int, error) {
 			profileBytes = max(profileBytes, n)
 		}
 	}
-	return naniteContextTokens + (seatBytes+profileBytes+3)/4, nil
+	return (seatBytes + profileBytes + 3) / 4, nil
+}
+
+// naniteSlotBudgets are the turn block's budget and, when there are authored context files,
+// theirs (Nanite takes no zero budget).
+func naniteSlotBudgets(contextBudget int) map[nanite.SlotName]int {
+	budgets := map[nanite.SlotName]int{nanite.SlotUserContext: naniteContextTokens}
+	if contextBudget > 0 {
+		budgets[nanite.SlotContext] = contextBudget
+	}
+	return budgets
 }
 
 // naniteCompactionFallback supplies Surface defaults only for missing settings.
@@ -443,7 +457,10 @@ func (w *wire) naniteHistory(ctx context.Context, conversation string) []librefl
 		for _, b := range m.Blocks {
 			switch b.Type {
 			case "text":
-				text = append(text, b.Text)
+				// The turn's context rides in front of the owner's message; it is not what they said.
+				if b.Name != nanite.TurnContextBlock {
+					text = append(text, b.Text)
+				}
 			case "tool_use":
 				tools = append(tools, b.Name)
 			}

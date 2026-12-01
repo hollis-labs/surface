@@ -175,10 +175,13 @@ func (s *Service) openSeat(ctx context.Context, w *wire, st *seat) error {
 			AutoApprove:       c.AutoApprove,
 			CompactAt:         compact,
 			CompactKeepTokens: keep,
-			SlotBudgets:       map[nanite.SlotName]int{nanite.SlotContext: contextBudget},
+			SlotBudgets:       naniteSlotBudgets(contextBudget),
 			Steering:          s.naniteSteering(),
 		},
-		ContextSlot: nanite.SlotContext,
+		// The turn's context changes every turn: user_context goes in the turn, so the system
+		// prefix (and the prompt cache) holds. The agent's authored context files stay in
+		// context, in the system prefix.
+		ContextSlot: nanite.SlotUserContext,
 		Tools:       seatTools(s.runnerTools(), agentRef),
 		Observe: func(ctx context.Context, id string, turn chat.Turn, run chat.Run) error {
 			if w.svc == nil {

@@ -5,6 +5,11 @@ One version for the whole of Surface: the registry at the tag, the Go module and
 
 ## Unreleased
 
+- Cite reads a path written with this machine's name (`<machine>:/path`) as it
+  reads the bare path: from Files' places first, and from the artifacts
+  service only when no place holds it. On the storage machine the service was
+  asked first, and its "not found" for a file in a place came back as a chip
+  saying "not found".
 - List every registry item `@hollis-labs/surface-page` draws with in its
   `registry-items.json`, the gallery's too. 0.28.0 left the gallery's items
   out, so `surface-ui add --for @hollis-labs/surface-page` and `sync` did not

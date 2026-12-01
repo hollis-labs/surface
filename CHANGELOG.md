@@ -10,6 +10,23 @@ One version for the whole of Surface: the registry at the tag, the Go module and
   service only when no place holds it. On the storage machine the service was
   asked first, and its "not found" for a file in a place came back as a chip
   saying "not found".
+- List every registry item `@hollis-labs/surface-page` draws with in its
+  `registry-items.json`, the gallery's too. 0.28.0 left the gallery's items
+  out, so `surface-ui add --for @hollis-labs/surface-page` and `sync` did not
+  add diff-view and an app showing the gallery failed to build. pack-check now
+  fails when an output imports an unlisted item, and bundles the page,
+  sdk and gallery with only the `--for` items installed.
+- Files refuses more credentials (security). The guard now also refuses a key
+  named for what it is (`*-key`, `*_key` with no extension, such as
+  `~/.config/basalisk/agent-key`), a dotfile named for credentials
+  (`~/.claude/.credentials.json`, `~/.git-credentials`), a file or folder named
+  for a token, secret or credential anywhere under a dot-directory
+  (`~/.config/gcloud/application_default_credentials.json`,
+  `legacy_credentials/`), and the whole of `~/.config/gcloud` and
+  `~/.config/gh` (gh keeps its token in `hosts.yml`). Previews, the files agent
+  tools and Cite path previews all go through it. Prose such as
+  `notes/credentials-howto.md`, and Claude's own settings and skills, stay
+  readable.
 
 ## [0.28.0] - 2026-12-01
 

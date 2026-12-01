@@ -5,7 +5,41 @@ One version for the whole of Surface: the registry at the tag, the Go module and
 
 ## Unreleased
 
+
 - Test: a steering replay (`core/internal/agent/steer_replay_test.go`, in CI) sends 38 synthetic turns on the Nanite wire and checks each turn's slot, slots, why, route and fired reflexes against a golden file; `-update` rewrites it.
+- `/api/open/<kind>/<id>` (and so `/o/<kind>/<id>`) takes a reference kind's written forms, such as a GitHub URL, `owner/repo#n` or a repo shortcut, and opens the canonical id, as Cite's resolve does.
+
+- Links to one item (S0.3): a module declares where each kind of its items
+  opens (`Manifest.Kinds`: one of its views and that view's arguments), the
+  server answers `GET /api/open/<kind>/<id>` (the record window for a kind no
+  module declares), and the page opens `/o/<kind>/<id>` on load. A link opens
+  the module's registered view: for a note that is today the Notes window on
+  that note; single-item views for the core modules come later. Copy link
+  writes `/o/` links for in-app kinds and the outside address, as before, for
+  a web page, a GitHub pull request or commit, or any object with an outside
+  URL. An old `?cite=` link is read and replaced by its `/o/` form, and Back,
+  Forward and a page restored from the back/forward cache open the item their
+  address names. The SDK's `followOpenTarget` follows only `/o/` links of the
+  app and opens only http and https addresses. A page opened on a link shows
+  that item and does not open the app's home. Notes
+  (`notes.note`), Drafts (`drafts.draft`), Design (`design.job`) and
+  Operations (`ops.workstream`) declare their kinds. See
+  docs/writing-a-module.md, "Links to one item".
+- An app's data directory is private to the user that runs it. At every
+  start, whatever the umask, the app walks it and makes every directory 0700
+  and every database (with -wal, -shm, -journal), lock file and key file
+  0600; other files a module keeps are the module's. Symbolic links inside
+  the data directory are not followed: their targets keep their modes and
+  each link is named in a warning (a data directory that is itself a link is
+  followed). A path the app cannot tighten stops the start with one error: the
+  first few paths, a count of the rest, and the fix (or that the file system
+  is read-only). `SURFACE_ALLOW_LOOSE_DATA_DIR=1` starts anyway. See
+  docs/architecture.md#data.
+  **What deployers see on upgrade:** an install made with the usual umask (a 0755
+  or 0775 data directory, 0644 databases) starts normally and logs one
+  `data path was readable by others than its owner; made private` warning per
+  path it tightened, once. Nothing to do. Only a path owned by another user, or a
+  read-only file system, stops the start, with the paths and what to do.
 
 ## [0.28.7] - 2026-12-01
 

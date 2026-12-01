@@ -19,6 +19,7 @@ export {
 } from "../cite/templates.tsx"
 export { citeTerminalLinks } from "../cite/terminal.tsx"
 export { CiteRef, CiteText, citeMarkdownExtensions, remarkCite } from "../cite/ui.tsx"
+export { type ItemLink, itemPath, itemTarget, parseItemPath } from "../desk/links"
 export {
   type NavGroupDef,
   type NavItemDef,
@@ -28,6 +29,7 @@ export {
   useNavTree,
 } from "../desk/navGroups"
 export { ObjectActionsMenu, type ObjectActionsMenuProps, ObjectContextArea } from "../desk/ObjectActionsMenu"
+export { followOpenTarget, openItem } from "../desk/openLink"
 export {
   SystemInstancePane,
   type SystemInstancePaneProps,

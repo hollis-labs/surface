@@ -77,6 +77,9 @@ type Manifest struct {
 	// named in any text (a task id, a path) and shown there as a chip with a preview. Each
 	// kind is declared by one module. Optional.
 	Refs []RefKind `json:"refs,omitempty"`
+	// Kinds say where one item of each of the module's kinds opens: which of its views, with
+	// what arguments. A link to a single item (/o/<kind>/<id>) goes through them. Optional.
+	Kinds []Kind `json:"kinds,omitempty"`
 	// Profile is the module's agent profile: a Nanite agent directory without host.yaml or
 	// .mcp.json (agent.md, and optionally skills/, context/, variants/, tools/ and
 	// steering.json), kept in modules/<id>/profile/ and embedded:

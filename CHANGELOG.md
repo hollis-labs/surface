@@ -5,6 +5,12 @@ One version for the whole of Surface: the registry at the tag, the Go module and
 
 ## Unreleased
 
+- Cite reads a path written with this machine's name (`agent-os:/home/…`) as it
+  reads the bare path: from Files' places first, and from the artifacts
+  service only when no place holds it. On the storage machine the service was
+  asked first, and its "not found" for a file in a place came back as a chip
+  saying "not found".
+
 ## [0.28.0] - 2026-12-01
 
 - Cite's shared values live in one **Cite config file**, never in code. The setting

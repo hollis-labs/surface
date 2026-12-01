@@ -1,0 +1,432 @@
+{
+  "version": 1,
+  "revision": "5a5dcdcebd565fe4656e33aa937fb9caa430c088",
+  "transfers": [
+    {
+      "id": "entity-card-split",
+      "source": {
+        "path": "web/src/cards/EntityCard.tsx",
+        "sha256": "0f81681e5d13a0db8efab2af926a347272b1e3bdef657f4394aaa3de9295938a",
+        "remainingSha256": "ab69ce0a86e6e41bf37853405a662194cfd2d00b630c20518d7d7a9d4a745b57"
+      },
+      "destinations": [
+        {
+          "path": "modules/ops/web/entity-card.tsx",
+          "sha256": "3c03a6d2eb25cdffb36c51820ef8ec5abd047dd8fa862bee05b01e3ea77f4eb9",
+          "allowances": {
+            "arbitrary-style": {
+              "shadow-[0_0_6px_var(--color-success)]": [
+                [
+                  0,
+                  0
+                ],
+                [
+                  15,
+                  15
+                ]
+              ]
+            },
+            "component-restyle": {
+              "Badge:h-4": [
+                [
+                  1,
+                  1
+                ],
+                [
+                  17,
+                  17
+                ],
+                [
+                  58,
+                  30
+                ]
+              ],
+              "Badge:px-1": [
+                [
+                  2,
+                  2
+                ],
+                [
+                  18,
+                  18
+                ]
+              ],
+              "Badge:font-mono": [
+                [
+                  3,
+                  3
+                ],
+                [
+                  19,
+                  19
+                ],
+                [
+                  62,
+                  34
+                ]
+              ],
+              "Badge:text-[9px]": [
+                [
+                  4,
+                  4
+                ],
+                [
+                  20,
+                  20
+                ]
+              ],
+              "Badge:border-primary/40": [
+                [
+                  59,
+                  31
+                ]
+              ],
+              "Badge:bg-primary/10": [
+                [
+                  60,
+                  32
+                ]
+              ],
+              "Badge:px-1.5": [
+                [
+                  61,
+                  33
+                ]
+              ],
+              "Badge:text-[9.5px]": [
+                [
+                  63,
+                  35
+                ]
+              ],
+              "Badge:text-primary": [
+                [
+                  64,
+                  36
+                ]
+              ]
+            },
+            "module-font": {
+              "font-mono": [
+                [
+                  5,
+                  5
+                ],
+                [
+                  7,
+                  7
+                ],
+                [
+                  10,
+                  10
+                ],
+                [
+                  16,
+                  16
+                ],
+                [
+                  21,
+                  21
+                ],
+                [
+                  23,
+                  23
+                ],
+                [
+                  26,
+                  26
+                ],
+                [
+                  65,
+                  37
+                ],
+                [
+                  67,
+                  39
+                ],
+                [
+                  69,
+                  41
+                ]
+              ]
+            },
+            "arbitrary-type": {
+              "text-[9px]": [
+                [
+                  6,
+                  6
+                ],
+                [
+                  12,
+                  12
+                ],
+                [
+                  13,
+                  13
+                ],
+                [
+                  14,
+                  14
+                ],
+                [
+                  22,
+                  22
+                ]
+              ],
+              "text-[10.5px]": [
+                [
+                  8,
+                  8
+                ],
+                [
+                  11,
+                  11
+                ],
+                [
+                  24,
+                  24
+                ]
+              ],
+              "text-[10px]": [
+                [
+                  27,
+                  27
+                ],
+                [
+                  28,
+                  28
+                ],
+                [
+                  29,
+                  29
+                ],
+                [
+                  68,
+                  40
+                ],
+                [
+                  70,
+                  42
+                ]
+              ],
+              "text-[9.5px]": [
+                [
+                  66,
+                  38
+                ]
+              ],
+              "text-[11px]": [
+                [
+                  71,
+                  43
+                ]
+              ]
+            },
+            "icon-name": {
+              "Button:icon": [
+                [
+                  9,
+                  9
+                ],
+                [
+                  25,
+                  25
+                ]
+              ]
+            }
+          }
+        },
+        {
+          "path": "modules/registry/web/entity-card.tsx",
+          "sha256": "8068b819aabee97ecc7893b865184c5205e1812ba30f2d50400d94619845c449",
+          "allowances": {
+            "component-restyle": {
+              "Badge:h-4": [
+                [
+                  30,
+                  0
+                ]
+              ],
+              "Badge:px-1": [
+                [
+                  31,
+                  1
+                ]
+              ],
+              "Badge:font-mono": [
+                [
+                  32,
+                  2
+                ],
+                [
+                  39,
+                  9
+                ]
+              ],
+              "Badge:text-[9px]": [
+                [
+                  33,
+                  3
+                ]
+              ],
+              "Badge:text-[10px]": [
+                [
+                  40,
+                  10
+                ]
+              ]
+            },
+            "module-font": {
+              "font-mono": [
+                [
+                  34,
+                  4
+                ],
+                [
+                  36,
+                  6
+                ],
+                [
+                  41,
+                  11
+                ]
+              ]
+            },
+            "arbitrary-type": {
+              "text-[9px]": [
+                [
+                  35,
+                  5
+                ]
+              ],
+              "text-[10.5px]": [
+                [
+                  37,
+                  7
+                ]
+              ],
+              "text-[10px]": [
+                [
+                  42,
+                  12
+                ]
+              ]
+            },
+            "icon-name": {
+              "Button:icon": [
+                [
+                  38,
+                  8
+                ]
+              ]
+            }
+          }
+        },
+        {
+          "path": "modules/trackers/web/entity-card.tsx",
+          "sha256": "e959ccb0b80a06a7c587780ea3a7f6178cafd810337c3b989165dc927ca9911a",
+          "allowances": {
+            "component-restyle": {
+              "Badge:h-4": [
+                [
+                  43,
+                  0
+                ],
+                [
+                  52,
+                  9
+                ]
+              ],
+              "Badge:px-1": [
+                [
+                  44,
+                  1
+                ]
+              ],
+              "Badge:font-mono": [
+                [
+                  45,
+                  2
+                ],
+                [
+                  54,
+                  11
+                ]
+              ],
+              "Badge:text-[9px]": [
+                [
+                  46,
+                  3
+                ]
+              ],
+              "Badge:px-1.5": [
+                [
+                  53,
+                  10
+                ]
+              ],
+              "Badge:text-[9.5px]": [
+                [
+                  55,
+                  12
+                ]
+              ]
+            },
+            "module-font": {
+              "font-mono": [
+                [
+                  47,
+                  4
+                ],
+                [
+                  49,
+                  6
+                ],
+                [
+                  56,
+                  13
+                ]
+              ]
+            },
+            "arbitrary-type": {
+              "text-[9px]": [
+                [
+                  48,
+                  5
+                ]
+              ],
+              "text-[10px]": [
+                [
+                  50,
+                  7
+                ]
+              ],
+              "text-[9.5px]": [
+                [
+                  57,
+                  14
+                ]
+              ]
+            },
+            "icon-name": {
+              "Button:icon": [
+                [
+                  51,
+                  8
+                ]
+              ]
+            }
+          }
+        }
+      ],
+      "reclassified": {
+        "module-font": {
+          "font-mono": {
+            "count": 16,
+            "reason": "module-path"
+          }
+        }
+      }
+    }
+  ]
+}

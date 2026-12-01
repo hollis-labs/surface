@@ -80,10 +80,14 @@ export async function openPage(port, { timeout = CHROME_START_MS, onEvent } = {}
   })
   let id = 0
   const pending = new Map()
+  const waiters = new Set()
   ws.onmessage = (event) => {
     const message = JSON.parse(event.data)
     if (!message.id) {
-      if (message.method) onEvent?.(message.method, message.params)
+      if (message.method) {
+        onEvent?.(message.method, message.params)
+        for (const w of [...waiters]) if (w.method === message.method) w.resolve(message.params)
+      }
       return
     }
     const p = pending.get(message.id)
@@ -108,7 +112,30 @@ export async function openPage(port, { timeout = CHROME_START_MS, onEvent } = {}
     if (r.exceptionDetails) throw new Error(r.exceptionDetails.exception?.description || "Browser evaluation failed")
     return r.result.value
   }
-  return { send, evaluate, close: () => ws.close() }
+  // The next event of this kind, or an error after `timeout` ms.
+  const next = (method, timeout = 30000) => {
+    let w
+    const done = new Promise((resolve, reject) => {
+      w = { method, resolve, timer: setTimeout(() => reject(new Error(`CDP event timed out: ${method}`)), timeout) }
+      waiters.add(w)
+    })
+    return done.finally(() => {
+      clearTimeout(w.timer)
+      waiters.delete(w)
+    })
+  }
+  // Navigate and wait until the page has loaded. Evaluating while the old document is torn
+  // down can hang until the CDP timeout, which made a check over many pages fail now and then
+  // ("CDP timed out: Runtime.evaluate"). Needs Page.enable.
+  const navigate = async (url, timeout = 30000) => {
+    const loaded = next("Page.loadEventFired", timeout)
+    loaded.catch(() => {})
+    const r = await send("Page.navigate", { url })
+    if (r.errorText) throw new Error(`navigation to ${url} failed: ${r.errorText}`)
+    // A change of the fragment only stays in the same document and fires no load event.
+    if (r.loaderId) await loaded
+  }
+  return { send, evaluate, navigate, next, close: () => ws.close() }
 }
 
 // Serialized into the page, so this deliberately has no module-scope dependencies.

@@ -5,6 +5,8 @@ One version for the whole of Surface: the registry at the tag, the Go module and
 
 ## Unreleased
 
+## [0.28.6] - 2026-12-01
+
 - With sign-in on, `GET /api/version` answers without a credential, like
   `/healthz`: the build's version, revision, Surface versions, theme hash and
   asset status, no secret. A tool that only reads versions (the App Manager)

@@ -11,13 +11,18 @@ import { useSyncExternalStore } from "react"
 import { allSettings, call, getSetting, onEvent, setSetting } from "../sdk/runtime"
 import type { AppMeta } from "../sdk/types"
 import {
+  asDeltas,
   buildMenuTree,
+  emptyDeltas,
+  type MenuInput,
   type MenuModel,
   type MenuView,
+  NAV_CONFIG_VERSION,
   type NavConfigOverride,
   type NavGroupDef,
   type NavItemDef,
   type NavTreeNode,
+  resolveBaseMenu,
   resolveMenu,
 } from "./appMenu"
 import { MENU_PINS } from "./menuPins"
@@ -31,6 +36,9 @@ export {
   type NavTreeNode,
   TOP_LEVEL,
 } from "./appMenu"
+
+/** Views the desk menu offers on its own, after the app's entries: Settings and Layouts. */
+export const PAGE_MENU_VIEWS = ["surface.settings", "surface.layouts"]
 
 export const NAV_SETTING_KEY = "surface.nav_config"
 export const DEV_MODE_KEY = "surface.developer_mode"
@@ -274,17 +282,52 @@ const PAGE_DEFAULTS = {
   fallbackOrder: 90,
 }
 
+const menuInput = (views: MenuView[]): MenuInput => ({
+  views,
+  meta,
+  devMode: devMode(),
+  defaults: PAGE_DEFAULTS,
+  moduleGroups: [...moduleGroups.values()],
+  moduleItems: [...moduleItems.values()],
+  override: readNavOverride(),
+  fixed: PAGE_MENU_VIEWS,
+})
+
 /** The menu with every layer applied, for the app's views (the manifest's). */
 export function resolveAppMenu(views: MenuView[]): MenuModel {
-  return resolveMenu({
-    views,
-    meta,
-    devMode: devMode(),
-    defaults: PAGE_DEFAULTS,
-    moduleGroups: [...moduleGroups.values()],
-    moduleItems: [...moduleItems.values()],
-    override: readNavOverride(),
-  })
+  return resolveMenu(menuInput(views))
+}
+
+/** The menu without the person's arrangement: what the editor's changes are measured against. */
+export function resolveAppBaseMenu(views: MenuView[]): MenuModel {
+  return resolveBaseMenu(menuInput(views))
+}
+
+/** Save the person's changes, or remove the setting when they change nothing (the app's menu again). */
+export function saveNavChanges(config: NavConfigOverride): Promise<void> {
+  return saveNavOverride(emptyDeltas(config) ? null : config)
+}
+
+let snapshotChecked = false
+
+/**
+ * Once per page load: an arrangement an older editor saved as a snapshot of the whole menu is
+ * saved again as the person's changes only (fromSnapshot), so the app's later menu changes reach
+ * what they did not touch. The menu reads a snapshot the same way meanwhile.
+ */
+export async function migrateNavSnapshot(views: MenuView[]): Promise<"none" | "converted" | "failed"> {
+  if (snapshotChecked) return "none"
+  snapshotChecked = true
+  const current = readNavOverride()
+  if (!current || current.version === NAV_CONFIG_VERSION || !serverKeeps()) return "none"
+  try {
+    await saveNavChanges(asDeltas(current, resolveAppBaseMenu(views)))
+    return "converted"
+  } catch (err) {
+    console.warn("surface: the menu arrangement could not be saved as changes", err)
+    snapshotChecked = false
+    return "failed"
+  }
 }
 
 /** Merge the layers into a flat list of groups and items (hidden items included). */
@@ -308,12 +351,27 @@ export function useNavModel(views: MenuView[]): { groups: NavGroupDef[]; items: 
   return resolveNavModel(views)
 }
 
-/** The whole live menu: top-level items, the group tree, the pins and the home entry. */
+/** The whole live menu: top-level items, the group tree, the pins, the home entry, and what is not in it. */
 export function useAppMenu(
   views: MenuView[],
   includeHidden = false,
-): { top: NavItemDef[]; tree: NavTreeNode[]; pins: MenuModel["pins"]; home: MenuModel["home"] } {
+): {
+  top: NavItemDef[]
+  tree: NavTreeNode[]
+  pins: MenuModel["pins"]
+  home: MenuModel["home"]
+  unplaced: NavItemDef[]
+  fixed: string[]
+  declared: boolean
+} {
   useSyncExternalStore(subscribe, () => version)
   const model = resolveAppMenu(views)
-  return { ...buildMenuTree(model, includeHidden), pins: model.pins, home: model.home }
+  return {
+    ...buildMenuTree(model, includeHidden),
+    pins: model.pins,
+    home: model.home,
+    unplaced: model.unplaced,
+    fixed: model.fixed,
+    declared: model.declared,
+  }
 }

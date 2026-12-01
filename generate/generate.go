@@ -50,6 +50,14 @@ type Module struct {
 }
 
 // Menu is the app's declaration of its desk menu: groups, where each view goes, and pins.
+//
+// A declared menu is the whole menu. It replaces the page's built-in groups (the page's
+// DEFAULT_NAV_GROUPS: workspace, knowledge, operations, previews, system and their subgroups),
+// which apply only to an app that declares no menu; so a group an item or a group's Parent
+// names must be one of Groups, built-in ids included. A view the declaration does not place is
+// not in the menu (it keeps its palette command), unless its module's View.Group hint names a
+// declared group. Generate refuses an item in an undeclared group, a group whose parent is not
+// declared, and groups whose parents make a cycle.
 type Menu struct {
 	Groups []MenuGroup
 	Items  []MenuItem
@@ -122,8 +130,8 @@ type Options struct {
 	Stdout, Stderr io.Writer
 }
 
-// defaultAddr is the listen address of an app that names none.
-const defaultAddr = "127.0.0.1:8190"
+// DefaultAddr is the listen address of an app that names none.
+const DefaultAddr = "127.0.0.1:8190"
 
 var idRe = regexp.MustCompile(`^[a-z][a-z0-9-]{0,39}$`)
 
@@ -134,8 +142,13 @@ func ValidID(id string) bool { return idRe.MatchString(id) }
 // root) of the Go module whose go.mod is in root, and runs `substrate generate` unless
 // opts.SkipSubstrate. It checks the app first and writes nothing when it is not valid.
 func Generate(ctx context.Context, root, appDir string, a App, opts Options) error {
-	if err := normalize(&a); err != nil {
+	if err := Normalize(&a); err != nil {
 		return err
+	}
+	for _, m := range a.Modules {
+		if m.Import == "" {
+			return fmt.Errorf("app %s: module %q has no import path", a.Name, m.ID)
+		}
 	}
 	if opts.Source == "" {
 		opts.Source = "surface.yaml"
@@ -155,7 +168,7 @@ func Generate(ctx context.Context, root, appDir string, a App, opts Options) err
 	if err != nil || rel == ".." || strings.HasPrefix(rel, ".."+string(filepath.Separator)) {
 		return fmt.Errorf("app directory %s is not inside %s", appDir, root)
 	}
-	modPath, err := modulePath(root)
+	modPath, err := ModulePath(root)
 	if err != nil {
 		return err
 	}
@@ -197,8 +210,11 @@ func Generate(ctx context.Context, root, appDir string, a App, opts Options) err
 	return write(filepath.Join(root, "web", "src", "generated", a.Name+".ts"), webTS)
 }
 
-// normalize checks a and fills its defaults.
-func normalize(a *App) error {
+// Normalize checks a and fills its defaults (Title, Addr; Auth "off" becomes ""), as Generate
+// does first. It needs only the modules' ids, not their resolution: a caller that resolves
+// modules itself (surface generate) calls it before using an id, then fills Import and Web.
+// Generate also refuses a module with no Import. Normalizing twice changes nothing.
+func Normalize(a *App) error {
 	if !idRe.MatchString(a.Name) {
 		return fmt.Errorf("app name %q: must be lower case letters, digits and dashes, starting with a letter", a.Name)
 	}
@@ -206,7 +222,7 @@ func normalize(a *App) error {
 		a.Title = a.Name
 	}
 	if a.Addr == "" {
-		a.Addr = defaultAddr
+		a.Addr = DefaultAddr
 	}
 	switch a.Auth {
 	case "", "off":
@@ -227,9 +243,6 @@ func normalize(a *App) error {
 			return fmt.Errorf("app %s: module %q is listed twice", a.Name, m.ID)
 		}
 		seen[m.ID] = true
-		if m.Import == "" {
-			return fmt.Errorf("app %s: module %q has no import path", a.Name, m.ID)
-		}
 	}
 	return checkMeta(a)
 }
@@ -266,9 +279,23 @@ func checkMeta(a *App) error {
 		}
 		groups[g.ID] = true
 	}
+	parent := map[string]string{}
 	for _, g := range a.Menu.Groups {
 		if g.Parent == g.ID {
 			return fail("menu group %q is its own parent", g.ID)
+		}
+		if g.Parent != "" && !groups[g.Parent] {
+			return fail("menu group %q: its parent %q is not a declared group", g.ID, g.Parent)
+		}
+		parent[g.ID] = g.Parent
+	}
+	for _, g := range a.Menu.Groups {
+		seen := map[string]bool{g.ID: true}
+		for p := parent[g.ID]; p != ""; p = parent[p] {
+			if seen[p] {
+				return fail("menu group %q: its parents make a cycle (%s)", g.ID, cyclePath(g.ID, parent))
+			}
+			seen[p] = true
 		}
 	}
 	items := map[string]bool{}
@@ -280,6 +307,9 @@ func checkMeta(a *App) error {
 			return fail("menu item %q is placed twice", it.View)
 		}
 		items[it.View] = true
+		if it.Group != "" && !groups[it.Group] {
+			return fail("menu item %q: group %q is not a declared group", it.View, it.Group)
+		}
 	}
 	for _, p := range a.Menu.Pins {
 		if p.View == "" {
@@ -287,6 +317,20 @@ func checkMeta(a *App) error {
 		}
 	}
 	return nil
+}
+
+// cyclePath names the groups from id round its parent cycle, for an error ("a › b › a").
+func cyclePath(id string, parent map[string]string) string {
+	path := []string{id}
+	seen := map[string]bool{id: true}
+	for p := parent[id]; p != ""; p = parent[p] {
+		path = append(path, p)
+		if seen[p] {
+			break
+		}
+		seen[p] = true
+	}
+	return strings.Join(path, " › ")
 }
 
 // appPackage is the Go import path of the app's directory, rel (slash-separated, relative to the
@@ -299,8 +343,8 @@ func appPackage(modPath, rel string) string {
 	return modPath + "/" + rel
 }
 
-// modulePath is the module path in root's go.mod.
-func modulePath(root string) (string, error) {
+// ModulePath is the module path in root's go.mod.
+func ModulePath(root string) (string, error) {
 	raw, err := os.ReadFile(filepath.Join(root, "go.mod")) //nolint:gosec // the repository's own go.mod
 	if err != nil {
 		return "", err

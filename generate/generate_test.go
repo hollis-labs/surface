@@ -184,6 +184,15 @@ func TestGenerateInvalid(t *testing.T) {
 		{"duplicate dev-only", with(func(a *App) { a.DevOnly = []string{"a.b", "a.b"} }), `dev-only view "a.b" is listed twice`},
 		{"duplicate group", with(func(a *App) { a.Menu = &Menu{Groups: []MenuGroup{{ID: "g"}, {ID: "g"}}} }), `menu group "g" is declared twice`},
 		{"self-parented group", with(func(a *App) { a.Menu = &Menu{Groups: []MenuGroup{{ID: "g", Parent: "g"}}} }), `menu group "g" is its own parent`},
+		{"item in an undeclared group", with(func(a *App) {
+			a.Menu = &Menu{Groups: []MenuGroup{{ID: "work"}}, Items: []MenuItem{{View: "a.b", Group: "works"}}}
+		}), `menu item "a.b": group "works" is not a declared group`},
+		// The page's built-in groups are not declared groups: a declared menu replaces them.
+		{"item in a built-in group", with(func(a *App) { a.Menu = &Menu{Items: []MenuItem{{View: "a.b", Group: "workspace"}}} }), `group "workspace" is not a declared group`},
+		{"group with an undeclared parent", with(func(a *App) { a.Menu = &Menu{Groups: []MenuGroup{{ID: "g", Parent: "system"}}} }), `menu group "g": its parent "system" is not a declared group`},
+		{"parent cycle", with(func(a *App) {
+			a.Menu = &Menu{Groups: []MenuGroup{{ID: "top"}, {ID: "a", Parent: "c"}, {ID: "b", Parent: "a"}, {ID: "c", Parent: "b"}}}
+		}), `menu group "a": its parents make a cycle (a › c › b › a)`},
 		{"item placed twice", with(func(a *App) { a.Menu = &Menu{Items: []MenuItem{{View: "a.b"}, {View: "a.b"}}} }), `menu item "a.b" is placed twice`},
 		{"pin without view", with(func(a *App) { a.Menu = &Menu{Pins: []MenuPin{{Label: "x"}}} }), "a menu pin has no view"},
 		{"pin args not JSON", with(func(a *App) { a.Menu = &Menu{Pins: []MenuPin{{View: "a.b", Args: map[string]any{"f": func() {}}}}} }), "metadata"},
@@ -204,6 +213,40 @@ func TestGenerateInvalid(t *testing.T) {
 	root := run(t, minimal())
 	if entries, _ := os.ReadDir(root); len(entries) == 1 {
 		t.Error("a valid app wrote nothing: the check above cannot tell")
+	}
+}
+
+// Normalize fills the defaults Generate uses and is the same twice; it needs no module resolved.
+func TestNormalize(t *testing.T) {
+	a := App{Name: "acme", Auth: "off", Modules: []Module{{ID: "start"}}}
+	if err := Normalize(&a); err != nil {
+		t.Fatal(err)
+	}
+	if a.Title != "acme" || a.Addr != DefaultAddr || a.Auth != "" {
+		t.Errorf("defaults: title %q, addr %q, auth %q", a.Title, a.Addr, a.Auth)
+	}
+	b := a
+	if err := Normalize(&b); err != nil || b.Title != a.Title || b.Addr != a.Addr || b.Auth != a.Auth {
+		t.Errorf("a second Normalize changed the app or failed: %v", err)
+	}
+	// A declared menu whose groups nest properly passes.
+	a.Menu = &Menu{Groups: []MenuGroup{{ID: "a"}, {ID: "b", Parent: "a"}, {ID: "c", Parent: "b"}}, Items: []MenuItem{{View: "x", Group: "c"}, {View: "y"}}}
+	if err := Normalize(&a); err != nil {
+		t.Errorf("a valid nested menu: %v", err)
+	}
+}
+
+// ModulePath reads go.mod's module line, and says when there is none.
+func TestModulePath(t *testing.T) {
+	if got, err := ModulePath(tree(t)); err != nil || got != "example.com/acme" {
+		t.Errorf("ModulePath = %q, %v", got, err)
+	}
+	root := t.TempDir()
+	if err := os.WriteFile(filepath.Join(root, "go.mod"), []byte("go 1.26\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := ModulePath(root); err == nil || !strings.Contains(err.Error(), "no module line") {
+		t.Errorf("a go.mod with no module line: %v", err)
 	}
 }
 

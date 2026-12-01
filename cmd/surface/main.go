@@ -48,9 +48,11 @@ type manifest struct {
 type moduleRef struct {
 	ID     string `yaml:"id"`
 	Import string `yaml:"import"`
-	// Web is the module's web entry, relative to the repository root. Empty means the
-	// module has no views of its own. A Surface module used by an app in another
-	// repository gets a "@surface/modules/<id>" specifier here instead: surfacePage()
+	// Web is the module's page entry. Empty means the module has no views of its own. It is
+	// either a file path relative to the repository root ("modules/notes/web/index.tsx"), or
+	// a package specifier starting with "@", which the generated page imports exactly as
+	// written ("@acme/notes-web"). A Surface module used by an app in another repository and
+	// named by id gets "@surface/modules/<id>" here: surfacePage()
 	// (@hollis-labs/surface-page/vite) resolves it from the Surface module on disk.
 	Web string `yaml:"web"`
 }
@@ -118,24 +120,10 @@ func load(file string) (*app, error) {
 	if err = dec.Decode(&m); err != nil {
 		return nil, fmt.Errorf("%s: %w", file, err)
 	}
-	if !gen.ValidID(m.App) {
-		return nil, fmt.Errorf("%s: app must be lower case letters, digits and dashes", file)
-	}
-	if m.Title == "" {
-		m.Title = m.App
-	}
-	if m.Addr == "" {
-		m.Addr = "127.0.0.1:8190"
-	}
-	switch m.Auth {
-	case "", "off":
-		m.Auth = ""
-	case "identity":
-	default:
-		return nil, fmt.Errorf("%s: auth must be off or identity", file)
-	}
-	if len(m.Modules) == 0 {
-		return nil, fmt.Errorf("%s: an app needs at least one module", file)
+	// The library's checks and defaults (app id, title, address, auth, module ids), before any
+	// module id is used in a path below: one set of rules for this command and other callers.
+	if err = m.normalize(); err != nil {
+		return nil, fmt.Errorf("%s: %w", file, err)
 	}
 	dir, err := filepath.Abs(filepath.Dir(file))
 	if err != nil {
@@ -152,29 +140,14 @@ func load(file string) (*app, error) {
 		}
 		root = up
 	}
-	modRaw, err := os.ReadFile(filepath.Join(root, "go.mod")) //nolint:gosec // the repository's own go.mod
+	modPath, err := gen.ModulePath(root)
 	if err != nil {
 		return nil, err
 	}
-	modPath := ""
-	for _, line := range strings.Split(string(modRaw), "\n") {
-		if strings.HasPrefix(line, "module ") {
-			modPath = strings.TrimSpace(strings.TrimPrefix(line, "module "))
-			break
-		}
-	}
 	rel, _ := filepath.Rel(root, dir)
 	a := &app{manifest: m, dir: dir, root: root, rel: filepath.ToSlash(rel)}
-	seen := map[string]bool{}
 	for i := range a.Modules {
 		r := &a.Modules[i]
-		if !gen.ValidID(r.ID) {
-			return nil, fmt.Errorf("%s: module id %q is not valid", file, r.ID)
-		}
-		if seen[r.ID] {
-			return nil, fmt.Errorf("%s: module %q is listed twice", file, r.ID)
-		}
-		seen[r.ID] = true
 		if r.Import == "" {
 			// A module of this repository (or, in another repository, of Surface itself).
 			local := filepath.Join(root, "modules", r.ID)
@@ -258,13 +231,24 @@ func generate(file string) (*app, error) {
 }
 
 // spec is the app as the generate package takes it: surface.yaml's fields with every module
-// resolved. surface.yaml declares no app metadata, so the page keeps its defaults.
-func (a *app) spec() gen.App {
-	mods := make([]gen.Module, len(a.Modules))
-	for i, r := range a.Modules {
+// resolved (Import and Web empty before load resolves them). surface.yaml declares no app
+// metadata, so the page keeps its defaults.
+func (m *manifest) spec() gen.App {
+	mods := make([]gen.Module, len(m.Modules))
+	for i, r := range m.Modules {
 		mods[i] = gen.Module{ID: r.ID, Import: r.Import, Web: r.Web}
 	}
-	return gen.App{Name: a.App, Title: a.Title, Addr: a.Addr, Auth: a.Auth, Log: a.Log, Modules: mods}
+	return gen.App{Name: m.App, Title: m.Title, Addr: m.Addr, Auth: m.Auth, Log: m.Log, Modules: mods}
+}
+
+// normalize checks the manifest with the generate package's rules and takes its defaults.
+func (m *manifest) normalize() error {
+	s := m.spec()
+	if err := gen.Normalize(&s); err != nil {
+		return err
+	}
+	m.Title, m.Addr, m.Auth = s.Title, s.Addr, s.Auth
+	return nil
 }
 
 // viteConfigs are where an app's Vite config may be, relative to the repository root, in the

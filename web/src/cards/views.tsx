@@ -1,6 +1,6 @@
 /** Where cards show: docked in the agent's panel, popped up over the desk, in the middle
  * of the screen when their sender is waiting, and all together in the Cards window. */
-import { useCallback, useEffect, useRef, useState } from "react"
+import { type CSSProperties, useCallback, useEffect, useRef, useState } from "react"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog"
@@ -152,7 +152,10 @@ export function CardHost() {
       {toasts.length > 0 && (
         <div
           data-slot="card-toasts"
-          className="pointer-events-none fixed bottom-3 left-3 z-40 flex max-h-[calc(100dvh-1.5rem)] w-[min(24.5rem,calc(100vw-1.5rem))] flex-col gap-2 overflow-y-auto pt-2 pr-2 [--card-max-h:calc(100dvh-1.5rem)]"
+          className="pointer-events-none fixed bottom-3 left-3 z-40 flex max-h-[calc(100dvh-1.5rem)] w-[min(24.5rem,calc(100vw-1.5rem))] flex-col gap-2 overflow-y-auto pt-2 pr-2"
+          // Each pop-up gets an equal share of the stack's height, so a long card below another
+          // one still keeps its header and actions in view (its body scrolls), not just the first.
+          style={{ "--card-max-h": toastShare(toasts.slice(-4).length) } as CSSProperties}
         >
           {toasts.slice(-4).map((s) => (
             <section
@@ -468,4 +471,12 @@ function Sourced({ card }: { card: ServerCard }) {
       <CardView card={card} />
     </div>
   )
+}
+
+/** The --card-max-h of each of n stacked pop-ups: the stack's height (the viewport less its
+ * 1.5rem margin and 0.5rem top padding) less the gaps between them, shared equally. Exported for
+ * its test. */
+export function toastShare(n: number): string {
+  const k = Math.max(1, n)
+  return `calc((100dvh - 2rem - ${(k - 1) * 0.5}rem) / ${k})`
 }

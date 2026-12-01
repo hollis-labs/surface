@@ -7,6 +7,8 @@ One version for the whole of Surface: the registry at the tag, the Go module and
 
 - Test: a steering replay (`core/internal/agent/steer_replay_test.go`, in CI) sends 38 synthetic turns on the Nanite wire and checks each turn's slot, slots, why, route and fired reflexes against a golden file; `-update` rewrites it.
 
+- Cards: stacked pop-ups share the stack height, so a long card under another pop-up keeps its header and actions in view (its body scrolls).
+
 - `/api/open/<kind>/<id>` (and so `/o/<kind>/<id>`) takes a reference kind's written forms, such as a GitHub URL, `owner/repo#n` or a repo shortcut, and opens the canonical id, as Cite's resolve does.
 
 - Links to one item (S0.3): a module declares where each kind of its items
@@ -40,6 +42,58 @@ One version for the whole of Surface: the registry at the tag, the Go module and
   `data path was readable by others than its owner; made private` warning per
   path it tightened, once. Nothing to do. Only a path owned by another user, or a
   read-only file system, stops the start, with the paths and what to do.
+- A module's page entry (surface.yaml's `web:`, `generate.Module.Web`) that
+  starts with "@" is imported exactly as written, as a package specifier; before,
+  only `@surface/modules/<id>` was, and any other value was read as a path from
+  the repository root.
+- `generate.Normalize` (the checks and defaults `Generate` applies first) and
+  `generate.ModulePath` are exported, and `surface generate` uses them instead of
+  its own copies, so the command and the library cannot disagree about an app id,
+  auth, a module id or the default address.
+- `generate.Generate` refuses a menu item in a group the menu does not declare, a
+  group whose parent it does not declare, and groups whose parents make a cycle.
+  A declared menu replaces the page's built-in groups (`workspace`, `system`, ...),
+  so those ids must be declared too to be used.
+- A declared menu is the whole menu (the Surface/ADE Designer's decision): a view
+  the app does not place, and whose `View.Group` names no group the app declares,
+  is no longer put at the top level. It keeps its "Open" command in the palette;
+  the menu editor lists it under "Not in the menu", where the person can place it;
+  and in developer mode the menu shows it in a last group, "Unplaced". A module's
+  registered groups are not added to a declared menu, and its items go only into
+  declared groups. Apps that declare no menu are unchanged.
+- One menu entry per view: when two layers give the same view an entry, only the
+  higher layer's stays (the person's, then the app's, a module's item, the view's
+  hint). In a declared menu the menu's own Settings and Layouts entries give way to
+  an item the app places for the same view (they appeared twice).
+- In a declared menu, a pin with no args whose view the menu already shows (as
+  an item, the Home entry or the menu's own Settings and Layouts) is left out: one
+  entry per view. A pin with args, which opens a particular place in the view,
+  stays, and so does a pin for a view whose item is hidden (then the pin is its
+  only entry). The page's default pins, without a declared menu, are unchanged.
+- The menu editor names groups by title and icon, never by id: the top level is
+  "Top level", and a title two groups share shows its parent ("Tools › Advanced").
+- The menu editor saves only the person's changes over the app's menu
+  (`surface.nav_config` with `version: 2`) instead of a snapshot of the whole
+  menu, so a later change to the app's menu reaches every item they did not touch.
+  A snapshot saved by the older editor is read, and saved once, as the changes it
+  makes to the present menu: a group the person made, a group's order or parent,
+  an item's group (while that group exists), its order and its visibility. Titles
+  and icons in a snapshot are dropped (that editor could not rename, so a
+  difference is the app's), as are groups the snapshot copied from the page's
+  defaults and views the old fallback had put at the top level.
+- The core's workflow samples view (`surface.workflows`) is titled "Workflow
+  samples" and is developer-only, like the Components gallery: with developer mode
+  off it is not in the menu, its pins or the palette, and it still opens by
+  command and link. Its default pin is labelled "Workflow samples". The workflows
+  module's own view keeps the title "Workflows", so the two are no longer two
+  "Workflows" entries.
+- With developer mode off, the palette also leaves out the commands of a module
+  whose views are all developer-only ("Terminal: open" as well as "Open Terminal"
+  when the app lists `terminal` in `meta.devOnly`). They still run by shortcut,
+  by name and from the agent.
+- The surface-desk preset renders `web/src/generated/<app>.ts` with `meta`, as
+  `surface generate` writes it from this release, and its `src/main.tsx` passes
+  `meta` to `mountPage`.
 
 ## [0.28.7] - 2026-12-01
 

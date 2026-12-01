@@ -33,7 +33,7 @@ import { WindowCiteDrawer } from "../cite/record.tsx"
 import { Icon, type ModuleWeb, useSetting } from "../sdk"
 import { call, getSetting, isConnected, onConnection, setSetting } from "../sdk/runtime"
 import { AttentionBadge } from "./AttentionBadge"
-import { devOnlyViews, rootEntries } from "./appMenu"
+import { paletteHidden, rootEntries, unplacedGroup } from "./appMenu"
 import { useAttention } from "./attention"
 import { BarButton, BarTip } from "./BarButton"
 import { ConfirmHost } from "./Confirm"
@@ -52,7 +52,15 @@ import { InboxBadge } from "./InboxBadge"
 import { matches, parseKeys, showKeys } from "./keys"
 import { moduleApi } from "./moduleApi"
 import { narrowProjection, useNarrow } from "./narrow"
-import { appMeta, DEV_MODE_KEY, migrateNavOverride, type NavItemDef, type NavTreeNode, useAppMenu } from "./navGroups"
+import {
+  appMeta,
+  DEV_MODE_KEY,
+  migrateNavOverride,
+  migrateNavSnapshot,
+  type NavItemDef,
+  type NavTreeNode,
+  useAppMenu,
+} from "./navGroups"
 import { ObjectActionToastHost } from "./ObjectActionsMenu"
 import { openingLinkOnBoot } from "./openLink"
 import { Palette } from "./Palette"
@@ -321,17 +329,23 @@ export function Desktop({ modules }: DesktopProps) {
   )
   const devMode = useSetting<boolean>(DEV_MODE_KEY) === true
   const navMenu = useAppMenu(manifest.views)
-  const navRoots = rootEntries(navMenu.top, navMenu.tree)
-  // The palette offers what the menu does: a developer-only view's Open command only in developer mode.
+  // In developer mode, a declared menu's unplaced views follow in a last group, so the app's author sees them.
+  const unplaced = devMode ? unplacedGroup(navMenu.unplaced) : null
+  const navRoots = [
+    ...rootEntries(navMenu.top, navMenu.tree),
+    ...(unplaced ? [{ kind: "group" as const, group: unplaced }] : []),
+  ]
+  // The palette offers what the menu does: a developer-only view's Open command, and the commands of a
+  // module whose views are all developer-only, only in developer mode.
   const paletteCommands = useMemo(() => {
-    if (devMode) return commands
-    const devOnly = devOnlyViews(manifest.views, appMeta())
-    return devOnly.size ? commands.filter((c) => !(c.id.startsWith("open.") && devOnly.has(c.id.slice(5)))) : commands
+    const hide = paletteHidden(commands, manifest.views, appMeta(), devMode)
+    return hide.size ? commands.filter((c) => !hide.has(c.id)) : commands
   }, [commands, devMode, manifest.views])
-  // An arrangement this browser kept before the server stored it goes to the server, once.
+  // An arrangement this browser kept before the server stored it goes to the server, once; one an
+  // older editor saved as a whole snapshot is saved again as the person's changes only.
   useEffect(() => {
-    void migrateNavOverride()
-  }, [])
+    void migrateNavOverride().then(() => migrateNavSnapshot(manifest.views))
+  }, [manifest.views])
   // The app's home opens on a desk that starts empty: once per page load, when the server's first state
   // arrives, unless the page was opened on a link to one item.
   const home = appMeta()?.home
@@ -416,15 +430,19 @@ export function Desktop({ modules }: DesktopProps) {
               <Icon name="folder-tree" size={15} />
               <span>Organize Menu…</span>
             </DropdownMenuItem>
-            <DropdownMenuItem onClick={() => void desk.open("surface.settings")}>
-              <Icon name="settings" size={15} />
-              <span>Settings</span>
-            </DropdownMenuItem>
-            <DropdownMenuItem onClick={() => void desk.open("surface.layouts")}>
-              <Icon name="layout-dashboard" size={15} />
-              <span>Layouts</span>
-              {state.active && <DropdownMenuShortcut>{state.active}</DropdownMenuShortcut>}
-            </DropdownMenuItem>
+            {navMenu.fixed.includes("surface.settings") && (
+              <DropdownMenuItem onClick={() => void desk.open("surface.settings")}>
+                <Icon name="settings" size={15} />
+                <span>Settings</span>
+              </DropdownMenuItem>
+            )}
+            {navMenu.fixed.includes("surface.layouts") && (
+              <DropdownMenuItem onClick={() => void desk.open("surface.layouts")}>
+                <Icon name="layout-dashboard" size={15} />
+                <span>Layouts</span>
+                {state.active && <DropdownMenuShortcut>{state.active}</DropdownMenuShortcut>}
+              </DropdownMenuItem>
+            )}
             <DropdownMenuSeparator />
             <DropdownMenuItem onClick={() => void runCommand("layout.toggle")}>
               <Icon name={tiled ? "app-window" : "columns-2"} size={15} />

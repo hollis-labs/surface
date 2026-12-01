@@ -189,7 +189,7 @@ function scanPaths(text: string, machines: Machines): PathHit[] {
 
 /**
  * A whole string that is one file reference, spaces allowed: what an inline code span holds when
- * a path cannot be written bare (`` `/data/My Report.md` ``, `` `worker-2:/data/a b.md:12` ``).
+ * a path cannot be written bare (`` `/data/My Report.md` ``, `` `box-2:/data/a b.md:12` ``).
  * Absolute, home and machine paths only; nothing else is read from code.
  */
 export function parseFileRef(

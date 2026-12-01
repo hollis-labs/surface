@@ -1,8 +1,8 @@
 import { isWordChar, matches, trimTrailing } from "../scan-utils.ts"
 import type { RefHit, RefKind } from "../types.ts"
 
-// The artifacts service's references, from the settings surface.artifacts_url and
-// surface.preview_domain (read at each scan): an artifact by id (`artifact:seat/<seat>/<date>-<slug>`,
+// The artifacts service's references, from the Cite config file's artifacts_url and
+// preview_domain (read at each scan): an artifact by id (`artifact:seat/<seat>/<date>-<slug>`,
 // with an optional /vN or /latest and a file), a URL of the service's own (/a/… and /fs/…), and a
 // live preview's address (`https://<name>.<preview domain>/`). Nothing here names a host.
 

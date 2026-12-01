@@ -300,25 +300,43 @@ never write anything, here or in a service it reaches. The core batches and cach
 `cite_resolve`. The page finds references with the detector in `web/src/cite/core`: a new kind needs
 a `RefKind` there too.
 
+What Cite needs that is the same across apps is in one **Cite config file**, never in code and not
+in each app's settings. The setting `surface.cite_config_file` names it, so apps share one file or
+keep their own. It is YAML (JSON is YAML too), and every value here is a placeholder:
+
+```yaml
+repo_shortcuts: [example-org/app, other-org/tool]   # bare app#41 is example-org/app#41
+machines:                                           # the machines files are cited on
+  store: [st]                                       # a name and its aliases
+  box-2: []
+artifacts_url: https://artifacts.example            # the artifacts service
+storage_machine: store                              # whose storage it serves
+preview_domain: preview.example                     # its live previews: <name>.preview.example
+```
+
+It is read again when the setting or the file changes, with no restart, and the page is told
+(`cite.config`) so text on it is read again. A missing, unreadable or broken file is logged once and
+read as empty. Per app there are only `surface.this_machine` (which machine of the file's this app
+runs on) and the token files (`surface.artifacts_token_file`, `surface.github_token_file`).
+
 A file reference may name its machine: `<machine>:/absolute/path`, with an optional `:line`,
-`:line:col` or `:start-end`, and, inside backticks, spaces. `module.MachinesOf(h)` gives the machines
-the app's settings list (`surface.machines`: `name` or `name=alias|alias`, comma separated;
-`surface.this_machine`), read at the moment of use: `This()` and `Lookup(name)`, which gives the
-canonical name of a name or alias. A module never reads an unknown machine's path as this machine's.
-Files reads this machine's paths in its places and another machine's through a remote place whose
-host the settings name as that machine.
+`:line:col` or `:start-end`, and, inside backticks, spaces. `module.MachinesOf(h)` gives the file's
+machines with `surface.this_machine`, read at the moment of use: `This()` and `Lookup(name)`, which
+gives the canonical name of a name or alias. A module never reads an unknown machine's path as this
+machine's. Files reads this machine's paths in its places and another machine's through a remote
+place whose host the file names as that machine.
 
 A `RefEntity` may carry a `Preview` (`module.RefPreview`): a few text lines from `Start`, the cited
 ones marked (`MarkStart`, `MarkEnd`), or an image (`Image`, `Full`), with `ReadAt`. Keep it small: it
 travels with every preview. The card draws it in its one visual slot. A file reference carries its
 cited lines at the end of its id (`#L12` or `#L12-20`); `module.LineRange(id)` splits them off.
 
-`module.ArtifactsOf(h)` is the artifacts service the settings name (`surface.artifacts_url`), or nil:
+`module.ArtifactsOf(h)` is the artifacts service the Cite config file names (`artifacts_url`), or nil:
 `Resolve(ctx, ref, lines)` follows its resolve API (contract v1) and gives a `module.Resolved`, whose
 `Entity` is what Cite shows. `ErrNotServed` means the path is not one the service serves. Paths on
-`surface.storage_machine` go to the service before Files' own places. The core resolves the kinds
+the `storage_machine` go to the service before Files' own places. The core resolves the kinds
 `artifact` (`artifact:<id>` and the service's own URLs) and `artifact.preview` (an address under
-`surface.preview_domain`: whether the service has the preview live, never its page). `Seat()` and
+the `preview_domain`: whether the service has the preview live, never its page). `Seat()` and
 `Publish(ctx, p)` send one file as this app's seat (`surface.artifacts_token_file`).
 
 A file's `RefEntity.Download` is where its original bytes are: the actions menu's Download uses

@@ -24,7 +24,7 @@ import {
   Target,
   Zap,
 } from "lucide-react"
-import { type ComponentProps, type ReactNode, useEffect, useState } from "react"
+import { type ComponentProps, type ReactNode, useEffect, useMemo, useState } from "react"
 import { Button } from "@/components/ui/button"
 import { CiteCard, type CiteTone } from "@/components/ui/cite-card"
 import { CiteChip, type CiteChipState } from "@/components/ui/cite-chip"
@@ -51,6 +51,7 @@ import {
   registry,
   requestRef,
   segments,
+  useCiteConfigVersion,
   useRefState,
 } from "./store.ts"
 import { CiteSlotVisual, resolveCiteSlots } from "./templates.tsx"
@@ -462,4 +463,20 @@ function CiteElement({
 export const citeMarkdownExtensions = {
   remarkPlugins: [remarkCite],
   components: { [CITE_ELEMENT]: CiteElement },
+}
+
+/**
+ * citeMarkdownExtensions, new only when the Cite config file changes (repositories, machines,
+ * the artifacts service), so text already drawn is read again with the new values then, and
+ * never otherwise.
+ */
+export function useCiteMarkdownExtensions(): typeof citeMarkdownExtensions {
+  const v = useCiteConfigVersion()
+  return useMemo(
+    () =>
+      v === 0
+        ? citeMarkdownExtensions
+        : { remarkPlugins: [createRemarkCite(registry, { machines })], components: citeMarkdownExtensions.components },
+    [v],
+  )
 }

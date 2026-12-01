@@ -9,7 +9,7 @@
  *   kind (a fragment's reader link). A labelled link to a web page stays a link.
  * - Code, fenced or inline, is left alone: what is in code is shown as written. One exception:
  *   inline code that is wholly a file reference that cannot be written bare — a path with spaces,
- *   or one on a named machine (`` `worker-2:/data/My Report.md` ``) — is that reference.
+ *   or one on a named machine (`` `box-2:/data/My Report.md` ``) — is that reference.
  *
  * A chip made from a link keeps the link's target (data-cite-href), so copying the text gives
  * back what was written (./copy.ts) and not only the chip's short label.

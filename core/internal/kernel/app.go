@@ -72,6 +72,8 @@ type App struct {
 	cite         citeCache
 	forge        *forgeResolver
 	artifacts    *artifactsClient
+	citeConf     citeConfigCache
+	stopWatch    context.CancelFunc
 	asker        atomic.Pointer[askerBox]
 	gateway      atomic.Pointer[func(context.Context) (module.Gateway, error)]
 	routes       *http.ServeMux
@@ -330,12 +332,18 @@ func (a *App) Start(ctx context.Context) error {
 	a.mu.Lock()
 	a.started = true
 	a.mu.Unlock()
+	wctx, cancel := context.WithCancel(context.Background())
+	a.stopWatch = cancel
+	go a.watchCiteConfig(wctx)
 	a.bus.Publish("app.ready", map[string]any{"app": a.name})
 	return nil
 }
 
 // Stop stops the started modules in reverse order and closes the stores.
 func (a *App) Stop(ctx context.Context) error {
+	if a.stopWatch != nil {
+		a.stopWatch()
+	}
 	var errs []error
 	for i := len(a.mods) - 1; i >= 0; i-- {
 		if h := a.mods[i]; h.started.Load() {
@@ -570,7 +578,7 @@ func (h *host) Machines() module.Machines {
 		s, _ := v.(string)
 		return s
 	}
-	return module.ParseMachines(str("surface.machines"), str("surface.this_machine"))
+	return module.ParseMachines(h.app.CiteConfig().MachineSpec(), str("surface.this_machine"))
 }
 func (h *host) Events() module.Events { return h.app.bus }
 func (h *host) Marks() module.Marks   { return h.app.marks }

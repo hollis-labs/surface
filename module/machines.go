@@ -5,8 +5,8 @@ import (
 	"strings"
 )
 
-// Machines are the machines the owner works across, as the app's settings name them
-// (surface.machines and surface.this_machine). A file reference names its machine
+// Machines are the machines the owner works across, as the Cite config file names them
+// (machines) with this one from the setting surface.this_machine. A file reference names its machine
 // ("<machine>:/absolute/path"); a module resolves the name here, at the moment of use, and never
 // takes an unknown machine for this one.
 type Machines interface {

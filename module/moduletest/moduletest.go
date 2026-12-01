@@ -40,7 +40,7 @@ type Host struct {
 	KeyStore *Keys
 	// PublicHostNames are the host names the module last set (module.PublicHostsOf), normalized.
 	PublicHostNames []string
-	// MachineList and ThisMachine are the surface.machines and surface.this_machine settings
+	// MachineList and ThisMachine are the Cite config file's machines and the surface.this_machine setting
 	// (module.MachinesOf).
 	MachineList, ThisMachine string
 	// ArtifactService is the artifacts service (module.ArtifactsOf); nil is none.
@@ -200,10 +200,10 @@ func (h *Host) Artifacts() module.Artifacts { return h.ArtifactService }
 
 // Machines is MachineList and ThisMachine, as the app's settings would give them.
 func (h *Host) Machines() module.Machines { return module.ParseMachines(h.MachineList, h.ThisMachine) }
-func (h *Host) Events() module.Events { return h.Bus }
-func (h *Host) Marks() module.Marks   { return h.MarkStore }
-func (h *Host) Cards() module.Cards   { return h.CardStore }
-func (h *Host) Agent() module.Agent   { return h.AgentState }
+func (h *Host) Events() module.Events     { return h.Bus }
+func (h *Host) Marks() module.Marks       { return h.MarkStore }
+func (h *Host) Cards() module.Cards       { return h.CardStore }
+func (h *Host) Agent() module.Agent       { return h.AgentState }
 
 // Around reads the module's Around, as the core would for a message.
 func (h *Host) Around() (string, error) {

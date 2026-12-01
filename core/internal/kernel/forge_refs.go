@@ -24,7 +24,123 @@ var (
 	// are accepted here so they are answered as unsupported, not as missing.
 	forgePRCanonRe     = regexp.MustCompile(`^(github|gitlab|gitea):([\w-][\w.-]*)/([\w-][\w.-]*)#(\d{1,7})$`)
 	forgeCommitCanonRe = regexp.MustCompile(`^(github|gitlab|gitea):([\w-][\w.-]*)/([\w-][\w.-]*)@([0-9a-f]{7,40})$`)
+
+	// The written forms the page reads (web/src/cite/core/kinds/forge.ts), for an id given here
+	// in one of them: owner/repo#N and owner/repo@sha (with or without a forge prefix), the
+	// forges' pull request and commit URLs, and name#N for a repository in the Cite config's
+	// repo_shortcuts.
+	forgePRWrittenRe     = regexp.MustCompile(`^(?:(github|gitlab|gitea):)?([\w-][\w.-]*)/([\w-][\w.-]*)#(\d{1,7})$`)
+	forgeCommitWrittenRe = regexp.MustCompile(`^(?:(github|gitlab|gitea):)?([\w-][\w.-]*)/([\w-][\w.-]*)@([0-9a-fA-F]{7,40})$`)
+	forgeURLRe           = regexp.MustCompile(`(?i)^https?://(?:www\.)?([a-z0-9.-]+)/([\w-][\w.-]*)/([\w-][\w.-]*)((?:/[\w.%~+-]+)*)/?(?:[?#].*)?$`)
+	forgeShortcutRe      = regexp.MustCompile(`^([A-Za-z0-9][\w.-]{0,99})#(\d{1,7})$`)
+	forgeShortcutOwnerRe = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9-]{0,38}$`)
 )
+
+// forgeHosts are the forges whose URLs are read, with the path to a pull request and a commit.
+var forgeHosts = map[string]struct{ host, pr, commit string }{
+	"github.com":   {"github", "pull", "commit"},
+	"gitlab.com":   {"gitlab", "-/merge_requests", "-/commit"},
+	"codeberg.org": {"gitea", "pulls", "commit"},
+}
+
+// Pure digits after @ are a version or a number, not a commit (as the page reads it).
+var allDigitsRe = regexp.MustCompile(`^\d+$`)
+
+// forgeURL reads a pull request or commit URL as a canonical id of that kind ("pr" or
+// "commit"); "" when it is not one.
+func forgeURL(raw, want string) string {
+	m := forgeURLRe.FindStringSubmatch(raw)
+	if m == nil {
+		return ""
+	}
+	spec, ok := forgeHosts[strings.ToLower(m[1])]
+	if !ok {
+		return ""
+	}
+	repo := spec.host + ":" + m[2] + "/" + strings.TrimSuffix(m[3], ".git")
+	rest := m[4]
+	switch want {
+	case "pr":
+		if num, ok := strings.CutPrefix(rest, "/"+spec.pr+"/"); ok {
+			num, _, _ = strings.Cut(num, "/")
+			if n, err := strconv.Atoi(num); err == nil && n > 0 && len(num) <= 7 {
+				return fmt.Sprintf("%s#%d", repo, n)
+			}
+		}
+	case "commit":
+		if sha, ok := strings.CutPrefix(rest, "/"+spec.commit+"/"); ok && forgeSHARe.MatchString(sha) {
+			return repo + "@" + strings.ToLower(sha)
+		}
+	}
+	return ""
+}
+
+var forgeSHARe = regexp.MustCompile(`(?i)^[0-9a-f]{7,40}$`)
+
+// repoShortcutOwners reads repo_shortcuts as the page does: name to owner, leaving out a name
+// listed under two owners, since it is ambiguous.
+func repoShortcutOwners(list []string) map[string]string {
+	owners := map[string]string{}
+	ambiguous := map[string]bool{}
+	for _, entry := range list {
+		for _, raw := range strings.FieldsFunc(entry, func(r rune) bool { return r == ',' || r == ' ' || r == '\t' || r == '\n' }) {
+			parts := strings.Split(strings.TrimSpace(raw), "/")
+			if len(parts) != 2 || !forgeShortcutOwnerRe.MatchString(parts[0]) || !forgeShortcutRe.MatchString(parts[1]+"#1") {
+				continue
+			}
+			owner, name := parts[0], parts[1]
+			if prior, ok := owners[name]; ok && prior != owner {
+				ambiguous[name] = true
+			}
+			owners[name] = owner
+		}
+	}
+	for name := range ambiguous {
+		delete(owners, name)
+	}
+	return owners
+}
+
+// normalizePR maps a written pull request to github:owner/repo#N (or its GitLab or Gitea form).
+func (a *App) normalizePR(id string) string {
+	if forgePRCanonRe.MatchString(id) {
+		return id
+	}
+	if m := forgePRWrittenRe.FindStringSubmatch(id); m != nil {
+		host := m[1]
+		if host == "" {
+			host = "github"
+		}
+		return fmt.Sprintf("%s:%s/%s#%s", host, m[2], m[3], m[4])
+	}
+	if strings.Contains(id, "://") {
+		return forgeURL(id, "pr")
+	}
+	if m := forgeShortcutRe.FindStringSubmatch(id); m != nil && a.cfg != nil {
+		if owner := repoShortcutOwners(a.CiteConfig().RepoShortcuts)[m[1]]; owner != "" {
+			return fmt.Sprintf("github:%s/%s#%s", owner, m[1], m[2])
+		}
+	}
+	return id
+}
+
+// normalizeCommit maps a written commit to github:owner/repo@sha (or its GitLab or Gitea form).
+func normalizeCommit(id string) string {
+	if forgeCommitCanonRe.MatchString(id) {
+		return id
+	}
+	if m := forgeCommitWrittenRe.FindStringSubmatch(id); m != nil && !allDigitsRe.MatchString(m[4]) {
+		host := m[1]
+		if host == "" {
+			host = "github"
+		}
+		return fmt.Sprintf("%s:%s/%s@%s", host, m[2], m[3], strings.ToLower(m[4]))
+	}
+	if strings.Contains(id, "://") {
+		return forgeURL(id, "commit")
+	}
+	return id
+}
 
 // forgeResolver resolves read-only pull request and commit previews against GitHub's REST API.
 type forgeResolver struct {
@@ -347,6 +463,10 @@ func coreRefs(a *App) []module.RefKind {
 			Kind:  "forge.pr",
 			Label: "Pull request",
 			ID:    forgePRCanonRe,
+			Form:  "github:owner/repo#N",
+			Normalize: func(_ context.Context, _ module.Host, id string) string {
+				return a.normalizePR(id)
+			},
 			Resolve: func(ctx context.Context, _ module.Host, ids []string) (map[string]module.RefEntity, error) {
 				out := make(map[string]module.RefEntity, len(ids))
 				var firstErr error
@@ -384,6 +504,10 @@ func coreRefs(a *App) []module.RefKind {
 			Kind:  "forge.commit",
 			Label: "Commit",
 			ID:    forgeCommitCanonRe,
+			Form:  "github:owner/repo@sha",
+			Normalize: func(_ context.Context, _ module.Host, id string) string {
+				return normalizeCommit(id)
+			},
 			Resolve: func(ctx context.Context, _ module.Host, ids []string) (map[string]module.RefEntity, error) {
 				out := make(map[string]module.RefEntity, len(ids))
 				var firstErr error

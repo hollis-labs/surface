@@ -5,6 +5,14 @@ One version for the whole of Surface: the registry at the tag, the Go module and
 
 ## Unreleased
 
+- Cite's server side (`cite_resolve`, `GET /api/cite/resolve` and `/api/cite/record`)
+  reads pull requests and commits in the forms the page reads: `owner/repo#N`,
+  `owner/repo@sha`, GitHub, GitLab and Codeberg pull request and commit URLs, and
+  `name#N` for a repository in the Cite config's `repo_shortcuts`. Each answers
+  under the id as written. A form still not understood is answered as
+  unsupported with the form to use ("Write it as github:owner/repo#N.").
+  `module.RefKind` gains two optional fields for this, `Normalize` and `Form`;
+  a module written against the old contract compiles unchanged.
 - The app generator is a library, `github.com/hollis-labs/surface/generate`:
   `generate.Generate` writes an app's files from an explicit, already resolved
   module list. `surface generate` reads surface.yaml, resolves the modules as

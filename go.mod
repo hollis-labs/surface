@@ -6,7 +6,7 @@ require (
 	github.com/coder/websocket v1.8.15
 	github.com/creack/pty v1.1.24
 	github.com/hollis-labs/libs/agent/agentdir v0.6.0
-	github.com/hollis-labs/libs/agent/chat v0.2.0
+	github.com/hollis-labs/libs/agent/chat v0.4.0
 	github.com/hollis-labs/libs/agent/core v0.5.0
 	github.com/hollis-labs/libs/agent/desk v0.1.0
 	github.com/hollis-labs/libs/agent/steer v0.2.0
@@ -14,8 +14,8 @@ require (
 	github.com/hollis-labs/libs/llm/core v0.5.0
 	github.com/hollis-labs/libs/security/redact v0.2.0
 	github.com/hollis-labs/libs/ui/ui-go v0.5.0
-	github.com/hollis-labs/nanite v0.20.0
-	github.com/hollis-labs/substrate v0.1.1-0.20261130200758-147f32dc0b5f
+	github.com/hollis-labs/nanite v0.21.0
+	github.com/hollis-labs/substrate v0.1.1-0.20261201061028-6f985c952f12
 	github.com/spf13/cobra v1.10.2
 	github.com/tdewolff/parse/v2 v2.25.0
 	golang.org/x/net v0.62.0
@@ -115,5 +115,6 @@ require (
 	modernc.org/libc v1.78.0 // indirect
 	modernc.org/mathutil v1.7.1 // indirect
 	modernc.org/memory v1.12.1 // indirect
+	mvdan.cc/sh/v3 v3.14.1 // indirect
 	rsc.io/qr v0.2.0 // indirect
 )

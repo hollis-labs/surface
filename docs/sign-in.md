@@ -31,7 +31,7 @@ does the same with no browser.
 
 - Substrate serves the identity routes (`/api/setup`, `/api/login`, `/api/logout`, `/api/password`,
   `/api/token`, `/api/pair`, `/api/identity/…`) behind its own guard.
-- Every other `/api` and `/mcp` request needs a credential: the session cookie from the page (HttpOnly,
+- Protected app-data `/api` and `/mcp` requests need a credential. GET/HEAD `/api/version` intentionally expose build metadata without one. Credentials are the session cookie from the page (HttpOnly,
   SameSite=Strict), an API key, or a token minted from either. Reading needs `<app>.read`, changing anything
   `<app>.use`. Roles grant these: owner (everything), admin, member (read and use), guest (read).
 - A cookie-authenticated write must carry `X-Requested-With` and this app's `Origin`; a cookie-authenticated

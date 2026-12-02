@@ -846,6 +846,25 @@
       ]
     },
     {
+      "name": "overlay-panel",
+      "type": "registry:ui",
+      "title": "Overlay Panel",
+      "dependencies": [
+        "cn@0.5.2",
+        "lucide-react@1.74.0"
+      ],
+      "registryDependencies": [
+        "@surface/button",
+        "@surface/window-scope"
+      ],
+      "files": [
+        {
+          "path": "registry/ui/overlay-panel.tsx",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
       "name": "popover",
       "type": "registry:ui",
       "title": "Popover",
@@ -1296,7 +1315,8 @@
       "type": "registry:ui",
       "title": "Window Scope",
       "dependencies": [
-        "@base-ui/react@1.9.0"
+        "@base-ui/react@1.9.0",
+        "cn@0.5.2"
       ],
       "files": [
         {

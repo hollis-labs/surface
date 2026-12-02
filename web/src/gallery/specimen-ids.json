@@ -158,6 +158,7 @@
   "display/diff-view-narrow",
   "display/diff-view-dialog",
   "display/diff-view-empty",
+  "overlays/overlay-panel",
   "overlays/dialog",
   "overlays/sheet-popover-tooltip",
   "overlays/menus",

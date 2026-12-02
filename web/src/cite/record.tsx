@@ -3,12 +3,12 @@
  * a cited record read whole, with a compact header and reusable <ObjectActionsMenu />.
  */
 import { Braces, ExternalLink, ListTree, RefreshCw, X } from "lucide-react"
-import { useCallback, useEffect, useMemo, useRef, useState } from "react"
+import { useCallback, useEffect, useMemo, useState } from "react"
 import { Button } from "@/components/ui/button"
 import { CiteRecordHeader, type CiteTone } from "@/components/ui/cite-card"
 import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "@/components/ui/empty"
 import { Markdown } from "@/components/ui/markdown"
-import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet"
+import { OverlayPanel, OverlayPanelContent, OverlayPanelTitle } from "@/components/ui/overlay-panel"
 import { Spinner } from "@/components/ui/spinner"
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group"
 import { ObjectActionsMenu } from "../desk/ObjectActionsMenu"
@@ -323,52 +323,34 @@ export function CiteDrawerBody({ active, onClose }: { active: CiteDrawerEntry; o
 }
 
 /**
- * Window-scoped edge drawer for a cited reference (P3).
- * Renders inside a module window (`[data-window]`) so the rest of the desk stays usable.
+ * Window-scoped floating OverlayPanel for a cited reference (docs/taste.md §6).
+ * Renders inside a module window's OverlayRegion / WindowScope so the rest of the desk stays usable.
  */
 export function WindowCiteDrawer({ windowId }: { windowId: string }) {
   const active = useCiteDrawer()
   const isForThisWindow = Boolean(active && active.windowId === windowId)
-  const root = useRef<HTMLElement>(null)
-
-  useEffect(() => {
-    if (!isForThisWindow) return
-    const previous = document.activeElement instanceof HTMLElement ? document.activeElement : null
-    root.current?.focus()
-    const onKey = (e: KeyboardEvent) => {
-      const target = e.target instanceof Element ? e.target : null
-      if (e.defaultPrevented || !target || !root.current?.contains(target)) return
-      if (e.key === "Escape") {
-        e.preventDefault()
-        e.stopPropagation()
-        closeCiteDrawer()
-      }
-    }
-    window.addEventListener("keydown", onKey)
-    return () => {
-      window.removeEventListener("keydown", onKey)
-      if (previous?.isConnected) previous.focus()
-    }
-  }, [isForThisWindow])
 
   if (!isForThisWindow || !active) return null
 
   return (
-    <aside
-      ref={root}
-      tabIndex={-1}
-      data-slot="window-cite-drawer"
-      aria-label={`Reference ${active.kind}:${active.canonical}`}
-      className="absolute inset-x-0 bottom-0 z-25 flex h-[62%] flex-col rounded-t-lg border-t border-border bg-card shadow-2xl md:inset-y-0 md:right-0 md:left-auto md:h-auto md:w-[min(28rem,92%)] md:rounded-none md:border-t-0 md:border-l"
-    >
-      <CiteDrawerBody active={active} onClose={closeCiteDrawer} />
-    </aside>
+    <OverlayPanel open={isForThisWindow} onOpenChange={(open) => !open && closeCiteDrawer()} scope="window">
+      <OverlayPanelContent
+        data-slot="window-cite-drawer"
+        width="md"
+        side="right"
+        showCloseButton={false}
+        aria-label={`Reference ${active.kind}:${active.canonical}`}
+      >
+        <OverlayPanelTitle className="sr-only">{`${kindLabel(active.kind)}: ${active.canonical}`}</OverlayPanelTitle>
+        <CiteDrawerBody active={active} onClose={closeCiteDrawer} />
+      </OverlayPanelContent>
+    </OverlayPanel>
   )
 }
 
 /**
- * Slide-over Cite Object Drawer / Panel: fallback desk-edge drawer when a Cite chip is clicked
- * outside a module window (e.g. in the global Agent panel or top bar).
+ * Desk-scoped floating OverlayPanel fallback when a Cite chip is clicked outside a module window
+ * (e.g. in the global Agent panel or top bar).
  */
 export function CiteDrawer() {
   const active = useCiteDrawer()
@@ -377,18 +359,11 @@ export function CiteDrawer() {
   const id = active?.canonical ?? ""
 
   return (
-    <Sheet open={isGlobal} onOpenChange={(open) => !open && closeCiteDrawer()}>
-      <SheetContent
-        side="right"
-        showCloseButton={true}
-        className="w-[min(38rem,92vw)] gap-0 border-l border-border bg-background p-0 sm:max-w-xl"
-      >
-        <SheetHeader className="sr-only">
-          <SheetTitle>{id}</SheetTitle>
-          <SheetDescription>{`${kindLabel(kind)}: ${id}`}</SheetDescription>
-        </SheetHeader>
-        {isGlobal && active && <CiteDrawerBody active={active} />}
-      </SheetContent>
-    </Sheet>
+    <OverlayPanel open={isGlobal} onOpenChange={(open) => !open && closeCiteDrawer()} scope="desk">
+      <OverlayPanelContent width="lg" side="right" showCloseButton={false} aria-label={`${kindLabel(kind)}: ${id}`}>
+        <OverlayPanelTitle className="sr-only">{`${kindLabel(kind)}: ${id}`}</OverlayPanelTitle>
+        {isGlobal && active && <CiteDrawerBody active={active} onClose={closeCiteDrawer} />}
+      </OverlayPanelContent>
+    </OverlayPanel>
   )
 }

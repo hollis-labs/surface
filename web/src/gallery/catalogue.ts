@@ -210,6 +210,9 @@ export const SPECIMENS: readonly SpecimenEntry[] = [
   entry("display/diff-view-empty", "Diff with no files", { item: "diff-view", state: "empty" }),
 
   // Overlays
+  entry("overlays/overlay-panel", "OverlayPanel inside OverlayRegion: floating, inset, non-modal", {
+    item: "overlay-panel",
+  }),
   entry("overlays/dialog", "Dialog and alert dialog", { item: "dialog" }),
   entry("overlays/sheet-popover-tooltip", "Sheet, popover, tooltip", { item: "sheet" }),
   entry("overlays/menus", "Dropdown menu and context menu", { item: "dropdown-menu" }),

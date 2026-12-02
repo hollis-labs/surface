@@ -240,6 +240,11 @@
         "web/src/components/ui/meta-line.tsx": "f967e62a8ae81453bb626937b783b87df84117914e8b3882f9d124b302cf813f"
       }
     },
+    "overlay-panel": {
+      "files": {
+        "web/src/components/ui/overlay-panel.tsx": "e5d84ad045021c3dcf74d6fcc19c146e2e56c42e11aaf437f402f25e0c6a14e5"
+      }
+    },
     "popover": {
       "files": {
         "web/src/components/ui/popover.tsx": "b118939acab69086261201d4a69ae20210b73978453f338fd0af5254d2c37d92"
@@ -385,7 +390,7 @@
     },
     "window-scope": {
       "files": {
-        "web/src/components/ui/window-scope.tsx": "c37fd06d51bce7416898d1cf2e8a0ff1f621baff5376a5a7d2abf302a012624e"
+        "web/src/components/ui/window-scope.tsx": "e77b7fb27b5caa17ea63629dcd2134fc231049dd46452d0179bafc6a6daa15c7"
       }
     }
   }

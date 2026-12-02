@@ -454,9 +454,7 @@
       "component-restyle": {
         "Button:hover:text-foreground": 1,
         "Button:size-6": 1,
-        "Button:text-muted-foreground": 1,
-        "SheetContent:bg-background": 1,
-        "SheetContent:border-border": 1
+        "Button:text-muted-foreground": 1
       },
       "icon-name": {
         "Button:icon": 1

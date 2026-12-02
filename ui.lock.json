@@ -302,7 +302,7 @@
     },
     "segmented-meter": {
       "files": {
-        "web/src/components/ui/segmented-meter.tsx": "e6b99a543e9cbc73b8d3e5f7d303048e82123e1101087116e23bcdf4fac3a456"
+        "web/src/components/ui/segmented-meter.tsx": "0566fcb80b3e220f4048b33b13779851b0f64ee85b4e17be75e4ec6749e55b13"
       }
     },
     "select": {

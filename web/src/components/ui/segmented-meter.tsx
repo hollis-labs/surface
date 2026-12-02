@@ -22,6 +22,7 @@ function SegmentedMeter({
   total,
   hatched = 0,
   tone = "neutral",
+  size = "thin",
   label,
   className,
   ...props
@@ -31,6 +32,8 @@ function SegmentedMeter({
   /** Optional count of trailing segments rendered as at-risk/hatched (e.g. capacity about to reset). */
   hatched?: number
   tone?: SegmentedMeterTone
+  /** "thin" (2px pill segments for checks) or "bar" (6px rectangular segments for usage windows). */
+  size?: "thin" | "bar"
   label?: string
 }) {
   const safeTotal = Math.max(0, Math.min(24, Math.floor(total)))
@@ -48,7 +51,8 @@ function SegmentedMeter({
       aria-valuenow={safeDone}
       data-slot="segmented-meter"
       data-tone={tone}
-      className={cn("flex w-full items-center gap-1", className)}
+      data-size={size}
+      className={cn("flex w-full items-center", size === "bar" ? "gap-0.5" : "gap-1", className)}
       {...props}
     >
       {Array.from({ length: safeTotal }, (_, idx) => {
@@ -60,7 +64,8 @@ function SegmentedMeter({
             aria-hidden="true"
             data-state={isFilled ? "done" : isHatched ? "hatched" : "open"}
             className={cn(
-              "h-0.5 flex-1 rounded-full transition-colors",
+              "flex-1 transition-colors",
+              size === "bar" ? "h-1.5 rounded-xs" : "h-0.5 rounded-full",
               isFilled
                 ? filledToneClass[tone]
                 : isHatched

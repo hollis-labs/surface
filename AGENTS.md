@@ -40,7 +40,7 @@ npm run dev        # the page with hot reload, against a running bin/demo
 - **Config is two things.** App settings (`module.Setting`) live in the app's database and take effect live: read them at the moment of use (`Host.Config`), never cache one, never require a restart. Agent and harness config (model, gateway, key file) lives in files.
 - **Events.** After a write, publish `<module>.<thing>` on the bus; views listen with `useEvent` and refresh. Do not poll.
 - **Marks are the core's.** Pin notes with `Host.Marks()` against a ref (`"<module>:<id>"`); do not build a module-local comment store.
-- **Loopback only, no sign-in.** Do not add auth here; it is a later, portfolio-wide workstream.
+- **Auth follows the app selection.** `auth: identity` uses Substrate identity for protected app APIs and MCP, including on loopback; see `docs/sign-in.md`. Omitted or `off` retains the loopback-only mode. The maintained Manifold desk preset explicitly selects identity; preserve each existing app’s selected policy rather than changing auth as part of an unrelated feature.
 - **Substrate supplies mechanism** (config file, logging, health, HTTP lifecycle, the database handle). Pins follow Substrate's BOM (`make pins`).
 - The repo is public. No secrets, internal hosts, internal addresses or personal paths in files, commits or CI (`make scan`). Tags and releases are the owner's decision.
 - Use a disposable `<APP>_DATA_DIR` for tests and browser checks.

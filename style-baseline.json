@@ -564,9 +564,6 @@
       }
     },
     "web/src/desk/RequestsWindow.tsx": {
-      "arbitrary-style": {
-        "shadow-[inset_2px_0_0_var(--primary)]": 1
-      },
       "browser-storage": {
         "localStorage": 2
       },

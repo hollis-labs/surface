@@ -204,6 +204,11 @@ export const SPECIMENS: readonly SpecimenEntry[] = [
   entry("display/widgets", "WidgetBoard and Widget: sm/md/lg, rows and figures, loading/empty/error", {
     item: "widget",
   }),
+  entry(
+    "display/record-and-timeline",
+    "RecordHeader, InlineEdit (heading, multiline, held-change), and Timeline spine with detail wells",
+    { item: "timeline" },
+  ),
   entry("display/empty", "Empty state", { item: "empty" }),
   entry("display/scroll-area", "Scroll area", { item: "scroll-area" }),
   entry("display/resizable", "Resizable panels", { item: "resizable" }),

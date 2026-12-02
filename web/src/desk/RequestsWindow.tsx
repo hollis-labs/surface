@@ -3,13 +3,25 @@ import { type CSSProperties, type ReactNode, useCallback, useEffect, useMemo, us
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "@/components/ui/empty"
+import { ArrivalMarker, FootLine, FootLineActions, FootLineCounts } from "@/components/ui/foot-line"
+import { Item, ItemContent, ItemDescription, ItemGroup, ItemMedia, ItemTitle, ItemTrailing } from "@/components/ui/item"
 import { Kbd } from "@/components/ui/kbd"
 import { MessageNotice } from "@/components/ui/message"
+import { MetaLine } from "@/components/ui/meta-line"
+import {
+  RecordHeader,
+  RecordHeaderActions,
+  RecordHeaderEyebrow,
+  RecordHeaderFacts,
+  RecordHeaderTitle,
+} from "@/components/ui/record-header"
 import { RiskBadge } from "@/components/ui/risk-badge"
 import { SectionLabel } from "@/components/ui/section-label"
+import { Sidebar, SidebarBody, SidebarFooter, SidebarLayout, SidebarToggle } from "@/components/ui/sidebar"
 import { Spinner } from "@/components/ui/spinner"
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group"
 import { ViewHeader } from "@/components/ui/view-header"
+import { OverlayRegion } from "@/components/ui/window-scope"
 import { CardView, describeOutcome } from "../cards/renderers"
 import {
   holdCard,
@@ -20,7 +32,7 @@ import {
   startCards,
   wasOpenedFromChat,
 } from "../cards/store"
-import { Icon, isOwnerTyping, type ViewProps } from "../sdk"
+import { Icon, isOwnerTyping, useSidebarState, type ViewProps } from "../sdk"
 import {
   type BoundRequestSource,
   type RequestAction,
@@ -31,6 +43,7 @@ import {
 } from "../sdk/requests"
 import { call, getSetting, onConnection, onEvent } from "../sdk/runtime"
 import { ObjectActionsMenu, showObjectActionToast } from "./ObjectActionsMenu"
+import { EMPTY_ARRIVAL_STATE, reconcileRequestArrivals, revealRequestArrivals } from "./request-arrivals"
 import {
   anyGate,
   bulkApprovalAction,
@@ -42,7 +55,7 @@ import {
 import { createRequestLoader } from "./request-loader"
 import { useRequestSources } from "./request-sources"
 import { desk } from "./store"
-import { WindowPaneHeader, WindowStage } from "./WindowPane"
+import { WindowPaneHeader } from "./WindowPane"
 
 export type { RequestCategory } from "../sdk/requests"
 
@@ -134,9 +147,8 @@ export function RequestsWindow({ win }: ViewProps) {
         ? `card:${win.args.card}`
         : (requestSources.map((source) => source.select?.(win.args)).find(Boolean) ?? ""),
   )
-  const [isMobilePage, setIsMobilePage] = useState(false)
-  const [wideWindow, setWideWindow] = useState(true)
-
+  const sidebar = useSidebarState("requests", { open: true, sizePx: 288 })
+  const [arrivalState, setArrivalState] = useState(EMPTY_ARRIVAL_STATE)
   const [expandedItem, setExpandedItem] = useState<UnifiedRequestItem | null>(null)
   const [heldIds, setHeldIds] = useState<Set<string>>(readHeldIds)
 
@@ -338,6 +350,26 @@ export function RequestsWindow({ win }: ViewProps) {
   const waitingItems = useMemo(() => items.filter((i) => !i.done), [items])
   const doneItems = useMemo(() => items.filter((i) => i.done), [items])
 
+  // DR-024: hold newly arriving requests behind ArrivalMarker so the active list never jumps
+  // and the selected row is never pushed down while the owner is working.
+  useEffect(() => {
+    const waitingIds = waitingItems.map((i) => i.id)
+    setArrivalState((prev) =>
+      reconcileRequestArrivals(prev, waitingIds, { loading, hasSelection: Boolean(selectedId) }),
+    )
+  }, [waitingItems, loading, selectedId])
+
+  const revealArrivals = useCallback(() => {
+    setArrivalState((prev) => revealRequestArrivals(prev))
+  }, [])
+
+  const visibleWaitingItems = useMemo(
+    () =>
+      arrivalState.heldIds.size === 0 ? waitingItems : waitingItems.filter((i) => !arrivalState.heldIds.has(i.id)),
+    [waitingItems, arrivalState.heldIds],
+  )
+  const heldArrivalCount = arrivalState.heldIds.size
+
   useEffect(() => {
     if (waitingItems.length > 0) setHadOpenOnMount(true)
   }, [waitingItems.length])
@@ -362,7 +394,7 @@ export function RequestsWindow({ win }: ViewProps) {
     (i: UnifiedRequestItem) => (filterKind === "all" || i.category === filterKind) && matchesGate(i.card, gateFilter),
     [filterKind, gateFilter],
   )
-  const filteredWaiting = useMemo(() => waitingItems.filter(passes), [waitingItems, passes])
+  const filteredWaiting = useMemo(() => visibleWaitingItems.filter(passes), [visibleWaitingItems, passes])
   const filteredDone = useMemo(() => doneItems.filter(passes), [doneItems, passes])
   const visibleRows = useMemo(
     () => (showDone ? [...filteredWaiting, ...filteredDone] : filteredWaiting),
@@ -371,7 +403,7 @@ export function RequestsWindow({ win }: ViewProps) {
 
   const previousOrder = useRef<string[]>([])
   useEffect(() => {
-    const remaining = waitingItems.map((item) => item.id)
+    const remaining = visibleWaitingItems.map((item) => item.id)
     const selected = items.find((item) => item.id === selectedId)
     if (!selectedId || !selected || (workThrough && selected.done)) {
       const previous = previousOrder.current
@@ -380,7 +412,7 @@ export function RequestsWindow({ win }: ViewProps) {
       if (next) setSelectedId(next)
     }
     previousOrder.current = remaining
-  }, [items, waitingItems, selectedId, workThrough])
+  }, [items, visibleWaitingItems, selectedId, workThrough])
 
   const currentItem = useMemo(
     () => visibleRows.find((r) => r.id === selectedId) ?? visibleRows[0] ?? null,
@@ -389,13 +421,6 @@ export function RequestsWindow({ win }: ViewProps) {
 
   // Keyboard shortcuts: v (switch view), w (work through), j/k (move), d (show done), s (skip in work through), 1..9 / Enter (act)
   const rootRef = useRef<HTMLDivElement>(null)
-  useEffect(() => {
-    const el = rootRef.current
-    if (!el) return
-    const observer = new ResizeObserver(([entry]) => entry && setWideWindow(entry.contentRect.width >= 768))
-    observer.observe(el)
-    return () => observer.disconnect()
-  }, [])
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (isOwnerTyping(e) || e.metaKey || e.ctrlKey || e.altKey || expandedItem) return
@@ -605,54 +630,47 @@ export function RequestsWindow({ win }: ViewProps) {
   }
 
   const renderItemHeader = (item: UnifiedRequestItem) => (
-    <div className="flex flex-wrap items-center gap-2 border-b border-border/70 px-3.5 py-2">
-      {renderCategoryBadge(item.category)}
-      <div className="flex min-w-0 flex-1 flex-wrap items-center gap-1.5 type-label text-muted-foreground">
-        <span className="font-semibold text-foreground">{item.agent}</span>
-        <span>·</span>
+    <RecordHeader>
+      <RecordHeaderEyebrow>
+        {renderCategoryBadge(item.category)}
+        <span className="font-medium text-foreground">{item.agent}</span>
         <span className="capitalize">{item.category}</span>
-        {item.ageText && (
-          <>
-            <span>·</span>
-            <span>{item.ageText}</span>
-          </>
-        )}
+        {item.ageText && <span>· {item.ageText}</span>}
         {item.held && !item.done && (
-          <Badge size="xs" variant="outline">
+          <Badge size="xs" tone="neutral">
             held
           </Badge>
         )}
         {item.outcomeText && (
-          <>
-            <span>·</span>
-            <span className="font-semibold text-success">{item.outcomeText}</span>
-          </>
+          <Badge size="xs" tone="success">
+            {item.outcomeText}
+          </Badge>
         )}
-      </div>
-      {renderRiskBadge(item.risk)}
-      <ObjectActionsMenu
-        showQuickRow
-        obj={{
-          ...item.ref,
-          kind: item.ref?.kind ?? "surface.request",
-          id: item.ref?.id ?? item.card?.id ?? item.id,
-          title: item.title,
-          subtitle: `${item.agent} · ${item.category}`,
-        }}
-      />
-    </div>
+        <RecordHeaderActions>
+          {renderRiskBadge(item.risk)}
+          <ObjectActionsMenu
+            showQuickRow
+            obj={{
+              ...item.ref,
+              kind: item.ref?.kind ?? "surface.request",
+              id: item.ref?.id ?? item.card?.id ?? item.id,
+              title: item.title,
+              subtitle: `${item.agent} · ${item.category}`,
+            }}
+          />
+        </RecordHeaderActions>
+      </RecordHeaderEyebrow>
+      <RecordHeaderTitle compact>{item.title}</RecordHeaderTitle>
+      {item.subtitle && (
+        <RecordHeaderFacts>
+          <span className="truncate">{item.subtitle}</span>
+        </RecordHeaderFacts>
+      )}
+    </RecordHeader>
   )
 
   const requestDetail = currentItem ? (
     <div className="flex h-full min-h-0 flex-col">
-      {!wideWindow && isMobilePage && (
-        <div className="border-b border-border px-3 py-1.5">
-          <Button size="xs" variant="ghost" onClick={() => setIsMobilePage(false)}>
-            <Icon name="chevron-left" size={13} />
-            Requests
-          </Button>
-        </div>
-      )}
       {renderItemHeader(currentItem)}
       <div data-requests-pane className="min-h-0 flex-1 overflow-y-auto p-4">
         {renderRequestBody(currentItem)}
@@ -673,15 +691,39 @@ export function RequestsWindow({ win }: ViewProps) {
     </Empty>
   )
 
+  const headerSummary =
+    waitingItems.length > 0
+      ? `${waitingItems.length} waiting · ${qCount} questions · ${aCount} approvals${hasProposals ? ` · ${pCount} proposals` : ""}`
+      : loading
+        ? "Loading"
+        : error
+          ? "Unavailable"
+          : "All clear"
+
   return (
     <div ref={rootRef} tabIndex={-1} className="flex h-full min-h-0 flex-col bg-background type-chrome outline-none">
       <ViewHeader
+        compact
+        leading={
+          !workThrough && viewMode === "queue" ? (
+            <SidebarToggle open={sidebar.open} onToggle={sidebar.toggle} shortcut="⌘B" />
+          ) : undefined
+        }
         title="Requests"
-        icon={<Icon name="inbox" size={16} />}
-        description={
-          waitingItems.length > 0
-            ? `${qCount} questions · ${aCount} approvals${hasProposals ? ` · ${pCount} proposals` : ""}`
-            : undefined
+        summary={headerSummary}
+        viewSwitch={
+          !workThrough ? (
+            <ToggleGroup
+              size="sm"
+              spacing={0}
+              value={[viewMode]}
+              onValueChange={(v: string[]) => v[0] && setViewMode(v[0] as "queue" | "agent")}
+              aria-label="Requests view"
+            >
+              <ToggleGroupItem value="queue">Queue</ToggleGroupItem>
+              <ToggleGroupItem value="agent">By agent</ToggleGroupItem>
+            </ToggleGroup>
+          ) : undefined
         }
         primaryAction={{
           id: "work-through",
@@ -702,29 +744,7 @@ export function RequestsWindow({ win }: ViewProps) {
               ]
             : []
         }
-      >
-        <Badge size="xs" tone={waitingItems.length > 0 ? "attention" : error ? "destructive" : "neutral"}>
-          {waitingItems.length > 0
-            ? `${waitingItems.length} waiting`
-            : loading
-              ? "loading"
-              : error
-                ? "unavailable"
-                : "all clear"}
-        </Badge>
-        {!workThrough && (
-          <ToggleGroup
-            size="sm"
-            spacing={0}
-            value={[viewMode]}
-            onValueChange={(v: string[]) => v[0] && setViewMode(v[0] as "queue" | "agent")}
-            aria-label="Requests view"
-          >
-            <ToggleGroupItem value="queue">Queue</ToggleGroupItem>
-            <ToggleGroupItem value="agent">By agent</ToggleGroupItem>
-          </ToggleGroup>
-        )}
-      </ViewHeader>
+      />
 
       {error && (
         <div className="flex shrink-0 items-center justify-between border-b bg-destructive/10 px-3 py-1.5">
@@ -737,369 +757,402 @@ export function RequestsWindow({ win }: ViewProps) {
         </div>
       )}
 
-      {loading && items.length === 0 ? (
-        <div className="grid flex-1 place-items-center">
-          <Spinner />
-        </div>
-      ) : workThrough ? (
-        /* Mode B: Work Through (One at a time) */
-        (() => {
-          const w = waitingItems
-          const cur = w.find((r) => r.id === selectedId) ?? w[0]
-          if (!cur) {
-            return (
-              <Empty className="flex-1">
-                <EmptyHeader>
-                  <EmptyTitle>Nothing is waiting on you</EmptyTitle>
-                  <EmptyDescription>Questions, approvals and proposals from every agent land here.</EmptyDescription>
-                </EmptyHeader>
-                <Button size="xs" variant="outline" onClick={() => setWorkThrough(false)}>
-                  Back to Queue
-                </Button>
-              </Empty>
-            )
-          }
-          const idx = w.indexOf(cur)
-          const next = w[idx + 1] ?? w[0]
-          return (
-            <div className="flex min-h-0 flex-1 overflow-hidden">
-              {/* Left Spine */}
-              <nav
-                aria-label="Queue"
-                className="hidden w-12 shrink-0 flex-col items-center gap-2 border-r border-border bg-card/30 py-3 md:flex"
-              >
-                {w.map((r) => (
-                  <Button
-                    key={r.id}
-                    variant={r.id === cur.id ? "secondary" : "ghost"}
-                    size="icon-xs"
-                    className={`size-7 ${r.id === cur.id ? "ring-1 ring-primary" : "opacity-60"}`}
-                    title={`${r.agent}: ${r.title}`}
-                    onClick={() => setSelectedId(r.id)}
-                  >
-                    {renderCategoryBadge(r.category)}
-                  </Button>
-                ))}
-              </nav>
-
-              {/* Guided Single Item Canvas */}
-              <div className="flex min-h-0 min-w-0 flex-1 flex-col">
-                <div className="flex items-center gap-3 border-b border-border bg-card/30 px-4 py-2 type-chrome">
-                  <span className="font-semibold text-foreground">
-                    {idx + 1} of {w.length} waiting
-                  </span>
-                  <div className="flex max-w-xs flex-1 items-center gap-1">
-                    {w.map((r, i) => (
-                      <span
-                        key={r.id}
-                        className={`h-1 flex-1 rounded-full ${
-                          i < idx ? "bg-success" : i === idx ? "bg-primary" : "bg-secondary"
-                        }`}
-                      />
-                    ))}
-                  </div>
-                  <span className="text-muted-foreground">{doneItems.length} done</span>
-                  <span className="flex-1" />
-                  {w.length > 1 && (
-                    <Button size="xs" variant="ghost" className="gap-1 " onClick={() => next && setSelectedId(next.id)}>
-                      Skip for now
-                      <Kbd size="xs">s</Kbd>
-                    </Button>
-                  )}
-                </div>
-
-                <div data-requests-pane className="flex min-h-0 flex-1 justify-center overflow-y-auto p-5">
-                  <div className="flex w-full min-w-0 max-w-2xl flex-col gap-3">
-                    {renderItemHeader(cur)}
-                    <div className="px-1">{renderRequestBody(cur)}</div>
-                  </div>
-                </div>
-
-                {renderDecisionBar(cur)}
-
-                {next && next.id !== cur.id && (
-                  <div className="flex items-center gap-2 border-t border-border/60 bg-muted/20 px-4 py-1.5 type-label text-muted-foreground">
-                    <div>
-                      <SectionLabel>Next</SectionLabel>
-                    </div>
-                    {renderCategoryBadge(next.category)}
-                    <span className="truncate">
-                      {next.agent}: {next.title}
-                    </span>
-                  </div>
-                )}
-              </div>
-            </div>
-          )
-        })()
-      ) : viewMode === "agent" ? (
-        /* View C: Grouped By Agent */
-        <div data-requests-pane className="flex min-h-0 flex-1 flex-col overflow-y-auto p-4">
-          <div className="mx-auto flex w-full max-w-4xl flex-col gap-5">
-            {visibleRows.length === 0 ? (
-              <Empty className="py-12">
-                <EmptyHeader>
-                  <EmptyTitle>Nothing is waiting on you</EmptyTitle>
-                  <EmptyDescription>Questions, approvals and proposals from every agent land here.</EmptyDescription>
-                </EmptyHeader>
-                {doneItems.length > 0 && (
-                  <Button size="xs" variant="outline" onClick={() => setShowDone((v) => !v)}>
-                    {showDone ? "Hide" : "Show"} done ({doneItems.length})
-                  </Button>
-                )}
-              </Empty>
-            ) : (
-              [...new Set(visibleRows.map((r) => r.agent))].map((agentName) => {
-                const agentRows = visibleRows.filter((r) => r.agent === agentName)
-                const openCount = agentRows.filter((r) => !r.done).length
-                return (
-                  <section key={agentName} className="flex flex-col gap-2.5">
-                    <header className="sticky top-0 z-10 flex items-center gap-2 bg-background/95 py-1 type-chrome backdrop-blur-xs">
-                      <span className="grid size-5 place-items-center rounded-sm bg-secondary type-label text-chart-2">
-                        {agentName[0]?.toUpperCase() ?? "A"}
-                      </span>
-                      <span className="font-semibold text-foreground">{agentName}</span>
-                      <Badge size="xs" variant={openCount > 0 ? "default" : "secondary"}>
-                        {openCount > 0 ? `${openCount} waiting` : "nothing waiting"}
-                      </Badge>
-                      <span className="flex-1" />
-                      {agentTarget && (
-                        <Button
-                          size="xs"
-                          variant="ghost"
-                          onClick={() => void desk.open(agentTarget.view, agentTarget.options)}
-                        >
-                          {agentTarget.label}
-                        </Button>
-                      )}
-                    </header>
-
-                    <div className="flex flex-col gap-2">
-                      {agentRows.map((r) => (
-                        <div
-                          key={r.id}
-                          onClick={() => setSelectedId(r.id)}
-                          className={`flex flex-col gap-2.5 rounded-md border bg-card/75 p-3 transition-colors ${
-                            r.id === currentItem?.id ? "border-primary/60" : "border-border/80"
-                          } ${r.done ? "opacity-65" : ""}`}
-                        >
-                          {renderItemHeader(r)}
-                          <div className="px-1">{renderRequestBody(r)}</div>
-                          {!r.done && r.actions.length > 0 && (
-                            <div className="flex flex-wrap items-center gap-1.5 pt-1">
-                              {r.actions.map((act) => (
-                                <Button
-                                  key={act.id}
-                                  size="xs"
-                                  variant={act.danger ? "destructive" : act.primary ? "default" : "outline"}
-                                  disabled={busyId === r.id}
-                                  onClick={(e) => {
-                                    e.stopPropagation()
-                                    void runAction(r.id, act.run)
-                                  }}
-                                >
-                                  {act.label}
-                                </Button>
-                              ))}
-                              <Button
-                                size="xs"
-                                variant="ghost"
-                                onClick={(e) => {
-                                  e.stopPropagation()
-                                  markHeld(r)
-                                }}
-                              >
-                                Later
-                              </Button>
-                            </div>
-                          )}
-                        </div>
-                      ))}
-                    </div>
-                  </section>
-                )
-              })
-            )}
-
-            <div className="flex items-center justify-between border-t border-border/60 pt-2 type-label text-muted-foreground">
-              <span>{doneItems.length} done, hidden by default</span>
-              <Button size="xs" variant="ghost" onClick={() => setShowDone((v) => !v)}>
-                {showDone ? "Hide" : "Show"} done ({doneItems.length})
-                <Kbd size="xs" className="ml-1 ">
-                  d
-                </Kbd>
-              </Button>
-            </div>
+      <OverlayRegion className="flex min-h-0 flex-1 flex-col">
+        {loading && items.length === 0 ? (
+          <div className="grid flex-1 place-items-center">
+            <Spinner />
           </div>
-        </div>
-      ) : (
-        /* View A: Queue + Focus */
-        <WindowStage
-          listWidthClass="md:w-[22rem] lg:w-[24rem]"
-          list={
-            <div className="flex h-full min-h-0 flex-col">
-              {/* Kind Filter Chips */}
-              <div className="flex flex-wrap items-center gap-1 border-b border-border bg-card/30 px-2.5 py-2">
-                {(
-                  [
-                    { id: "all", label: "All", count: waitingItems.length },
-                    { id: "question", label: "Questions", count: qCount },
-                    { id: "approval", label: "Approvals", count: aCount },
-                    { id: "proposal", label: "Proposals", count: pCount },
-                  ] as const
-                )
-                  // Offer contributed categories even when their source is currently empty.
-                  .filter((f) => f.id !== "proposal" || hasProposals)
-                  .map((f) => (
+        ) : workThrough ? (
+          /* Mode B: Work Through (One at a time) */
+          (() => {
+            const w = waitingItems
+            const cur = w.find((r) => r.id === selectedId) ?? w[0]
+            if (!cur) {
+              return (
+                <Empty className="flex-1">
+                  <EmptyHeader>
+                    <EmptyTitle>Nothing is waiting on you</EmptyTitle>
+                    <EmptyDescription>Questions, approvals and proposals from every agent land here.</EmptyDescription>
+                  </EmptyHeader>
+                  <Button size="xs" variant="outline" onClick={() => setWorkThrough(false)}>
+                    Back to Queue
+                  </Button>
+                </Empty>
+              )
+            }
+            const idx = w.indexOf(cur)
+            const next = w[idx + 1] ?? w[0]
+            return (
+              <div className="flex min-h-0 flex-1 overflow-hidden">
+                {/* Left Spine */}
+                <nav
+                  aria-label="Queue"
+                  className="hidden w-12 shrink-0 flex-col items-center gap-2 border-r border-border bg-card/30 py-3 md:flex"
+                >
+                  {w.map((r) => (
                     <Button
-                      key={f.id}
-                      size="xs"
-                      variant={filterKind === f.id ? "secondary" : "ghost"}
-                      className=" gap-1  "
-                      onClick={() => setFilterKind(f.id)}
+                      key={r.id}
+                      variant={r.id === cur.id ? "secondary" : "ghost"}
+                      size="icon-xs"
+                      className={`size-7 ${r.id === cur.id ? "ring-1 ring-primary" : "opacity-60"}`}
+                      title={`${r.agent}: ${r.title}`}
+                      onClick={() => setSelectedId(r.id)}
                     >
-                      <span>{f.label}</span>
-                      <span className="text-muted-foreground">{f.count}</span>
+                      {renderCategoryBadge(r.category)}
                     </Button>
                   ))}
-              </div>
+                </nav>
 
-              {/* Gatecrasher approvals: by tier, source and kind, only when there are any */}
-              {hasGate && (
-                <fieldset
-                  className="flex flex-col gap-1 border-b border-border bg-card/30 px-2.5 py-2"
-                  aria-label="Gatecrasher approvals"
-                >
-                  {(
-                    [
-                      { key: "tier", label: "Tier" },
-                      { key: "source", label: "Source" },
-                      { key: "kind", label: "Kind" },
-                    ] as const
-                  ).map(
-                    (facet) =>
-                      gateOptions[facet.key].length > 0 && (
-                        <div key={facet.key} className="flex flex-wrap items-center gap-1">
-                          <span className="w-12 type-label text-muted-foreground">{facet.label}</span>
+                {/* Guided Single Item Canvas */}
+                <div className="flex min-h-0 min-w-0 flex-1 flex-col">
+                  <div className="flex items-center gap-3 border-b border-border bg-card/30 px-4 py-2 type-chrome">
+                    <span className="font-semibold text-foreground">
+                      {idx + 1} of {w.length} waiting
+                    </span>
+                    <div className="flex max-w-xs flex-1 items-center gap-1">
+                      {w.map((r, i) => (
+                        <span
+                          key={r.id}
+                          className={`h-1 flex-1 rounded-full ${
+                            i < idx ? "bg-success" : i === idx ? "bg-primary" : "bg-secondary"
+                          }`}
+                        />
+                      ))}
+                    </div>
+                    <span className="text-muted-foreground">{doneItems.length} done</span>
+                    <span className="flex-1" />
+                    {w.length > 1 && (
+                      <Button
+                        size="xs"
+                        variant="ghost"
+                        className="gap-1 "
+                        onClick={() => next && setSelectedId(next.id)}
+                      >
+                        Skip for now
+                        <Kbd size="xs">s</Kbd>
+                      </Button>
+                    )}
+                  </div>
+
+                  <div data-requests-pane className="flex min-h-0 flex-1 justify-center overflow-y-auto p-5">
+                    <div className="flex w-full min-w-0 max-w-2xl flex-col gap-3">
+                      {renderItemHeader(cur)}
+                      <div className="px-1">{renderRequestBody(cur)}</div>
+                    </div>
+                  </div>
+
+                  {renderDecisionBar(cur)}
+
+                  {next && next.id !== cur.id && (
+                    <div className="flex items-center gap-2 border-t border-border/60 bg-muted/20 px-4 py-1.5 type-label text-muted-foreground">
+                      <div>
+                        <SectionLabel>Next</SectionLabel>
+                      </div>
+                      {renderCategoryBadge(next.category)}
+                      <span className="truncate">
+                        {next.agent}: {next.title}
+                      </span>
+                    </div>
+                  )}
+                </div>
+              </div>
+            )
+          })()
+        ) : viewMode === "agent" ? (
+          /* View C: Grouped By Agent */
+          <div data-requests-pane className="flex min-h-0 flex-1 flex-col overflow-y-auto p-4">
+            <div className="mx-auto flex w-full max-w-4xl flex-col gap-5">
+              {visibleRows.length === 0 ? (
+                <Empty className="py-12">
+                  <EmptyHeader>
+                    <EmptyTitle>Nothing is waiting on you</EmptyTitle>
+                    <EmptyDescription>Questions, approvals and proposals from every agent land here.</EmptyDescription>
+                  </EmptyHeader>
+                  {doneItems.length > 0 && (
+                    <Button size="xs" variant="outline" onClick={() => setShowDone((v) => !v)}>
+                      {showDone ? "Hide" : "Show"} done ({doneItems.length})
+                    </Button>
+                  )}
+                </Empty>
+              ) : (
+                [...new Set(visibleRows.map((r) => r.agent))].map((agentName) => {
+                  const agentRows = visibleRows.filter((r) => r.agent === agentName)
+                  const openCount = agentRows.filter((r) => !r.done).length
+                  return (
+                    <section key={agentName} className="flex flex-col gap-2.5">
+                      <header className="sticky top-0 z-10 flex items-center gap-2 bg-background/95 py-1 type-chrome backdrop-blur-xs">
+                        <span className="grid size-5 place-items-center rounded-sm bg-secondary type-label text-chart-2">
+                          {agentName[0]?.toUpperCase() ?? "A"}
+                        </span>
+                        <span className="font-semibold text-foreground">{agentName}</span>
+                        <Badge size="xs" variant={openCount > 0 ? "default" : "secondary"}>
+                          {openCount > 0 ? `${openCount} waiting` : "nothing waiting"}
+                        </Badge>
+                        <span className="flex-1" />
+                        {agentTarget && (
                           <Button
                             size="xs"
-                            variant={gateFilter[facet.key] === "" ? "secondary" : "ghost"}
-                            onClick={() => setGateFilter((f) => ({ ...f, [facet.key]: "" }))}
+                            variant="ghost"
+                            onClick={() => void desk.open(agentTarget.view, agentTarget.options)}
                           >
-                            Any
+                            {agentTarget.label}
                           </Button>
-                          {gateOptions[facet.key].map((v) => (
-                            <Button
-                              key={v}
-                              size="xs"
-                              variant={gateFilter[facet.key] === v ? "secondary" : "ghost"}
-                              aria-pressed={gateFilter[facet.key] === v}
-                              onClick={() => setGateFilter((f) => ({ ...f, [facet.key]: v }))}
-                            >
-                              {v}
-                            </Button>
-                          ))}
-                        </div>
-                      ),
-                  )}
-                </fieldset>
-              )}
+                        )}
+                      </header>
 
-              {/* Queue Listbox */}
-              <div role="listbox" aria-label="Requests" className="min-h-0 flex-1 overflow-y-auto">
-                {visibleRows.length === 0 ? (
-                  <div className="py-12 text-center text-muted-foreground type-chrome">
-                    <strong>Nothing waiting</strong>
-                  </div>
-                ) : (
-                  visibleRows.map((r) => {
-                    const selected = currentItem?.id === r.id
-                    return (
-                      <div
-                        key={r.id}
-                        role="option"
-                        tabIndex={0}
-                        aria-selected={selected}
-                        onClick={() => {
-                          setSelectedId(r.id)
-                          setIsMobilePage(true)
-                        }}
-                        className={`flex cursor-pointer items-start gap-2.5 border-b border-border/50 px-3 py-2.5 transition-colors hover:bg-muted/35 ${
-                          selected ? "bg-accent shadow-[inset_2px_0_0_var(--primary)]" : ""
-                        } ${r.done ? "opacity-60" : ""}`}
-                      >
-                        {renderCategoryBadge(r.category)}
-                        <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-                          <div className="truncate text-foreground type-chrome">{r.title}</div>
-                          <div className="flex flex-wrap items-center gap-1 type-label text-muted-foreground">
-                            <span className="truncate">{r.agent}</span>
-                            <span>·</span>
-                            <span className="capitalize">{r.category}</span>
-                            {r.ageText && (
-                              <>
-                                <span>·</span>
-                                <span>{r.ageText}</span>
-                              </>
-                            )}
-                            {r.outcomeText && (
-                              <>
-                                <span>·</span>
-                                <span className="text-success">{r.outcomeText}</span>
-                              </>
+                      <div className="flex flex-col gap-2">
+                        {agentRows.map((r) => (
+                          <div
+                            key={r.id}
+                            onClick={() => setSelectedId(r.id)}
+                            className={`flex flex-col gap-2.5 rounded-md border bg-card/75 p-3 transition-colors ${
+                              r.id === currentItem?.id ? "border-primary/60" : "border-border/80"
+                            } ${r.done ? "opacity-65" : ""}`}
+                          >
+                            {renderItemHeader(r)}
+                            <div className="px-1">{renderRequestBody(r)}</div>
+                            {!r.done && r.actions.length > 0 && (
+                              <div className="flex flex-wrap items-center gap-1.5 pt-1">
+                                {r.actions.map((act) => (
+                                  <Button
+                                    key={act.id}
+                                    size="xs"
+                                    variant={act.danger ? "destructive" : act.primary ? "default" : "outline"}
+                                    disabled={busyId === r.id}
+                                    onClick={(e) => {
+                                      e.stopPropagation()
+                                      void runAction(r.id, act.run)
+                                    }}
+                                  >
+                                    {act.label}
+                                  </Button>
+                                ))}
+                                <Button
+                                  size="xs"
+                                  variant="ghost"
+                                  onClick={(e) => {
+                                    e.stopPropagation()
+                                    markHeld(r)
+                                  }}
+                                >
+                                  Later
+                                </Button>
+                              </div>
                             )}
                           </div>
-                          {r.small && !r.done && r.actions.length > 0 && (
-                            <div
-                              className="mt-1.5 flex flex-wrap items-center gap-1"
-                              onClick={(e) => e.stopPropagation()}
-                            >
-                              {r.actions.map((act) => (
-                                <Button
-                                  key={act.id}
-                                  size="xs"
-                                  variant={act.danger ? "destructive" : act.primary ? "default" : "outline"}
-                                  disabled={busyId === r.id}
-                                  onClick={() => void runAction(r.id, act.run)}
-                                >
-                                  {act.label}
-                                </Button>
-                              ))}
-                            </div>
-                          )}
-                        </div>
-                        {renderRiskBadge(r.risk)}
+                        ))}
                       </div>
-                    )
-                  })
-                )}
-              </div>
+                    </section>
+                  )
+                })
+              )}
 
-              {/* Done Bar Footer */}
-              <div className="flex shrink-0 items-center justify-between border-t border-border bg-card/30 px-3 py-1.5 type-label text-muted-foreground">
+              <div className="flex items-center justify-between border-t border-border/60 pt-2 type-label text-muted-foreground">
                 <span>{doneItems.length} done, hidden by default</span>
-                <Button
-                  size="xs"
-                  variant={showDone ? "secondary" : "ghost"}
-                  className=" gap-1  "
-                  onClick={() => setShowDone((v) => !v)}
-                >
-                  <Icon name={showDone ? "eye-off" : "eye"} size={11} />
-                  {showDone ? "Hide" : "Show"} done ({doneItems.length})<Kbd size="xs">d</Kbd>
+                <Button size="xs" variant="ghost" onClick={() => setShowDone((v) => !v)}>
+                  {showDone ? "Hide" : "Show"} done ({doneItems.length})
+                  <Kbd size="xs" className="ml-1 ">
+                    d
+                  </Kbd>
                 </Button>
               </div>
             </div>
-          }
-          aside={wideWindow ? requestDetail : undefined}
-          page={!wideWindow && isMobilePage ? requestDetail : undefined}
-          onEscape={() => {
-            if (isMobilePage) {
-              setIsMobilePage(false)
-              return true
+          </div>
+        ) : (
+          /* View A: Queue + Focus (DR-018 resizable Sidebar + DR-024 ArrivalMarker + G4 FootLine + G9 Item rows) */
+          <SidebarLayout
+            side="left"
+            width="lg"
+            open={sidebar.open}
+            onOpenChange={sidebar.setOpen}
+            sizePx={sidebar.sizePx}
+            onSizeChange={sidebar.setSizePx}
+            narrow="stack"
+            narrowBelow={768}
+            sidebarTitle="Requests"
+            backLabel="Requests"
+            shortcut
+            sidebar={
+              <Sidebar label="Requests queue">
+                {/* Kind Filter Chips */}
+                <div className="flex flex-wrap items-center gap-1 border-b border-sidebar-border px-2.5 py-2">
+                  {(
+                    [
+                      { id: "all", label: "All", count: visibleWaitingItems.length },
+                      { id: "question", label: "Questions", count: qCount },
+                      { id: "approval", label: "Approvals", count: aCount },
+                      { id: "proposal", label: "Proposals", count: pCount },
+                    ] as const
+                  )
+                    // Offer contributed categories even when their source is currently empty.
+                    .filter((f) => f.id !== "proposal" || hasProposals)
+                    .map((f) => (
+                      <Button
+                        key={f.id}
+                        size="xs"
+                        variant={filterKind === f.id ? "secondary" : "ghost"}
+                        onClick={() => setFilterKind(f.id)}
+                      >
+                        <span>{f.label}</span>
+                        <span className="text-muted-foreground tabular-nums">{f.count}</span>
+                      </Button>
+                    ))}
+                </div>
+
+                {/* Gatecrasher approvals: by tier, source and kind, only when there are any */}
+                {hasGate && (
+                  <fieldset
+                    className="flex flex-col gap-1 border-b border-sidebar-border px-2.5 py-2"
+                    aria-label="Gatecrasher approvals"
+                  >
+                    {(
+                      [
+                        { key: "tier", label: "Tier" },
+                        { key: "source", label: "Source" },
+                        { key: "kind", label: "Kind" },
+                      ] as const
+                    ).map(
+                      (facet) =>
+                        gateOptions[facet.key].length > 0 && (
+                          <div key={facet.key} className="flex flex-wrap items-center gap-1">
+                            <span className="w-12 type-label text-muted-foreground">{facet.label}</span>
+                            <Button
+                              size="xs"
+                              variant={gateFilter[facet.key] === "" ? "secondary" : "ghost"}
+                              onClick={() => setGateFilter((f) => ({ ...f, [facet.key]: "" }))}
+                            >
+                              Any
+                            </Button>
+                            {gateOptions[facet.key].map((v) => (
+                              <Button
+                                key={v}
+                                size="xs"
+                                variant={gateFilter[facet.key] === v ? "secondary" : "ghost"}
+                                aria-pressed={gateFilter[facet.key] === v}
+                                onClick={() => setGateFilter((f) => ({ ...f, [facet.key]: v }))}
+                              >
+                                {v}
+                              </Button>
+                            ))}
+                          </div>
+                        ),
+                    )}
+                  </fieldset>
+                )}
+
+                {/* Queue Listbox */}
+                <SidebarBody role="listbox" aria-label="Requests">
+                  {visibleRows.length === 0 ? (
+                    <div className="py-12 text-center type-chrome text-muted-foreground">
+                      <strong>Nothing waiting</strong>
+                    </div>
+                  ) : (
+                    <ItemGroup density="dense">
+                      {visibleRows.map((r) => {
+                        const selected = currentItem?.id === r.id
+                        const metaParts = [
+                          r.agent,
+                          r.category.charAt(0).toUpperCase() + r.category.slice(1),
+                          r.outcomeText,
+                        ].filter(Boolean) as string[]
+                        return (
+                          <Item
+                            key={r.id}
+                            role="option"
+                            tabIndex={0}
+                            aria-selected={selected}
+                            selected={selected}
+                            onClick={() => {
+                              setSelectedId(r.id)
+                              if (window.innerWidth < 768) sidebar.setOpen(false)
+                            }}
+                            onKeyDown={(e) => {
+                              if (e.key === "Enter" || e.key === " ") {
+                                e.preventDefault()
+                                setSelectedId(r.id)
+                              }
+                            }}
+                            className={r.done ? "opacity-60" : undefined}
+                          >
+                            <ItemMedia variant="icon">
+                              <Badge
+                                bare
+                                tone={
+                                  r.done
+                                    ? "success"
+                                    : r.risk === "high" || r.risk === "critical"
+                                      ? "destructive"
+                                      : r.held
+                                        ? "neutral"
+                                        : "attention"
+                                }
+                                aria-hidden="true"
+                              />
+                            </ItemMedia>
+                            <ItemContent>
+                              <ItemTitle>{r.title}</ItemTitle>
+                              <ItemDescription>
+                                <MetaLine items={metaParts} />
+                              </ItemDescription>
+                              {r.small && !r.done && r.actions.length > 0 && (
+                                <div
+                                  className="mt-1 flex flex-wrap items-center gap-1"
+                                  onClick={(e) => e.stopPropagation()}
+                                >
+                                  {r.actions.map((act) => (
+                                    <Button
+                                      key={act.id}
+                                      size="xs"
+                                      variant={act.danger ? "destructive" : act.primary ? "default" : "outline"}
+                                      disabled={busyId === r.id}
+                                      onClick={() => void runAction(r.id, act.run)}
+                                    >
+                                      {act.label}
+                                    </Button>
+                                  ))}
+                                </div>
+                              )}
+                            </ItemContent>
+                            <ItemTrailing>{renderRiskBadge(r.risk) ?? r.ageText}</ItemTrailing>
+                          </Item>
+                        )
+                      })}
+                    </ItemGroup>
+                  )}
+                </SidebarBody>
+
+                {/* Held arrivals + Pinned FootLine */}
+                <SidebarFooter>
+                  <ArrivalMarker
+                    count={heldArrivalCount}
+                    message="came in while you were working"
+                    onReveal={revealArrivals}
+                  />
+                  <FootLine variant="pane">
+                    <FootLineCounts>
+                      <span>
+                        {doneItems.length} done{showDone ? "" : " · hidden"}
+                      </span>
+                    </FootLineCounts>
+                    <FootLineActions>
+                      <Button
+                        size="xs"
+                        variant={showDone ? "secondary" : "ghost"}
+                        onClick={() => setShowDone((v) => !v)}
+                      >
+                        {showDone ? "Hide" : "Show"} done
+                        <Kbd size="xs">d</Kbd>
+                      </Button>
+                    </FootLineActions>
+                  </FootLine>
+                </SidebarFooter>
+              </Sidebar>
             }
-            return false
-          }}
-        />
-      )}
+          >
+            {requestDetail}
+          </SidebarLayout>
+        )}
+      </OverlayRegion>
     </div>
   )
 }

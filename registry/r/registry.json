@@ -718,6 +718,28 @@
       ]
     },
     {
+      "name": "inline-edit",
+      "type": "registry:ui",
+      "title": "Inline Edit",
+      "dependencies": [
+        "cn@0.5.2",
+        "lucide-react@1.74.0"
+      ],
+      "registryDependencies": [
+        "@surface/badge",
+        "@surface/button",
+        "@surface/input",
+        "@surface/kbd",
+        "@surface/textarea"
+      ],
+      "files": [
+        {
+          "path": "registry/ui/inline-edit.tsx",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
       "name": "input-group",
       "type": "registry:ui",
       "title": "Input Group",
@@ -930,6 +952,20 @@
       "files": [
         {
           "path": "registry/ui/prompt-input.tsx",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
+      "name": "record-header",
+      "type": "registry:ui",
+      "title": "Record Header",
+      "dependencies": [
+        "cn@0.5.2"
+      ],
+      "files": [
+        {
+          "path": "registry/ui/record-header.tsx",
           "type": "registry:ui"
         }
       ]
@@ -1199,6 +1235,26 @@
       "files": [
         {
           "path": "registry/ui/textarea.tsx",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
+      "name": "timeline",
+      "type": "registry:ui",
+      "title": "Timeline",
+      "dependencies": [
+        "cn@0.5.2",
+        "lucide-react@1.74.0"
+      ],
+      "registryDependencies": [
+        "@surface/badge",
+        "@surface/button",
+        "@surface/card"
+      ],
+      "files": [
+        {
+          "path": "registry/ui/timeline.tsx",
           "type": "registry:ui"
         }
       ]

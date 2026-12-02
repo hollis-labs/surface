@@ -28,6 +28,8 @@ import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/component
 import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty"
 import { ArrivalMarker, FootLine, FootLineActions, FootLineCounts } from "@/components/ui/foot-line"
 import { IconButton } from "@/components/ui/icon-button"
+import { Identifier } from "@/components/ui/identifier"
+import { InlineEdit } from "@/components/ui/inline-edit"
 import {
   Item,
   ItemActions,
@@ -40,6 +42,13 @@ import {
 } from "@/components/ui/item"
 import { MetaLine } from "@/components/ui/meta-line"
 import { Progress } from "@/components/ui/progress"
+import {
+  RecordHeader,
+  RecordHeaderActions,
+  RecordHeaderEyebrow,
+  RecordHeaderFacts,
+  RecordHeaderTitle,
+} from "@/components/ui/record-header"
 import { ResizableHandle, ResizablePanel, ResizablePanelGroup } from "@/components/ui/resizable"
 import { ScrollArea } from "@/components/ui/scroll-area"
 import { Separator } from "@/components/ui/separator"
@@ -56,6 +65,7 @@ import {
 import { Skeleton } from "@/components/ui/skeleton"
 import { Spinner } from "@/components/ui/spinner"
 import { Table, TableBody, TableCaption, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
+import { Timeline, TimelineFold, TimelineGroup, TimelineItem } from "@/components/ui/timeline"
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group"
 import { ViewHeader } from "@/components/ui/view-header"
 import {
@@ -278,6 +288,113 @@ function SidebarAndFootLineDemo() {
           </SidebarLayout>
         </OverlayRegion>
       </WindowScope>
+    </div>
+  )
+}
+
+function RecordAndTimelineDemo() {
+  const [name, setName] = useState("Token broker service")
+  const [summary, setSummary] = useState("Issues short-lived scoped credentials for local workspace modules.")
+  const originalName = "Token broker"
+
+  return (
+    <div className="flex w-full flex-col overflow-hidden rounded-lg border border-border bg-background">
+      <RecordHeader>
+        <RecordHeaderEyebrow>
+          <span>Service</span>
+          <Identifier>svc.token-broker</Identifier>
+          <Badge size="xs" tone="success">
+            Healthy
+          </Badge>
+          <RecordHeaderActions>
+            <Button size="xs" variant="outline" onClick={() => setName(originalName)}>
+              Reset title
+            </Button>
+            <Button size="xs">Apply changes</Button>
+          </RecordHeaderActions>
+        </RecordHeaderEyebrow>
+        <RecordHeaderTitle>
+          <InlineEdit variant="heading" label="Record name" value={name} heldPrevious={originalName} onSave={setName} />
+        </RecordHeaderTitle>
+        <RecordHeaderFacts>
+          <MetaLine items={["Owned by Platform", "Region us-central", "Updated 4m ago"]} />
+        </RecordHeaderFacts>
+      </RecordHeader>
+
+      <div className="flex flex-col gap-4 p-4">
+        <div className="flex flex-col gap-1">
+          <span className="type-label type-eyebrow text-muted-foreground">Description</span>
+          <InlineEdit variant="body" label="Record description" multiline value={summary} onSave={setSummary} />
+        </div>
+
+        <Timeline>
+          <TimelineGroup label="Today">
+            <TimelineItem
+              tone="attention"
+              time="14:22"
+              duration="1.8s"
+              detail={
+                <div className="flex flex-col gap-2">
+                  <code className="type-identifier type-label text-foreground">
+                    rotate_signing_key --scope=workspace --grace=15m
+                  </code>
+                  <div className="flex items-center gap-2">
+                    <Button size="xs" variant="outline">
+                      Open full log
+                    </Button>
+                  </div>
+                </div>
+              }
+              defaultOpen
+            >
+              <span className="font-medium">Aeryn</span>
+              <span className="text-muted-foreground">requested approval for</span>
+              <Identifier>req.418</Identifier>
+            </TimelineItem>
+            <TimelineItem
+              tone="destructive"
+              time="14:19"
+              duration="420ms"
+              detailLabel="Error"
+              detail={
+                <div className="flex flex-col gap-2">
+                  <span className="type-label text-foreground">
+                    Keystore health check returned HTTP 503 during dry run.
+                  </span>
+                  <div className="flex items-center gap-2">
+                    <Button size="xs" variant="outline">
+                      Re-run check
+                    </Button>
+                  </div>
+                </div>
+              }
+            >
+              <span className="font-medium">Health probe</span>
+              <span className="text-muted-foreground">failed on</span>
+              <Identifier>keystore.local</Identifier>
+            </TimelineItem>
+            <TimelineFold count={2} label="2 routine checks">
+              <TimelineItem tone="success" time="14:12" duration="95ms">
+                <span className="font-medium">Verifier</span>
+                <span className="text-muted-foreground">validated schema</span>
+                <Identifier>v0.30.0</Identifier>
+              </TimelineItem>
+              <TimelineItem tone="success" time="14:10" duration="110ms">
+                <span className="font-medium">Verifier</span>
+                <span className="text-muted-foreground">checked token TTL bounds</span>
+              </TimelineItem>
+            </TimelineFold>
+          </TimelineGroup>
+          <TimelineGroup label="Yesterday">
+            <TimelineItem tone="success" time="18:04">
+              <span className="font-medium">Chrispian</span>
+              <span className="text-muted-foreground">promoted</span>
+              <Identifier>svc.token-broker</Identifier>
+              <span className="text-muted-foreground">to local UAT</span>
+            </TimelineItem>
+          </TimelineGroup>
+        </Timeline>
+      </div>
     </div>
   )
 }
@@ -737,6 +854,19 @@ export function Display() {
               </Widget>
             </WidgetBoard>
           </div>
+        </Specimen>
+      </Section>
+      <Section
+        title="Slice 6: RecordHeader, InlineEdit & Timeline"
+        about="Content-not-forms object header with click-to-edit heading and body (Enter/Esc hints, held-change mark) plus unified Timeline spine with detail wells and folding."
+        draft="cw-20261202-0015"
+      >
+        <Specimen
+          id="display/record-and-timeline"
+          label="RecordHeader + InlineEdit (heading, multiline, held-change) + Timeline (spine, detail well, fold)"
+          wide
+        >
+          <RecordAndTimelineDemo />
         </Specimen>
       </Section>
       <Diff />

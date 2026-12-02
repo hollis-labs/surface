@@ -199,6 +199,11 @@
         "web/src/components/ui/identifier.tsx": "c00768297127447c113167e229d33d60107776f13c276fc6d9061e58048861b3"
       }
     },
+    "inline-edit": {
+      "files": {
+        "web/src/components/ui/inline-edit.tsx": "721b2fe192f4576000fa5e67f5b227f994a74382d635172413f060b6879962ec"
+      }
+    },
     "input": {
       "files": {
         "web/src/components/ui/input.tsx": "e767e2c63879ab4e07ddf02f6cf26e3a1c3e91a74b722893c83b800d1022d738"
@@ -263,6 +268,11 @@
     "prompt-input": {
       "files": {
         "web/src/components/ui/prompt-input.tsx": "2b2339c5964cbe63289bfc729eddf88f8cb3749439adb092098a64083dda66de"
+      }
+    },
+    "record-header": {
+      "files": {
+        "web/src/components/ui/record-header.tsx": "51a59f47580e80832e5b08acf549323a9251f8d3dbe3f18c3808d41ac0b72a25"
       }
     },
     "resizable": {
@@ -355,6 +365,11 @@
     "theme": {
       "files": {
         "web/src/components/surface.css": "f6466d2c299f6bbfad85f74734811c0fe2bb542f83ac38ecf70e330093117799"
+      }
+    },
+    "timeline": {
+      "files": {
+        "web/src/components/ui/timeline.tsx": "6877de147aa483dbeb7014f7a0b9c5a8d7e47950168c34b7c9b51efabd9514ea"
       }
     },
     "toast": {

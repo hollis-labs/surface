@@ -229,26 +229,9 @@
         "Textarea:shadow-none": 1
       }
     },
-    "registry/ui/message.tsx": {
-      "arbitrary-style": {
-        "group-data-[from=user]/message:rounded-[6px_6px_2px_6px]": 1
-      },
-      "arbitrary-type": {
-        "text-[13px]": 1
-      }
-    },
     "registry/ui/prompt-input.tsx": {
-      "arbitrary-type": {
-        "text-[13px]": 1
-      },
       "component-restyle": {
-        "InputGroup:bg-card/90": 1,
-        "InputGroup:border-border": 1,
-        "InputGroup:dark:has-[textarea:enabled]:has-disabled:bg-card/90": 1,
-        "InputGroup:has-[textarea:enabled]:has-disabled:bg-card/90": 1,
-        "InputGroup:rounded-md": 1,
-        "InputGroupButton:rounded-sm": 1,
-        "InputGroupTextarea:text-[13px]": 1
+        "InputGroupButton:rounded-sm": 1
       }
     },
     "registry/ui/scroll-area.tsx": {
@@ -356,32 +339,19 @@
     },
     "web/src/agent/items.tsx": {
       "arbitrary-type": {
-        "text-[10.5px]": 4,
-        "text-[10px]": 2,
-        "text-[11px]": 3
+        "text-[10.5px]": 2,
+        "text-[11px]": 1
       },
       "component-restyle": {
-        "Badge:bg-chart-2/10": 1,
-        "Badge:border-chart-2/30": 1,
-        "Badge:font-mono": 2,
-        "Badge:h-4": 2,
-        "Badge:px-1.5": 2,
-        "Badge:py-0": 2,
-        "Badge:text-[10px]": 2,
-        "Badge:text-chart-2": 1,
-        "Badge:text-muted-foreground": 1,
         "Button:bg-background/80": 1,
         "Button:border-primary/35": 1,
-        "Button:font-mono": 3,
-        "Button:h-5": 2,
+        "Button:font-mono": 2,
+        "Button:h-5": 1,
         "Button:h-5.5": 1,
         "Button:hover:bg-primary/15": 1,
-        "Button:hover:text-foreground": 1,
-        "Button:px-1.5": 2,
+        "Button:px-1.5": 1,
         "Button:px-2": 1,
-        "Button:size-5": 1,
-        "Button:text-[10.5px]": 3,
-        "Button:text-muted-foreground": 1,
+        "Button:text-[10.5px]": 2,
         "Button:text-primary": 1,
         "Spinner:text-primary": 1
       }

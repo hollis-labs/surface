@@ -11,7 +11,7 @@ import { InputGroup, InputGroupAddon, InputGroupButton, InputGroupTextarea } fro
 function PromptInput({ className, children, ...props }: React.ComponentProps<"form">) {
   return (
     <form data-slot="prompt-input" className={cn("w-full", className)} {...props}>
-      <InputGroup className="h-auto items-end gap-1.5 rounded-md border-border bg-card/90 px-2.5 py-1.5 has-[>[data-align=block-end]]:flex-col has-[>[data-align=block-end]]:items-stretch has-[>[data-align=block-end]]:px-0 has-[>[data-align=block-end]]:py-0 has-[>[data-align=block-start]]:flex-col has-[>[data-align=block-start]]:items-stretch has-[>[data-align=block-start]]:px-0 has-[>[data-align=block-start]]:py-0 has-[textarea:enabled]:has-disabled:bg-card/90 has-[textarea:enabled]:has-disabled:opacity-100 dark:has-[textarea:enabled]:has-disabled:bg-card/90">
+      <InputGroup className="h-auto items-end gap-1.5 px-2.5 py-1.5 has-[>[data-align=block-end]]:flex-col has-[>[data-align=block-end]]:items-stretch has-[>[data-align=block-end]]:px-0 has-[>[data-align=block-end]]:py-0 has-[>[data-align=block-start]]:flex-col has-[>[data-align=block-start]]:items-stretch has-[>[data-align=block-start]]:px-0 has-[>[data-align=block-start]]:py-0">
         {children}
       </InputGroup>
     </form>
@@ -23,7 +23,7 @@ function PromptInputTextarea({ className, onKeyDown, ...props }: React.Component
     <InputGroupTextarea
       data-prompt-input-textarea=""
       className={cn(
-        "field-sizing-content max-h-40 min-h-6.5 px-0 py-0.5 text-[13px] leading-snug group-has-[>[data-align=block-end]]/input-group:min-h-10 group-has-[>[data-align=block-end]]/input-group:px-2.5 group-has-[>[data-align=block-end]]/input-group:pt-2",
+        "field-sizing-content max-h-40 min-h-6.5 px-0 py-0.5 leading-snug group-has-[>[data-align=block-end]]/input-group:min-h-10 group-has-[>[data-align=block-end]]/input-group:px-2.5 group-has-[>[data-align=block-end]]/input-group:pt-2",
         className,
       )}
       onKeyDown={(e) => {
@@ -46,12 +46,15 @@ function PromptInputFooter({ className, ...props }: React.ComponentProps<typeof 
 function PromptInputSubmit({
   status = "ready",
   onStop,
+  label,
   className,
   disabled,
   ...props
 }: Omit<React.ComponentProps<typeof InputGroupButton>, "type" | "children"> & {
   status?: "ready" | "sending" | "streaming"
   onStop?: () => void
+  /** Optional text label (e.g. "Send" or "Queue") instead of the compact icon-only submit button. */
+  label?: string
 }) {
   const streaming = status === "streaming"
   const sending = status === "sending"
@@ -59,16 +62,24 @@ function PromptInputSubmit({
     <InputGroupButton
       data-slot="prompt-input-submit"
       variant={streaming ? "destructive" : "default"}
-      size="icon-xs"
-      className={cn("ml-auto size-6.5 shrink-0 rounded-sm", className)}
-      aria-label={sending ? "Sending message" : streaming ? "Stop" : "Send"}
+      size={label && !streaming && !sending ? "sm" : "icon-xs"}
+      className={cn("ml-auto shrink-0 rounded-sm", !(label && !streaming && !sending) && "size-6.5", className)}
+      aria-label={sending ? "Sending message" : streaming ? "Stop" : (label ?? "Send")}
       {...props}
       disabled={disabled || sending}
       aria-busy={sending || undefined}
       type={streaming || sending ? "button" : "submit"}
       onClick={streaming ? onStop : props.onClick}
     >
-      {sending ? <Loader2Icon className="animate-spin motion-reduce:animate-none" /> : streaming ? <SquareIcon className="fill-current" /> : <ArrowUpIcon />}
+      {sending ? (
+        <Loader2Icon className="animate-spin motion-reduce:animate-none" />
+      ) : streaming ? (
+        <SquareIcon className="fill-current" />
+      ) : label ? (
+        label
+      ) : (
+        <ArrowUpIcon />
+      )}
     </InputGroupButton>
   )
 }

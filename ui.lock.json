@@ -211,7 +211,7 @@
     },
     "input-group": {
       "files": {
-        "web/src/components/ui/input-group.tsx": "c2150821e5ba73e098395b6461b8a729b7100df7f58f8d88642c50af787d1b70"
+        "web/src/components/ui/input-group.tsx": "d95f279334ba7acb8648039e4e577a37a5226c9da471b240370a8217095a056a"
       }
     },
     "item": {
@@ -247,7 +247,7 @@
     },
     "message": {
       "files": {
-        "web/src/components/ui/message.tsx": "a75e5c04e4e8ceefe0e06d20a45b99bbf84f4fad9d728f5c2b752b452f080882"
+        "web/src/components/ui/message.tsx": "62856c12f561678dbfcacc403f52db43ea183b572896880f87991bedb235479e"
       }
     },
     "meta-line": {
@@ -272,7 +272,7 @@
     },
     "prompt-input": {
       "files": {
-        "web/src/components/ui/prompt-input.tsx": "2b2339c5964cbe63289bfc729eddf88f8cb3749439adb092098a64083dda66de"
+        "web/src/components/ui/prompt-input.tsx": "3bf1c6d65fe71d01d289b9f0dae1bfddae818eae647ed43bf9219a9c6f588fe0"
       }
     },
     "record-header": {

@@ -179,6 +179,7 @@
   "chat/composer-sending",
   "chat/composer-disabled",
   "chat/composer-streaming",
+  "chat/stream-primitives",
   "cite/chip-states",
   "cite/card-ready",
   "cite/card-states",

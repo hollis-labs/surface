@@ -249,6 +249,9 @@ export const SPECIMENS: readonly SpecimenEntry[] = [
   entry("chat/composer-sending", "Composer, sending", { item: "prompt-input", state: "sending" }),
   entry("chat/composer-disabled", "Composer, disabled", { item: "prompt-input", state: "disabled" }),
   entry("chat/composer-streaming", "Composer while the reply streams", { item: "prompt-input", state: "streaming" }),
+  entry("chat/stream-primitives", "Agent chat stream primitives: owner turn, ReceiptRow, StreamStub", {
+    item: "message",
+  }),
 
   // Cite
   entry("cite/chip-states", "Cite chip in every state", { item: "cite-chip" }),

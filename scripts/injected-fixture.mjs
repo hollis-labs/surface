@@ -8,7 +8,7 @@ import { build as viteBuild } from "vite"
 import tailwind from "@tailwindcss/vite"
 import { freePort, openPage, stopAndRemove } from "./rendered-browser.mjs"
 
-export async function injectedFixture({ entry, resolveDir, request, onEvent = () => {} }) {
+export async function injectedFixture({ entry, resolveDir, request, onEvent = () => {}, aliases = {}, sources = [] }) {
   const root = resolve(import.meta.dirname, "..")
   const temp = mkdtempSync(join(root, "node_modules/.injected-fixture-"))
   const profile = mkdtempSync(join(tmpdir(), "surface-injected-"))
@@ -21,10 +21,11 @@ export async function injectedFixture({ entry, resolveDir, request, onEvent = ()
     const alias = Object.fromEntries(["cards", "chat", "genui", "theme"].map(n => [`@hollis-labs/surface-${n}`, join(root, `packages/${n}/src/index.ts`)]))
     alias["@hollis-labs/surface-page/sdk"] = join(root, "web/src/sdk/index.ts")
     alias["@"] = join(root, "web/src")
+    Object.assign(alias, aliases)
     const styles = new Set()
-    await build({ plugins: [{ name: "fixture-css", setup(build) { build.onLoad({filter:/\.css$/}, args => { styles.add(args.path); return {contents:"",loader:"js"} }) } }], stdin: { contents: entry, resolveDir, sourcefile: "fixture.tsx", loader: "tsx" }, outfile: join(temp, "fixture.js"), bundle: true, format: "esm", platform: "browser", jsx: "automatic", alias, loader: { ".css": "empty" }, define: { "process.env.NODE_ENV": '"development"', "import.meta.env.DEV": "false" } })
+    await build({ nodePaths: [join(root, "node_modules")], plugins: [{ name: "fixture-css", setup(build) { build.onLoad({filter:/\.css$/}, args => { styles.add(args.path); return {contents:"",loader:"js"} }) } }], stdin: { contents: entry, resolveDir, sourcefile: "fixture.tsx", loader: "tsx" }, outfile: join(temp, "fixture.js"), bundle: true, format: "esm", platform: "browser", jsx: "automatic", alias, loader: { ".css": "empty" }, define: { "process.env.NODE_ENV": '"development"', "import.meta.env.DEV": "false" } })
     styles.delete(join(root, "web/src/index.css"))
-    writeFileSync(join(temp, "fixture.css"), `@import "${join(root, "web/src/index.css")}";\n${[...styles].map(path=>`@import "${path}";`).join("\n")}\n@source "${join(root, "web/src")}";\n@source "${join(root, "modules")}";\n`)
+    writeFileSync(join(temp, "fixture.css"), `@import "${join(root, "web/src/index.css")}";\n${[...styles].map(path=>`@import "${path}";`).join("\n")}\n@source "${join(root, "web/src")}";\n${sources.map(path => `@source ${JSON.stringify(path)};`).join("\n")}\n`)
 
     await viteBuild({ configFile: false, root: temp, logLevel: "error", plugins: [tailwind()], build: { outDir: join(temp, "css"), rollupOptions: { input: join(temp, "fixture.css") } } })
     const assets = join(temp, "css/assets")

@@ -34,7 +34,7 @@ type manifest struct {
 	// Addr is the default listen address. It must be loopback.
 	Addr string `yaml:"addr"`
 	// Modules are the modules compiled in, in start order. An entry is a module id from
-	// this repository's modules/ directory, or a mapping for one that lives elsewhere.
+	// the app's modules/ directory, or an explicit mapping for an external module.
 	Modules []moduleRef `yaml:"modules"`
 	// Log is Substrate's logging block.
 	Log map[string]any `yaml:"log"`
@@ -51,15 +51,10 @@ type moduleRef struct {
 	// Web is the module's page entry. Empty means the module has no views of its own. It is
 	// either a file path relative to the repository root ("modules/notes/web/index.tsx"), or
 	// a package specifier starting with "@", which the generated page imports exactly as
-	// written ("@acme/notes-web"). A Surface module used by an app in another repository and
-	// named by id gets "@surface/modules/<id>" here: surfacePage()
-	// (@hollis-labs/surface-page/vite) resolves it from the Surface module on disk.
+	// written ("@acme/notes-web"). Configure surfacePage({ moduleSources }) to resolve
+	// external Go module sources from the app's selected dependencies.
 	Web string `yaml:"web"`
 }
-
-// surfaceSpecifier is the page import of a Surface module's views in an app outside the
-// Surface repository. It is not a path, so the generated file is the same on every machine.
-const surfaceSpecifier = "@surface/modules/"
 
 func (m *moduleRef) UnmarshalYAML(n *yaml.Node) error {
 	if n.Kind == yaml.ScalarNode {
@@ -69,8 +64,6 @@ func (m *moduleRef) UnmarshalYAML(n *yaml.Node) error {
 	type plain moduleRef
 	return n.Decode((*plain)(m))
 }
-
-const surfaceModule = "github.com/hollis-labs/surface"
 
 func main() {
 	if len(os.Args) < 2 {
@@ -159,56 +152,11 @@ func load(file string) (*app, error) {
 					}
 				}
 			} else {
-				r.Import = surfaceModule + "/modules/" + r.ID
-				if modPath != surfaceModule && r.Web == "" {
-					dir, err := surfaceDir(root)
-					if err != nil {
-						return nil, err
-					}
-					if _, err := os.Stat(filepath.Join(dir, "modules", r.ID, "web", "index.tsx")); err == nil { //nolint:gosec // the Surface module in the Go module cache; the id is checked above
-						r.Web = surfaceSpecifier + r.ID
-					}
-				}
+				return nil, fmt.Errorf("module %q: no app-local modules/%s; declare its import and web source explicitly", r.ID, r.ID)
 			}
 		}
 	}
 	return a, nil
-}
-
-// surfaceDir is where the Surface module the app requires is on disk (the Go module cache, or a
-// replace target), as `go list -m` reports it from the app's repository.
-var surfaceDirs = map[string]string{}
-
-func surfaceDir(root string) (string, error) {
-	if d, ok := surfaceDirs[root]; ok {
-		return d, nil
-	}
-	list := func() (string, error) {
-		c := exec.Command("go", "list", "-m", "-f", "{{.Dir}}", surfaceModule) //nolint:gosec // fixed arguments
-		c.Dir, c.Stderr = root, os.Stderr
-		out, err := c.Output()
-		if err != nil {
-			return "", fmt.Errorf("find %s from %s (is it in go.mod?): %w", surfaceModule, root, err)
-		}
-		return strings.TrimSpace(string(out)), nil
-	}
-	d, err := list()
-	if err != nil {
-		return "", err
-	}
-	if d == "" { // required but not downloaded yet (a fresh CI checkout)
-		if err = run(root, "go", "mod", "download", surfaceModule); err != nil {
-			return "", fmt.Errorf("go mod download %s: %w", surfaceModule, err)
-		}
-		if d, err = list(); err != nil {
-			return "", err
-		}
-		if d == "" {
-			return "", fmt.Errorf("go list -m %s: no directory after go mod download", surfaceModule)
-		}
-	}
-	surfaceDirs[root] = d
-	return d, nil
 }
 
 func run(dir string, name string, args ...string) error {

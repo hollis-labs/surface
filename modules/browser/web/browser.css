@@ -1,8 +1,0 @@
-/* Browser: only what utilities cannot say. */
-
-/* A framed site draws on the web's own white canvas, not the theme's: many pages set no
- * background and expect one. */
-.browser-frame {
-  background: white;
-  color-scheme: light;
-}

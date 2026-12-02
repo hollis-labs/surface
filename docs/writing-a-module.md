@@ -1,7 +1,7 @@
 # Writing a module
 
 A module is a Go package, plus a web entry when it has views. It imports one Surface package,
-[`module`](../module), and one web package, `@hollis-labs/surface-page/sdk`. [`modules/scratch`](../modules/scratch) is the
+[`module`](../module), and one web package, `@hollis-labs/surface-page/sdk`. [the collection’s scratch module](https://github.com/hollis-labs/manifold-modules/tree/main/modules/scratch) is the
 smallest complete example; read it beside this page.
 
 ```
@@ -502,15 +502,15 @@ page scanners and renderers are contributed by their selected web entries.
 ## Add it to an app
 
 Apps live in their own repositories (Basalisk: hollis-skunkworks/basalisk; Exo: hollis-labs/exo). This
-repository ships modules, plus `examples/demo`, a preset with every module for CI and local development.
+repository provides the SDK and an independent `examples/demo` integration consumer;
+reusable module implementations are released by `hollis-labs/manifold-modules`.
 
-List the id under `modules:` in the app's `surface.yaml`, then run `go tool surface generate` (here:
-`make generate`). The generator finds `modules/<id>` and `modules/<id>/web/index.tsx` itself: in the app's
-own repository first, then in Surface. A Surface module's views reach an app in another repository as
-`@surface/modules/<id>`, which `surfacePage()` (`@hollis-labs/surface-page/vite`) resolves from the Surface
-module the app requires (`go list -m`); their imports resolve from the app's `node_modules`, and
-`@/components/ui/*` from the app's registry components. The app's CSS imports the
-`src/generated/surface-modules.css` the plugin writes (an `@source` for those views; keep it out of git).
+List an app-local id under `modules:` in `surface.yaml`, then run `go tool surface generate`
+(here: `make generate`). The generator locates the nearest `go.mod` and infers only that
+consumer's `modules/<id>` and `modules/<id>/web/index.tsx`. External modules require explicit
+Go imports and web entries. Map scoped web entries using `surfacePage({ moduleSources })`;
+its sources use the consumer's Go graph, npm dependencies and registry components.
+Import its generated `src/generated/surface-modules.css` and keep it out of Git.
 A module in another repository is named in full:
 
 ```yaml

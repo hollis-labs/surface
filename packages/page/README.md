@@ -60,8 +60,9 @@ surfacePage({
 })
 ```
 
-`goModule` uses the version or `replace` selected by the app's `go.mod`, with the same
-download-on-demand behavior as the legacy `@surface/modules/<id>` imports. For a checkout that
+`goModule` uses the version or `replace` selected by the nearest app `go.mod`, downloading
+that selected version on demand. No module source is inferred from Surface itself. Existing
+scoped specifier strings remain usable with an explicit `moduleSources` mapping. For a checkout that
 is not in the Go module graph, use `{ directory: "../../reusable", path: "notes/web/index.tsx" }`
 instead. `directory` is relative to the Vite root; exactly one of `directory` and `goModule` is
 required. `path` defaults to `web/index.tsx` and must stay inside that source directory.

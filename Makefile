@@ -1,17 +1,17 @@
 .PHONY: all generate build demo web-install typecheck lint-web ui-build ui-verify ui-shots design-preview design-gallery packages pack-check style-check style-update rendered-audit test vet lint scan pins clean
 
-SURFACE := go run ./cmd/surface
+HARNESS := node examples/run.mjs $(if $(COLLECTION_DIR),--collection-dir $(COLLECTION_DIR))
 APPS    := demo
 
 # Generate, build the page and build the binary of every app into bin/.
 all: $(APPS)
 
 $(APPS):
-	$(SURFACE) build -f examples/$@/surface.yaml
+	$(HARNESS) build
 
 # Regenerate the wiring of every app after editing its surface.yaml.
 generate:
-	for a in $(APPS); do $(SURFACE) generate -f examples/$$a/surface.yaml || exit 1; done
+	$(HARNESS) generate
 
 web-install:
 	npm ci
@@ -32,8 +32,8 @@ ui-verify:
 
 # Photograph the component gallery (Components window) in dark and light, outside the repo.
 # OUT=<dir> to choose where; the default is $$TMPDIR/surface-ui-shots.
-ui-shots: studio
-	node scripts/ui-shots.mjs --app studio $(if $(OUT),--out $(OUT))
+ui-shots: demo
+	node scripts/ui-shots.mjs --app demo $(if $(OUT),--out $(OUT))
 
 # The component gallery on its own page, served from this checkout with hot reload, for a
 # reviewer to watch (a Design job's window frames it). HOST is the address to listen on: one the
@@ -86,3 +86,12 @@ scan:
 clean:
 	rm -rf bin
 	for a in $(APPS); do find examples/$$a/webui/dist -mindepth 1 ! -name .gitkeep -delete; done
+
+# Optional-module integration uses its own dependency graph, never root go.mod.
+.PHONY: integration-test integration-vet integration-typecheck
+integration-test:
+	$(HARNESS) test
+integration-vet:
+	$(HARNESS) vet
+integration-typecheck:
+	$(HARNESS) typecheck

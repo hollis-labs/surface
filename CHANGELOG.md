@@ -5,6 +5,10 @@ One version for the whole of Surface: the registry at the tag, the Go module and
 
 ## Unreleased
 
+- Reusable Go/web module implementations move to `github.com/hollis-labs/manifold-modules/modules/<id>` and its independent release. Existing published Surface versions retain their old packages; consumers of a later SDK without those packages must select explicit collection imports and web sources.
+- The full development demo and real-module integration/browser coverage live in an independent `examples` consumer pinned to released dependencies. The root SDK has no collection requirement; its default web build exercises the core page, while `make demo` retains the full demo and root `bin/demo` output.
+- Generic generation and Vite source resolution use app-local or explicitly declared external sources rather than discovering optional implementations in the SDK tree. Public protocol compatibility facades remain available; this extraction does not remove those APIs or redesign their wire contracts.
+
 ## [0.29.0] - 2026-12-01
 
 - `ModuleWeb.desktop` provides lifecycle-scoped toolbar/canvas contributions and layout reservations. Desktop, overlays, cards and Requests use the same compiled-and-server-selected composition.

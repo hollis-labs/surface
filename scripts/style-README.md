@@ -60,3 +60,8 @@ those views passed. Existing clipping and scrollbar findings remain explicit in
 the rendered baseline; passing means no added debt, not zero existing defects.
 Screenshots show the 900px viewport; the measurement also examines laid-out content
 inside each scrollable gallery section.
+
+The independent examples consumer's fixtures are scanned by the same gate. Reusable module
+implementation debt is maintained by the collection. Removing legacy module copies removes
+only those files' baseline entries; landed `style-relocations.json` entries stay unchanged as
+historical proof, and cannot grant credit to new files.

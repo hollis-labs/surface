@@ -3,11 +3,11 @@ import test from "node:test"
 import { MENU_PINS, menuPins } from "./menuPins.ts"
 
 test("the menu offers only pinned views the app serves", () => {
-  // Studio mounts no usage, align or trackers module.
-  const served = new Set(["surface.gallery", "surface.workflows", "notes"])
+  // Extra app views do not become page-owned pins.
+  const served = new Set(["surface.gallery", "fixture.extra"])
   assert.deepEqual(
     menuPins((v) => served.has(v)).map((p) => p.view),
-    ["surface.gallery", "surface.workflows"],
+    ["surface.gallery"],
   )
 })
 

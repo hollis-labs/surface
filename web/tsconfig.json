@@ -22,10 +22,10 @@
       "@hollis-labs/surface-cards": ["../packages/cards/src/index.ts"],
       "@hollis-labs/surface-theme": ["../packages/theme/src/index.ts"],
       "@hollis-labs/surface-genui": ["../packages/genui/src/index.ts"],
-      "@surface/app": ["src/generated/demo.ts"],
+      "@surface/app": ["src/core-app.ts"],
       "@/*": ["src/*"]
     }
   },
-  "include": ["src", "../modules/*/web", "../packages/*/src"],
-  "exclude": ["../packages/*/src/*.test.ts", "src/**/*.test.ts", "../modules/*/web/*.test.ts"]
+  "include": ["src", "../packages/*/src"],
+  "exclude": ["../packages/*/src/*.test.ts", "src/**/*.test.ts"]
 }

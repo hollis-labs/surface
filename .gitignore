@@ -35,3 +35,6 @@ node_modules/
 
 # Built npm packages (packages/*/dist); published from a tag, never committed.
 /packages/*/dist/
+
+/web/dist/
+/examples/web/src/generated/surface-modules.css

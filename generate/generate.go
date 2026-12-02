@@ -44,7 +44,7 @@ type Module struct {
 	Import string
 	// Web is the module's page entry, or "" when the module has no views of its own. It is a
 	// path relative to the repository root (for example "modules/notes/web/index.tsx"), or a
-	// bare package specifier starting with "@" (for example "@surface/modules/notes"), which is
+	// bare package specifier starting with "@" (for example "@example/notes"), which is
 	// imported as it is.
 	Web string
 }

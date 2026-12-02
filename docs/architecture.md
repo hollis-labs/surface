@@ -28,7 +28,7 @@ main ─▶ app.Main ─▶ Substrate boot (config, logging, health, database, c
 | `core/internal/events`, `marks`, `storage` | The bus, the collaboration marks, SQLite open and migrate. |
 | `core/internal/api` | The HTTP API, the event stream, the MCP endpoint, the page. |
 | `core/internal/agent`, `slots`, `router`, `reflex` | The embedded agent and what shapes it ([agent.md](agent.md)). |
-| `modules/<id>/` | A module: Go, and its views under `web/`. |
+| `examples/` | Independent development integration consumer: full demo and reusable-module tests. |
 | `web/src/sdk` | `@hollis-labs/surface-page/sdk`: the page's side of the contract. `web/src/desk`: the desktop. `web/src/agent`: the agent panel. |
 | `app/` | The body of a generated main: Substrate boot, serve, and the client commands. |
 | `cmd/surface` | The generator's command: reads `surface.yaml`, resolves each module, and calls `generate`. |
@@ -38,7 +38,7 @@ main ─▶ app.Main ─▶ Substrate boot (config, logging, health, database, c
 
 A module imports `github.com/hollis-labs/surface/module` and nothing else of Surface but the helpers beside it:
 `module/tetherlink` (reaching Tether: Caster, Torque, mail, over MCP), `module/collab` (Caster's collab namespace as Basalisk keeps it, collab/v1: documents with revisions, conflicts and marks, so Desk and Basalisk share them) and the test helpers `module/moduletest` and `module/collab/collabtest`. Two things enforce it:
-the core is under `core/internal`, which Go will not let `modules/` import, and `module/seam_test.go` fails on
+the core is under `core/internal`, which Go will not let `modules/` import, and the collection/harness seam conformance fails on
 any other Surface import. What a module needs from the core it asks of its `Host`.
 
 A `Manifest` is plain data apart from its handlers, and a view names how it is drawn (`Render`): today a
@@ -53,8 +53,9 @@ The generator also accepts an empty module list for a core-only assembly. A modu
 web entry can be supplied explicitly; the page's Vite plugin maps scoped web specifiers to local
 directories or dependencies selected by the app's `go.mod` (`packages/page/README.md`). No particular
 module repository is required by that resolution contract. This is a build-composition foundation:
-the page still contains legacy module-specific workbenches and desktop integrations pending their
-move behind UI contribution contracts.
+optional module implementations live in manifold-modules and register through public UI
+contribution contracts. The full demo is an independent `examples/go.mod` consumer. Root
+SDK checks never import that collection.
 
 ## The desk is the server's
 

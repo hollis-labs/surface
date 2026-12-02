@@ -14,9 +14,9 @@ import { relocationCeiling } from "./style-relocations.mjs"
 
 export const baselinePath = "style-baseline.json"
 const sourcePath = (p) =>
-  /^(web\/src\/|modules\/[^/]+\/web\/|packages\/[^/]+\/src\/|registry\/ui\/)/.test(p) &&
+  /^(examples\/web\/src\/|web\/src\/|modules\/[^/]+\/web\/|packages\/[^/]+\/src\/|registry\/ui\/)/.test(p) &&
   /\.(tsx?|jsx?|css)$/.test(p) &&
-  !/^web\/src\/(components\/ui\/|generated\/)/.test(p) &&
+  !/^(?:examples\/)?web\/src\/(components\/ui\/|generated\/)/.test(p) &&
   !/\.(test|spec)\.[cm]?[jt]sx?$/.test(p)
 const modulePath = (p) => /^(modules\/[^/]+\/web\/|web\/src\/desk\/)/.test(p)
 const fixedColor =

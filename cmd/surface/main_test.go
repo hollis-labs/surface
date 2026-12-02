@@ -180,3 +180,42 @@ func TestLoadPreservesExplicitWebWithInferredGoImport(t *testing.T) {
 		t.Fatalf("inference replaced an explicit source: %+v", got)
 	}
 }
+
+func TestLoadUsesNearestModuleAndRejectsImplicitSharedSource(t *testing.T) {
+	root, _ := repo(t, ".")
+	nested := filepath.Join(root, "examples")
+	if err := os.MkdirAll(nested, 0o750); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(nested, "go.mod"), []byte("module example.com/consumer\n\ngo 1.26\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	manifest := filepath.Join(nested, "surface.yaml")
+	// A module in the enclosing repository must not become this consumer's module.
+	if err := os.WriteFile(manifest, []byte("app: consumer\nmodules: [start]\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := load(manifest); err == nil || !strings.Contains(err.Error(), "declare its import and web source explicitly") {
+		t.Fatalf("missing app-local source: %v", err)
+	}
+	if err := os.WriteFile(manifest, []byte("app: consumer\nmodules:\n  - id: start\n    import: example.com/collection/start\n    web: '@example/start'\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	a, err := load(manifest)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if a.root != nested || a.rel != "." {
+		t.Fatalf("wrong consumer root: %s / %s", a.root, a.rel)
+	}
+	if err = gen.Generate(context.Background(), a.root, a.dir, a.spec(), gen.Options{SkipSubstrate: true}); err != nil {
+		t.Fatal(err)
+	}
+	src, err := os.ReadFile(filepath.Join(nested, "main.go")) //nolint:gosec // test fixture
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := webuiImport(t, string(src)); got != "example.com/consumer/webui" {
+		t.Fatalf("webui import %s", got)
+	}
+}

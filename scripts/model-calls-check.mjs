@@ -23,8 +23,8 @@ function* goFiles(dir) {
   }
 }
 
-export function check(root) {
-  const allow = new Set(parseAllowlist(readFileSync(join(root, "docs/model-calls.md"), "utf8")))
+export function check(root, allowlistFile = join(root, "docs/model-calls.md")) {
+  const allow = new Set(parseAllowlist(readFileSync(allowlistFile, "utf8")))
   const problems = []
   const seen = new Set()
   for (const f of goFiles(root)) {

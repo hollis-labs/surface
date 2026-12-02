@@ -3,8 +3,6 @@ module github.com/hollis-labs/surface
 go 1.26.11
 
 require (
-	github.com/coder/websocket v1.8.15
-	github.com/creack/pty v1.1.24
 	github.com/hollis-labs/libs/agent/agentdir v0.6.0
 	github.com/hollis-labs/libs/agent/chat v0.4.0
 	github.com/hollis-labs/libs/agent/core v0.5.0
@@ -12,14 +10,10 @@ require (
 	github.com/hollis-labs/libs/agent/steer v0.2.0
 	github.com/hollis-labs/libs/core/util v0.11.1
 	github.com/hollis-labs/libs/llm/core v0.5.0
-	github.com/hollis-labs/libs/security/redact v0.2.0
 	github.com/hollis-labs/libs/ui/ui-go v0.5.0
 	github.com/hollis-labs/nanite v0.21.0
 	github.com/hollis-labs/substrate v0.1.1-0.20261201061028-6f985c952f12
 	github.com/spf13/cobra v1.10.2
-	github.com/tdewolff/parse/v2 v2.25.0
-	golang.org/x/net v0.62.0
-	golang.org/x/sys v0.49.0
 	gopkg.in/yaml.v3 v3.0.1
 	modernc.org/sqlite v1.60.1
 )
@@ -54,6 +48,7 @@ require (
 	github.com/hollis-labs/libs/mesh/core v0.11.0 // indirect
 	github.com/hollis-labs/libs/security/auth v0.4.0 // indirect
 	github.com/hollis-labs/libs/security/policy v0.1.0 // indirect
+	github.com/hollis-labs/libs/security/redact v0.2.0 // indirect
 	github.com/hollis-labs/libs/security/secrets v0.1.0 // indirect
 	github.com/inconshreveable/mousetrap v1.1.0 // indirect
 	github.com/invopop/jsonschema v0.14.0 // indirect
@@ -103,8 +98,10 @@ require (
 	go.uber.org/multierr v1.11.0 // indirect
 	go.yaml.in/yaml/v4 v4.0.0-rc.2 // indirect
 	golang.org/x/crypto v0.58.0 // indirect
+	golang.org/x/net v0.62.0 // indirect
 	golang.org/x/oauth2 v0.36.0 // indirect
 	golang.org/x/sync v0.25.0 // indirect
+	golang.org/x/sys v0.49.0 // indirect
 	golang.org/x/term v0.47.0 // indirect
 	golang.org/x/text v0.44.0 // indirect
 	golang.org/x/time v0.15.0 // indirect

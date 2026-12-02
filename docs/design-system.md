@@ -66,8 +66,10 @@ Use `Identifier` or `type-identifier` (`--type-mono`) strictly for IDs, paths, c
 
 Every module view MUST assemble its chrome exclusively from these shared primitives. **Zero raw `<header>`, `<aside>`, or `<footer>` elements in module views.**
 
-### A. Single-Line Window Header (`ViewHeader compact`)
-- Height & breathing room: `min-h-11 pt-2 pb-2.5 px-3` with `border-b border-border`. In full-frame single-window mode, `window-manager.css` absorbs the top 12px notch strip identically on `ViewHeader`, `SidebarHeader`, and `SidebarPeekHeader` so horizontal hairlines stay unbroken across panes.
+### A. Desk Top Bar, Window Frame & Single-Line Window Header (`AppFrame`, `WindowManager`, `ViewHeader compact`)
+- **Desk top bar (`AppFrame`):** Sits directly on `bg-desk` with **no bottom border** and sans `type-chrome` font (`h-9 pt-0.5 pb-1 px-2`). Active tabs carry a quiet `1px solid var(--primary)` bottom border with square bottom corners and explicit bottom breathing room inside the bar so the underline never touches the window frame below.
+- **Window frame (`WindowManager`):** Sits on `bg-background` with `1px border-border` and `rounded-lg` (`8px`), inset `6px` (`--window-gap: 6px`) around the desk (`top: 2px` beneath the top bar).
+- **Window header (`ViewHeader compact`):** Height & breathing room `min-h-10 pt-1.5 pb-2 px-3` with `border-b border-border`. In full-frame single-window mode, `window-manager.css` absorbs the top 12px notch strip identically on `ViewHeader`, `SidebarHeader`, and `SidebarPeekHeader` so horizontal hairlines stay unbroken across panes.
 - Exact slot order (G2): `leading` (`SidebarToggle` / Back) → `title` (15px, or `breadcrumbs`) → `summary` (11px muted inline) → `viewSwitch` (`ToggleGroup`) → `children` (filters, quiet meta, `size="sm"` controls) → `primaryAction` (1 inverse fill) → automatic vertical hairline `|` → `trailing` icon buttons / `⋯` menu.
 
 ```tsx
@@ -107,16 +109,18 @@ Every module view MUST assemble its chrome exclusively from these shared primiti
 - Card actions use `variant="outline"`; only the selected card's primary action takes the filled primary button (G14).
 
 ### E. Floating Overlays (`OverlayRegion` + `OverlayPanel`)
-- Wrap the pane body in `<OverlayRegion>`.
+- Wrap **only the scrollable body** (e.g., `<Thread>` in Chat, never the bottom dock or composer) in `<OverlayRegion>` so a floating panel is physically contained inside the body area and can **never** overlap a bottom dock or input box at any viewport width.
+- On wide panes (`@4xl`), reserve right padding on the scrollable body (`pr-[424px]`) while the panel is open so reading lines do not run behind it (G15).
 - Render non-modal contextual detail (Activity timeline, Usage details, Cite previews) inside `<OverlayPanel><OverlayPanelContent side="right" width="md">` — content-height, `inset-3`, `bg-popover`, `border-border-raised`, `shadow-surface-overlay`, no scrim (becomes a bottom sheet `<480px`).
 
 ### F. Timelines (`Timeline`, `TimelineGroup`, `TimelineItem`)
 - Always use `Timeline` for activity streams, histories, and trails. Dots/icons and the 1px vertical spine render inside a single centered flex column (`timeline-node`), guaranteeing exact alignment at every zoom/DPR. Pass `active` on the newest item for a solid foreground pin.
 
-### G. Chat & Streaming Surfaces (`Conversation`, `Message`, `PromptInput`)
-- Full-width stream (G6); paragraphs cap at `72ch` (`--reading-measure`), while code wells and `StreamStub`s span the pane width.
-- Owner turns stay left-aligned on `bg-muted` with a 1px `--primary` left border (`<Message from="user">`) and `<MessageHeader who="You" />` inside.
-- Dock (`ActivityLine` + borderless queued rows + `<PromptInput submitAction={<PromptInputSubmit ... />}>`) shares the stream column with **no separate top border frame**; primary `Send`/`Queue` button (`h-8`, inverse fill) sits beside the bordered `bg-control` textarea container.
+### G. Chat, Markdown & Composer (`Conversation`, `Message`, `Markdown`, `PromptInput`)
+- Full-width stream (G6) anchored at the bottom (`mt-auto` on `ConversationContent`); paragraphs cap at `72ch` (`--reading-measure`), while code wells and `StreamStub`s span the pane width.
+- Owner turns stay left-aligned on `bg-muted` with a 1px `--primary` left border (`<Message from="user">`) and `<MessageHeader who="You" />` inside. Assistant turns use `variant="flat"` directly on `bg-background`.
+- **Markdown (`Markdown`):** Fenced code blocks render as borderless recessed `--well` blocks (`bg-well rounded-md px-2.5 py-2 type-chrome type-identifier`) with a quiet hover copy button — no framed language header bars. Inline code uses neutral `bg-muted` (never cyan/chart colors), headings/emphasis stay in neutral foreground, and links use `var(--link)`.
+- **Dock & Composer (`PromptInput`):** Activity line, borderless queued rows, and `<PromptInput>` share the stream column with **no separate top border frame** and sit **below** `<OverlayRegion>`. `<PromptInput>` is a single bordered `bg-control` container with **no external submit or queue button**; submit uses `<PromptInputSubmit>` (return icon `↵`, or stop square while streaming with an empty draft) inside `<PromptInputFooter>` on the right, with a compact `queueCount` badge (`bg-attention`) on the return icon whenever messages queue behind active work.
 
 ---
 
@@ -134,4 +138,24 @@ Before marking a module migration complete, confirm every item:
    node <surface>/examples/run.mjs typecheck --collection-dir <manifold-modules>
    go test ./modules/<id>/...
    ```
-5. **Visual check before sign-off:** Inspect populated screenshots at **1280×800 Dark**, **1280×800 Light**, and **390×844 Dark** (checking full-frame header alignment, scroll overflow with 15+ items, narrow folding, and empty/error states).
+5. **Populated side-by-side visual diff (Section 5 below):** Complete BEFORE deploying to a preview instance or asking for review.
+
+---
+
+## 5. Populated Side-by-Side Visual-Diff Process (Mandatory)
+
+Never verify a view on an empty state, error screen (`503 Service Unavailable`), or unpopulated fixture, and never rely on code inspection alone to claim parity with a reference mock.
+
+1. **Lock the reference shots first:** Identify the target pilot example's desktop dark, desktop light, and mobile (`390px`) reference PNGs (e.g., `01-agent-chat/shots/{p2-desktop.png,p2-desktop-light.png,p2-mobile.png}`) plus any approved overrides documented in Section 3 (such as the composer's inline return-icon submit with queue badge).
+2. **Run a populated capture against the built app:**
+   - Rebuild the local demo binary (`node examples/run.mjs build --collection-dir <manifold-modules>`) after every `surface` or module edit.
+   - If the module depends on an external backend (e.g., Chat seat host / SSE stream, Ops store, Usage telemetry), seed real test fixtures or intercept the module's `/api/m/<id>/...` routes in headless Chromium with a **realistic, fully populated dataset matching the reference mock** (including multi-line exceptions, expanded sub-trees, markdown code wells, active overlays, queued items, and long scrolling lists).
+   - Capture **three viewports**: `1280×800` Dark, `1280×800` Light, and `390×844` Dark.
+3. **Inspect side-by-side pixel-level gaps:** Open each captured PNG alongside its reference PNG and verify every layer in order:
+   - **Outer shell:** Desk ground (`bg-desk`), borderless top bar + bottom padding under active tab underline, `6px` window gap, window border & radius.
+   - **Header & Sidebar:** Single-line height (`40px`), hairline continuity across panes, quiet meta text (no stray bordered chips), balanced padding.
+   - **Body / Stream / Cards:** Ground/card/well contrast steps, border thickness/color, typography sizes/weights, 2-line exception rows, markdown well formatting, zero clipping or overlap under scroll.
+   - **Overlays & Dock / Footer:** `OverlayPanel` strictly contained inside body `<OverlayRegion>` (zero overlap with dock/composer/footer), wide-pane reading gutter preserved, pinned `FootLine` / composer alignment.
+   - **Light mode & Narrow (`390px`):** Explicit `.light` surfaces (desk, window, card, popover, well all invert cleanly), header folding, overlay drawer/bottom-sheet behavior, zero horizontal overflow.
+4. **Fix at the system layer first:** Whenever a gap stems from a shared primitive or theme token (`AppFrame`, `WindowManager`, `ViewHeader`, `Sidebar`, `Markdown`, `Card`, `OverlayPanel`, `PromptInput`), fix it in `hollis-labs/surface/registry/`, run `node scripts/ui.mjs build && node scripts/ui.mjs sync && node scripts/ui.mjs verify`, rebuild, and re-run the populated capture until the side-by-side diff is genuinely clean.
+5. **Deploy only after green visual diff:** Only once static checks and populated visual diffs pass should the build be cross-compiled and deployed for human review.

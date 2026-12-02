@@ -106,3 +106,10 @@ export {
 } from "./sidebar"
 export * from "./types"
 export { isOwnerTyping } from "./typing"
+export {
+  listStartWidgets,
+  registerStartWidget,
+  type StartWidgetDef,
+  type StartWidgetProps,
+  useStartWidgets,
+} from "./widgets"

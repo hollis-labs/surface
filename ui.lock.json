@@ -409,7 +409,7 @@
     },
     "widget": {
       "files": {
-        "web/src/components/ui/widget.tsx": "47f065b4bd1fe860acafa2139aa01dd05b25d1099f41cd8333ee7284608e2fdd"
+        "web/src/components/ui/widget.tsx": "4859ad99a6e2a5f3ccfa96eccb13d435bf4057769a3e729394ea25e01646d064"
       }
     },
     "window-manager": {

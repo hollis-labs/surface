@@ -45,19 +45,21 @@ function WidgetBoard({
   columns?: "auto" | 1 | 2 | 3
 }) {
   return (
-    <div
-      data-slot="widget-board"
-      data-columns={String(columns)}
-      className={cn(
-        "@container grid w-full gap-3",
-        columns === "auto" && "grid-cols-1 @xl:grid-cols-2 @4xl:grid-cols-3",
-        columns === 1 && "grid-cols-1",
-        columns === 2 && "grid-cols-1 @lg:grid-cols-2",
-        columns === 3 && "grid-cols-1 @lg:grid-cols-2 @3xl:grid-cols-3",
-        className,
-      )}
-      {...props}
-    />
+    <div className="@container w-full">
+      <div
+        data-slot="widget-board"
+        data-columns={String(columns)}
+        className={cn(
+          "grid w-full gap-3",
+          columns === "auto" && "grid-cols-1 @xl:grid-cols-2 @4xl:grid-cols-3",
+          columns === 1 && "grid-cols-1",
+          columns === 2 && "grid-cols-1 @lg:grid-cols-2",
+          columns === 3 && "grid-cols-1 @lg:grid-cols-2 @3xl:grid-cols-3",
+          className,
+        )}
+        {...props}
+      />
+    </div>
   )
 }
 
@@ -166,8 +168,8 @@ function WidgetStatus({
       data-tone={tone}
       className={cn("flex min-h-14 flex-col items-start justify-center gap-2 py-1", className)}
     >
-      <div className="flex items-center gap-2 type-body text-muted-foreground">
-        <Badge bare size="xs" tone={tone} aria-hidden="true" />
+      <div className="flex items-start gap-2 type-body text-muted-foreground">
+        <Badge bare size="xs" tone={tone} aria-hidden="true" className="mt-1.5" />
         <span>{message}</span>
       </div>
       {actionLabel && onAction && (
@@ -184,18 +186,24 @@ function WidgetBody({
   emptyMessage = "Nothing waiting here.",
   emptyActionLabel,
   onEmptyAction,
+  emptySlot,
   errorMessage = "Could not load this widget.",
   retryLabel = "Retry",
   onRetry,
+  errorSlot,
   className,
   children,
 }: {
   emptyMessage?: React.ReactNode
   emptyActionLabel?: string
   onEmptyAction?: () => void
+  /** Custom empty-state content; defaults to WidgetStatus with emptyMessage. */
+  emptySlot?: React.ReactNode
   errorMessage?: React.ReactNode
   retryLabel?: string
   onRetry?: () => void
+  /** Custom error-state content; defaults to WidgetStatus with errorMessage. */
+  errorSlot?: React.ReactNode
   className?: string
   children?: React.ReactNode
 }) {
@@ -215,7 +223,7 @@ function WidgetBody({
             ))}
           </div>
         ) : state === "empty" ? (
-          children ?? (
+          emptySlot ?? (
             <WidgetStatus
               tone="neutral"
               message={emptyMessage}
@@ -224,7 +232,7 @@ function WidgetBody({
             />
           )
         ) : state === "error" ? (
-          children ?? (
+          errorSlot ?? (
             <WidgetStatus
               tone="destructive"
               message={errorMessage}

@@ -6,9 +6,8 @@ Rules for how a view is built (the registry, type roles, tokens, checks) are in 
 
 ## Status
 
-This is the direction set on 30 November 2026. It replaces the earlier "Linux rice / Evolved Blade Runner" guide. The theme foundation (Surface Dark and Surface Light with graphite accent, Dark/Light/Match system picker, sans chrome, 8/6/5 corners, thin focus line on text fields, quiet neutral window frames, and the `--well`, `--placeholder`, and `--border-raised` roles) and core registry primitives (`OverlayPanel`, `OverlayRegion`, `Sidebar`, `FootLine`, `ArrivalMarker`, `Widget`, `WindowControls`, and full-frame single-tiled windows) are landed; the following remain to be built:
+This is the direction set on 30 November 2026. It replaces the earlier "Linux rice / Evolved Blade Runner" guide. The theme foundation (Surface Dark and Surface Light with graphite accent, Dark/Light/Match system picker, sans chrome, 8/6/5 corners, thin focus line on text fields, quiet neutral window frames, and the `--well`, `--placeholder`, and `--border-raised` roles), core registry primitives (`OverlayPanel`, `OverlayRegion`, `Sidebar`, `FootLine`, `ArrivalMarker`, `Widget`, `WindowControls`, `InlineEdit`, `RecordHeader`, `Timeline`, and full-frame single-tiled windows), and the core Start board are landed; the following remain to be built:
 
-- the Start board;
 - section 12, content not forms: the views that manage things were built as forms and have not been redone.
 
 Until a part lands, build with what the registry has and do not hand-make the missing part in a module. `CHANGELOG.md` records each piece as it ships; delete its line here when it does.

@@ -22,7 +22,6 @@ import {
 } from "@/components/ui/dropdown-menu"
 import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyTitle } from "@/components/ui/empty"
 import { IconButton } from "@/components/ui/icon-button"
-import { Kbd } from "@/components/ui/kbd"
 import { type WindowInfo, WindowManager, type WindowTree } from "@/components/ui/window-manager"
 import { WindowScope } from "@/components/ui/window-scope"
 import { AdeAttention, AdeGuide } from "../ade/Overlay"
@@ -60,6 +59,7 @@ import { ObjectActionToastHost } from "./ObjectActionsMenu"
 import { openingLinkOnBoot } from "./openLink"
 import { Palette } from "./Palette"
 import { projectActiveModuleTree } from "./project"
+import { StartBoard } from "./StartBoard"
 import {
   act,
   app,
@@ -568,17 +568,7 @@ export function Desktop({ modules }: DesktopProps) {
               focus={state.focus}
               onArrange={arrange}
               onClose={(id) => void closeWindow(id)}
-              empty={
-                <Empty className="size-full">
-                  <EmptyHeader>
-                    <EmptyTitle>{manifest.title}</EmptyTitle>
-                    <EmptyDescription>
-                      Open something from the menu, press <Kbd size="xs">{showKeys("cmd+k")}</Kbd> for the palette, or
-                      ask the agent.
-                    </EmptyDescription>
-                  </EmptyHeader>
-                </Empty>
-              }
+              empty={<StartBoard desk={desk} onOpenPalette={() => setPalette(true)} embedded />}
             >
               {(id) => <WindowBody id={id} modules={modules} />}
             </WindowManager>

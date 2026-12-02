@@ -39,6 +39,7 @@ import {
 } from "./navGroups"
 import { ObjectActionsMenu } from "./ObjectActionsMenu"
 import { RequestsWindow } from "./RequestsWindow"
+import { StartBoard } from "./StartBoard"
 import { app, deleteLayout, deskState, type LayoutDef, listLayouts, loadLayout, saveLayout } from "./store"
 
 type SettingsSectionId = "appearance" | "workspace" | "navigation" | "agent" | "connections" | "modules"
@@ -1158,6 +1159,7 @@ function MarkCard({ mark }: { mark: Mark }) {
 
 export const coreWeb: ModuleWeb = {
   views: {
+    "surface/start": StartBoard,
     "surface/settings": Settings,
     "surface/layouts": Layouts,
     "surface/marks": Marks,

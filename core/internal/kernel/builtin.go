@@ -42,6 +42,7 @@ var coreSettings = []module.Setting{
 
 // coreViews are the core's own windows. Their bodies are in the page's core (web/src/desk).
 var coreViews = []module.View{
+	{ID: "surface.start", Title: "Start", Icon: "layout-grid", Width: 980, Height: 700, Menu: true, Render: module.Component("surface/start")},
 	{ID: "surface.settings", Title: "Settings", Icon: "settings", Width: 640, Height: 620, Menu: true, Render: module.Component("surface/settings")},
 	{ID: "surface.layouts", Title: "Layouts", Icon: "layout-dashboard", Width: 520, Height: 560, Menu: true, Render: module.Component("surface/layouts")},
 	{ID: "surface.marks", Title: "Marks", Icon: "message-square-quote", Width: 480, Height: 600, Menu: true, Render: module.Component("surface/marks")},

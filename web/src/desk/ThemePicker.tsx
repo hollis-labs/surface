@@ -1,9 +1,9 @@
 /**
- * The bar's theme picker: one icon, beside the menu. The palette and the type style are the app's live settings
- * (surface.palette, surface.type): choosing one here redraws the whole app at once, and it is
- * remembered for the app.
+ * The bar's theme picker: one icon, beside the menu. Offers Surface Dark, Surface Light, or
+ * Match system (plus the mono-everywhere type preference). The 13 legacy palettes stay available
+ * in @hollis-labs/surface-theme and continue to render if explicitly set in settings.
  */
-import { DEFAULT_PALETTE, PALETTES, paletteById, type TypeStyle } from "@hollis-labs/surface-theme"
+import { DEFAULT_PALETTE, paletteById, SURFACE_DARK, SURFACE_LIGHT, type TypeStyle } from "@hollis-labs/surface-theme"
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -19,47 +19,48 @@ import { Icon, useSetting } from "../sdk"
 import { setSetting } from "../sdk/runtime"
 import { BarTip } from "./BarButton"
 
-/** A few of a palette's colours, as dots, by role. */
-function Dots({ colors }: { colors: Record<string, string> }) {
-  return (
-    <span className="flex shrink-0 items-center gap-0.5" aria-hidden>
-      {Object.entries(colors).map(([role, c]) => (
-        <span key={role} className="size-2 rounded-full" style={{ background: c }} />
-      ))}
-    </span>
-  )
-}
+const THEME_OPTIONS = [
+  { id: SURFACE_DARK.id, label: "Dark" },
+  { id: SURFACE_LIGHT.id, label: "Light" },
+  { id: "system", label: "Match system" },
+] as const
 
 export function ThemePicker() {
   const id = (useSetting<string>("surface.palette") ?? DEFAULT_PALETTE.id) as string
   const type = ((useSetting<string>("surface.type") ?? "mixed") === "mono" ? "mono" : "mixed") as TypeStyle
-  const palette = paletteById(id) ?? DEFAULT_PALETTE
+  const activeLabel =
+    id === "system"
+      ? "Match system"
+      : id === SURFACE_DARK.id || id === "dark"
+        ? "Dark"
+        : id === SURFACE_LIGHT.id || id === "light"
+          ? "Light"
+          : (paletteById(id)?.name ?? DEFAULT_PALETTE.name)
+  const radioValue =
+    id === "dark" ? SURFACE_DARK.id : id === "light" ? SURFACE_LIGHT.id : id === "system" ? "system" : id
   const set = (key: string, value: string) => void setSetting(key, value).catch(() => {})
   return (
     <DropdownMenu>
-      <BarTip label={`Theme: ${palette.name}`}>
+      <BarTip label={`Theme: ${activeLabel}`}>
         <DropdownMenuTrigger
           render={
             <IconButton
               variant="chrome-icon"
               size="icon-xs"
-              className="min-w-6 "
-              label={`Theme: ${palette.name}. Change the palette or the type.`}
+              className="min-w-6"
+              label={`Theme: ${activeLabel}. Change the theme or the type.`}
               icon={<Icon name="palette" size={14} />}
             />
           }
         />
       </BarTip>
-      <DropdownMenuContent align="start" className="min-w-60">
+      <DropdownMenuContent align="start" className="min-w-52">
         <DropdownMenuGroup>
-          <DropdownMenuLabel>Palette</DropdownMenuLabel>
-          <DropdownMenuRadioGroup value={palette.id} onValueChange={(v) => set("surface.palette", String(v))}>
-            {PALETTES.map((p) => (
-              <DropdownMenuRadioItem key={p.id} value={p.id}>
-                <Dots
-                  colors={{ background: p.background, accent: p.accent, accent2: p.accent2 ?? p.cyan, red: p.red }}
-                />
-                <span>{p.name}</span>
+          <DropdownMenuLabel>Theme</DropdownMenuLabel>
+          <DropdownMenuRadioGroup value={radioValue} onValueChange={(v) => set("surface.palette", String(v))}>
+            {THEME_OPTIONS.map((opt) => (
+              <DropdownMenuRadioItem key={opt.id} value={opt.id}>
+                <span>{opt.label}</span>
               </DropdownMenuRadioItem>
             ))}
           </DropdownMenuRadioGroup>
@@ -68,7 +69,7 @@ export function ThemePicker() {
         <DropdownMenuGroup>
           <DropdownMenuLabel>Type</DropdownMenuLabel>
           <DropdownMenuRadioGroup value={type} onValueChange={(v) => set("surface.type", String(v))}>
-            <DropdownMenuRadioItem value="mixed">Mixed (mono chrome)</DropdownMenuRadioItem>
+            <DropdownMenuRadioItem value="mixed">Default (sans chrome)</DropdownMenuRadioItem>
             <DropdownMenuRadioItem value="mono">Mono everywhere</DropdownMenuRadioItem>
           </DropdownMenuRadioGroup>
         </DropdownMenuGroup>

@@ -4,7 +4,7 @@
  * `make ui-shots` photographs each section in dark and light. Nothing here calls the server.
  */
 import type { ViewProps } from "@hollis-labs/surface-page/sdk"
-import { PALETTES, type Palette, type TypeStyle } from "@hollis-labs/surface-theme"
+import { PALETTES, type Palette, SURFACE_LIGHT, type TypeStyle } from "@hollis-labs/surface-theme"
 import { useLayoutEffect, useMemo, useRef, useState } from "react"
 import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "@/components/ui/empty"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
@@ -127,11 +127,14 @@ export function GalleryTabs({
   const [section, setSection] = useState<string>(
     first && tabs.some((s) => s.id === first) ? first : draft ? "draft" : "cards",
   )
-  // The palette and type style the gallery is drawn in: from the URL (?palette=, ?type=), else as last
-  // chosen in this browser, else the default. The page around it keeps its own.
-  const [palette, setPalette] = useState<Palette>(
-    () => galleryPaletteById(remembered("palette") ?? "") ?? (PALETTES[0] as Palette),
-  )
+  // The palette and type style the gallery is drawn in: from the URL (?palette=, ?theme=, ?type=),
+  // else as last chosen in this browser, else the default. The page around it keeps its own.
+  const [palette, setPalette] = useState<Palette>(() => {
+    const picked = galleryPaletteById(remembered("palette") ?? "")
+    if (picked) return picked
+    if (new URLSearchParams(window.location.search).get("theme") === "light") return SURFACE_LIGHT
+    return PALETTES[0] as Palette
+  })
   const [type, setType] = useState<TypeStyle>(() => (remembered("type") === "mono" ? "mono" : "mixed"))
   const choice = useMemo(
     () => ({
@@ -193,8 +196,8 @@ export function GalleryTabs({
                 value={[type]}
                 onValueChange={(v: string[]) => v[0] && choice.setType(v[0] as TypeStyle)}
               >
-                <ToggleGroupItem value="mixed" aria-label="Mono chrome, sans body">
-                  Mixed
+                <ToggleGroupItem value="mixed" aria-label="Sans chrome, mono identifiers">
+                  Default
                 </ToggleGroupItem>
                 <ToggleGroupItem value="mono" aria-label="Mono everywhere">
                   Mono

@@ -15,9 +15,9 @@ import (
 
 // coreSettings are the core's own live settings.
 var coreSettings = []module.Setting{
-	{Key: "theme", Title: "Theme", About: "How the desk is drawn.", Type: module.SettingEnum, Default: "dark", Options: []string{"dark", "light"}},
-	{Key: "palette", Title: "Palette", About: "The colors the desk is drawn in: a palette id from @hollis-labs/surface-theme (blade-runner, aura, tokyo-night, ...). Chosen from the bar.", Type: module.SettingString, Default: "blade-runner"},
-	{Key: "type", Title: "Type", About: "Mono chrome over a sans body (mixed), or mono everywhere (mono).", Type: module.SettingEnum, Default: "mixed", Options: []string{"mixed", "mono"}},
+	{Key: "theme", Title: "Theme", About: "How the desk is drawn.", Type: module.SettingEnum, Default: "dark", Options: []string{"dark", "light", "system"}},
+	{Key: "palette", Title: "Palette", About: "The theme the desk is drawn in: surface-dark, surface-light, system (match OS), or a legacy palette id from @hollis-labs/surface-theme. Chosen from the bar.", Type: module.SettingString, Default: "surface-dark"},
+	{Key: "type", Title: "Type", About: "Sans chrome and body with mono identifiers and figures (mixed), or mono everywhere (mono).", Type: module.SettingEnum, Default: "mixed", Options: []string{"mixed", "mono"}},
 	{Key: "gap", Title: "Window gap", About: "Space between tiled windows, in pixels.", Type: module.SettingInt, Default: 10},
 	{Key: "agent_panel_width", Title: "Agent panel width", About: "Width of the agent panel, in pixels.", Type: module.SettingInt, Default: 420},
 	{Key: "top_bar", Title: "Top bar", About: "show: the bar is always there. auto: it stays out of sight and slides in when the pointer reaches the top edge. hide: it stays out of sight until you bring it back. A hidden bar gives the windows its row. The shortcut ctrl+alt+h switches between shown and hidden.", Type: module.SettingEnum, Default: "show", Options: []string{"show", "auto", "hide"}},

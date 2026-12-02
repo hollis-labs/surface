@@ -15,15 +15,15 @@ export interface ContrastResult {
 
 /** The derived colours the check looks at, as surface.css derives them. */
 export function derived(p: Palette) {
-  const card = mix(p.background, p.foreground, 0.045)
+  const card = p.card ?? mix(p.background, p.foreground, 0.055)
+  const mutedRatio = p.mode === "light" ? 0.34 : 0.3
   return {
     background: p.background,
     card,
-    muted: mix(p.background, p.foreground, 0.1),
-    mutedForeground: mix(p.foreground, p.background, 0.28),
-    primary: p.accent,
-    // Button text is the background colour: the rice look, a dark label on a bright accent.
-    primaryForeground: p.background,
+    muted: mix(p.background, p.foreground, p.mode === "light" ? 0.045 : 0.075),
+    mutedForeground: mix(p.foreground, p.background, mutedRatio),
+    primary: p.primaryFill ?? p.accent,
+    primaryForeground: p.primaryFillForeground ?? p.background,
   }
 }
 

@@ -4,7 +4,7 @@
  * Window state comes from the server (./store); this file draws it and turns what the
  * owner does into actions.
  */
-import { applyPalette, DEFAULT_PALETTE, paletteById } from "@hollis-labs/surface-theme"
+import { applyPalette, DEFAULT_PALETTE, resolveThemePalette } from "@hollis-labs/surface-theme"
 import { Component, type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { AppFrame } from "@/components/ui/app-frame"
 import { Badge } from "@/components/ui/badge"
@@ -154,9 +154,17 @@ export function Desktop({ modules }: DesktopProps) {
   }, [])
 
   // The palette and the type style are live settings: changing one redraws the desk at once, with no
-  // reload. The palette also says dark or light.
+  // reload. "system" tracks prefers-color-scheme between Surface Dark and Surface Light.
   useEffect(() => {
-    applyPalette(paletteById(paletteId) ?? DEFAULT_PALETTE, document.documentElement, typeStyle)
+    const mq =
+      typeof window !== "undefined" && window.matchMedia ? window.matchMedia("(prefers-color-scheme: dark)") : null
+    const apply = () => {
+      applyPalette(resolveThemePalette(paletteId, mq ? mq.matches : true), document.documentElement, typeStyle)
+    }
+    apply()
+    if (paletteId !== "system" || !mq) return
+    mq.addEventListener("change", apply)
+    return () => mq.removeEventListener("change", apply)
   }, [paletteId, typeStyle])
 
   useEffect(() => {

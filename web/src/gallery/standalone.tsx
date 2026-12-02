@@ -66,6 +66,8 @@ if (params.has("specimen")) {
   mountSpecimen(root)
 } else {
   document.documentElement.classList.toggle("dark", theme === "dark")
+  document.documentElement.classList.toggle("light", theme === "light")
+  document.documentElement.dataset.theme = theme
   createRoot(root).render(
     <StrictMode>
       <Standalone />

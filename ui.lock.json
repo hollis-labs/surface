@@ -39,7 +39,7 @@
     },
     "button": {
       "files": {
-        "web/src/components/ui/button.tsx": "67e26f0d71eaf4fcb336952308439c595381cc183104cc7023c98bea633ce7db"
+        "web/src/components/ui/button.tsx": "66f6c00c39caf72a6d6ac6711aaa6adce2b866e26b6ca3649ec0051bb955e0db"
       }
     },
     "card": {
@@ -119,7 +119,7 @@
     },
     "command": {
       "files": {
-        "web/src/components/ui/command.tsx": "af2d0798e1b188b930eae4a29f65bdf36ce73d370aa83c93c1f10622638fc9eb"
+        "web/src/components/ui/command.tsx": "a48de89902c3285329a61a1491014ac2ee9be6157bef0261e2036898e49da713"
       }
     },
     "context-menu": {
@@ -134,7 +134,7 @@
     },
     "dialog": {
       "files": {
-        "web/src/components/ui/dialog.tsx": "2aaa530d966cc4f106d5fbea2ef6ca00ac0f46a1d115ade41eceaf4c33f267ff"
+        "web/src/components/ui/dialog.tsx": "f47f5b111f0c0a99ed1f1c21f2377eb97ebd53e5a38ec23ec4cafb5b1a3b2e78"
       }
     },
     "diff-view": {
@@ -156,7 +156,7 @@
     },
     "dropdown-menu": {
       "files": {
-        "web/src/components/ui/dropdown-menu.tsx": "f668adda9ce782b025ba002a61b90d92297b52c05705a3f59b7ffd9aede092f2"
+        "web/src/components/ui/dropdown-menu.tsx": "664f42d313f0942e3684f5a0bbef786ad4da18cdbe910476915e4207d9deae3a"
       }
     },
     "empty": {
@@ -181,7 +181,7 @@
     },
     "hover-card": {
       "files": {
-        "web/src/components/ui/hover-card.tsx": "4f5fd78864c2181bf3e38284cb0ad5a22144ac60ae2be22f5f851c8f78653d72"
+        "web/src/components/ui/hover-card.tsx": "41b06aa194cdc57f43f4304e2459a358fa4f5bfd036f8662cb19c5324808fe40"
       }
     },
     "icon-button": {
@@ -196,17 +196,17 @@
     },
     "input": {
       "files": {
-        "web/src/components/ui/input.tsx": "0ffe8571cc0baffc343c3ba4ffacec4c2c71891054d15e2e98e7f461299a66d2"
+        "web/src/components/ui/input.tsx": "e767e2c63879ab4e07ddf02f6cf26e3a1c3e91a74b722893c83b800d1022d738"
       }
     },
     "input-group": {
       "files": {
-        "web/src/components/ui/input-group.tsx": "3ad40b77dde8a1f72e0aa50575d34b175a3761e0d8e595d5341a4a2c1777c868"
+        "web/src/components/ui/input-group.tsx": "c2150821e5ba73e098395b6461b8a729b7100df7f58f8d88642c50af787d1b70"
       }
     },
     "item": {
       "files": {
-        "web/src/components/ui/item.tsx": "717ff5db5f7de5f5e98d27cdfeb9e7b43d67c8cc13f4e8e4a6a1800ee0e83aff"
+        "web/src/components/ui/item.tsx": "c8f10638defe595e735cfe13dd845f6dce5a344ced658467c400a1931cbf07c8"
       }
     },
     "kbd": {
@@ -242,7 +242,7 @@
     },
     "popover": {
       "files": {
-        "web/src/components/ui/popover.tsx": "b2173cac05078b0fd53d8203632e451893f9c4f340b6e8f196064ee7bea4efab"
+        "web/src/components/ui/popover.tsx": "ead692ade5ccfe9ab1090eae8fc3461a0cddd5c720bda04576a19b1e9a07e381"
       }
     },
     "progress": {
@@ -277,7 +277,7 @@
     },
     "select": {
       "files": {
-        "web/src/components/ui/select.tsx": "4ba225fb838887a2493a8908774f1294ffbc2030af1e372425c6de76f598f0eb"
+        "web/src/components/ui/select.tsx": "bcdbc888277559f241f4714732e3cc2cfe96e07d6e819636311528bcd5418984"
       }
     },
     "separator": {
@@ -292,7 +292,7 @@
     },
     "skeleton": {
       "files": {
-        "web/src/components/ui/skeleton.tsx": "4c2af7fa9c645358a0fb188779deab6f0b981733b62befc25e18aaebea1350dc"
+        "web/src/components/ui/skeleton.tsx": "9f70938477b9591706b5372e760dd8616311b409703f6a0c41ea61b0ac0ca871"
       }
     },
     "spinner": {
@@ -334,12 +334,12 @@
     },
     "textarea": {
       "files": {
-        "web/src/components/ui/textarea.tsx": "8357d552e94aed7fa4e261687f6300836c4d99b7ed2cb095c0f9b8470141d33b"
+        "web/src/components/ui/textarea.tsx": "2e015bd41bc47775d50fa011366844205ded38e1f5e1d2509d2015a1abbc8b5c"
       }
     },
     "theme": {
       "files": {
-        "web/src/components/surface.css": "4df7b02a8206a5f4bade0000ac7f84650799abc4f840af10d75e06461601a1d1"
+        "web/src/components/surface.css": "f6466d2c299f6bbfad85f74734811c0fe2bb542f83ac38ecf70e330093117799"
       }
     },
     "toast": {
@@ -380,7 +380,7 @@
     "window-manager": {
       "files": {
         "web/src/components/ui/window-manager.tsx": "f7f80e01262997a43cad014691bd16330fdcf7c0754fec6d8797fd28dfc4f823",
-        "web/src/components/ui/window-manager.css": "0a5fa40bffc78a63e0b0d5a42ee4a99bf6f0cb670924a079a3d2f59f4008b25b"
+        "web/src/components/ui/window-manager.css": "45a1210c11a44577576f037ffc1b324e0c287898b368c1fe2a30d0b439ae6e7e"
       }
     },
     "window-scope": {

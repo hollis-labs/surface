@@ -105,7 +105,7 @@ function DialogContent({
         }}
         data-slot="dialog-content"
         data-scope={container ? "window" : "desk"}
-        className={cn("z-50 shadow-surface-overlay flex flex-col gap-3.5 overflow-auto has-[>[data-slot=dialog-body]]:overflow-clip rounded-lg border border-border bg-card p-4 type-body text-card-foreground outline-none", className)}
+        className={cn("z-50 shadow-surface-overlay flex flex-col gap-3.5 overflow-auto has-[>[data-slot=dialog-body]]:overflow-clip rounded-lg border border-border-raised bg-popover p-4 type-body text-popover-foreground outline-none", className)}
         style={{ position: container ? "absolute" : "fixed", maxHeight: "calc(100% - 16px)", maxWidth: "calc(100% - 16px)", width: { sm: 320, md: 448, lg: 640 }[width], top: "50%", left: "50%", transform: "translate(-50%, -50%)", ...props.style }}
       >
         <DialogLayoutContext.Provider value={layout}>{children}</DialogLayoutContext.Provider>

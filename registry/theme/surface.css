@@ -6,19 +6,21 @@
  *   @import "tailwindcss";
  *   @import "<this file>";
  *
- * Colour comes from a palette: the handful of colours a Linux theme names (background, foreground,
- * accent, selection and the terminal's red, green, yellow, blue, magenta, cyan), as --p-* properties.
- * Every token a component uses (stock shadcn's --background, --primary, --border, ... and ours,
- * --success, --warning, --info, --desk) is derived from them here, in the browser. So a theme is
- * thirteen colours: set them (or call applyPalette from @hollis-labs/surface-theme, which also reads
- * Omarchy colors.toml, base16 and pywal files) and the whole app follows. Blade Runner is the default.
+ * Colour comes from a palette (applyPalette from @hollis-labs/surface-theme): Surface Dark and
+ * Surface Light are the two shipped themes (neutral surfaces, no accent hue; colour is for state
+ * only), with stated surface steps (--p-desk, --p-card, --p-popover, --p-well, --p-border,
+ * --p-hover). Legacy 13-colour palettes (Omarchy colors.toml, base16, pywal) continue to work by
+ * deriving their surface steps from --p-bg, --p-fg and --p-accent.
  *
- * The feel is a few more properties: --radius, --type-ui (bars, buttons, labels, tabs: the chrome),
- * --type-body, --type-mono, --glow (the focus glow) and --window-gap. data-type="mono" on <html>
- * sets everything in the mono font.
+ * Light and dark are stated explicitly via .light / .dark on the element (from the palette's mode),
+ * never inferred from the absence of .dark.
  *
- * An app's look is these values: override them under :root in the app's own stylesheet; never
- * restyle a component in a view.
+ * The feel is a few more properties: --radius (8/6/5 corners), --type-ui (sans chrome by default),
+ * --type-body, --type-mono, --glow (focus ring for non-text controls), --focus-line (thin border
+ * focus for text fields) and --window-gap. data-type="mono" sets everything in the mono font.
+ *
+ * An app's look is these values: override them under :root and .light/.dark in the app's own
+ * stylesheet; never restyle a component in a view.
  */
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
@@ -34,6 +36,13 @@
     --font-sans: var(--type-body);
     --font-mono: var(--type-mono);
     --color-desk: var(--desk);
+    --color-well: var(--well);
+    --color-placeholder: var(--placeholder);
+    --color-border-raised: var(--border-raised);
+    --color-focus-line: var(--focus-line);
+    --color-link: var(--link);
+    --color-primary-fill: var(--primary-fill);
+    --color-primary-fill-foreground: var(--primary-fill-foreground);
     --color-sidebar-ring: var(--sidebar-ring);
     --color-success: var(--success);
     --color-warning: var(--warning);
@@ -70,8 +79,8 @@
     --color-card: var(--card);
     --color-foreground: var(--foreground);
     --color-background: var(--background);
-    --radius-sm: 4px;
-    --radius-md: 5px;
+    --radius-sm: 5px;
+    --radius-md: 6px;
     --radius-lg: var(--radius);
     --radius-xl: calc(var(--radius) * 1.25);
     --radius-2xl: calc(var(--radius) * 1.5);
@@ -79,60 +88,96 @@
     --radius-4xl: calc(var(--radius) * 2);
 }
 
-/* The palette: Surface Default (Blade Runner evolved). Replace these thirteen to retheme. */
+/* The default palette: Surface Dark (neutral dark, graphite accent, state colours only). */
 :root {
-    --p-bg: #0c1215;
-    --p-fg: #d4e0e0;
-    --p-muted: #6e8287;
-    --p-accent: #e5a463;
-    --p-accent-2: #7ecfd4;
-    --p-selection: #22323b;
-    --p-red: #e56358;
-    --p-green: #6bcf8e;
-    --p-yellow: #e0b04b;
-    --p-blue: #6eb2d4;
-    --p-magenta: #c984b2;
-    --p-cyan: #7ecfd4;
+    --p-bg: #111214;
+    --p-fg: #e8e8ea;
+    --p-muted: #a8a9ad;
+    --p-accent: #d6d7da;
+    --p-accent-2: #7ba9d8;
+    --p-selection: #2d2e33;
+    --p-red: #e5766b;
+    --p-green: #6fc38c;
+    --p-yellow: #d8ad58;
+    --p-blue: #7ba9d8;
+    --p-magenta: #c38eb3;
+    --p-cyan: #7ba9d8;
     --p-orange: color-mix(in oklab, var(--p-red), var(--p-yellow));
 }
 
-/* The feel. */
+/* Reset optional stated surface overrides at every palette boundary so a palette that omits them
+   (e.g. legacy 13-colour palettes or audit-light) derives from its own --p-bg/--p-fg instead of
+   inheriting stated values from an ancestor palette. Inline styles from applyPalette override these. */
+[data-palette] {
+    --p-desk: initial;
+    --p-card: initial;
+    --p-popover: initial;
+    --p-well: initial;
+    --p-border: initial;
+    --p-hover: initial;
+    --p-primary-fill: initial;
+    --p-primary-fill-fg: initial;
+    --p-link: initial;
+}
+
+/* The feel: 8/6/5 corners, sans chrome by default, mono for identifiers/code/figures. */
 :root {
-    --radius: 0.375rem;
+    --radius: 0.5rem;
     --type-mono: "CaskaydiaMono Nerd Font", "JetBrainsMono Nerd Font", "JetBrains Mono", "Cascadia Code", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
     --type-body: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
-    --type-ui: var(--type-mono);
-    --glow: 0 0 0 1px color-mix(in oklab, var(--p-accent) 70%, transparent), 0 0 14px -2px color-mix(in oklab, var(--p-accent) 45%, transparent);
+    --type-ui: var(--type-body);
     --window-gap: 6px;
 }
 [data-type="mono"] {
     --type-body: var(--type-mono);
+    --type-ui: var(--type-mono);
 }
 
-/* Every token, from the palette. Surfaces step from the background toward the foreground; lines are
-   the foreground, faint; the accent is primary and ring; the terminal's colours are the states.
-   Derived on any element that carries a palette too (data-palette), so one page can show several. */
+/* Bare :root (before applyPalette runs) starts with Surface Dark's stated surfaces. */
+:root:not([data-palette]) {
+    --p-desk: #0b0b0c;
+    --p-card: #17181a;
+    --p-popover: #1c1d20;
+    --p-well: #0d0e0f;
+    --p-border: rgb(232 232 234 / 0.09);
+    --p-hover: #232428;
+    --p-primary-fill: #ececee;
+    --p-primary-fill-fg: #111214;
+    --p-link: #7ba9d8;
+}
+
+/* Dark mode token derivation (default and explicit .dark). Uses stated --p-* surface steps when
+   provided by the palette, falling back to deterministic derivation for 13-colour palettes. */
 :root,
-[data-palette] {
+.dark,
+[data-palette].dark {
     color-scheme: dark;
     --background: var(--p-bg);
     --foreground: var(--p-fg);
-    --desk: color-mix(in oklab, var(--p-bg), black 42%);
-    --card: color-mix(in oklab, var(--p-bg), var(--p-fg) 5.5%);
+    --desk: var(--p-desk, color-mix(in oklab, var(--p-bg), black 42%));
+    --card: var(--p-card, color-mix(in oklab, var(--p-bg), var(--p-fg) 5.5%));
     --card-foreground: var(--p-fg);
-    --popover: color-mix(in oklab, var(--p-bg), var(--p-fg) 8%);
+    --popover: var(--p-popover, color-mix(in oklab, var(--p-bg), var(--p-fg) 8%));
     --popover-foreground: var(--p-fg);
+    --well: var(--p-well, color-mix(in oklab, var(--p-bg), black 22%));
     --primary: var(--p-accent);
     --primary-foreground: var(--p-bg);
+    --primary-fill: var(--p-primary-fill, var(--p-accent));
+    --primary-fill-foreground: var(--p-primary-fill-fg, var(--p-bg));
+    --link: var(--p-link, var(--p-blue));
     --secondary: color-mix(in oklab, var(--p-bg), var(--p-fg) 11.5%);
     --secondary-foreground: var(--p-fg);
     --muted: color-mix(in oklab, var(--p-bg), var(--p-fg) 7.5%);
     --muted-foreground: color-mix(in oklab, var(--p-fg) 70%, var(--p-bg));
-    --accent: color-mix(in oklab, var(--p-bg), var(--p-accent) 15%);
+    --accent: var(--p-hover, color-mix(in oklab, var(--p-bg), var(--p-accent) 15%));
     --accent-foreground: var(--p-fg);
     --destructive: var(--p-red);
-    --border: color-mix(in oklab, var(--p-fg) 14%, transparent);
+    --border: var(--p-border, color-mix(in oklab, var(--p-fg) 14%, transparent));
+    --border-raised: color-mix(in oklab, var(--p-fg) 20%, transparent);
+    --border-focus: color-mix(in oklab, var(--primary) 50%, var(--border));
     --input: color-mix(in oklab, var(--p-fg) 16%, transparent);
+    --placeholder: color-mix(in oklab, var(--p-fg) 8%, transparent);
+    --focus-line: color-mix(in oklab, var(--p-fg) 62%, transparent);
     --ring: var(--p-accent);
     --chart-1: var(--p-accent);
     --chart-2: var(--p-cyan);
@@ -151,10 +196,68 @@
     --warning: var(--p-yellow);
     --info: var(--p-blue);
     --attention: var(--p-magenta);
-    --selection: var(--p-selection, color-mix(in oklab, var(--p-bg), var(--p-accent) 25%));
+    --selection: var(--p-selection, color-mix(in oklab, var(--p-bg), var(--p-fg) 14%));
+    --scrim: rgb(0 0 0 / 0.40);
+    --shadow-surface-none: none;
+    --shadow-surface-popover: 0 4px 12px rgb(0 0 0 / 0.24);
+    --shadow-surface-overlay: 0 12px 32px rgb(0 0 0 / 0.32);
+    --glow: 0 0 0 1px color-mix(in oklab, var(--primary) 75%, transparent), 0 0 0 3px color-mix(in oklab, var(--primary) 22%, transparent);
 }
-:root:not(.dark) {
+
+/* Light mode token derivation (explicit .light from the palette's mode, never inferred from :not(.dark)). */
+.light,
+[data-palette].light {
     color-scheme: light;
+    --background: var(--p-bg);
+    --foreground: var(--p-fg);
+    --desk: var(--p-desk, color-mix(in oklab, var(--p-bg), var(--p-fg) 8%));
+    --card: var(--p-card, #ffffff);
+    --card-foreground: var(--p-fg);
+    --popover: var(--p-popover, #ffffff);
+    --popover-foreground: var(--p-fg);
+    --well: var(--p-well, color-mix(in oklab, var(--p-bg), var(--p-fg) 5%));
+    --primary: var(--p-accent);
+    --primary-foreground: var(--p-bg);
+    --primary-fill: var(--p-primary-fill, var(--p-fg));
+    --primary-fill-foreground: var(--p-primary-fill-fg, #ffffff);
+    --link: var(--p-link, var(--p-blue));
+    --secondary: color-mix(in oklab, var(--p-bg), var(--p-fg) 8%);
+    --secondary-foreground: var(--p-fg);
+    --muted: color-mix(in oklab, var(--p-bg), var(--p-fg) 4.5%);
+    --muted-foreground: color-mix(in oklab, var(--p-fg) 66%, var(--p-bg));
+    --accent: var(--p-hover, color-mix(in oklab, var(--p-bg), var(--p-fg) 6%));
+    --accent-foreground: var(--p-fg);
+    --destructive: var(--p-red);
+    --border: var(--p-border, color-mix(in oklab, var(--p-fg) 10%, transparent));
+    --border-raised: color-mix(in oklab, var(--p-fg) 18%, transparent);
+    --border-focus: color-mix(in oklab, var(--primary) 50%, var(--border));
+    --input: color-mix(in oklab, var(--p-fg) 20%, transparent);
+    --placeholder: color-mix(in oklab, var(--p-fg) 8%, transparent);
+    --focus-line: color-mix(in oklab, var(--p-fg) 62%, transparent);
+    --ring: var(--p-accent);
+    --chart-1: var(--p-accent);
+    --chart-2: var(--p-cyan);
+    --chart-3: var(--p-magenta);
+    --chart-4: var(--p-green);
+    --chart-5: var(--p-yellow);
+    --sidebar: var(--card);
+    --sidebar-foreground: var(--p-fg);
+    --sidebar-primary: var(--p-accent);
+    --sidebar-primary-foreground: var(--p-bg);
+    --sidebar-accent: var(--accent);
+    --sidebar-accent-foreground: var(--p-fg);
+    --sidebar-border: var(--border);
+    --sidebar-ring: var(--p-accent);
+    --success: var(--p-green);
+    --warning: var(--p-yellow);
+    --info: var(--p-blue);
+    --attention: var(--p-magenta);
+    --selection: var(--p-selection, color-mix(in oklab, var(--p-bg), var(--p-fg) 12%));
+    --scrim: rgb(20 22 26 / 0.28);
+    --shadow-surface-none: none;
+    --shadow-surface-popover: 0 1px 2px rgb(20 22 26 / 0.06), 0 6px 16px rgb(20 22 26 / 0.10);
+    --shadow-surface-overlay: 0 2px 6px rgb(20 22 26 / 0.06), 0 16px 40px rgb(20 22 26 / 0.16);
+    --glow: 0 0 0 1px var(--primary), 0 0 0 4px color-mix(in oklab, var(--primary) 22%, transparent);
 }
 
 @layer base {
@@ -189,9 +292,9 @@
   }
   ::selection {
     background: var(--selection);
-    color: var(--p-fg);
+    color: var(--foreground);
   }
-  /* The chrome is set in the UI font (mono by default): bars, buttons, tabs, badges, labels, titles. */
+  /* Chrome elements use --type-ui (sans by default; mono under data-type="mono"). Key caps stay mono. */
   button,
   label,
   h1,
@@ -202,49 +305,57 @@
   [data-slot="tabs-trigger"],
   [data-slot="card-title"],
   [data-slot="dialog-title"],
-  [data-slot="app-frame-bar"],
-  [data-slot="kbd"] {
+  [data-slot="app-frame-bar"] {
     font-family: var(--type-ui);
   }
-  /* The bar reads like Basalisk's status bar: the active window task is underlined in the accent,
-     and an active bar toggle (Agent panel, Attention chip) is tinted in the accent. */
+  [data-slot="kbd"],
+  kbd {
+    font-family: var(--type-mono);
+    font-variant-numeric: tabular-nums;
+  }
+  /* The top bar: active window task underlined in primary, active bar toggle tinted in accent. */
   [data-slot="app-frame-bar"] [data-task-active="true"] {
     color: var(--foreground);
     box-shadow: inset 0 -2px 0 var(--primary);
   }
   [data-slot="app-frame-bar"] [data-bar-on="true"] {
     background: var(--accent);
-    color: var(--primary);
+    color: var(--foreground);
   }
-  /* Focus: the accent ring with a soft glow, except on bare inputs whose wrapper draws the frame. */
-  :focus-visible:not([data-slot="command-input"]):not([data-slot="input-group-control"]) {
+  /* Focus: buttons and other controls show the crisp ring; text fields show one thin line on their
+     own border and never a ring or halo outside it (docs/taste.md §14). */
+  :focus-visible:not([data-slot="command-input"]):not([data-slot="input-group-control"]):not([data-slot="input"]):not([data-slot="textarea"]):not([data-slot="text-editor"]):not([data-slot="dialog-title"]) {
     box-shadow: var(--glow);
   }
-  /* A tile inside a module window (P1: inner_tile_focus_frame_green_20261128). Same construction
-     as the desk window frame, one step quieter (1px), and its focus is green (--p-green -> --p-cyan)
-     so the amber accent frame means "the desk window with the focus" and the green frame means
-     "the tile with the focus inside it". */
+  :is([data-slot="input"], [data-slot="textarea"]):is(:focus, :focus-visible) {
+    border-color: var(--focus-line);
+    box-shadow: none;
+    outline: none;
+  }
+  [data-slot="text-editor"]:is(:focus, :focus-visible) {
+    box-shadow: none;
+    outline: none;
+  }
+  [data-slot="input-group"]:focus-within {
+    border-color: var(--focus-line);
+    box-shadow: none;
+  }
+  /* A tile inside a module window: neutral quiet edge on focus, no hue or glow. */
   [data-slot="window-tile"] {
-    --tile-a: color-mix(in oklab, var(--p-green, var(--success)) 82%, var(--p-bg, var(--background)));
-    --tile-b: color-mix(in oklab, var(--p-cyan, var(--info)) 46%, var(--p-bg, var(--background)));
-    border: 1px solid transparent;
-    border-radius: var(--radius-lg, 6px);
-    background:
-      linear-gradient(var(--background), var(--background)) padding-box,
-      linear-gradient(var(--border), var(--border)) border-box;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg, 8px);
+    background: var(--background);
   }
   [data-slot="window-tile"][data-focused="true"] {
-    background:
-      linear-gradient(var(--background), var(--background)) padding-box,
-      linear-gradient(135deg, var(--tile-a), var(--tile-b)) border-box;
-    box-shadow: 0 0 14px -2px color-mix(in oklab, var(--p-green, var(--success)) 42%, transparent);
+    border-color: var(--border-focus);
+    box-shadow: none;
   }
   [data-slot="window-tile"][data-focused="true"] > [data-slot="window-tile-header"] {
-    background: color-mix(in oklab, var(--p-green, var(--success)) 7%, var(--card));
+    background: var(--card);
   }
 }
 
-/* Approved semantic typography. Relative values preserve the owner’s text scaling. */
+/* Approved semantic typography. Relative values preserve the owner's text scaling. */
 :root {
     --type-meta-size: 0.625rem;
     --type-meta-leading: 0.875rem;
@@ -283,10 +394,6 @@
     --type-reading-tracking: 0;
     --type-eyebrow-weight: 600;
     --type-eyebrow-tracking: .08em;
-    --scrim: rgb(0 0 0 / 0.40);
-    --shadow-surface-none: none;
-    --shadow-surface-popover: 0 4px 12px rgb(0 0 0 / 0.24);
-    --shadow-surface-overlay: 0 12px 32px rgb(0 0 0 / 0.32);
 }
 /* Resolve aliases at each typography boundary, including nested previews/windows. */
 :root, [data-type] {

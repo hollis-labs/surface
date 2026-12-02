@@ -35,6 +35,8 @@ const entry = (id: string, title: string, facets: Facets = {}): SpecimenEntry =>
 
 /** The palettes the Theme tab draws one specimen for (PALETTES in @hollis-labs/surface-theme). */
 const PALETTE_IDS = [
+  "surface-dark",
+  "surface-light",
   "blade-runner",
   "aura",
   "moodpeak",

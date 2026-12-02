@@ -1,7 +1,21 @@
 import assert from "node:assert/strict"
 import { readFileSync } from "node:fs"
 import { test } from "node:test"
-import { checkPalette, contrast, detectFormat, mix, PALETTES, paletteById, paletteCSS, parseTheme } from "./index.ts"
+import {
+  checkPalette,
+  contrast,
+  DEFAULT_PALETTE,
+  detectFormat,
+  mix,
+  PALETTES,
+  PICKER_PALETTES,
+  paletteById,
+  paletteCSS,
+  parseTheme,
+  resolveThemePalette,
+  SURFACE_DARK,
+  SURFACE_LIGHT,
+} from "./index.ts"
 
 const fixture = (f: string) => readFileSync(new URL(`../test/${f}`, import.meta.url), "utf8")
 
@@ -53,8 +67,15 @@ test("colour arithmetic", () => {
   assert.equal(mix("#000000", "#ffffff", 1), "#ffffff")
 })
 
-test("the shipped palettes: Blade Runner first, every field a colour, a CSS property per field", () => {
-  assert.equal(PALETTES[0]?.id, "blade-runner")
+test("the shipped palettes: Surface Dark and Surface Light first, legacy palettes kept, every field a colour", () => {
+  assert.equal(PALETTES[0]?.id, "surface-dark")
+  assert.equal(PALETTES[1]?.id, "surface-light")
+  assert.equal(DEFAULT_PALETTE.id, "surface-dark")
+  assert.deepEqual(
+    PICKER_PALETTES.map((p) => p.id),
+    ["surface-dark", "surface-light"],
+  )
+  assert.ok(paletteById("blade-runner"))
   assert.ok(paletteById("tokyo-night"))
   for (const p of PALETTES) {
     for (const k of [
@@ -72,6 +93,33 @@ test("the shipped palettes: Blade Runner first, every field a colour, a CSS prop
     }
     assert.equal(paletteCSS(p)["--p-bg"], p.background)
   }
+})
+
+test("Surface Dark and Surface Light emit stated surfaces and pass all WCAG contrast checks", () => {
+  for (const p of [SURFACE_DARK, SURFACE_LIGHT]) {
+    const css = paletteCSS(p)
+    assert.equal(css["--p-desk"], p.desk)
+    assert.equal(css["--p-card"], p.card)
+    assert.equal(css["--p-popover"], p.popover)
+    assert.equal(css["--p-well"], p.well)
+    assert.equal(css["--p-border"], p.border)
+    assert.equal(css["--p-hover"], p.hover)
+    assert.equal(css["--p-primary-fill"], p.primaryFill)
+    assert.equal(css["--p-primary-fill-fg"], p.primaryFillForeground)
+    assert.equal(css["--p-link"], p.link)
+    for (const r of checkPalette(p)) {
+      assert.ok(r.ok, `${p.id}: ${r.pair} ${r.ratio} < ${r.min}`)
+    }
+  }
+})
+
+test("resolveThemePalette resolves dark, light, system, and legacy palette ids", () => {
+  assert.equal(resolveThemePalette("surface-dark", false).id, "surface-dark")
+  assert.equal(resolveThemePalette("surface-light", true).id, "surface-light")
+  assert.equal(resolveThemePalette("system", true).id, "surface-dark")
+  assert.equal(resolveThemePalette("system", false).id, "surface-light")
+  assert.equal(resolveThemePalette("tokyo-night", false).id, "tokyo-night")
+  assert.equal(resolveThemePalette("unknown", false).id, "surface-dark")
 })
 
 test("every shipped palette's body text reads (4.5:1 on background and card)", () => {

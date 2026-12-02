@@ -174,25 +174,6 @@
         "text-[0.86em]": 3
       }
     },
-    "registry/ui/command.tsx": {
-      "arbitrary-style": {
-        "**:[[cmdk-group-heading]]:tracking-[0.12em]": 1,
-        "shadow-[0_24px_64px_rgb(0_0_0/0.6)]": 1
-      },
-      "arbitrary-type": {
-        "**:[[cmdk-group-heading]]:text-[10px]": 1,
-        "text-[11px]": 1,
-        "text-[13px]": 1
-      },
-      "component-restyle": {
-        "DialogContent:border-transparent": 1,
-        "DialogContent:rounded-lg!": 1,
-        "DialogContent:shadow-[0_24px_64px_rgb(0_0_0/0.6)]": 1
-      },
-      "raw-variable": {
-        "[background:linear-gradient(var(--card),var(--card))_padding-box,linear-gradient(135deg,var(--p-accent,var(--primary)),var(--p-accent-2,var(--chart-2)))_border-box]": 1
-      }
-    },
     "registry/ui/conversation.tsx": {
       "component-restyle": {
         "Button:rounded-sm": 1,
@@ -202,17 +183,6 @@
     "registry/ui/dialog.tsx": {
       "icon-name": {
         "Button:icon": 1
-      }
-    },
-    "registry/ui/dropdown-menu.tsx": {
-      "arbitrary-style": {
-        "shadow-[0_0_0_1px_rgb(0_0_0/0.35),0_18px_40px_rgb(0_0_0/0.5)]": 2,
-        "tracking-[0.14em]": 1
-      },
-      "arbitrary-type": {
-        "text-[10.5px]": 1,
-        "text-[11px]": 1,
-        "text-[12.5px]": 4
       }
     },
     "registry/ui/field.tsx": {
@@ -232,17 +202,6 @@
         "Button:px-2": 1,
         "Button:py-1.5": 1,
         "Button:text-left": 1
-      }
-    },
-    "registry/ui/hover-card.tsx": {
-      "arbitrary-style": {
-        "shadow-[0_18px_50px_rgb(0_0_0/0.6)]": 1
-      },
-      "arbitrary-type": {
-        "text-[13px]": 1
-      },
-      "raw-variable": {
-        "[background:linear-gradient(var(--card),var(--card))_padding-box,linear-gradient(135deg,var(--p-accent,var(--primary)),var(--p-accent-2,var(--chart-2)))_border-box]": 1
       }
     },
     "registry/ui/input-group.tsx": {
@@ -283,11 +242,6 @@
         "text-[13px]": 1
       }
     },
-    "registry/ui/popover.tsx": {
-      "arbitrary-style": {
-        "shadow-[0_18px_40px_rgb(0_0_0/0.5)]": 1
-      }
-    },
     "registry/ui/prompt-input.tsx": {
       "arbitrary-type": {
         "text-[13px]": 1
@@ -305,11 +259,6 @@
     "registry/ui/scroll-area.tsx": {
       "arbitrary-style": {
         "rounded-[inherit]": 1
-      }
-    },
-    "registry/ui/select.tsx": {
-      "arbitrary-style": {
-        "data-[size=sm]:rounded-[min(var(--radius-md),10px)]": 1
       }
     },
     "registry/ui/sheet.tsx": {
@@ -350,9 +299,7 @@
     },
     "registry/ui/window-manager.css": {
       "css-style-value": {
-        "border-radius:0": 2,
-        "box-shadow:0 12px 32px rgb(0 0 0 / 0.45)": 1,
-        "font-size:12px": 1
+        "border-radius:0": 2
       }
     },
     "registry/ui/window-manager.tsx": {
@@ -415,15 +362,6 @@
         "kbd": 2
       }
     },
-    "web/src/agent/SmallPieces.tsx": {
-      "component-restyle": {
-        "Button:hover:border-chart-2/50": 1,
-        "Button:hover:text-foreground": 1,
-        "Button:rounded-full": 1,
-        "Button:text-muted-foreground": 1,
-        "Spinner:text-primary": 1
-      }
-    },
     "web/src/agent/items.tsx": {
       "arbitrary-type": {
         "text-[10.5px]": 4,
@@ -456,6 +394,15 @@
         "Spinner:text-primary": 1
       }
     },
+    "web/src/agent/SmallPieces.tsx": {
+      "component-restyle": {
+        "Button:hover:border-chart-2/50": 1,
+        "Button:hover:text-foreground": 1,
+        "Button:rounded-full": 1,
+        "Button:text-muted-foreground": 1,
+        "Spinner:text-primary": 1
+      }
+    },
     "web/src/auth/AccountMenu.tsx": {
       "component-restyle": {
         "Button:h-5.5": 1,
@@ -466,6 +413,11 @@
         "Button:icon": 1
       }
     },
+    "web/src/auth/gate.tsx": {
+      "component-restyle": {
+        "FieldDescription:text-destructive": 3
+      }
+    },
     "web/src/auth/TwoStep.tsx": {
       "component-restyle": {
         "Input:font-mono": 1
@@ -473,11 +425,6 @@
       "fixed-palette": {
         "bg-white": 1,
         "text-green-600": 1
-      }
-    },
-    "web/src/auth/gate.tsx": {
-      "component-restyle": {
-        "FieldDescription:text-destructive": 3
       }
     },
     "web/src/cards/EntityCard.tsx": {
@@ -560,6 +507,17 @@
         "Button:text-foreground/85": 1
       }
     },
+    "web/src/desk/coreViews.tsx": {
+      "component-restyle": {
+        "Badge:text-primary": 1,
+        "Button:h-auto": 1,
+        "Button:hover:text-foreground": 1,
+        "Button:text-left": 1,
+        "Button:text-muted-foreground": 1,
+        "Input:pl-2": 1,
+        "Input:text-right": 1
+      }
+    },
     "web/src/desk/Desktop.tsx": {
       "browser-storage": {
         "localStorage": 2
@@ -579,6 +537,11 @@
     "web/src/desk/GhostCursor.tsx": {
       "raw-variable": {
         "drop-shadow-[0_0_6px_var(--p-accent)]": 1
+      }
+    },
+    "web/src/desk/navGroups.ts": {
+      "browser-storage": {
+        "localStorage": 1
       }
     },
     "web/src/desk/ObjectActionsMenu.tsx": {
@@ -616,6 +579,11 @@
         "Button:icon": 1
       }
     },
+    "web/src/desk/topBar.ts": {
+      "browser-storage": {
+        "localStorage": 2
+      }
+    },
     "web/src/desk/WindowPane.tsx": {
       "component-restyle": {
         "BreadcrumbPage:font-semibold": 1,
@@ -634,27 +602,6 @@
         "Button:pl-2": 1,
         "Button:pr-6": 1,
         "Button:text-inherit": 1
-      }
-    },
-    "web/src/desk/coreViews.tsx": {
-      "component-restyle": {
-        "Badge:text-primary": 1,
-        "Button:h-auto": 1,
-        "Button:hover:text-foreground": 1,
-        "Button:text-left": 1,
-        "Button:text-muted-foreground": 1,
-        "Input:pl-2": 1,
-        "Input:text-right": 1
-      }
-    },
-    "web/src/desk/navGroups.ts": {
-      "browser-storage": {
-        "localStorage": 1
-      }
-    },
-    "web/src/desk/topBar.ts": {
-      "browser-storage": {
-        "localStorage": 2
       }
     },
     "web/src/gallery/ade.tsx": {

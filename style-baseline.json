@@ -148,9 +148,6 @@
       }
     },
     "registry/ui/cite-chip.tsx": {
-      "arbitrary-style": {
-        "leading-[1.5]": 1
-      },
       "arbitrary-type": {
         "text-[0.86em]": 3
       }
@@ -338,10 +335,6 @@
     },
     "web/src/agent/SmallPieces.tsx": {
       "component-restyle": {
-        "Button:hover:border-chart-2/50": 1,
-        "Button:hover:text-foreground": 1,
-        "Button:rounded-full": 1,
-        "Button:text-muted-foreground": 1,
         "Spinner:text-primary": 1
       }
     },

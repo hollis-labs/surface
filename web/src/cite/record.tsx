@@ -94,6 +94,10 @@ export function RecordBody({ body }: { body: string }) {
 function CiteBodySkeleton() {
   return (
     <div data-slot="cite-body-skeleton" className="flex flex-col gap-3">
+      <div data-slot="cite-tabs-skeleton" className="flex items-center gap-6 border-b border-border pb-2">
+        <Skeleton className="h-3.5 w-16" />
+        <Skeleton className="h-3.5 w-10" />
+      </div>
       <div className="flex flex-col gap-2">
         <Skeleton className="h-3.5 w-3/4" />
         <Skeleton className="h-3.5 w-full" />
@@ -108,6 +112,16 @@ function CiteBodySkeleton() {
       </div>
     </div>
   )
+}
+
+function deduplicateSubtitle(subtitle: string | undefined, statusLabel: string | undefined): string | undefined {
+  if (!subtitle) return undefined
+  if (!statusLabel) return subtitle
+  const parts = subtitle
+    .split("·")
+    .map((p) => p.trim())
+    .filter((p) => p && p.toLowerCase() !== statusLabel.trim().toLowerCase())
+  return parts.length > 0 ? parts.join(" · ") : undefined
 }
 
 export function CiteRecordView({ win, desk }: ViewProps) {
@@ -316,28 +330,27 @@ export function CiteDrawerBody({ active, onClose }: { active: CiteDrawerEntry; o
   const why = rec?.unavailable ?? (refState.status === "unavailable" ? preview.unavailable : undefined)
   const slots = useMemo(() => resolveCiteSlots(active, rec ?? entity, rec ?? undefined), [active, rec, entity])
   const title = rec?.title ?? preview?.title ?? id
-  const subtitle = why
+  const status = rec?.status ?? preview?.status
+  const rawSubtitle = why
     ? unavailableTitle(why.reason)
     : subtitleFor(kind, slots.lead ?? rec?.subtitle ?? preview?.subtitle)
-  const status = rec?.status ?? preview?.status
+  const subtitle = deduplicateSubtitle(rawSubtitle, status?.label)
   const fields = slots.facts ?? rec?.fields ?? preview?.fields ?? []
   const updated = freshness(rec?.updatedAt ?? preview?.updatedAt, rec?.preview?.readAt ?? entity?.preview?.readAt)
   const description = rec?.description ?? preview?.description ?? why?.message
   const url = rec?.url ?? entity?.url ?? (kind === "url" ? id : undefined)
-  const headerLoading = Boolean(resolvable && busy && !rec && !entity)
-  const bodyLoading = Boolean(resolvable && busy && !rec)
+  const loading = Boolean(resolvable && busy && !rec)
 
   return (
     <div className="flex h-full min-h-0 flex-col">
-      <div className="relative border-b border-border bg-card/50 py-2.5 pr-11 pl-3.5">
+      <div data-slot="cite-drawer-header" className="relative border-b border-border bg-card/50 py-2.5 pr-11 pl-3.5">
         <CiteRecordHeader
-          loading={headerLoading}
+          loading={loading}
           icon={<Icon />}
           kindLabel={kindLabel(kind)}
           canonical={id}
           title={title}
           subtitle={subtitle}
-          visual={<CiteSlotVisual visual={slots.visual} />}
           status={status ? { label: status.label, tone: status.tone as CiteTone } : undefined}
           fields={fields}
           renderValue={(f) => (f.mono ? <CiteText text={f.value} /> : f.value)}
@@ -396,24 +409,27 @@ export function CiteDrawerBody({ active, onClose }: { active: CiteDrawerEntry; o
         )}
       </div>
       <div className="min-h-0 flex-1 overflow-auto p-3.5">
-        {bodyLoading ? (
+        {loading ? (
           <CiteBodySkeleton />
         ) : (
-          <CiteDetailSections sections={slots.sections} rawBody={rec?.body}>
-            {rec?.body ? (
-              <RecordBody body={rec.body} />
-            ) : description ? (
-              <div className="flex flex-col gap-3">
-                <Markdown>{description}</Markdown>
-              </div>
-            ) : (
-              <p className="text-muted-foreground text-xs">
-                {kind === "url"
-                  ? "External web address. Use Source or the actions menu above to share, bookmark, or add to context."
-                  : "No additional body content for this reference."}
-              </p>
-            )}
-          </CiteDetailSections>
+          <div className="flex flex-col gap-3">
+            {slots.visual ? <CiteSlotVisual visual={slots.visual} /> : null}
+            <CiteDetailSections sections={slots.sections} rawBody={rec?.body}>
+              {rec?.body ? (
+                <RecordBody body={rec.body} />
+              ) : description ? (
+                <div className="flex flex-col gap-3">
+                  <Markdown>{description}</Markdown>
+                </div>
+              ) : (
+                <p className="text-muted-foreground text-xs">
+                  {kind === "url"
+                    ? "External web address. Use Source or the actions menu above to share, bookmark, or add to context."
+                    : "No additional body content for this reference."}
+                </p>
+              )}
+            </CiteDetailSections>
+          </div>
         )}
       </div>
     </div>

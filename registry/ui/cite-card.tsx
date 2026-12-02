@@ -189,7 +189,7 @@ function CiteRecordHeader({
 }) {
   return (
     <div data-slot="cite-record-header" data-loading={loading ? "true" : undefined} className={cn("flex min-w-0 flex-col gap-1.5", className)} {...props}>
-      <div className="flex flex-wrap items-center gap-1.5">
+      <div className="flex min-h-6 flex-wrap items-center gap-1.5">
         <span className="inline-flex items-center gap-1.5 font-mono text-[10.5px] font-medium tracking-[0.12em] text-muted-foreground uppercase [&>svg]:size-3.5 [&>svg]:shrink-0 [&>svg]:text-primary">
           {icon}
           <span>{kindLabel}</span>
@@ -198,30 +198,36 @@ function CiteRecordHeader({
         <code className="max-w-72 truncate font-mono text-[11px] text-muted-foreground" title={canonical}>
           {canonical}
         </code>
-        {status ? (
-          <CiteStatus label={status.label} tone={status.tone} />
-        ) : loading ? (
+        {loading ? (
           <Skeleton data-slot="cite-header-badge-skeleton" className="h-4.5 w-16" />
+        ) : status ? (
+          <CiteStatus label={status.label} tone={status.tone} />
         ) : null}
-        {updated ? <span className="font-mono text-[10.5px] text-muted-foreground">{updated}</span> : null}
+        {!loading && updated ? <span className="font-mono text-[10.5px] text-muted-foreground">{updated}</span> : null}
         {actions ? <div className="ml-auto flex flex-wrap items-center gap-1">{actions}</div> : null}
       </div>
-      <div className="flex min-w-0 flex-wrap items-baseline gap-x-2 gap-y-0.5">
+      <div className="flex min-h-5 min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5">
         {loading ? (
           <>
-            <Skeleton data-slot="cite-header-title-skeleton" className="my-0.5 h-4.5 w-48" />
+            <Skeleton data-slot="cite-header-title-skeleton" className="h-5 w-44" />
             <Skeleton className="h-3.5 w-24" />
           </>
         ) : (
           <>
-            <h1 className="text-[15px] leading-snug font-semibold tracking-tight break-words text-foreground">{title}</h1>
-            {subtitle ? <span className="truncate text-xs text-muted-foreground">{subtitle}</span> : null}
+            <h1 className="text-[15px] leading-5 font-semibold tracking-tight break-words text-foreground">{title}</h1>
+            {subtitle ? <span className="truncate text-xs leading-5 text-muted-foreground">{subtitle}</span> : null}
           </>
         )}
       </div>
-      {visual ? <div data-slot="cite-visual">{visual}</div> : null}
-      {fields.length > 0 ? (
-        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 pt-0.5 text-xs">
+      {!loading && visual ? <div data-slot="cite-visual">{visual}</div> : null}
+      {loading ? (
+        <div data-slot="cite-header-meta-skeleton" className="flex min-h-5 flex-wrap items-center gap-x-3 gap-y-1 pt-0.5">
+          <Skeleton className="h-3.5 w-24" />
+          <Skeleton className="h-3.5 w-20" />
+          <Skeleton className="h-3.5 w-24" />
+        </div>
+      ) : fields.length > 0 ? (
+        <div className="flex min-h-5 flex-wrap items-center gap-x-3 gap-y-1 pt-0.5 text-xs">
           {fields.map((f) => (
             <span key={f.label} className="inline-flex min-w-0 max-w-full items-baseline gap-1">
               <span className="text-[11px] text-muted-foreground">{f.label}:</span>
@@ -233,12 +239,6 @@ function CiteRecordHeader({
               </span>
             </span>
           ))}
-        </div>
-      ) : loading ? (
-        <div data-slot="cite-header-meta-skeleton" className="flex flex-wrap items-center gap-x-3 gap-y-1 pt-0.5">
-          <Skeleton className="h-3.5 w-24" />
-          <Skeleton className="h-3.5 w-20" />
-          <Skeleton className="h-3.5 w-28" />
         </div>
       ) : null}
       {error ? <p className="text-xs text-destructive">{error}</p> : null}

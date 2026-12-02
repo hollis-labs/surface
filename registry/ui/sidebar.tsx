@@ -168,7 +168,7 @@ function SidebarBody({
       data-inset={resolved}
       className={cn(
         "flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain",
-        resolved === "default" && "p-1.5",
+        resolved === "default" && "px-1.5 py-1",
         resolved === "peek" && "p-4",
         className,
       )}
@@ -192,7 +192,7 @@ function SidebarGroup({ className, ...props }: React.ComponentProps<"div">) {
     <div
       data-slot="sidebar-group"
       className={cn(
-        "mt-1 flex flex-col gap-0.5 border-t border-border/80 pt-1.5 pb-1 first:mt-0 first:border-t-0 first:pt-0 last:pb-0",
+        "mt-1 flex flex-col gap-0 border-t border-border/80 pt-1 pb-0.5 first:mt-0 first:border-t-0 first:pt-0 last:pb-0",
         className,
       )}
       {...props}
@@ -224,7 +224,7 @@ function SidebarGroupLabel({
         aria-expanded={expanded}
         onClick={onToggle}
         className={cn(
-          "sticky top-0 z-10 flex w-full cursor-pointer items-center justify-between gap-2 rounded-sm bg-sidebar/95 px-2 py-1 text-left type-label type-eyebrow text-muted-foreground backdrop-blur-xs transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring",
+          "sticky top-0 z-10 flex w-full cursor-pointer items-center justify-between gap-2 rounded-sm bg-sidebar/95 px-2 py-0.5 text-left type-label type-eyebrow text-muted-foreground backdrop-blur-xs transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring",
           className,
         )}
       >
@@ -237,7 +237,7 @@ function SidebarGroupLabel({
     <div
       data-slot="sidebar-group-label"
       className={cn(
-        "sticky top-0 z-10 flex items-center justify-between gap-2 bg-sidebar/95 px-2 py-1 type-label type-eyebrow text-muted-foreground backdrop-blur-xs",
+        "sticky top-0 z-10 flex items-center justify-between gap-2 bg-sidebar/95 px-2 py-0.5 type-label type-eyebrow text-muted-foreground backdrop-blur-xs",
         className,
       )}
       {...props}
@@ -253,7 +253,7 @@ function SidebarSubgroupLabel({ className, ...props }: React.ComponentProps<"div
   return (
     <div
       data-slot="sidebar-subgroup-label"
-      className={cn("flex min-h-5 items-center gap-2 pr-1.5 pl-6 type-label text-muted-foreground", className)}
+      className={cn("flex min-h-4.5 items-center gap-2 pr-1.5 pl-6 type-label text-muted-foreground", className)}
       {...props}
     />
   )

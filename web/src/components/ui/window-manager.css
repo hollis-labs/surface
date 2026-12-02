@@ -214,6 +214,9 @@
 [data-slot="window-body"][data-full-frame-body="true"] {
   --window-top-inset: 12px;
 }
+[data-slot="window-manager"][data-narrow="true"] [data-slot="window-body"][data-full-frame-body="true"] {
+  --window-top-inset: 0px;
+}
 [data-slot="window-body"][data-full-frame-body="true"] > :first-child {
   padding-top: var(--window-top-inset, 0px);
 }

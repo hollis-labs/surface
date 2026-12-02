@@ -15,7 +15,7 @@ import { CardWell } from "@/components/ui/card"
  */
 
 function Timeline({ className, ...props }: React.ComponentProps<"div">) {
-  return <div data-slot="timeline" className={cn("flex min-w-0 flex-col", className)} {...props} />
+  return <div data-slot="timeline" className={cn("@container/timeline flex min-w-0 flex-col", className)} {...props} />
 }
 
 function TimelineGroup({
@@ -186,7 +186,7 @@ function TimelineItem({
           >
             {node}
           </span>
-          <span className="flex min-w-0 flex-1 flex-wrap items-baseline gap-x-1.5 gap-y-0.5 type-body text-foreground">
+          <span className="flex min-w-0 flex-1 flex-wrap items-baseline gap-x-1.5 gap-y-0.5 type-chrome font-normal text-foreground">
             {children}
           </span>
           {(duration || time) && (

@@ -253,9 +253,9 @@ function OverlayPanelContent({
   const positionStyle: React.CSSProperties = bottomSheet
     ? {
         position: container ? "absolute" : "fixed",
-        left: INSET,
-        right: INSET,
-        bottom: INSET,
+        left: 8,
+        right: 8,
+        bottom: 4,
         ...(fullHeight ? { height: "62%" } : {}),
         maxHeight: "62%",
       }

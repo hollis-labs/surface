@@ -531,7 +531,7 @@ function WindowManager({
   const singleId = singleTiledWindowId(liveTree)
   const isAlone = Boolean(singleId) && (liveTree.floats?.length ?? 0) === 0
   const isNarrow = containerWidth < 640
-  const isFullFrame = Boolean(singleId) && fullFrameProp && !isNarrow && !isTouch
+  const isFullFrame = Boolean(singleId) && fullFrameProp
   const singleInfo = singleId ? info.get(singleId) : undefined
 
   const triggerFloatToggle = React.useCallback(
@@ -561,12 +561,13 @@ function WindowManager({
       data-empty={!hasTiled}
       data-alone={isAlone ? "true" : "false"}
       data-full-frame={isFullFrame ? "true" : "false"}
+      data-narrow={isNarrow ? "true" : undefined}
       className={cn("relative size-full min-h-0 overflow-hidden", className)}
       onPointerDownCapture={() => {
         held.current.pointer = true
       }}
     >
-      {isFullFrame && singleId && (
+      {isFullFrame && singleId && !isNarrow && !isTouch && (
         <WindowControls
           title={singleInfo?.title}
           visible={notchVisible}

@@ -8,7 +8,7 @@ import { cn } from "cn"
  * web/src/cite); the chip only draws the state it is given. Pass it as a hover card's trigger.
  */
 const citeChipVariants = cva(
-  "mx-px inline-flex max-w-full translate-y-[-0.5px] cursor-pointer items-center gap-1 rounded-sm border border-border bg-accent px-1.5 py-0 align-baseline font-mono text-[0.86em] leading-[1.5] font-normal whitespace-nowrap text-foreground transition-colors outline-none hover:border-primary focus-visible:border-primary [&>svg]:size-3 [&>svg]:shrink-0 [&>svg]:text-primary data-[kind=path]:bg-transparent data-[kind=path]:text-foreground/85 data-[kind=url]:border-transparent data-[kind=url]:bg-transparent data-[kind=url]:p-0 data-[kind=url]:font-sans data-[kind=url]:whitespace-normal data-[kind=url]:break-all data-[kind=url]:text-primary data-[kind=url]:hover:underline data-[kind=url]:[&>svg]:hidden",
+  "mx-px inline-flex w-fit max-w-full translate-y-[-0.5px] cursor-pointer items-center gap-1 rounded-sm border border-border bg-accent px-1 py-0 align-baseline font-mono text-[0.86em] leading-snug font-normal whitespace-nowrap text-foreground transition-colors outline-none hover:border-primary focus-visible:border-primary [&>svg]:size-3 [&>svg]:shrink-0 [&>svg]:text-primary data-[kind=path]:bg-transparent data-[kind=path]:text-foreground/85 data-[kind=url]:border-transparent data-[kind=url]:bg-transparent data-[kind=url]:p-0 data-[kind=url]:font-sans data-[kind=url]:whitespace-normal data-[kind=url]:break-all data-[kind=url]:text-primary data-[kind=url]:hover:underline data-[kind=url]:[&>svg]:hidden",
   {
     variants: {
       state: {

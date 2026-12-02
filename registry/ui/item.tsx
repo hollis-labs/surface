@@ -45,7 +45,7 @@ const itemVariants = cva(
         muted: "border-transparent bg-muted/50",
       },
       size: {
-        dense: "min-h-7 gap-2 px-2 py-1",
+        dense: "min-h-6.5 gap-2 px-1.5 py-0.5",
         default: "min-h-10.5 gap-2.5 px-3 py-2",
         sm: "min-h-10.5 gap-2.5 px-3 py-2",
         xs: "gap-2 px-2.5 py-2 in-data-[slot=dropdown-menu-content]:p-0",

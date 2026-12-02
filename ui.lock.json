@@ -44,7 +44,7 @@
     },
     "card": {
       "files": {
-        "web/src/components/ui/card.tsx": "62939d377381a42abfe0d7ee429cf3686638e11f3b24837c6e6a6fbfec3eb387"
+        "web/src/components/ui/card.tsx": "20579134852ebcf59c39eac5753e53c8d8d79bdcf383d1a2c5e65571ca00f92f"
       }
     },
     "card-approval": {
@@ -69,7 +69,7 @@
     },
     "card-frame": {
       "files": {
-        "web/src/components/ui/card-frame.tsx": "0452a22479d1d330771cbbb21b98c6a464e56bc7d260d9f3cde76a7bff736329"
+        "web/src/components/ui/card-frame.tsx": "0f0817ceae7d95e45704bbd2312ca03d67762b77ed26b9164fcfa263f4078263"
       }
     },
     "card-miss": {

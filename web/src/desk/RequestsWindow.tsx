@@ -17,6 +17,7 @@ import {
 } from "@/components/ui/record-header"
 import { RiskBadge } from "@/components/ui/risk-badge"
 import { SectionLabel } from "@/components/ui/section-label"
+import { SegmentedMeter } from "@/components/ui/segmented-meter"
 import { Sidebar, SidebarBody, SidebarFooter, SidebarLayout, SidebarToggle } from "@/components/ui/sidebar"
 import { Spinner } from "@/components/ui/spinner"
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group"
@@ -809,15 +810,8 @@ export function RequestsWindow({ win }: ViewProps) {
                     <span className="font-semibold text-foreground">
                       {idx + 1} of {w.length} waiting
                     </span>
-                    <div className="flex max-w-xs flex-1 items-center gap-1">
-                      {w.map((r, i) => (
-                        <span
-                          key={r.id}
-                          className={`h-1 flex-1 rounded-full ${
-                            i < idx ? "bg-success" : i === idx ? "bg-primary" : "bg-secondary"
-                          }`}
-                        />
-                      ))}
+                    <div className="max-w-xs flex-1">
+                      <SegmentedMeter done={idx + 1} total={w.length} label={`${idx + 1} of ${w.length} waiting`} />
                     </div>
                     <span className="text-muted-foreground">{doneItems.length} done</span>
                     <span className="flex-1" />
@@ -1103,7 +1097,7 @@ export function RequestsWindow({ win }: ViewProps) {
                                     <Button
                                       key={act.id}
                                       size="xs"
-                                      variant={act.danger ? "destructive" : act.primary ? "default" : "outline"}
+                                      variant={act.danger ? "destructive" : "outline"}
                                       disabled={busyId === r.id}
                                       onClick={() => void runAction(r.id, act.run)}
                                     >
@@ -1113,7 +1107,7 @@ export function RequestsWindow({ win }: ViewProps) {
                                 </div>
                               )}
                             </ItemContent>
-                            <ItemTrailing>{renderRiskBadge(r.risk) ?? r.ageText}</ItemTrailing>
+                            <ItemTrailing>{r.ageText}</ItemTrailing>
                           </Item>
                         )
                       })}

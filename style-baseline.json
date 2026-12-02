@@ -107,20 +107,6 @@
     },
     "registry/ui/card-frame.tsx": {
       "component-restyle": {
-        "Card:before:bg-destructive": 1,
-        "Card:before:bg-primary/80": 1,
-        "Card:before:bg-success": 1,
-        "Card:before:bg-warning": 1,
-        "Card:bg-card/95": 1,
-        "Card:border-border/90": 1,
-        "Card:data-[tone=danger]:border-destructive/45": 1,
-        "Card:data-[tone=success]:border-success/45": 1,
-        "Card:data-[tone=warning]:border-warning/50": 1,
-        "Card:shadow-xs": 1,
-        "CardFooter:bg-muted/20": 1,
-        "CardFooter:border-border/65": 1,
-        "CardHeader:bg-muted/35": 1,
-        "CardHeader:border-border/65": 1,
         "CardTitle:text-foreground": 1,
         "Markdown:text-muted-foreground": 1
       }

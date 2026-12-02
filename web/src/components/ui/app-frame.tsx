@@ -52,7 +52,7 @@ function AppFrame({
 }) {
   const withSide = showSide && side !== undefined && side !== null
   return (
-    <div data-slot="app-frame" className={cn("relative flex h-full min-h-0 flex-col bg-background text-foreground", className)} {...props}>
+    <div data-slot="app-frame" className={cn("relative flex h-full min-h-0 flex-col bg-desk text-foreground", className)} {...props}>
       {showBar && bar !== undefined && bar !== null && (
         <header
           data-slot="app-frame-bar"
@@ -60,7 +60,7 @@ function AppFrame({
           data-shown={barFloating ? barShown : undefined}
           inert={barFloating && !barShown}
           className={cn(
-            "flex h-8 shrink-0 items-center justify-between gap-3 border-b border-border bg-desk/90 px-2.5 font-mono text-xs text-muted-foreground select-none",
+            "flex h-9 shrink-0 items-center justify-between gap-3 bg-desk px-2 pt-0.5 pb-1 type-chrome text-muted-foreground select-none",
             barFloating &&
               "absolute inset-x-0 top-0 z-40 bg-desk shadow-md transition-transform duration-150 ease-out data-[shown=false]:-translate-y-full data-[shown=false]:shadow-none motion-reduce:transition-none",
           )}

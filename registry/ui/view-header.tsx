@@ -39,7 +39,7 @@ export function ViewHeader({
         data-slot="view-header"
         data-compact="true"
         className={cn(
-          "@container/view-header flex min-h-11 min-w-0 shrink-0 flex-wrap items-center gap-x-2.5 gap-y-1.5 border-b border-border px-3 pt-2 pb-2.5",
+          "@container/view-header flex min-h-10 min-w-0 shrink-0 flex-wrap items-center gap-x-2.5 gap-y-1.5 border-b border-border px-3 pt-1.5 pb-2",
           className,
         )}
       >

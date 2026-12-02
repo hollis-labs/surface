@@ -259,7 +259,7 @@ func TestApprovalCardAutoPopulatesBeforeSnapshotFromLiveSettings(t *testing.T) {
 	if !ok {
 		t.Fatalf("expected before_snapshot object, got %T: %+v", payload["before_snapshot"], payload["before_snapshot"])
 	}
-	if before["surface.theme"] != "dark" || before["surface.gap"] != float64(10) {
+	if before["surface.theme"] != "dark" || before["surface.gap"] != float64(6) {
 		t.Errorf("unexpected before_snapshot values: %+v", before)
 	}
 	after, ok := payload["after_snapshot"].(map[string]any)

@@ -320,10 +320,12 @@
     font-family: var(--type-mono);
     font-variant-numeric: tabular-nums;
   }
-  /* The top bar: active window task underlined in primary, active bar toggle tinted in accent. */
+  /* The top bar: active window task takes a quiet 1px underline; active bar toggle tints in accent. */
   [data-slot="app-frame-bar"] [data-task-active="true"] {
     color: var(--foreground);
-    box-shadow: inset 0 -2px 0 var(--primary);
+    border-bottom: 1px solid var(--primary);
+    border-bottom-left-radius: 0;
+    border-bottom-right-radius: 0;
   }
   [data-slot="app-frame-bar"] [data-bar-on="true"] {
     background: var(--accent);

@@ -56,9 +56,12 @@
   --flexlayout-splitter-active-size: var(--window-gap, 8px);
 }
 
-/* The layout fills the component and leaves a gap's width around the windows. */
+/* The layout fills the component and leaves a crisp gap around the windows on --desk. */
 [data-slot="window-manager"] > .flexlayout__layout {
-  inset: var(--window-gap, 8px);
+  top: 2px;
+  right: var(--window-gap, 6px);
+  bottom: var(--window-gap, 6px);
+  left: var(--window-gap, 6px);
 }
 
 /* Hide flexlayout's offscreen border-size measuring text from accessibility trees and layout audits

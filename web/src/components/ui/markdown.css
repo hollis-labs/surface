@@ -6,13 +6,12 @@
  */
 @layer base {
   [data-slot="markdown"] a {
-    color: var(--primary);
-    text-decoration: underline;
-    text-decoration-color: color-mix(in oklab, var(--primary) 45%, transparent);
-    text-underline-offset: 2px;
+    color: var(--link);
+    text-decoration: none;
   }
   [data-slot="markdown"] a:hover {
-    text-decoration-color: var(--primary);
+    text-decoration: underline;
+    text-underline-offset: 2px;
   }
 }
 

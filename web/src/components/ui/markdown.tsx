@@ -83,15 +83,6 @@ const highlight: HighlightOptions = {
 const defaultRemark: PluggableList = [remarkGfm]
 const defaultRehype: PluggableList = [[rehypeHighlight, highlight]]
 
-/** The text of a hast node, for the language of a code block. */
-type HastNode = { type: string; tagName?: string; properties?: Record<string, unknown>; children?: HastNode[] }
-function codeLanguage(pre: HastNode | undefined): string {
-  const code = pre?.children?.find((c) => c.type === "element" && c.tagName === "code")
-  const cls = code?.properties?.className
-  const list = Array.isArray(cls) ? cls.map(String) : typeof cls === "string" ? cls.split(" ") : []
-  return list.find((c) => c.startsWith("language-"))?.slice("language-".length) ?? ""
-}
-
 function CopyButton({ text }: { text: () => string }) {
   const [done, setDone] = React.useState(false)
   React.useEffect(() => {
@@ -115,21 +106,17 @@ function CopyButton({ text }: { text: () => string }) {
   )
 }
 
-function CodeBlock({ node, className, ...p }: React.ComponentProps<"pre"> & { node?: unknown }) {
+function CodeBlock({ node: _node, className, ...p }: React.ComponentProps<"pre"> & { node?: unknown }) {
   const ref = React.useRef<HTMLPreElement>(null)
-  const lang = codeLanguage(node as HastNode | undefined)
   return (
-    <div data-slot="markdown-code" className="group/code relative my-2.5 overflow-hidden rounded-md border border-border/90 bg-desk/75 first:mt-0 last:mb-0">
-      <div className="flex items-center justify-between border-b border-border/60 bg-card/70 px-2.5 py-1">
-        <span className="type-label text-chart-2 uppercase">
-          {lang || "code"}
-        </span>
+    <div data-slot="markdown-code" className="group/code relative my-2 overflow-hidden rounded-md bg-well first:mt-0 last:mb-0">
+      <div className="absolute top-1.5 right-1.5 opacity-0 transition-opacity group-focus-within/code:opacity-100 group-hover/code:opacity-100">
         <CopyButton text={() => ref.current?.textContent ?? ""} />
       </div>
       <pre
         ref={ref}
         className={cn(
-          "overflow-x-auto p-3 type-body type-identifier text-foreground",
+          "overflow-x-auto px-2.5 py-2 type-chrome type-identifier leading-5 text-foreground",
           className,
         )}
         {...p}
@@ -141,16 +128,16 @@ function CodeBlock({ node, className, ...p }: React.ComponentProps<"pre"> & { no
 /* Sizes: the default (chat, cards) and, inside data-size="document", a page of text. */
 const defaults: Components = {
   h1: ({ node: _n, className, ...p }) => (
-    <h1 className={cn("mt-4 mb-2 border-b border-primary/25 pb-1 text-primary first:mt-0 group-data-[size=document]/md:mb-3 type-heading", className)} {...p} />
+    <h1 className={cn("mt-4 mb-2 border-b border-border pb-1 text-foreground first:mt-0 group-data-[size=document]/md:mb-3 type-heading", className)} {...p} />
   ),
   h2: ({ node: _n, className, ...p }) => (
     <h2 className={cn("mt-4 mb-1.5 flex items-center gap-2 border-b border-border/70 pb-1 text-foreground first:mt-0 type-title", className)} {...p} />
   ),
   h3: ({ node: _n, className, ...p }) => (
-    <h3 className={cn("mt-3.5 mb-1 text-chart-2 first:mt-0 type-title", className)} {...p} />
+    <h3 className={cn("mt-3.5 mb-1 text-foreground first:mt-0 type-title", className)} {...p} />
   ),
   h4: ({ node: _n, className, ...p }) => (
-    <h4 className={cn("mt-3 mb-1 text-primary/90 first:mt-0 type-title", className)} {...p} />
+    <h4 className={cn("mt-3 mb-1 text-foreground first:mt-0 type-title", className)} {...p} />
   ),
   h5: ({ node: _n, className, ...p }) => <h5 className={cn("mt-2.5 mb-1 text-foreground first:mt-0 type-title", className)} {...p} />,
   h6: ({ node: _n, className, ...p }) => (
@@ -163,11 +150,11 @@ const defaults: Components = {
     <strong className={cn("font-semibold text-foreground", className)} {...p} />
   ),
   em: ({ node: _n, className, ...p }) => (
-    <em className={cn("text-chart-2/90 italic", className)} {...p} />
+    <em className={cn("text-foreground italic", className)} {...p} />
   ),
   ul: ({ node: _n, className, ...p }) => <ul className={cn("my-2 list-disc pl-5 first:mt-0 last:mb-0", className)} {...p} />,
   ol: ({ node: _n, className, ...p }) => <ol className={cn("my-2 list-decimal pl-6 first:mt-0 last:mb-0", className)} {...p} />,
-  li: ({ node: _n, className, ...p }) => <li className={cn("my-0.5 marker:font-mono marker:text-primary", className)} {...p} />,
+  li: ({ node: _n, className, ...p }) => <li className={cn("my-0.5 marker:text-muted-foreground", className)} {...p} />,
   // The link's look is in markdown.css, so an `a` of a caller's own keeps it.
   a: ({ node: _n, href, ...p }) => (
     <a
@@ -177,13 +164,13 @@ const defaults: Components = {
     />
   ),
   blockquote: ({ node: _n, className, ...p }) => (
-    <blockquote className={cn("my-2.5 rounded-r-sm border-l-2 border-primary bg-accent/25 py-1.5 pr-3 pl-3 text-foreground/90 first:mt-0 last:mb-0", className)} {...p} />
+    <blockquote className={cn("my-2.5 rounded-r-sm border-l-2 border-border-raised bg-well py-1.5 pr-3 pl-3 text-foreground/90 first:mt-0 last:mb-0", className)} {...p} />
   ),
   pre: CodeBlock,
   code: ({ node: _n, className, ...p }) => (
     <code
       className={cn(
-        "rounded-sm border border-border/70 bg-muted/90 px-1.5 py-0.5 type-identifier text-chart-2 in-[pre]:rounded-none in-[pre]:border-0 in-[pre]:bg-transparent in-[pre]:p-0 in-[pre]:text-foreground",
+        "rounded-sm bg-muted px-1 py-0.5 type-chrome type-identifier text-foreground in-[pre]:rounded-none in-[pre]:bg-transparent in-[pre]:p-0 in-[pre]:text-inherit",
         className,
       )}
       {...p}

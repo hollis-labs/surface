@@ -142,7 +142,7 @@ export function Desktop({ modules }: DesktopProps) {
   const topBar = useTopBar(narrow)
   const attention = useAttention()
   const needsYou = attention.counts.needs_you ?? attention.items.filter((i) => i.state === "needs_you").length
-  const gap = (useSetting<number>("surface.gap") ?? 10) as number
+  const gap = (useSetting<number>("surface.gap") ?? 6) as number
   useAnswerSeen(agentOpen)
   const paletteId = (useSetting<string>("surface.palette") ?? DEFAULT_PALETTE.id) as string
   const typeStyle = (useSetting<string>("surface.type") ?? "mixed") === "mono" ? "mono" : "mixed"

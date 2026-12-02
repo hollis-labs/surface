@@ -6,7 +6,7 @@
 // section and theme with headless Chrome. Nothing is compared yet: a later CI step diffs
 // these against a reference.
 //
-//   node scripts/ui-shots.mjs [--app studio] [--out <dir>] [--width 1280]
+//   node scripts/ui-shots.mjs [--app demo] [--out <dir>] [--width 1280]
 //
 // --out defaults to $TMPDIR/surface-ui-shots (outside the repository). CHROME names the
 // browser when it is not in the usual place. Writes <out>/<theme>/<section>.png and
@@ -22,7 +22,7 @@ const opt = (name, fallback) => {
   const i = args.indexOf(`--${name}`)
   return i >= 0 ? args[i + 1] : fallback
 }
-const appName = opt("app", "studio")
+const appName = opt("app", "demo")
 const out = resolve(opt("out", join(tmpdir(), "surface-ui-shots")))
 const width = Number(opt("width", "1280"))
 const root = resolve(import.meta.dirname, "..")

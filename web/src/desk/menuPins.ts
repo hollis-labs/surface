@@ -12,10 +12,6 @@ export interface MenuPin {
 
 export const MENU_PINS: MenuPin[] = [
   { view: "surface.gallery", args: { section: "cards" }, icon: "swatch-book", label: "Cards & Components Preview" },
-  { view: "align", icon: "git-compare-arrows", label: "Visual Alignment & Drop Pad" },
-  { view: "trackers", icon: "list-checks", label: "Native Trackers" },
-  { view: "usage", icon: "gauge", label: "Usage Monitor" },
-  { view: "surface.workflows", args: { tab: "samples" }, icon: "sparkles", label: "Workflow samples" },
 ]
 
 /** The pinned entries whose view the app serves, in order. */

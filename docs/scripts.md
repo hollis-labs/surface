@@ -9,7 +9,7 @@ Every desk action is a tool, so the same script runs three ways (`core/internal/
 | Mode | Who moves it on | What it is for |
 |---|---|---|
 | `guide` | The owner (Next, or doing what a step awaits). Each step's `do` runs when it comes up. | Onboarding, on the owner's own desk |
-| `demo` | The server, step after step. Each step is held long enough to read, then pointed at with its words beside it. | A recording (`scripts/record-demo.mjs`) or a live demo |
+| `demo` | The server, step after step. Each step is held long enough to read, then pointed at with its words beside it. | A recording (`examples/scripts/record-demo.mjs`) or a live demo |
 | `test` | The server, with no page. Each step's `do` runs, then its `await` and `expect` are checked. The desk is put back as it was afterwards. | A regression check, from the CLI or in CI |
 
 Writing a demo therefore also writes a tutorial and a test.
@@ -60,7 +60,7 @@ directory (`<APP>_DATA_DIR`) when the owner's own desk should not even flicker.
 
 ```sh
 make demo
-node scripts/record-demo.mjs --script docs/scripts/tour.json [--app demo] [--out dir] [--width 1440 --height 900]
+node examples/scripts/record-demo.mjs --script docs/scripts/tour.json [--app demo] [--out dir] [--width 1440 --height 900]
 ```
 
 The recorder needs no extra dependency. It drives headless Chrome over the DevTools protocol, as `ui-shots`

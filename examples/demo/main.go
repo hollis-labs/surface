@@ -6,7 +6,7 @@ package main
 import (
 	"github.com/hollis-labs/surface/app"
 
-	"github.com/hollis-labs/surface/examples/demo/webui"
+	"github.com/hollis-labs/surface/integration-harness/demo/webui"
 )
 
 func main() {

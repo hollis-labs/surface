@@ -1,19 +1,13 @@
 import { createHash } from "node:crypto"
-import { existsSync, readFileSync, writeFileSync } from "node:fs"
+import { readFileSync, writeFileSync } from "node:fs"
 import { resolve } from "node:path"
 import tailwindcss from "@tailwindcss/vite"
 import { defineConfig } from "vite"
 
-// One page source, many apps: SURFACE_APP picks the generated module list
-// (src/generated/<app>.ts, written by `surface generate`), SURFACE_OUT where the build goes
-// (the app's webui/dist, which its binary embeds).
-const app = process.env.SURFACE_APP ?? "demo"
+// Core-only development shell. The full demo belongs to examples/web.
 const root = import.meta.dirname
-const generated = resolve(root, `src/generated/${app}.ts`)
-if (!existsSync(generated)) {
-  throw new Error(`no ${generated}: run \`go run ./cmd/surface generate -f examples/${app}/surface.yaml\` first`)
-}
-const outDir = process.env.SURFACE_OUT ?? resolve(root, `../examples/${app}/webui/dist`)
+const generated = resolve(root, "src/core-app.ts")
+const outDir = process.env.SURFACE_OUT ?? resolve(root, "dist")
 const api = process.env.SURFACE_API ?? "http://127.0.0.1:8190"
 
 export default defineConfig({

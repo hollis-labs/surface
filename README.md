@@ -28,7 +28,7 @@ Surface app (a generated binary)  =  Surface core  +  modules
 
 | App | Modules | |
 |---|---|---|
-| `demo` (`examples/demo`) | every module in this repository | A preset for CI and local development, not a product. Apps live in their own repositories and pick the modules they use: Basalisk (`hollis-skunkworks/basalisk`), Exo (`hollis-labs/exo`). |
+| `demo` (`examples/demo`) | the reusable module collection | A preset for CI and local development, not a product. Apps live in their own repositories and pick the modules they use: Basalisk (`hollis-skunkworks/basalisk`), Exo (`hollis-labs/exo`). |
 
 ## Run it
 
@@ -36,7 +36,7 @@ Needs Go 1.26.11+ and Node 22+.
 
 ```sh
 npm ci
-make demo            # generate, build the page, build bin/demo
+make demo            # isolated examples consumer: generate, page, bin/demo
 ./bin/demo           # serves http://127.0.0.1:8190
 ```
 
@@ -56,7 +56,7 @@ The same binary drives a running app from a shell, and any MCP client can connec
 
 ## Write a module
 
-[`modules/scratch`](modules/scratch) is the smallest complete one. See
+[the collection’s scratch module](https://github.com/hollis-labs/manifold-modules/tree/main/modules/scratch) is the smallest complete one. See
 [`docs/writing-a-module.md`](docs/writing-a-module.md).
 
 ```go
@@ -167,3 +167,9 @@ app endpoint, not as an authorization boundary against untrusted clients.
 The [Surface preset pack](scaffolding/README.md) owns new-project templates and
 their conformance checks. Load it explicitly with Substrate’s Folio generator.
 It is independent of the running app and root framework build.
+
+The full demo and optional-module integration checks live in the independent
+[`examples` consumer](examples/README.md). Root Go/npm checks and the core-only production
+page build do not require that collection. The examples module pins released Surface and
+public collection source; see its README for the normal build and test commands and
+temporary current-SDK development replacement.

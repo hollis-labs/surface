@@ -1,34 +1,85 @@
-# The demo preset: every module in this repository, built as one throwaway app for CI and local
-# development (`make demo`, `./bin/demo`). It is not a product. Surface ships modules; apps that use
-# them live in their own repositories (Basalisk: hollis-skunkworks/basalisk; Exo: hollis-labs/exo).
+# Full development integration consumer; not a product.
 app: demo
 title: Surface demo
 addr: 127.0.0.1:8190
 modules:
-  - notes
-  - files
-  - scratch
-  - drafts
-  - browser
-  - design
-  - terminal
-  - viewer
-  - diagram
-  - inbox
-  - reader
-  - assist
-  - projects
-  - tether
-  - work
-  - frag
-  - approvals
-  - registry
-  - ops
-  - align
-  - trackers
-  - usage
-  - chat
-  - builder
-  - workbench
-  - workflows
-  - browserlive
+  - id: notes
+    import: github.com/hollis-labs/manifold-modules/modules/notes
+    web: "@demo/notes"
+  - id: files
+    import: github.com/hollis-labs/manifold-modules/modules/files
+    web: "@demo/files"
+  - id: scratch
+    import: github.com/hollis-labs/manifold-modules/modules/scratch
+    web: "@demo/scratch"
+  - id: drafts
+    import: github.com/hollis-labs/manifold-modules/modules/drafts
+    web: "@demo/drafts"
+  - id: browser
+    import: github.com/hollis-labs/manifold-modules/modules/browser
+    web: "@demo/browser"
+  - id: design
+    import: github.com/hollis-labs/manifold-modules/modules/design
+    web: "@demo/design"
+  - id: terminal
+    import: github.com/hollis-labs/manifold-modules/modules/terminal
+    web: "@demo/terminal"
+  - id: viewer
+    import: github.com/hollis-labs/manifold-modules/modules/viewer
+    web: "@demo/viewer"
+  - id: diagram
+    import: github.com/hollis-labs/manifold-modules/modules/diagram
+    web: "@demo/diagram"
+  - id: inbox
+    import: github.com/hollis-labs/manifold-modules/modules/inbox
+    web: "@demo/inbox"
+  - id: reader
+    import: github.com/hollis-labs/manifold-modules/modules/reader
+    web: "@demo/reader"
+  - id: assist
+    import: github.com/hollis-labs/manifold-modules/modules/assist
+    web: "@demo/assist"
+  - id: projects
+    import: github.com/hollis-labs/manifold-modules/modules/projects
+  - id: tether
+    import: github.com/hollis-labs/manifold-modules/modules/tether
+    web: "@demo/tether"
+  - id: work
+    import: github.com/hollis-labs/manifold-modules/modules/work
+    web: "@demo/work"
+  - id: frag
+    import: github.com/hollis-labs/manifold-modules/modules/frag
+    web: "@demo/frag"
+  - id: approvals
+    import: github.com/hollis-labs/manifold-modules/modules/approvals
+    web: "@demo/approvals"
+  - id: registry
+    import: github.com/hollis-labs/manifold-modules/modules/registry
+    web: "@demo/registry"
+  - id: ops
+    import: github.com/hollis-labs/manifold-modules/modules/ops
+    web: "@demo/ops"
+  - id: align
+    import: github.com/hollis-labs/manifold-modules/modules/align
+    web: "@demo/align"
+  - id: trackers
+    import: github.com/hollis-labs/manifold-modules/modules/trackers
+    web: "@demo/trackers"
+  - id: usage
+    import: github.com/hollis-labs/manifold-modules/modules/usage
+    web: "@demo/usage"
+  - id: chat
+    import: github.com/hollis-labs/manifold-modules/modules/chat
+    web: "@demo/chat"
+  - id: builder
+    import: github.com/hollis-labs/manifold-modules/modules/builder
+    web: "@demo/builder"
+  - id: workbench
+    import: github.com/hollis-labs/manifold-modules/modules/workbench
+    web: "@demo/workbench"
+  - id: workflows
+    import: github.com/hollis-labs/manifold-modules/modules/workflows
+    web: "@demo/workflows"
+  - id: browserlive
+    import: github.com/hollis-labs/manifold-modules/modules/browserlive
+    web: "@demo/browserlive"

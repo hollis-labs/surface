@@ -4,7 +4,7 @@ package main
 
 import (
 	_ "example.com/acme/modules/start"
-	_ "github.com/hollis-labs/surface/modules/notes"
+	_ "example.com/reusable/notes"
 	_ "example.com/other/modules/ops-feed"
 )
 

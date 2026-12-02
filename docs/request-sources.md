@@ -62,7 +62,7 @@ binds each selected source to its owning module API. No request-specific preview
 logic remains in core. Module extraction and publication remain separate from app migration.
 
 Run `node --test web/src/desk/request-*.test.ts` for source and loader behavior, `npm test` for the
-page suite, and `node scripts/requests-boundary.mjs` for isolated browser checks at 1280 and 390
+page suite, and `node examples/run.mjs browser requests-boundary.mjs` for isolated browser checks at 1280 and 390
 pixels. The browser fixture intercepts transport with synthetic responses and uses a disposable browser
 profile. It starts no app or dev server and does not modify a live app. Pass `--out <directory>` to retain
 screenshots. The module Go tests remain under `modules/align` and `modules/chat`.

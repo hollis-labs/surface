@@ -64,49 +64,12 @@ export const DEFAULT_NAV_GROUPS: NavGroupDef[] = [
   { id: "system.agent.ui", title: "UI & Golden Samples", icon: "swatch-book", parentId: "system.agent", order: 30 },
 ]
 
-/** Default placement of module views into the 3-level hierarchy. */
+/** Placement of page-owned views. Apps declare their module navigation in AppMeta.menu. */
 export const DEFAULT_VIEW_PLACEMENT: Record<string, { groupId: string; order: number }> = {
-  // Workspace & Planning (Level 1)
-  work: { groupId: "workspace", order: 10 },
-  align: { groupId: "workspace", order: 15 },
-  trackers: { groupId: "workspace", order: 18 },
-  "work.content": { groupId: "workspace", order: 20 },
-  "work.writer": { groupId: "workspace", order: 30 },
-  // Workspace -> Projects & Triage (Level 2)
-  projects: { groupId: "workspace.delivery", order: 10 },
-  inbox: { groupId: "workspace.delivery", order: 20 },
-
-  // Knowledge & Authoring (Level 1)
-  notes: { groupId: "knowledge", order: 10 },
-  drafts: { groupId: "knowledge", order: 20 },
-  scratch: { groupId: "knowledge", order: 30 },
-  frag: { groupId: "knowledge", order: 40 },
-  // Knowledge -> Research & Files (Level 2)
-  files: { groupId: "knowledge.research", order: 10 },
-  reader: { groupId: "knowledge.research", order: 20 },
-  browser: { groupId: "knowledge.research", order: 30 },
-
-  // Operations & Fleet (Level 1)
-  ops: { groupId: "operations", order: 10 },
-  usage: { groupId: "operations", order: 15 },
-  tether: { groupId: "operations", order: 20 },
-  registry: { groupId: "operations", order: 30 },
-  // Operations -> Design & Visuals (Level 2)
-  design: { groupId: "operations.design", order: 10 },
-  diagram: { groupId: "operations.design", order: 20 },
-  viewer: { groupId: "operations.design", order: 30 },
-
-  // Components & Previews (Top-level Level 1 for immediate access)
   "surface.gallery": { groupId: "previews", order: 10 },
-  "surface.workflows": { groupId: "previews", order: 20 },
   "surface.cards": { groupId: "previews", order: 30 },
-
-  // System & Inspector (Level 1)
-  terminal: { groupId: "system", order: 10 },
-  assist: { groupId: "system", order: 20 },
   "surface.settings": { groupId: "system", order: 30 },
   "surface.layouts": { groupId: "system", order: 40 },
-  // System -> Agent & Diagnostics (Level 2)
   "surface.activity": { groupId: "system.agent", order: 10 },
   "surface.context": { groupId: "system.agent", order: 20 },
   "surface.marks": { groupId: "system.agent", order: 40 },

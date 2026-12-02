@@ -110,3 +110,15 @@ test("explicit source errors do not silently fall back to another installed pack
     await assert.rejects(buildFixture(app, { "@example/notes": source }))
   }
 })
+
+test("legacy-looking specifiers resolve only when explicitly declared", async (t) => {
+  const { app, put } = fixture(t)
+  put("app/src/index.ts", 'import "./components/surface.css"; export { answer } from "@surface/modules/notes"')
+  await assert.rejects(buildFixture(app, {}), /resolve import|unresolved/i)
+  const built = await buildFixture(app, {
+    "@surface/modules/notes": { goModule: "example.com/reusable", path: "notes/web/index.ts" },
+  })
+  const chunk = built[0].output.find((entry) => entry.type === "chunk" && entry.isEntry)
+  const module = await import(`data:text/javascript;base64,${Buffer.from(chunk.code).toString("base64")}`)
+  assert.equal(module.answer, "app dependency / app registry")
+})

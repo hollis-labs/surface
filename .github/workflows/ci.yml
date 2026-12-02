@@ -31,7 +31,7 @@ jobs:
           go-version-file: go.mod
       - uses: actions/setup-node@v4
         with:
-          node-version: '22'
+          node-version: '24'
       - name: Typecheck and lint the page
         run: |
           npm ci
@@ -48,13 +48,42 @@ jobs:
           node scripts/ui.mjs build
           git diff --exit-code -- registry
           node scripts/ui.mjs verify
+      - name: Build the core-only page
+        run: npm run build
+      - name: Model calls go through Nanite (exceptions in docs/model-calls.md)
+        run: npm run test:model-calls
+      - run: go vet ./...
+      - run: go test -race ./...
+      - uses: golangci/golangci-lint-action@v7
+        with:
+          version: v2.11.4
+
+  integration:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-go@v6
+        with:
+          go-version-file: examples/go.mod
+          cache-dependency-path: |
+            go.sum
+            examples/go.sum
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: npm ci
+      # Published collection sources; only the current SDK uses a temporary development replacement.
+      - run: make integration-test integration-vet integration-typecheck
+      - run: npx biome check examples/web
       # The wiring is generated and committed; a manifest edited without regenerating fails here.
       - name: Generated wiring is current
         run: |
           make generate
-          git diff --exit-code -- examples web/src/generated
+          git diff --exit-code -- examples
       - name: Build the demo preset (page, then binary)
         run: make all
+      - name: Every served demo menu view remains reachable
+        run: node examples/run.mjs browser demo-menu.mjs
       - name: Workbench at narrow and wide window sizes
         run: npm run test:workbench -- --out artifacts/workbench-responsive
       - name: Workbench report and screenshots
@@ -109,13 +138,22 @@ jobs:
           name: card-modal
           path: artifacts/card-modal
           if-no-files-found: ignore
-      - name: Model calls go through Nanite (exceptions in docs/model-calls.md)
-        run: npm run test:model-calls
-      - run: go vet ./...
-      - run: go test -race ./...
-      - uses: golangci/golangci-lint-action@v7
+      - name: Contribution and entity body browser contracts
+        run: |
+          DESKTOP_TEST_OUT="$RUNNER_TEMP/desktop-contributions" node examples/run.mjs browser desktop-contributions.mjs
+          node examples/run.mjs browser requests-boundary.mjs --out artifacts/requests-boundary
+          node examples/run.mjs browser entity-card-browser.mjs --out "$RUNNER_TEMP/entity-card-browser"
+      - name: Contribution browser evidence
+        if: always()
+        uses: actions/upload-artifact@v4
         with:
-          version: v2.11.4
+          name: contribution-browser
+          path: |
+            artifacts/requests-boundary
+            ${{ runner.temp }}/desktop-contributions
+            ${{ runner.temp }}/entity-card-browser
+          if-no-files-found: ignore
+
 
   rendered-audit:
     runs-on: ubuntu-latest
@@ -128,7 +166,7 @@ jobs:
           fetch-depth: 0
       - uses: actions/setup-node@v4
         with:
-          node-version: '22'
+          node-version: '24'
       - run: npm ci
       - name: Seeded gallery at 1280 and 390 in two palettes
         run: npm run audit:rendered -- --out artifacts/rendered-audit

@@ -7,27 +7,14 @@
 // pre-bundle it (that would put a second copy of those components inside the bundle). An excluded
 // package's own imports are then pre-bundled here instead.
 //
-// Surface's own modules in an app outside the Surface repository: `surface generate` writes
-// "@surface/modules/<id>" for their views. This plugin finds the Surface Go module the app
-// requires (`go list -m`), resolves the specifier to modules/<id>/web/index.tsx there, and
-// resolves those files' imports (react, @hollis-labs/*, lucide-react, ...) from the app, since
-// the Go module cache has no node_modules. "@/..." already goes to the app's src (the alias above),
-// so the modules draw with the app's registry components, as the page does.
-//
-// Tailwind must also see the classes those views use: this plugin writes
-// <root>/src/generated/surface-modules.css with an @source line for the Surface modules on this
-// machine. Import it from the app's CSS (`@import "./generated/surface-modules.css";`) and keep it
-// out of git: the path differs per machine. Without Surface modules it is an empty comment.
-// moduleSources maps explicit web specifiers to other Go modules or local source directories;
-// those sources get the same app-owned dependency resolution, Tailwind scan and dev-server access.
+// Explicit moduleSources resolve module web entries using the app's go.mod or local
+// directories. Their imports use the app's dependencies and registry. Tailwind sources
+// are written to src/generated/surface-modules.css (machine-local; do not commit).
 import { execFileSync } from "node:child_process"
 import { createHash } from "node:crypto"
 import { existsSync, mkdirSync, readFileSync, realpathSync, writeFileSync } from "node:fs"
 import { dirname, isAbsolute, join, relative, resolve, sep } from "node:path"
 import { isCSSRequest, preprocessCSS } from "vite"
-
-const SPECIFIER = "@surface/modules/"
-const SURFACE_MODULE = "github.com/hollis-labs/surface"
 
 function inside(directory, file) {
   const path = relative(directory, file)
@@ -47,7 +34,6 @@ function goRoot(dir) {
 
 /** @returns {import("vite").Plugin} */
 export function surfacePage({ theme, moduleSources = {} } = {}) {
-  let surfaceDir = null
   let appRoot = null
   let themeFile = null
   let resolvedConfig = null
@@ -102,38 +88,14 @@ export function surfacePage({ theme, moduleSources = {} } = {}) {
       sourceRoots.add(realDirectory)
     }
   }
-  const findSurface = () => {
-    if (surfaceDir !== null) return surfaceDir
-    const root = goRoot(appRoot ?? process.cwd())
-    surfaceDir = ""
-    if (!root) return surfaceDir
-    const list = () =>
-      execFileSync("go", ["list", "-m", "-f", "{{.Dir}}", SURFACE_MODULE], {
-        cwd: root,
-        encoding: "utf8",
-        stdio: ["ignore", "pipe", "ignore"],
-      }).trim()
-    try {
-      surfaceDir = list()
-      if (!surfaceDir) {
-        // Required but not downloaded yet (a fresh CI checkout).
-        execFileSync("go", ["mod", "download", SURFACE_MODULE], { cwd: root, stdio: "ignore" })
-        surfaceDir = list()
-      }
-    } catch {
-      surfaceDir = ""
-    }
-    return surfaceDir
-  }
   return {
     name: "surface-page",
     enforce: "pre",
     config(config) {
       appRoot = config.root ? resolve(config.root) : process.cwd()
       resolveSources()
-      const dir = findSurface()
       const css = join(appRoot, "src", "generated", "surface-modules.css")
-      const sources = new Set([...sourceRoots, ...(dir ? [join(dir, "modules")] : [])])
+      const sources = sourceRoots
       const body =
         "/* Written by surfacePage(); do not commit (the paths are this machine's). */\n" +
         [...sources].map((path) => `@source ${JSON.stringify(path.replaceAll("\\", "/"))};\n`).join("")
@@ -157,13 +119,11 @@ export function surfacePage({ theme, moduleSources = {} } = {}) {
           ],
         },
         resolve: { dedupe: ["react", "react-dom"] },
-        // Surface's modules (outside the app, with no tsconfig of their own beside them) use the
+        // External modules (outside the app, with no tsconfig beside them) use the
         // automatic JSX runtime, as the page does.
         esbuild: { jsx: "automatic" },
-        // The dev server may read the explicitly selected sources and legacy Surface views.
-        ...(dir || sourceRoots.size
-          ? { server: { fs: { allow: [appRoot, ...sourceRoots, ...(dir ? [dir] : [])] } } }
-          : {}),
+        // The dev server may read the explicitly selected sources.
+        ...(sourceRoots.size ? { server: { fs: { allow: [appRoot, ...sourceRoots] } } } : {}),
       }
     },
     configResolved(config) {
@@ -211,23 +171,10 @@ export function surfacePage({ theme, moduleSources = {} } = {}) {
     },
     async resolveId(source, importer, options) {
       if (entries.has(source)) return entries.get(source)
-      if (source.startsWith(SPECIFIER)) {
-        const dir = findSurface()
-        if (!dir) {
-          this.error(
-            `surface-page: ${source}: cannot find ${SURFACE_MODULE} (go list -m from the app; is it in go.mod?)`,
-          )
-        }
-        const id = source.slice(SPECIFIER.length)
-        const entry = join(dir, "modules", id, "web", "index.tsx")
-        if (!existsSync(entry)) this.error(`surface-page: ${source}: no ${entry}`)
-        return entry
-      }
-      // External module sources share the app's dependencies and installed registry.
-      const dir = findSurface()
+      // External sources share the app's dependencies and installed registry.
       if (
         importer &&
-        [dir, ...sourceRoots].some((root) => root && inside(root, importer)) &&
+        [...sourceRoots].some((root) => root && inside(root, importer)) &&
         !source.startsWith(".") &&
         !source.startsWith("/")
       ) {

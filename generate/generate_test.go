@@ -32,7 +32,7 @@ func full() App {
 		Log: map[string]any{"level": "debug", "format": "json"},
 		Modules: []Module{
 			{ID: "start", Import: "example.com/acme/modules/start", Web: "modules/start/web/index.tsx"},
-			{ID: "notes", Import: "github.com/hollis-labs/surface/modules/notes", Web: "@surface/modules/notes"},
+			{ID: "notes", Import: "example.com/reusable/notes", Web: "@example/notes"},
 			{ID: "ops-feed", Import: "example.com/other/modules/ops-feed"},
 		},
 		Home: "start.home",

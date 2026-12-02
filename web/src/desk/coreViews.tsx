@@ -6,19 +6,33 @@
 import { useCallback, useEffect, useMemo, useState } from "react"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
+import { FootLine, FootLineCounts } from "@/components/ui/foot-line"
 import { IconButton } from "@/components/ui/icon-button"
 import { Identifier } from "@/components/ui/identifier"
 import { Input } from "@/components/ui/input"
+import { Item, ItemContent, ItemDescription, ItemMedia, ItemTitle } from "@/components/ui/item"
 import { SectionLabel } from "@/components/ui/section-label"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
+import { Sidebar, SidebarBody, SidebarLayout, SidebarToggle } from "@/components/ui/sidebar"
 import { Switch } from "@/components/ui/switch"
+import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group"
+import { ViewHeader } from "@/components/ui/view-header"
 import { ActivityTimelineWindow } from "../agent/ActivityTimeline"
 import { AgentBindings } from "../agent/AgentBindings"
 import { CardsWindow } from "../cards/views"
 import { CiteRecordView } from "../cite/record.tsx"
 import { openCiteDrawer } from "../cite/store.ts"
 import { CiteText } from "../cite/ui.tsx"
-import { Icon, type Mark, type ModuleWeb, replyMark, resolveMark, useEvent, type ViewProps } from "../sdk"
+import {
+  Icon,
+  type Mark,
+  type ModuleWeb,
+  replyMark,
+  resolveMark,
+  useEvent,
+  useSidebarState,
+  type ViewProps,
+} from "../sdk"
 import { type SavedObjectItem, toggleObjectBookmark, toggleObjectPin, useSavedObjects } from "../sdk/objectActions"
 import { allSettings, call, loadSettings, type SettingEntry, setSetting } from "../sdk/runtime"
 import { groupLabels, withGroupChange, withItemChange } from "./appMenu"
@@ -42,7 +56,7 @@ import { RequestsWindow } from "./RequestsWindow"
 import { StartBoard } from "./StartBoard"
 import { app, deleteLayout, deskState, type LayoutDef, listLayouts, loadLayout, saveLayout } from "./store"
 
-type SettingsSectionId = "appearance" | "workspace" | "navigation" | "agent" | "connections" | "modules"
+type SettingsSectionId = "appearance" | "workspace" | "navigation" | "agent" | "connections" | "modules" | "changed"
 
 const SETTINGS_SECTIONS: { id: SettingsSectionId; label: string; icon: string; subtitle: string }[] = [
   {
@@ -131,55 +145,52 @@ function SettingControl({
   entry,
   onChange,
   onReset,
+  compact = false,
 }: {
   entry: SettingEntry
   onChange: (entry: SettingEntry, value: unknown) => void
   onReset: (entry: SettingEntry) => void
+  compact?: boolean
 }) {
   const isShortEnum = entry.type === "enum" && (entry.options?.length ?? 0) > 0 && (entry.options?.length ?? 0) <= 3
   return (
-    <div className="flex flex-col items-stretch justify-between gap-3 border-b border-border/50 py-2.5 last:border-b-0 @3xl/settings:flex-row @3xl/settings:items-start">
+    <div
+      className={`flex flex-col items-stretch justify-between gap-2.5 border-b border-border py-3 last:border-b-0 ${
+        entry.set ? "rounded-md border-l-2 border-l-primary bg-muted/40 px-3" : ""
+      } ${compact ? "" : "@2xl/settings:flex-row @2xl/settings:items-center"}`}
+    >
       <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-        <div className="flex items-center gap-2">
-          <span className="text-foreground type-chrome">{entry.title}</span>
-          {entry.set && (
-            <Badge size="xs" variant="outline" className="  text-primary">
-              modified
-            </Badge>
-          )}
+        <div className="flex items-center gap-1.5">
+          {entry.set && <Badge bare size="xs" tone="neutral" aria-hidden="true" />}
+          <span className="type-body font-medium text-foreground">{entry.title}</span>
         </div>
-        {entry.about && <span className="type-label text-muted-foreground ">{entry.about}</span>}
+        {entry.about && <span className="type-label text-muted-foreground">{entry.about}</span>}
         <span className="type-label text-muted-foreground/75">
           <Identifier>{entry.full_key}</Identifier>
         </span>
       </div>
-      <div className="flex max-w-full flex-wrap items-center gap-2">
+      <div className="flex max-w-full shrink-0 flex-wrap items-center gap-2">
         {entry.type === "bool" && (
           <Switch checked={!!entry.value} onCheckedChange={(on) => onChange(entry, on)} aria-label={entry.title} />
         )}
         {isShortEnum && (
-          <div className="inline-flex items-center rounded-sm border border-border/80 bg-muted/40 p-0.5">
-            {entry.options?.map((o) => {
-              const active = String(entry.value) === o
-              return (
-                <Button
-                  key={o}
-                  type="button"
-                  variant={active ? "secondary" : "ghost"}
-                  size="xs"
-                  aria-label={entry.title}
-                  className="   capitalize"
-                  onClick={() => onChange(entry, o)}
-                >
-                  {o}
-                </Button>
-              )
-            })}
-          </div>
+          <ToggleGroup
+            size="sm"
+            spacing={0}
+            value={[String(entry.value)]}
+            onValueChange={(v: string[]) => v[0] && onChange(entry, v[0])}
+            aria-label={entry.title}
+          >
+            {entry.options?.map((o) => (
+              <ToggleGroupItem key={o} value={o} className="capitalize">
+                {o}
+              </ToggleGroupItem>
+            ))}
+          </ToggleGroup>
         )}
         {entry.type === "enum" && !isShortEnum && (
           <Select value={String(entry.value)} onValueChange={(v) => onChange(entry, v)}>
-            <SelectTrigger size="sm" aria-label={entry.title} className="h-7 min-w-36 ">
+            <SelectTrigger size="sm" aria-label={entry.title} className="min-w-40">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -194,7 +205,7 @@ function SettingControl({
         {entry.type === "int" && (
           <Input
             controlSize="xs"
-            className=" w-20 text-right "
+            className="w-24 text-right tabular-nums"
             type="number"
             aria-label={entry.title}
             value={Number(entry.value)}
@@ -207,7 +218,7 @@ function SettingControl({
         {entry.type === "string" && (
           <Input
             controlSize="xs"
-            className=" w-60 "
+            className="w-60"
             aria-label={entry.title}
             defaultValue={String(entry.value ?? "")}
             key={String(entry.value)}
@@ -217,14 +228,9 @@ function SettingControl({
           />
         )}
         {entry.set && (
-          <Button
-            variant="ghost"
-            size="xs"
-            className="  text-muted-foreground hover:text-foreground"
-            title="Reset to default"
-            onClick={() => onReset(entry)}
-          >
-            reset
+          <Button variant="outline" size="xs" title="Reset to default" onClick={() => onReset(entry)}>
+            <Icon name="rotate-ccw" size={11} />
+            Reset
           </Button>
         )}
       </div>
@@ -561,27 +567,36 @@ function NavGroupConfigEditor() {
 function Settings({ win, desk }: ViewProps) {
   const [entries, setEntries] = useState<SettingEntry[]>(allSettings())
   const [error, setError] = useState("")
+  const [lastApplied, setLastApplied] = useState("")
   const [search, setSearch] = useState("")
   const requestedSection = typeof win?.args?.section === "string" ? (win.args.section as SettingsSectionId) : undefined
   const [section, setSection] = useState<SettingsSectionId>(requestedSection ?? "appearance")
+  const sidebar = useSidebarState("settings", { open: true, sizePx: 236 })
 
   useEffect(() => {
-    if (requestedSection && SETTINGS_SECTIONS.some((s) => s.id === requestedSection)) {
+    if (
+      requestedSection &&
+      (requestedSection === "changed" || SETTINGS_SECTIONS.some((s) => s.id === requestedSection))
+    ) {
       setSection(requestedSection)
     }
   }, [requestedSection])
 
   const refresh = useCallback(() => void loadSettings().then(setEntries), [])
   useEffect(refresh, [refresh])
-  // A change made anywhere (another window, the agent, the CLI) shows here at once.
   useEvent("config.changed", refresh)
 
   const change = (e: SettingEntry, value: unknown) => {
     setError("")
-    setSetting(e.full_key, value).catch((err: Error) => setError(`${e.title}: ${err.message}`))
+    setSetting(e.full_key, value)
+      .then(() => setLastApplied(`${e.title} set to ${String(value)} · applied just now`))
+      .catch((err: Error) => setError(`${e.title}: ${err.message}`))
   }
   const reset = (e: SettingEntry) =>
-    void call("DELETE", `/api/settings/${encodeURIComponent(e.full_key)}`).then(refresh)
+    void call("DELETE", `/api/settings/${encodeURIComponent(e.full_key)}`).then(() => {
+      setLastApplied(`${e.title} reset to default`)
+      refresh()
+    })
 
   const visibleEntries = useMemo(
     () =>
@@ -597,7 +612,7 @@ function Settings({ win, desk }: ViewProps) {
 
   const q = search.trim().toLowerCase()
   const filteredEntries = useMemo(() => {
-    if (!q) return visibleEntries
+    if (!q) return []
     return visibleEntries.filter(
       (e) =>
         e.title.toLowerCase().includes(q) ||
@@ -627,122 +642,168 @@ function Settings({ win, desk }: ViewProps) {
       !AGENT_KEYS.has(e.full_key) &&
       !isConnectionKey(e),
   )
+  const changedEntries = visibleEntries.filter((e) => e.set)
+
+  const sectionEntries = (id: SettingsSectionId): SettingEntry[] => {
+    if (id === "appearance") return appearanceEntries
+    if (id === "workspace") return workspaceEntries
+    if (id === "agent") return agentEntries
+    if (id === "connections") return connectionEntries
+    if (id === "modules") return moduleEntries
+    if (id === "changed") return changedEntries
+    return []
+  }
 
   const moduleScopes = [...new Set(moduleEntries.map((e) => e.scope))]
   const connectionScopes = [...new Set(connectionEntries.map((e) => e.scope))]
-  const activeMeta = SETTINGS_SECTIONS.find((s) => s.id === section) ?? SETTINGS_SECTIONS[0]
+  const activeMeta =
+    section === "changed"
+      ? {
+          id: "changed" as const,
+          label: "Changed from default",
+          icon: "history",
+          subtitle: "Settings modified from their default values.",
+        }
+      : (SETTINGS_SECTIONS.find((s) => s.id === section) ?? SETTINGS_SECTIONS[0])
+  const activeList = sectionEntries(section)
+  const activeChangedCount = activeList.filter((e) => e.set).length
 
   return (
-    <div className="@container/settings h-full min-h-0">
-      <div className="flex h-full min-h-0 flex-col bg-background type-chrome @2xl/settings:flex-row">
-        {/* Left Navigation Sidebar */}
-        <aside className="flex w-full shrink-0 flex-col gap-2 border-border border-b bg-card/40 p-2.5 @2xl/settings:w-52 @2xl/settings:border-r @2xl/settings:border-b-0">
-          <div className="px-1 pt-0.5">
-            <div className="text-foreground type-chrome">Settings Workbench</div>
-            <p className="type-label text-muted-foreground">Live database config — zero restart.</p>
-          </div>
-          <div className="relative">
-            <Input
-              controlSize="xs"
-              className=" pl-2 "
-              placeholder="Filter settings…"
-              aria-label="Filter settings"
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-            />
-            {search && (
-              <IconButton
-                variant="chrome-icon"
-                size="icon-xs"
-                className="absolute top-1 right-1"
-                onClick={() => setSearch("")}
-                label="Clear filter"
-                icon={<Icon name="x" size={10} />}
-              />
-            )}
-          </div>
-          <nav
-            aria-label="Settings categories"
-            className="grid grid-cols-2 gap-0.5 @2xl/settings:flex @2xl/settings:flex-col"
-          >
-            {SETTINGS_SECTIONS.map((s) => {
-              const active = !q && section === s.id
-              return (
-                <Button
-                  key={s.id}
-                  variant={active ? "secondary" : "ghost"}
-                  size="sm"
-                  className=" justify-start gap-2  "
-                  onClick={() => {
-                    setSearch("")
-                    setSection(s.id)
-                  }}
+    <div className="flex h-full min-h-0 flex-col bg-background">
+      <SidebarLayout
+        side="left"
+        width="md"
+        open={sidebar.open}
+        onOpenChange={sidebar.setOpen}
+        sizePx={sidebar.sizePx}
+        onSizeChange={sidebar.setSizePx}
+        sidebarTitle="Settings"
+        shortcut
+        narrow="overlay"
+        narrowBelow={760}
+        className="min-h-0 flex-1"
+        sidebar={
+          <Sidebar label="Settings categories">
+            <SidebarBody>
+              <nav aria-label="Settings categories" className="flex flex-col gap-0.5">
+                {SETTINGS_SECTIONS.map((s) => {
+                  const list = sectionEntries(s.id)
+                  const changed = list.filter((e) => e.set).length
+                  const active = section === s.id
+                  return (
+                    <Item
+                      key={s.id}
+                      size="default"
+                      selected={active}
+                      className="cursor-pointer"
+                      onClick={() => setSection(s.id)}
+                    >
+                      <ItemMedia variant="icon">
+                        <Icon name={s.icon} size={14} />
+                      </ItemMedia>
+                      <ItemContent>
+                        <ItemTitle>{s.label}</ItemTitle>
+                        <ItemDescription className="tabular-nums">
+                          {s.id === "navigation"
+                            ? "Menu groups"
+                            : `${list.length} settings${changed > 0 ? ` · ${changed} changed` : ""}`}
+                        </ItemDescription>
+                      </ItemContent>
+                    </Item>
+                  )
+                })}
+                <div className="my-1.5 border-t border-sidebar-border" />
+                <Item
+                  size="default"
+                  selected={section === "changed"}
+                  className="cursor-pointer"
+                  onClick={() => setSection("changed")}
                 >
-                  <Icon name={s.icon} size={13} className={active ? "text-primary" : "text-muted-foreground"} />
-                  <span className="truncate">{s.label}</span>
-                </Button>
-              )
-            })}
-          </nav>
-          <div className="mt-auto rounded-md border border-border/60 bg-muted/20 p-2 type-label text-muted-foreground">
-            <div className="flex items-center justify-between">
-              <span>Total settings</span>
-              <span className="text-foreground">{visibleEntries.length}</span>
+                  <ItemMedia variant="icon">
+                    <Icon name="history" size={14} />
+                  </ItemMedia>
+                  <ItemContent>
+                    <ItemTitle>Changed from default</ItemTitle>
+                    <ItemDescription className="tabular-nums">
+                      {changedEntries.length} {changedEntries.length === 1 ? "setting" : "settings"} · Reset or review
+                    </ItemDescription>
+                  </ItemContent>
+                </Item>
+              </nav>
+            </SidebarBody>
+          </Sidebar>
+        }
+      >
+        <div className="@container/settings flex h-full min-h-0 flex-col bg-background">
+          <ViewHeader
+            compact
+            leading={<SidebarToggle />}
+            title="Settings"
+            summary={
+              <span className="inline-flex items-center gap-1.5 tabular-nums">
+                <span>{visibleEntries.length} settings</span>
+                {changedEntries.length > 0 && (
+                  <>
+                    <span aria-hidden="true">·</span>
+                    <Button variant="link" size="xs" onClick={() => setSection("changed")}>
+                      {changedEntries.length} changed from default
+                    </Button>
+                  </>
+                )}
+              </span>
+            }
+          >
+            <div className="relative flex w-56 items-center">
+              <Input
+                controlSize="xs"
+                placeholder="Search settings…"
+                aria-label="Search settings"
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+              />
+              {search && (
+                <IconButton
+                  variant="chrome-icon"
+                  size="icon-xs"
+                  className="absolute right-0.5"
+                  onClick={() => setSearch("")}
+                  label="Clear search"
+                  icon={<Icon name="x" size={11} />}
+                />
+              )}
             </div>
-            <div className="flex items-center justify-between">
-              <span>Custom overrides</span>
-              <span className="text-primary">{visibleEntries.filter((e) => e.set).length}</span>
-            </div>
-          </div>
-        </aside>
+          </ViewHeader>
 
-        {/* Main Content Area */}
-        <div className="min-h-0 flex-1 overflow-y-auto p-4">
-          <div className="mx-auto flex max-w-2xl flex-col gap-4">
-            <BuildEvidence />
-            {error && (
-              <div className="rounded-md border border-destructive/50 bg-destructive/10 px-3 py-2 text-destructive type-chrome">
-                {error}
-              </div>
-            )}
-
-            {q ? (
-              <section className="flex flex-col gap-2">
-                <header className="border-b border-border pb-2">
-                  <h2 className="text-foreground type-body">
-                    Search Results for “{search}” ({filteredEntries.length})
-                  </h2>
-                </header>
-                {filteredEntries.length === 0 ? (
-                  <p className="py-6 text-center text-muted-foreground type-chrome">No matching settings.</p>
-                ) : (
-                  <div className="rounded-md border border-border/80 bg-card/60 px-3 py-1">
-                    {filteredEntries.map((e) => (
-                      <SettingControl key={e.full_key} entry={e} onChange={change} onReset={reset} />
-                    ))}
+          <div className="flex min-h-0 flex-1 overflow-hidden">
+            {/* Active category pane (stays open beside Matches when searching, 09-settings d2) */}
+            <div className="min-h-0 min-w-0 flex-1 overflow-y-auto px-6 py-4">
+              <div className="flex max-w-2xl flex-col gap-4">
+                <BuildEvidence />
+                {error && (
+                  <div className="rounded-md border border-destructive/40 bg-destructive/10 px-3 py-2 type-chrome text-destructive">
+                    {error}
                   </div>
                 )}
-              </section>
-            ) : (
-              <>
-                <header className="flex items-start justify-between gap-3 border-b border-border pb-2.5">
-                  <div className="flex flex-col gap-0.5">
-                    <div className="flex items-center gap-2">
-                      <Icon name={activeMeta.icon} size={15} className="text-primary" />
-                      <h2 className="text-foreground type-body">{activeMeta.label}</h2>
-                    </div>
-                    <p className="text-muted-foreground type-chrome">{activeMeta.subtitle}</p>
+
+                <header className="flex flex-wrap items-baseline justify-between gap-2 pb-1">
+                  <div className="flex items-baseline gap-2.5">
+                    <h2 className="type-title text-foreground">{activeMeta.label}</h2>
+                    {section !== "navigation" && (
+                      <span className="type-label text-muted-foreground tabular-nums">
+                        {activeList.length} settings{activeChangedCount > 0 ? ` · ${activeChangedCount} changed` : ""}
+                      </span>
+                    )}
                   </div>
                   {section === "workspace" && (
                     <Button variant="outline" size="xs" onClick={() => void desk.open("surface.layouts")}>
-                      <Icon name="layout-dashboard" size={11} />
+                      <Icon name="layout-dashboard" size={12} />
                       Manage Saved Layouts
                     </Button>
                   )}
                 </header>
 
                 {section === "appearance" && (
-                  <div className="rounded-md border border-border/80 bg-card/60 px-3 py-1">
+                  <div className="flex flex-col">
                     {appearanceEntries.map((e) => (
                       <SettingControl key={e.full_key} entry={e} onChange={change} onReset={reset} />
                     ))}
@@ -750,54 +811,36 @@ function Settings({ win, desk }: ViewProps) {
                 )}
 
                 {section === "workspace" && (
-                  <div className="flex flex-col gap-3">
-                    <div className="rounded-md border border-border/80 bg-card/60 p-3">
-                      <div className="flex items-center justify-between">
-                        <div className="flex flex-col gap-0.5">
-                          <span className="text-foreground type-chrome">Module Window Behavior</span>
-                          <span className="type-label text-muted-foreground">
-                            Modules open full-frame by default and replace the previous module when switched. Closing a
-                            module restores the previous module or trail. Autotiling happens within modules that opt
-                            into multi-pane tiling (such as Terminal).
-                          </span>
-                        </div>
-                        <Badge size="xs" variant="secondary" className="shrink-0 ">
-                          Full by default
-                        </Badge>
-                      </div>
-                    </div>
-                    <div className="rounded-md border border-border/80 bg-card/60 px-3 py-1">
-                      {workspaceEntries.map((e) => (
-                        <SettingControl key={e.full_key} entry={e} onChange={change} onReset={reset} />
-                      ))}
-                    </div>
+                  <div className="flex flex-col">
+                    {workspaceEntries.map((e) => (
+                      <SettingControl key={e.full_key} entry={e} onChange={change} onReset={reset} />
+                    ))}
                   </div>
                 )}
 
                 {section === "navigation" && <NavGroupConfigEditor />}
 
                 {section === "agent" && (
-                  <div className="flex flex-col gap-3">
-                    <section className="rounded-md border border-border/80 bg-card/60 p-3">
-                      <div className="mb-2 border-b border-border/60 pb-1.5">
-                        <h3 className="text-foreground type-chrome">Module Agents</h3>
-                      </div>
+                  <div className="flex flex-col gap-5">
+                    <section className="flex flex-col gap-2">
+                      <SectionLabel>Module Agents</SectionLabel>
                       <AgentBindings />
                     </section>
-                    <div className="rounded-md border border-border/80 bg-card/60 px-3 py-1">
+                    <section className="flex flex-col">
+                      <SectionLabel>Agent & Context Settings</SectionLabel>
                       {agentEntries.map((e) => (
                         <SettingControl key={e.full_key} entry={e} onChange={change} onReset={reset} />
                       ))}
-                    </div>
+                    </section>
                   </div>
                 )}
 
                 {section === "connections" && (
-                  <div className="flex flex-col gap-3">
+                  <div className="flex flex-col gap-5">
                     {connectionScopes.map((scope) => (
-                      <section key={scope} className="rounded-md border border-border/80 bg-card/60 p-3">
-                        <div className="mb-1.5 flex items-center justify-between border-b border-border/60 pb-1.5">
-                          <h3 className="text-foreground type-chrome">{scopeTitle(scope)}</h3>
+                      <section key={scope} className="flex flex-col">
+                        <div className="flex items-baseline justify-between border-b border-border pb-1.5">
+                          <SectionLabel>{scopeTitle(scope)}</SectionLabel>
                           <span className="type-label text-muted-foreground">
                             <Identifier>{scope}</Identifier>
                           </span>
@@ -813,11 +856,11 @@ function Settings({ win, desk }: ViewProps) {
                 )}
 
                 {section === "modules" && (
-                  <div className="flex flex-col gap-3">
+                  <div className="flex flex-col gap-5">
                     {moduleScopes.map((scope) => (
-                      <section key={scope} className="rounded-md border border-border/80 bg-card/60 p-3">
-                        <div className="mb-1.5 flex items-center justify-between border-b border-border/60 pb-1.5">
-                          <h3 className="text-foreground type-chrome">{scopeTitle(scope)}</h3>
+                      <section key={scope} className="flex flex-col">
+                        <div className="flex items-baseline justify-between border-b border-border pb-1.5">
+                          <SectionLabel>{scopeTitle(scope)}</SectionLabel>
                           <span className="type-label text-muted-foreground">
                             <Identifier>{scope}</Identifier>
                           </span>
@@ -831,11 +874,60 @@ function Settings({ win, desk }: ViewProps) {
                     ))}
                   </div>
                 )}
-              </>
+
+                {section === "changed" &&
+                  (changedEntries.length === 0 ? (
+                    <p className="py-6 type-body text-muted-foreground">All settings are at their defaults.</p>
+                  ) : (
+                    <div className="flex flex-col">
+                      {changedEntries.map((e) => (
+                        <SettingControl key={e.full_key} entry={e} onChange={change} onReset={reset} />
+                      ))}
+                    </div>
+                  ))}
+              </div>
+            </div>
+
+            {/* Side-by-side Matches column when searching (09-settings d2 winner!) */}
+            {q && (
+              <aside
+                aria-label="Search matches"
+                className="flex w-88 shrink-0 flex-col border-l border-border bg-background"
+              >
+                <div className="flex shrink-0 items-center justify-between gap-2 px-4 pt-3 pb-2">
+                  <span className="type-label text-muted-foreground tabular-nums">
+                    <span className="type-eyebrow">Matches</span> · {filteredEntries.length}
+                  </span>
+                  <Button variant="ghost" size="xs" onClick={() => setSearch("")}>
+                    Clear
+                  </Button>
+                </div>
+                <div className="min-h-0 flex-1 overflow-y-auto px-4 pb-4">
+                  <p className="pb-2 type-label text-muted-foreground">
+                    Every category, by name, key and description. Change a value here; it applies at once.
+                  </p>
+                  {filteredEntries.length === 0 ? (
+                    <p className="py-6 type-label text-muted-foreground">No matching settings.</p>
+                  ) : (
+                    <div className="flex flex-col">
+                      {filteredEntries.map((e) => (
+                        <SettingControl key={e.full_key} entry={e} onChange={change} onReset={reset} compact />
+                      ))}
+                    </div>
+                  )}
+                </div>
+              </aside>
             )}
           </div>
+
+          <FootLine variant="pane">
+            <FootLineCounts>
+              <span>Changes apply at once</span>
+            </FootLineCounts>
+            {lastApplied && <span className="truncate type-label text-muted-foreground">{lastApplied}</span>}
+          </FootLine>
         </div>
-      </div>
+      </SidebarLayout>
     </div>
   )
 }

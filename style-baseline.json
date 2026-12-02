@@ -455,12 +455,8 @@
     },
     "web/src/desk/coreViews.tsx": {
       "component-restyle": {
-        "Badge:text-primary": 1,
         "Button:h-auto": 1,
-        "Button:hover:text-foreground": 1,
         "Button:text-left": 1,
-        "Button:text-muted-foreground": 1,
-        "Input:pl-2": 1,
         "Input:text-right": 1
       }
     },

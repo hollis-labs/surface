@@ -39,14 +39,14 @@ export function ViewHeader({
         data-slot="view-header"
         data-compact="true"
         className={cn(
-          "@container/view-header flex min-h-10 min-w-0 shrink-0 flex-wrap items-center gap-x-2.5 gap-y-1.5 border-b border-border px-3 pt-1.5 pb-2",
+          "@container/view-header flex min-h-10 min-w-0 shrink-0 flex-wrap items-center gap-x-2.5 gap-y-1.5 border-b border-border px-3 py-1.5",
           className,
         )}
       >
         <div
           className={cn(
-            "order-1 flex min-w-0 flex-1 items-center gap-x-2 gap-y-0.5 @2xl/view-header:flex-initial",
-            breadcrumbs ? "min-w-36 @2xl/view-header:flex-1 overflow-hidden" : "flex-wrap gap-x-2.5",
+            "order-1 flex min-w-0 flex-1 items-center gap-x-2 overflow-hidden",
+            breadcrumbs ? "min-w-36" : "",
           )}
         >
           {leading && <div className="flex shrink-0 items-center">{leading}</div>}
@@ -54,9 +54,18 @@ export function ViewHeader({
           {breadcrumbs ? (
             <div className="min-w-0 flex-1 overflow-hidden">{breadcrumbs}</div>
           ) : (
-            title && <h2 className="min-w-0 truncate type-title text-foreground">{title}</h2>
+            title && (
+              <h2
+                className={cn(
+                  "min-w-0 truncate type-title text-foreground",
+                  summary ? "max-w-[55%] shrink-0" : "",
+                )}
+              >
+                {title}
+              </h2>
+            )
           )}
-          {summary && <span className="min-w-0 type-label text-muted-foreground">{summary}</span>}
+          {summary && <span className="min-w-0 flex-1 truncate type-label text-muted-foreground">{summary}</span>}
         </div>
         {hasMidTools && (
           <div className="order-3 flex w-full max-w-full min-w-0 flex-wrap items-center gap-2 @2xl/view-header:order-2 @2xl/view-header:ml-auto @2xl/view-header:w-auto">

@@ -29,7 +29,7 @@
     },
     "bar-button": {
       "files": {
-        "web/src/components/ui/bar-button.tsx": "887eff23ed23d250e02c66c1b543844cf12d70c704f94077d0235929f38f40b3"
+        "web/src/components/ui/bar-button.tsx": "6a3c59ddce4d4a698f4b3637c3f0a141f02fe41c6d36aa94b3fc4490bb82e32e"
       }
     },
     "breadcrumb": {
@@ -322,7 +322,7 @@
     },
     "sidebar": {
       "files": {
-        "web/src/components/ui/sidebar.tsx": "0470f21aab51bc4343834b2efc8058f548bda618faf2ba91bc23bc1ca7346dc1"
+        "web/src/components/ui/sidebar.tsx": "d83fe49a086b0a6ab370f0b57e935be935b911526c80967ac415b81d2cedc0ce"
       }
     },
     "skeleton": {
@@ -374,7 +374,7 @@
     },
     "theme": {
       "files": {
-        "web/src/components/surface.css": "088174ed2dc7592c8779f6d8a733a788943d9fd28017b50fddd99d4c27358291"
+        "web/src/components/surface.css": "ce85b1a99c239003d76c41bfd184f2734a5e0e91d266fc051010580cfc91ebaf"
       }
     },
     "timeline": {
@@ -409,7 +409,7 @@
     },
     "view-header": {
       "files": {
-        "web/src/components/ui/view-header.tsx": "c16c8de1b4222e03b15b1e4bac1d24c6e77c8834fbd2fa06da6af71f684130a5"
+        "web/src/components/ui/view-header.tsx": "8eafe60d764e1d1107c5fa70ee176148dd6f17a687b347d9e87ef070839a0688"
       }
     },
     "view-toolbar": {
@@ -425,7 +425,7 @@
     "window-manager": {
       "files": {
         "web/src/components/ui/window-manager.tsx": "0ea1c0d723c90749af42eecd99ca41425724d4238a740c89c2a817669102b5c7",
-        "web/src/components/ui/window-manager.css": "778b841b0ca069a9f95162920f3cac15bfba0f92f73d85b68281fd835c2eaedf"
+        "web/src/components/ui/window-manager.css": "26c9658c64783faa040df1e16b939918bc380b3bbad867398f4007598e3227dc"
       }
     },
     "window-scope": {

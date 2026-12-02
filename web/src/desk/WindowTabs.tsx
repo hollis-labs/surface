@@ -25,15 +25,17 @@ const FOLD_AFTER = 600
 function Tab({ w, active }: { w: DeskWin; active: boolean }) {
   return (
     <div
-      className={`group/tab relative flex h-6 min-w-0 max-w-44 shrink items-center rounded-sm hover:bg-accent focus-within:bg-accent ${
-        active ? "text-foreground" : "text-muted-foreground hover:text-foreground"
+      className={`group/tab relative flex h-7 min-w-0 max-w-44 shrink items-center hover:bg-accent focus-within:bg-accent ${
+        active
+          ? "rounded-t-sm rounded-b-none border-b border-primary text-foreground"
+          : "rounded-sm text-muted-foreground hover:text-foreground"
       }`}
       data-task-active={active || undefined}
     >
       <Button
         variant="ghost"
         size="xs"
-        className=" min-w-0 flex-1 justify-start gap-1.5  bg-transparent pr-6 pl-2 text-inherit hover:bg-transparent hover:text-inherit dark:hover:bg-transparent"
+        className="min-w-0 flex-1 justify-start gap-1.5 bg-transparent pr-6 pl-2 text-inherit hover:bg-transparent hover:text-inherit dark:hover:bg-transparent"
         title={w.title}
         aria-label={`${w.title}${w.dirty ? ", unsaved changes" : ""}`}
         aria-current={active ? "true" : undefined}
@@ -42,7 +44,11 @@ function Tab({ w, active }: { w: DeskWin; active: boolean }) {
           if (e.button === 1) void closeWindow(w.id)
         }}
       >
-        <Icon name={viewById(w.view)?.icon} size={13} className={active ? "text-primary" : "text-muted-foreground"} />
+        <Icon
+          name={viewById(w.view)?.icon}
+          size={13}
+          className={active ? "text-foreground" : "text-muted-foreground"}
+        />
         <span className="truncate">{w.title}</span>
       </Button>
       {/* One slot at the tab's end, the same width on every tab, so nothing moves or is cut off

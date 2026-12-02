@@ -346,11 +346,6 @@
       }
     },
     "web/src/auth/AccountMenu.tsx": {
-      "component-restyle": {
-        "Button:h-5.5": 1,
-        "Button:px-1.5": 1,
-        "Button:rounded-sm": 1
-      },
       "icon-name": {
         "Button:icon": 1
       }

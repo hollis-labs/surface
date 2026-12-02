@@ -111,7 +111,7 @@ function SidebarHeader({ className, ...props }: React.ComponentProps<"div">) {
   return (
     <div
       data-slot="sidebar-header"
-      className={cn("flex min-h-10 shrink-0 items-center gap-1.5 border-b border-sidebar-border px-2 pt-1.5 pb-2", className)}
+      className={cn("flex h-10 min-h-10 shrink-0 items-center gap-1.5 border-b border-sidebar-border px-2 py-1.5", className)}
       {...props}
     />
   )

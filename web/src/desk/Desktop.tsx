@@ -378,7 +378,8 @@ export function Desktop({ modules }: DesktopProps) {
   }, [])
   const hasInbox = manifest.views.some((v) => v.id === "inbox" && v.module === "inbox")
   const hasChat = manifest.views.some((v) => v.id === "chat" && v.module === "chat")
-  const chatInFront = state.wins.some((w) => w.id === state.focus && w.view === "chat")
+  const focusedChat = state.wins.find((w) => w.id === state.focus && w.view === "chat")
+  const chatInFront = Boolean(focusedChat)
   const tiled = state.layout === "tile"
 
   const bar = (
@@ -510,10 +511,14 @@ export function Desktop({ modules }: DesktopProps) {
         {hasChat && (
           <BarButton
             icon="messages-square"
-            label="Open Agent chat"
-            tip="Agent chat"
+            label={chatInFront ? "Close Agent chat" : "Open Agent chat"}
+            tip={chatInFront ? "Close Agent chat" : "Agent chat"}
             on={chatInFront}
-            onClick={() => void desk.open("chat")}
+            pressed={chatInFront}
+            onClick={() => {
+              if (focusedChat) void closeWindow(focusedChat.id)
+              else void desk.open("chat")
+            }}
           />
         )}
 

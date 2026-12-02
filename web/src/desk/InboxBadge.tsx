@@ -1,9 +1,7 @@
 /** The Inbox owns refreshes; the bar hydrates once and follows its unread events. */
 import { useEffect, useState } from "react"
-import { Badge } from "@/components/ui/badge"
-import { Button } from "@/components/ui/button"
-import { Icon } from "../sdk"
 import { onConnection, onEvent } from "../sdk/runtime"
+import { BarButton } from "./BarButton"
 import { moduleApi } from "./moduleApi"
 import { desk } from "./store"
 
@@ -40,15 +38,15 @@ export function InboxBadge() {
       disconnected()
     }
   }, [])
-  const label = unread === null ? "Inbox" : `Inbox: ${unread} unread`
+  const hasUnread = unread !== null && unread > 0
+  const label = unread === null ? "Inbox" : unread > 0 ? `Inbox: ${unread} unread` : "Inbox"
   return (
-    <Button variant="bar" size="xs" title={label} aria-label={label} onClick={() => void desk.open("inbox")}>
-      <Icon name="inbox" size={14} />
-      {unread !== null && unread > 0 && (
-        <Badge size="xs" variant="secondary">
-          {unread > 99 ? "99+" : unread}
-        </Badge>
-      )}
-    </Button>
+    <BarButton
+      icon="inbox"
+      tone={hasUnread ? "attention" : "default"}
+      label={label}
+      tip={label}
+      onClick={() => void desk.open("inbox")}
+    />
   )
 }

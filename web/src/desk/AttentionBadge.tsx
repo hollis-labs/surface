@@ -1,19 +1,18 @@
 /**
- * The bar's attention badge (docs/attention.md): how many things wait for the owner. Highlighted
- * when one needs an answer; a click (or cmd+.) brings the first one in front. Nothing shows when
- * nothing waits.
+ * The bar's attention indicator (docs/attention.md): quiet gray bell when idle, highlighted with
+ * color when items wait for the owner — no count badge. A click (or cmd+.) jumps to the first
+ * waiting item, or opens Requests when nothing is waiting.
  */
-import { Button } from "@/components/ui/button"
-import { Icon } from "../sdk"
 import { useAttention } from "./attention"
+import { BarButton } from "./BarButton"
 import { jumpTo, type UI } from "./commands"
+import { desk } from "./store"
 
 const words: Record<string, string> = { needs_you: "need you", failed: "failed", unseen: "not seen yet" }
 
 export function AttentionBadge({ ui }: { ui: UI }) {
   const a = useAttention()
   const total = a.items.length
-  if (total === 0) return null
   const needs = a.counts.needs_you ?? a.items.filter((i) => i.state === "needs_you").length
   const byState: Record<string, number> = {}
   for (const i of a.items) byState[i.state] = (byState[i.state] ?? 0) + 1
@@ -21,19 +20,19 @@ export function AttentionBadge({ ui }: { ui: UI }) {
     .map(([state, n]) => `${n} ${words[state] ?? state}`)
     .join(" · ")
   const first = a.items[0]
+  const label = total === 0 ? "Notifications" : `${total} waiting: ${summary}. Jump to the first.`
+  const tip = total === 0 ? "Notifications" : `${summary}${first ? ` · ${first.title ?? first.subject ?? ""}` : ""}`
   return (
-    <Button
-      variant="bar"
-      size="xs"
-      data-on={needs > 0 || undefined}
-      aria-pressed={needs > 0}
-      data-bar-on={needs > 0 || undefined}
-      aria-label={`${total} waiting: ${summary}. Jump to the first.`}
-      title={`${summary}\nNext: ${first?.title ?? first?.subject ?? ""}  (⌘.)`}
-      onClick={() => void jumpTo(first, ui)}
-    >
-      <Icon name={needs > 0 ? "bell-ring" : "bell"} size={14} />
-      <span className="tabular-nums">{needs > 0 ? `${needs} for you` : `${total}`}</span>
-    </Button>
+    <BarButton
+      icon={needs > 0 ? "bell-ring" : "bell"}
+      tone={needs > 0 ? "attention" : total > 0 ? "info" : "default"}
+      label={label}
+      tip={tip}
+      keys={total > 0 ? "⌘." : undefined}
+      onClick={() => {
+        if (first) void jumpTo(first, ui)
+        else void desk.open("surface.requests")
+      }}
+    />
   )
 }

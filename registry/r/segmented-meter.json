@@ -1,0 +1,16 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+  "name": "segmented-meter",
+  "title": "Segmented Meter",
+  "dependencies": [
+    "cn@0.5.2"
+  ],
+  "files": [
+    {
+      "path": "registry/ui/segmented-meter.tsx",
+      "content": "import * as React from \"react\"\nimport { cn } from \"cn\"\n\n/**\n * SegmentedMeter (registry-requests; used by 06-operations-board Checks and 05-usage-overview):\n * Thin horizontal segmented progress strip: filled steps in foreground (or state tone), optional\n * hatched steps for expiring/at-risk capacity, remaining steps in --border-raised.\n */\n\nexport type SegmentedMeterTone = \"neutral\" | \"success\" | \"warning\" | \"attention\" | \"destructive\"\n\nconst filledToneClass: Record<SegmentedMeterTone, string> = {\n  neutral: \"bg-foreground\",\n  success: \"bg-success\",\n  warning: \"bg-warning\",\n  attention: \"bg-attention\",\n  destructive: \"bg-destructive\",\n}\n\nfunction SegmentedMeter({\n  done,\n  total,\n  hatched = 0,\n  tone = \"neutral\",\n  label,\n  className,\n  ...props\n}: React.ComponentProps<\"div\"> & {\n  done: number\n  total: number\n  /** Optional count of trailing segments rendered as at-risk/hatched (e.g. capacity about to reset). */\n  hatched?: number\n  tone?: SegmentedMeterTone\n  label?: string\n}) {\n  const safeTotal = Math.max(0, Math.min(24, Math.floor(total)))\n  const safeDone = Math.max(0, Math.min(safeTotal, Math.floor(done)))\n  const safeHatched = Math.max(0, Math.min(safeTotal - safeDone, Math.floor(hatched)))\n\n  if (safeTotal === 0) return null\n\n  return (\n    <div\n      role=\"progressbar\"\n      aria-label={label ?? `${safeDone} of ${safeTotal}`}\n      aria-valuemin={0}\n      aria-valuemax={safeTotal}\n      aria-valuenow={safeDone}\n      data-slot=\"segmented-meter\"\n      data-tone={tone}\n      className={cn(\"flex w-full items-center gap-1\", className)}\n      {...props}\n    >\n      {Array.from({ length: safeTotal }, (_, idx) => {\n        const isFilled = idx < safeDone\n        const isHatched = !isFilled && idx < safeDone + safeHatched\n        return (\n          <span\n            key={idx}\n            aria-hidden=\"true\"\n            data-state={isFilled ? \"done\" : isHatched ? \"hatched\" : \"open\"}\n            className={cn(\n              \"h-0.5 flex-1 rounded-full transition-colors\",\n              isFilled\n                ? filledToneClass[tone]\n                : isHatched\n                  ? \"bg-warning/50\"\n                  : \"bg-border-raised\",\n            )}\n          />\n        )\n      })}\n    </div>\n  )\n}\n\nexport { SegmentedMeter }\n",
+      "type": "registry:ui"
+    }
+  ],
+  "type": "registry:ui"
+}

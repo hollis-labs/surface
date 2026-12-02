@@ -20,7 +20,9 @@ import {
   CardDescription,
   CardFooter,
   CardHeader,
+  CardHoverActions,
   CardLead,
+  CardProgressRing,
   CardTitle,
   CardWell,
 } from "@/components/ui/card"
@@ -40,6 +42,7 @@ import {
   ItemTitle,
   ItemTrailing,
 } from "@/components/ui/item"
+import { LaneTab, LaneTabs } from "@/components/ui/lane-tabs"
 import { MetaLine } from "@/components/ui/meta-line"
 import { Progress } from "@/components/ui/progress"
 import {
@@ -51,6 +54,7 @@ import {
 } from "@/components/ui/record-header"
 import { ResizableHandle, ResizablePanel, ResizablePanelGroup } from "@/components/ui/resizable"
 import { ScrollArea } from "@/components/ui/scroll-area"
+import { SegmentedMeter } from "@/components/ui/segmented-meter"
 import { Separator } from "@/components/ui/separator"
 import {
   Sidebar,
@@ -867,6 +871,88 @@ export function Display() {
           wide
         >
           <RecordAndTimelineDemo />
+        </Specimen>
+      </Section>
+      <Section
+        title="Slice 8: Board Primitives (SegmentedMeter, ProgressRing, HoverActions, LaneTabs)"
+        about="Shared primitives backing Operations Board (06-operations-board): SegmentedMeter, CardProgressRing, CardHoverActions, CardWell edge/compact, and narrow LaneTabs."
+        draft="cw-20261202-0015"
+      >
+        <Specimen
+          id="display/board-primitives"
+          label="SegmentedMeter, CardProgressRing (planned/partial/complete), CardHoverActions, LaneTabs"
+          wide
+        >
+          <div className="flex w-full flex-col gap-3">
+            <LaneTabs label="Sample board lanes">
+              <LaneTab count={3}>Planned</LaneTab>
+              <LaneTab count={3}>Queued</LaneTab>
+              <LaneTab active count={4} tone="attention">
+                In flight
+              </LaneTab>
+              <LaneTab count={1} tone="success">
+                Landing
+              </LaneTab>
+            </LaneTabs>
+            <div className="grid w-full grid-cols-1 gap-3 @xl:grid-cols-3">
+              <Card size="sm" selected>
+                <CardContent className="flex flex-col gap-2">
+                  <div className="flex items-start gap-2">
+                    <CardProgressRing state="in_progress" done={2} total={5} label="2 of 5 checks" />
+                    <div className="min-w-0 flex-1">
+                      <div className="type-chrome font-medium text-foreground">Registry as source of truth</div>
+                      <Identifier>registry-source-of-truth</Identifier>
+                    </div>
+                  </div>
+                  <CardWell compact tone="attention" label="Held: awaiting a review">
+                    Review requested on <Identifier>CW-20261120-0095</Identifier>
+                  </CardWell>
+                  <div className="flex items-center justify-between gap-2 type-label text-muted-foreground">
+                    <span className="font-mono text-foreground tabular-nums">2/5</span>
+                    <span className="truncate">Shared Services Lead</span>
+                    <span className="tabular-nums">3h</span>
+                  </div>
+                </CardContent>
+              </Card>
+              <Card size="sm" tone="warning">
+                <CardContent className="flex flex-col gap-2">
+                  <div className="flex items-start gap-2">
+                    <CardProgressRing state="in_progress" done={1} total={4} label="1 of 4 checks" />
+                    <div className="min-w-0 flex-1">
+                      <div className="type-chrome font-medium text-foreground">Chat performance on long sessions</div>
+                    </div>
+                  </div>
+                  <CardWell compact tone="warning" label="No live agent for 2 tasks" />
+                  <div className="flex items-center justify-between gap-2 type-label text-muted-foreground">
+                    <span className="font-mono text-foreground tabular-nums">1/4</span>
+                    <span className="truncate">Surface Lead</span>
+                    <span className="tabular-nums">1d</span>
+                  </div>
+                </CardContent>
+                <CardHoverActions visible>
+                  <Button size="xs" variant="ghost">
+                    Request status
+                  </Button>
+                </CardHoverActions>
+              </Card>
+              <Card size="sm">
+                <CardContent className="flex flex-col gap-2">
+                  <div className="flex items-start gap-2">
+                    <CardProgressRing state="complete" done={5} total={5} label="All checks passed" />
+                    <div className="min-w-0 flex-1">
+                      <div className="type-chrome font-medium text-foreground">Agent Lab first build</div>
+                    </div>
+                  </div>
+                  <div className="flex items-center justify-between gap-2 type-label text-muted-foreground">
+                    <span>CHECKS</span>
+                    <span className="font-mono text-foreground tabular-nums">2 of 5</span>
+                  </div>
+                  <SegmentedMeter done={2} total={5} label="2 of 5 checks" />
+                  <SegmentedMeter done={3} total={5} hatched={1} tone="warning" label="3 of 5 with 1 expiring" />
+                </CardContent>
+              </Card>
+            </div>
+          </div>
         </Specimen>
       </Section>
       <Diff />

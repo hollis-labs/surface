@@ -44,7 +44,7 @@
     },
     "card": {
       "files": {
-        "web/src/components/ui/card.tsx": "d6793cae517e82360035d4a8f275c87f6726826b6d173a182aaa3a0b9b9e0525"
+        "web/src/components/ui/card.tsx": "a8eac7e9553a83f63b79aa43526cb1f5cfcc2dfb6fba3c03848a777e24db2422"
       }
     },
     "card-approval": {
@@ -234,6 +234,11 @@
         "web/src/components/ui/label.tsx": "86232709f634da7f357a8aaec0e815f3f562604bb67202c88997fae97659b450"
       }
     },
+    "lane-tabs": {
+      "files": {
+        "web/src/components/ui/lane-tabs.tsx": "09ed1bfdeba6b8c4cf6dff4092a595fea6d419dd290ef6de17045be869a53ad7"
+      }
+    },
     "markdown": {
       "files": {
         "web/src/components/ui/markdown.tsx": "4ab2bbc358cc7d45a62406946733efdcc827923ada1c6bb1eece1cc8d280d309",
@@ -293,6 +298,11 @@
     "section-label": {
       "files": {
         "web/src/components/ui/section-label.tsx": "073ba72db5b504cc3e790c51fe200de0403fedcdd15cbc7e90f16bd6ce0ac767"
+      }
+    },
+    "segmented-meter": {
+      "files": {
+        "web/src/components/ui/segmented-meter.tsx": "e6b99a543e9cbc73b8d3e5f7d303048e82123e1101087116e23bcdf4fac3a456"
       }
     },
     "select": {

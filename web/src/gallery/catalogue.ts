@@ -209,6 +209,11 @@ export const SPECIMENS: readonly SpecimenEntry[] = [
     "RecordHeader, InlineEdit (heading, multiline, held-change), and Timeline spine with detail wells",
     { item: "timeline" },
   ),
+  entry(
+    "display/board-primitives",
+    "SegmentedMeter, CardProgressRing, CardHoverActions, and narrow LaneTabs for Operations Board",
+    { item: "segmented-meter" },
+  ),
   entry("display/empty", "Empty state", { item: "empty" }),
   entry("display/scroll-area", "Scroll area", { item: "scroll-area" }),
   entry("display/resizable", "Resizable panels", { item: "resizable" }),

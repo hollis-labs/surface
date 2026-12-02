@@ -833,6 +833,23 @@
       ]
     },
     {
+      "name": "lane-tabs",
+      "type": "registry:ui",
+      "title": "Lane Tabs",
+      "dependencies": [
+        "cn@0.5.2"
+      ],
+      "registryDependencies": [
+        "@surface/badge"
+      ],
+      "files": [
+        {
+          "path": "registry/ui/lane-tabs.tsx",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
       "name": "markdown",
       "type": "registry:ui",
       "title": "Markdown",
@@ -1021,6 +1038,20 @@
       "files": [
         {
           "path": "registry/ui/section-label.tsx",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
+      "name": "segmented-meter",
+      "type": "registry:ui",
+      "title": "Segmented Meter",
+      "dependencies": [
+        "cn@0.5.2"
+      ],
+      "files": [
+        {
+          "path": "registry/ui/segmented-meter.tsx",
           "type": "registry:ui"
         }
       ]

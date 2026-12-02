@@ -9,10 +9,19 @@ export interface IconButtonProps extends Omit<ComponentProps<typeof Button>, "ch
   shortcut?: string
   size?: "icon-xs" | "icon-sm" | "icon" | "icon-lg"
   variant?: "chrome-icon" | "close" | "bar"
+  tooltipSide?: "top" | "bottom" | "left" | "right"
 }
-export function IconButton({ label, icon, shortcut, size = "icon-sm", variant = "chrome-icon", ...props }: IconButtonProps) {
+export function IconButton({
+  label,
+  icon,
+  shortcut,
+  size = "icon-sm",
+  variant = "chrome-icon",
+  tooltipSide,
+  ...props
+}: IconButtonProps) {
   return <Tooltip>
     <TooltipTrigger render={<Button {...props} variant={variant} size={size} aria-label={label}>{icon}</Button>} />
-    <TooltipContent density="compact"><span>{label}</span>{shortcut && <Kbd size="xs">{shortcut}</Kbd>}</TooltipContent>
+    <TooltipContent side={tooltipSide} density="compact"><span>{label}</span>{shortcut && <Kbd size="xs">{shortcut}</Kbd>}</TooltipContent>
   </Tooltip>
 }

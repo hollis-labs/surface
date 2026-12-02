@@ -58,6 +58,15 @@ import { Spinner } from "@/components/ui/spinner"
 import { Table, TableBody, TableCaption, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group"
 import { ViewHeader } from "@/components/ui/view-header"
+import {
+  Widget,
+  WidgetBoard,
+  WidgetBody,
+  WidgetFigure,
+  WidgetFooter,
+  WidgetHeader,
+  WidgetMore,
+} from "@/components/ui/widget"
 import { OverlayRegion, WindowScope } from "@/components/ui/window-scope"
 import { Diff } from "./diff"
 import { Section, Specimen } from "./Specimen"
@@ -605,6 +614,129 @@ export function Display() {
           wide
         >
           <SidebarAndFootLineDemo />
+        </Specimen>
+      </Section>
+      <Section
+        title="Slice 5: Widgets on Card & CardWell"
+        about="WidgetBoard and Widget composed on Card, CardLead, CardWell, MetaLine, Item, and Badge (sm/md/lg, rows and figures, ready/loading/empty/error, neutral chip contrast on well)."
+        draft="cw-20261202-0015"
+      >
+        <Specimen
+          id="display/widgets"
+          label="WidgetBoard: Needs you, figure, rows, loading, empty, and error states"
+          wide
+        >
+          <div className="flex w-full flex-col gap-3">
+            <WidgetBoard columns={3}>
+              <Widget size="md" tone="attention">
+                <WidgetHeader
+                  icon={<ShieldAlert />}
+                  iconTone="attention"
+                  title="Needs you"
+                  meta={["Requests", "2 waiting"]}
+                  openLabel="Open Requests"
+                  onOpen={() => {}}
+                />
+                <WidgetBody>
+                  <ItemGroup density="dense">
+                    <Item size="dense">
+                      <ItemMedia variant="icon">
+                        <Badge bare tone="attention" aria-hidden="true" />
+                      </ItemMedia>
+                      <ItemContent>
+                        <ItemTitle>Rotate token broker key</ItemTitle>
+                      </ItemContent>
+                      <ItemTrailing>
+                        <Badge tone="neutral" size="xs">
+                          Low risk
+                        </Badge>
+                      </ItemTrailing>
+                    </Item>
+                    <Item size="dense">
+                      <ItemMedia variant="icon">
+                        <Badge bare tone="warning" aria-hidden="true" />
+                      </ItemMedia>
+                      <ItemContent>
+                        <ItemTitle>Tag Surface v0.30</ItemTitle>
+                      </ItemContent>
+                      <ItemTrailing>28m</ItemTrailing>
+                    </Item>
+                  </ItemGroup>
+                </WidgetBody>
+                <WidgetFooter>
+                  <WidgetMore count={3} onClick={() => {}} />
+                  <Button size="sm">Review next</Button>
+                </WidgetFooter>
+              </Widget>
+              <Widget size="md">
+                <WidgetHeader
+                  icon={<Inbox />}
+                  title="Active runs"
+                  meta={["Agents", "Last 24h"]}
+                  openLabel="Open Activity"
+                  onOpen={() => {}}
+                />
+                <WidgetBody>
+                  <WidgetFigure value="4" detail="2 waiting" label="Running across 3 repos" />
+                </WidgetBody>
+                <WidgetFooter>
+                  <MetaLine items={["0 errors", "Updated now"]} />
+                  <Button variant="outline" size="sm">
+                    Inspect
+                  </Button>
+                </WidgetFooter>
+              </Widget>
+              <Widget size="md">
+                <WidgetHeader
+                  icon={<FileText />}
+                  title="Recent notes"
+                  meta={["Notes", "Today"]}
+                  openLabel="Open Notes"
+                  onOpen={() => {}}
+                />
+                <WidgetBody>
+                  <ItemGroup density="dense">
+                    <Item size="dense">
+                      <ItemContent>
+                        <ItemTitle>Design pilot checklist</ItemTitle>
+                      </ItemContent>
+                      <ItemTrailing>5m</ItemTrailing>
+                    </Item>
+                    <Item size="dense">
+                      <ItemContent>
+                        <ItemTitle>Surface Light contrast audit</ItemTitle>
+                      </ItemContent>
+                      <ItemTrailing>1h</ItemTrailing>
+                    </Item>
+                  </ItemGroup>
+                </WidgetBody>
+                <WidgetFooter>
+                  <WidgetMore count={6} onClick={() => {}} />
+                  <Button variant="outline" size="sm">
+                    New note
+                  </Button>
+                </WidgetFooter>
+              </Widget>
+            </WidgetBoard>
+            <WidgetBoard columns={3}>
+              <Widget size="sm" state="loading">
+                <WidgetHeader icon={<Folder />} title="Files" meta={["Workspace", "Syncing"]} />
+                <WidgetBody />
+              </Widget>
+              <Widget size="sm" state="empty">
+                <WidgetHeader icon={<Inbox />} title="Drafts" meta={["Workspace", "0 open"]} />
+                <WidgetBody
+                  emptyMessage="No drafts waiting for review."
+                  emptyActionLabel="New draft"
+                  onEmptyAction={() => {}}
+                />
+              </Widget>
+              <Widget size="sm" state="error">
+                <WidgetHeader icon={<AlertTriangle />} iconTone="destructive" title="Sync status" meta={["Remote"]} />
+                <WidgetBody errorMessage="Host did not respond." onRetry={() => {}} />
+              </Widget>
+            </WidgetBoard>
+          </div>
         </Specimen>
       </Section>
       <Diff />

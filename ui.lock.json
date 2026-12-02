@@ -24,7 +24,7 @@
     },
     "badge": {
       "files": {
-        "web/src/components/ui/badge.tsx": "c5a57bfe10f9653650f84750c9238bf1185b665f05c1f97677883afdb095a670"
+        "web/src/components/ui/badge.tsx": "acceb56325a3bf0a62efe2c7e990370df06f8762ae1172e44edd5ce5f0efeacc"
       }
     },
     "bar-button": {
@@ -191,7 +191,7 @@
     },
     "icon-button": {
       "files": {
-        "web/src/components/ui/icon-button.tsx": "0212e77fdb2c3dc95feae98fc573133b9edb9d5e9511eaed075b1789d3747b3b"
+        "web/src/components/ui/icon-button.tsx": "f21d945b2c2ac1ec2d8e4d2dfe6635bf6486e0b8e31d0de68be94f1a27d3a5c6"
       }
     },
     "identifier": {
@@ -384,7 +384,7 @@
     },
     "view-header": {
       "files": {
-        "web/src/components/ui/view-header.tsx": "6371bfb3757fa6f77d916c105375d96214b68dae9f500fd1b9886d85915354b5"
+        "web/src/components/ui/view-header.tsx": "bc36e021120b52ce101c3af1de593fe4bc5082545b89fdfc5c58d9299afb709e"
       }
     },
     "view-toolbar": {
@@ -392,10 +392,15 @@
         "web/src/components/ui/view-toolbar.tsx": "320ea294cb34ffbcd0c4a9d8ac7fffcc1fe6ebeef07a37366311ef7744ba283c"
       }
     },
+    "widget": {
+      "files": {
+        "web/src/components/ui/widget.tsx": "47f065b4bd1fe860acafa2139aa01dd05b25d1099f41cd8333ee7284608e2fdd"
+      }
+    },
     "window-manager": {
       "files": {
-        "web/src/components/ui/window-manager.tsx": "f7f80e01262997a43cad014691bd16330fdcf7c0754fec6d8797fd28dfc4f823",
-        "web/src/components/ui/window-manager.css": "45a1210c11a44577576f037ffc1b324e0c287898b368c1fe2a30d0b439ae6e7e"
+        "web/src/components/ui/window-manager.tsx": "0ea1c0d723c90749af42eecd99ca41425724d4238a740c89c2a817669102b5c7",
+        "web/src/components/ui/window-manager.css": "cbf8a24e4f24fef92e88f4410584ad2a180e2b553358d4f33f2e73397efc5f51"
       }
     },
     "window-scope": {

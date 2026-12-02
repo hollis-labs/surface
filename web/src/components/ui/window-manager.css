@@ -61,6 +61,12 @@
   inset: var(--window-gap, 8px);
 }
 
+/* Hide flexlayout's offscreen border-size measuring text from accessibility trees and layout audits
+   while keeping its box dimensions measurable. */
+[data-slot="window-manager"] .flexlayout__border_sizer {
+  visibility: hidden;
+}
+
 /* A stack is a window: one quiet hairline edge; the focused window takes a stronger neutral edge
    (no gradient, no glow — docs/taste.md §3). A window alone on the desk keeps the plain border. */
 [data-slot="window-manager"] .flexlayout__tabset {
@@ -180,4 +186,77 @@
   .flexlayout__tabset:not(.flexlayout__float_window .flexlayout__tabset)
   > .flexlayout__tabset_tabbar_outer {
   display: none;
+}
+
+/* A window that is alone on the desk keeps a plain border (docs/taste.md §3). */
+[data-slot="window-manager"][data-alone="true"]
+  .flexlayout__tabset:not(.flexlayout__float_window .flexlayout__tabset):has(> .flexlayout__tabset-selected),
+[data-slot="window-manager"][data-alone="true"]
+  .flexlayout__tabset:not(.flexlayout__float_window .flexlayout__tabset):has(.flexlayout__tabset_tabbar_outer.flexlayout__tabset-selected) {
+  border-color: var(--border);
+}
+
+/* Full-frame single tiled window: hide the title bar row, reserve the top 12px strip inside
+   the window's padding box (so window-scoped Dialog scrims still cover y=0), and let a
+   top-level ViewHeader absorb the strip cleanly with its first row >=12px below the frame. */
+[data-slot="window-manager"][data-full-frame="true"] {
+  overflow-x: hidden;
+  overflow-y: visible;
+}
+[data-slot="window-manager"][data-full-frame="true"]
+  .flexlayout__tabset:not(.flexlayout__float_window .flexlayout__tabset)
+  > .flexlayout__tabset_tabbar_outer {
+  display: none;
+}
+[data-slot="window-body"][data-full-frame-body="true"] {
+  --window-top-inset: 12px;
+}
+[data-slot="window-body"][data-full-frame-body="true"] > :first-child {
+  padding-top: var(--window-top-inset, 0px);
+}
+[data-slot="window-body"][data-full-frame-body="true"]
+  [data-slot="view-header"]:not([data-slot="overlay-panel-content"] *, [data-slot="dialog-content"] *) {
+  margin-top: calc(-1 * var(--window-top-inset, 0px));
+  padding-top: calc(var(--window-top-inset, 0px) + 0.375rem);
+}
+
+/* Full-frame corner notch (WindowControls): 22px high (10px above frame, 12px inside);
+   click targets are 24px anchored at the bottom edge so they grow upward into the gap only. */
+[data-slot="window-controls-zone"] {
+  position: absolute;
+  top: 0;
+  right: var(--window-gap, 8px);
+  width: 140px;
+  height: calc(var(--window-gap, 8px) + 12px);
+  z-index: 35;
+  pointer-events: auto;
+}
+[data-slot="window-controls"] {
+  position: absolute;
+  top: calc(var(--window-gap, 8px) - 10px);
+  right: 8px;
+  height: 22px;
+  display: inline-flex;
+  align-items: flex-end;
+  gap: 2px;
+  padding: 0 2px;
+  border-radius: var(--radius-md, 6px);
+  border: 1px solid var(--border-raised);
+  background: var(--popover);
+  box-shadow: var(--shadow-surface-overlay);
+  opacity: 0;
+  transform: translateY(-3px);
+  pointer-events: none;
+  transition: opacity 140ms ease, transform 140ms ease;
+}
+[data-slot="window-controls"][data-visible="true"],
+[data-slot="window-controls"]:focus-within {
+  opacity: 1;
+  transform: translateY(0);
+  pointer-events: auto;
+}
+@media (pointer: coarse) {
+  [data-slot="window-controls-zone"] {
+    display: none;
+  }
 }

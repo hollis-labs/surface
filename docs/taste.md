@@ -6,10 +6,8 @@ Rules for how a view is built (the registry, type roles, tokens, checks) are in 
 
 ## Status
 
-This is the direction set on 30 November 2026. It replaces the earlier "Linux rice / Evolved Blade Runner" guide. The theme foundation (Surface Dark and Surface Light with graphite accent, Dark/Light/Match system picker, sans chrome, 8/6/5 corners, thin focus line on text fields, quiet neutral window frames, and the `--well`, `--placeholder`, and `--border-raised` roles) is landed; the following remain to be built:
+This is the direction set on 30 November 2026. It replaces the earlier "Linux rice / Evolved Blade Runner" guide. The theme foundation (Surface Dark and Surface Light with graphite accent, Dark/Light/Match system picker, sans chrome, 8/6/5 corners, thin focus line on text fields, quiet neutral window frames, and the `--well`, `--placeholder`, and `--border-raised` roles) and core registry primitives (`OverlayPanel`, `OverlayRegion`, `Sidebar`, `FootLine`, `ArrivalMarker`, `Widget`, `WindowControls`, and full-frame single-tiled windows) are landed; the following remain to be built:
 
-- a full-frame window without a title bar row, and its corner controls;
-- the registry parts named here that do not exist yet: `Widget`, `WindowControls`;
 - the Start board;
 - section 12, content not forms: the views that manage things were built as forms and have not been redone.
 

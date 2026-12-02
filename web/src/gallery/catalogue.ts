@@ -201,6 +201,9 @@ export const SPECIMENS: readonly SpecimenEntry[] = [
     "SidebarLayout (resizable, hideable, narrow overlay/stack), ArrivalMarker, FootLine, compact ViewHeader",
     { item: "sidebar" },
   ),
+  entry("display/widgets", "WidgetBoard and Widget: sm/md/lg, rows and figures, loading/empty/error", {
+    item: "widget",
+  }),
   entry("display/empty", "Empty state", { item: "empty" }),
   entry("display/scroll-area", "Scroll area", { item: "scroll-area" }),
   entry("display/resizable", "Resizable panels", { item: "resizable" }),
@@ -267,6 +270,10 @@ export const SPECIMENS: readonly SpecimenEntry[] = [
   // Windows
   entry("windows/app-frame-bar-modes", "App frame: docked and floating bar", { item: "app-frame" }),
   entry("windows/window-manager", "Window manager: two stacks and a float", { item: "window-manager" }),
+  entry("windows/full-frame-notch", "Full-frame single window with ViewHeader and WindowControls corner notch", {
+    item: "window-manager",
+    variant: "full-frame",
+  }),
 ]
 
 /** One specimen's entry, by id. */

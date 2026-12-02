@@ -147,6 +147,7 @@
   "display/card",
   "display/card-well-and-tones",
   "display/sidebar-and-foot-line",
+  "display/widgets",
   "display/empty",
   "display/scroll-area",
   "display/resizable",
@@ -214,5 +215,6 @@
   "ade/guide-bar-paused",
   "ade/guide-bar-done",
   "windows/app-frame-bar-modes",
-  "windows/window-manager"
+  "windows/window-manager",
+  "windows/full-frame-notch"
 ]

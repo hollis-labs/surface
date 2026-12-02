@@ -1,10 +1,33 @@
 /** The app frame and window manager specimens. */
-import { Bot, Columns2, FileText, Globe, LayoutGrid, MessagesSquare, Palette, Search, StickyNote } from "lucide-react"
+import {
+  Bot,
+  Columns2,
+  FileText,
+  FolderPlus,
+  Globe,
+  LayoutGrid,
+  MessagesSquare,
+  Palette,
+  RefreshCw,
+  Search,
+  StickyNote,
+  Upload,
+} from "lucide-react"
 import { useState } from "react"
 import { AppFrame } from "@/components/ui/app-frame"
 import { Button } from "@/components/ui/button"
+import { ViewHeader } from "@/components/ui/view-header"
 import { type WindowInfo, WindowManager, type WindowTree } from "@/components/ui/window-manager"
 import { Section, Specimen } from "./Specimen"
+
+const SINGLE_FULL_FRAME: WindowTree = {
+  root: {
+    type: "row",
+    children: [{ type: "stack", id: "solo", weight: 100, wins: ["files"], selected: 0 }],
+  },
+}
+
+const SINGLE_WINDOWS: WindowInfo[] = [{ id: "files", title: "Files", icon: <FileText className="size-3.5" /> }]
 
 const START: WindowTree = {
   root: {
@@ -35,6 +58,9 @@ export function Windows() {
   const [focus, setFocus] = useState<string | undefined>("draft")
   const [floating, setFloating] = useState(false)
   const [shown, setShown] = useState(true)
+  const [soloTree, setSoloTree] = useState<WindowTree>(SINGLE_FULL_FRAME)
+  const [soloFocus, setSoloFocus] = useState<string | undefined>("files")
+  const [notchPinned, setNotchPinned] = useState(true)
   const sampleBar = (
     <>
       <div className="flex items-center gap-1">
@@ -164,6 +190,75 @@ export function Windows() {
                 </div>
               )}
             </WindowManager>
+          </div>
+        </Specimen>
+      </Section>
+      <Section
+        draft="cw-20261202-0015"
+        title="Slice 5: Full-frame window & WindowControls corner notch"
+        about="A single tiled window hides its title bar row, keeps a plain border alone on the desk, reserves a 12px top inset absorbed by ViewHeader, and reveals Float + Close (22px notch, 24px upward targets, sideways tooltips) on 200ms top-edge rest or keyboard focus."
+      >
+        <Specimen id="windows/full-frame-notch" label="full-frame window with ViewHeader and WindowControls notch" wide>
+          <div className="flex w-full flex-col gap-2">
+            <div className="flex items-center gap-2">
+              <Button
+                variant={notchPinned ? "secondary" : "outline"}
+                size="xs"
+                onClick={() => setNotchPinned((v) => !v)}
+              >
+                {notchPinned ? "Notch pinned open" : "Hover top-right edge (200ms) or Tab"}
+              </Button>
+              <Button
+                variant="outline"
+                size="xs"
+                onClick={() => {
+                  setSoloTree(SINGLE_FULL_FRAME)
+                  setSoloFocus("files")
+                }}
+              >
+                Reset
+              </Button>
+            </div>
+            <div
+              className="relative h-64 w-full rounded-md border border-border bg-desk pt-1"
+              style={{ "--window-gap": "8px" } as React.CSSProperties}
+            >
+              <WindowManager
+                tree={soloTree}
+                windows={SINGLE_WINDOWS}
+                focus={soloFocus}
+                notchVisible={notchPinned}
+                onArrange={(t, f) => {
+                  setSoloTree(t)
+                  setSoloFocus(f)
+                }}
+                onClose={() => {}}
+              >
+                {() => (
+                  <div className="relative flex size-full min-h-0 flex-col bg-background">
+                    <ViewHeader
+                      compact
+                      title="Files"
+                      summary="14 items"
+                      primaryAction={{
+                        id: "new-folder",
+                        label: "New folder",
+                        icon: <FolderPlus />,
+                        onSelect: () => {},
+                      }}
+                      actions={[
+                        { id: "upload", label: "Upload", icon: <Upload />, onSelect: () => {} },
+                        { id: "refresh", label: "Refresh", icon: <RefreshCw />, onSelect: () => {} },
+                      ]}
+                    />
+                    <div className="flex-1 p-3.5 type-body text-muted-foreground">
+                      The top 12px inset belongs to the window manager and is absorbed by ViewHeader so the right-end
+                      primary action stays clear of the corner notch.
+                    </div>
+                  </div>
+                )}
+              </WindowManager>
+            </div>
           </div>
         </Specimen>
       </Section>

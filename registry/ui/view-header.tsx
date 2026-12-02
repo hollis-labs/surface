@@ -44,7 +44,7 @@ export function ViewHeader({
         {summary && <span className="truncate type-label text-muted-foreground">{summary}</span>}
         {viewSwitch && <div className="flex shrink-0 items-center">{viewSwitch}</div>}
         {(primaryAction || actions?.length || children) && (
-          <div className="ml-auto flex min-w-0 items-center gap-2">
+          <div className="flex min-w-0 flex-1 items-center justify-end gap-2">
             <ViewToolbar primaryAction={primaryAction} actions={actions}>{children}</ViewToolbar>
           </div>
         )}

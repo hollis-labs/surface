@@ -1329,6 +1329,29 @@
       ]
     },
     {
+      "name": "widget",
+      "type": "registry:ui",
+      "title": "Widget",
+      "dependencies": [
+        "cn@0.5.2",
+        "lucide-react@1.74.0"
+      ],
+      "registryDependencies": [
+        "@surface/badge",
+        "@surface/button",
+        "@surface/card",
+        "@surface/icon-button",
+        "@surface/meta-line",
+        "@surface/skeleton"
+      ],
+      "files": [
+        {
+          "path": "registry/ui/widget.tsx",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
       "name": "window-manager",
       "type": "registry:ui",
       "title": "Window Manager",
@@ -1339,7 +1362,8 @@
         "lucide-react@1.74.0"
       ],
       "registryDependencies": [
-        "@surface/button"
+        "@surface/button",
+        "@surface/icon-button"
       ],
       "files": [
         {

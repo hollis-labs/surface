@@ -19,6 +19,7 @@ import * as React from "react"
 
 import { cn } from "cn"
 import { Button } from "@/components/ui/button"
+import { IconButton } from "@/components/ui/icon-button"
 
 /**
  * A desk of windows: tiled side by side and one above another, tabbed together in a
@@ -89,6 +90,10 @@ interface WindowManagerProps {
   children: (id: string) => React.ReactNode
   /** Shown where the tiling is when no window is tiled. */
   empty?: React.ReactNode
+  /** Hide the title bar row and show the top-right WindowControls corner notch when one window is tiled on desktop. Defaults to true. */
+  fullFrame?: boolean
+  /** Keep the full-frame corner notch revealed (useful for gallery inspection). */
+  notchVisible?: boolean
   className?: string
 }
 
@@ -271,9 +276,153 @@ function toggleWindowFloat(current: WindowTree, id: string): WindowTree {
   return { root, floats: [...floats, newFloat] }
 }
 
-function WindowManager({ tree, windows, focus, onArrange, onClose, children, empty, className }: WindowManagerProps) {
+/** Return the window id when the tiled root contains exactly one window; otherwise undefined. */
+function singleTiledWindowId(tree: WindowTree): string | undefined {
+  const ids: string[] = []
+  const walk = (n: WindowNode) => {
+    if (n.type === "stack") {
+      for (const id of n.wins ?? []) ids.push(id)
+      return
+    }
+    for (const c of n.children ?? []) walk(c)
+  }
+  walk(tree.root)
+  return ids.length === 1 ? ids[0] : undefined
+}
+
+/**
+ * Corner notch controls for a full-frame single tiled window (rulings 01M8NTSNYCEJ28E0E2V85XYG30
+ * and 01M8NXE4KZ4APPFPH3P1VQ16R3). Holds Float and Close (Close last, no Maximize), 22px visual
+ * notch with 24px targets growing upward into the top gap, 200ms pointer rest or immediate
+ * keyboard focus, and sideways tooltips so nothing drops over the view.
+ */
+function WindowControls({
+  title,
+  onFloat,
+  onClose,
+  visible = false,
+  hoverDelayMs = 200,
+  className,
+}: {
+  title?: string
+  onFloat: () => void
+  onClose: () => void
+  visible?: boolean
+  hoverDelayMs?: number
+  className?: string
+}) {
+  const [hovered, setHovered] = React.useState(false)
+  const [focused, setFocused] = React.useState(false)
+  const timerRef = React.useRef<number | null>(null)
+
+  const clearTimer = React.useCallback(() => {
+    if (timerRef.current !== null) {
+      window.clearTimeout(timerRef.current)
+      timerRef.current = null
+    }
+  }, [])
+
+  React.useEffect(() => clearTimer, [clearTimer])
+
+  const onEnter = () => {
+    clearTimer()
+    timerRef.current = window.setTimeout(() => {
+      timerRef.current = null
+      setHovered(true)
+    }, hoverDelayMs)
+  }
+
+  const onLeave = () => {
+    clearTimer()
+    setHovered(false)
+  }
+
+  const shown = visible || hovered || focused
+  const name = title ? ` ${title}` : " window"
+
+  return (
+    <div
+      data-slot="window-controls-zone"
+      onPointerEnter={onEnter}
+      onPointerLeave={onLeave}
+      onPointerDown={(e) => e.stopPropagation()}
+      onFocusCapture={() => setFocused(true)}
+      onBlurCapture={(e) => {
+        if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setFocused(false)
+      }}
+      className={className}
+    >
+      <div
+        role="toolbar"
+        aria-label={`Window controls${title ? ` for ${title}` : ""}`}
+        data-slot="window-controls"
+        data-visible={shown ? "true" : "false"}
+      >
+        <IconButton
+          variant="chrome-icon"
+          size="icon-xs"
+          tooltipSide="left"
+          label={`Float${name}`}
+          onPointerDown={(e) => e.stopPropagation()}
+          onClick={(e) => {
+            e.stopPropagation()
+            onFloat()
+          }}
+          icon={<PictureInPicture2Icon />}
+        />
+        <IconButton
+          variant="close"
+          size="icon-xs"
+          tooltipSide="left"
+          label={`Close${name}`}
+          onPointerDown={(e) => e.stopPropagation()}
+          onClick={(e) => {
+            e.stopPropagation()
+            onClose()
+          }}
+          icon={<XIcon />}
+        />
+      </div>
+    </div>
+  )
+}
+
+function WindowManager({
+  tree,
+  windows,
+  focus,
+  onArrange,
+  onClose,
+  children,
+  empty,
+  fullFrame: fullFrameProp = true,
+  notchVisible = false,
+  className,
+}: WindowManagerProps) {
   const info = React.useMemo(() => new Map(windows.map((w) => [w.id, w])), [windows])
   const [, redraw] = React.useReducer((n: number) => n + 1, 0)
+  const rootRef = React.useRef<HTMLDivElement | null>(null)
+  const [containerWidth, setContainerWidth] = React.useState(1024)
+  const [isTouch, setIsTouch] = React.useState(false)
+
+  React.useLayoutEffect(() => {
+    const el = rootRef.current
+    if (!el) return
+    const measure = () => setContainerWidth(el.clientWidth || 1024)
+    measure()
+    const observer = new ResizeObserver(measure)
+    observer.observe(el)
+    return () => observer.disconnect()
+  }, [])
+
+  React.useEffect(() => {
+    if (typeof window === "undefined" || typeof window.matchMedia !== "function") return
+    const mq = window.matchMedia("(pointer: coarse)")
+    const sync = () => setIsTouch(mq.matches)
+    sync()
+    mq.addEventListener?.("change", sync)
+    return () => mq.removeEventListener?.("change", sync)
+  }, [])
   // What the owner is in the middle of: a drag (pointer down) or a change not yet
   // answered. A tree coming down waits for both, so it never lands under the pointer.
   const held = React.useRef({ pointer: false, pending: 0 })
@@ -377,20 +526,62 @@ function WindowManager({ tree, windows, focus, onArrange, onClose, children, emp
     }
   }, [report])
 
-  const hasTiled = (tree.root.children?.length ?? 0) > 0
+  const liveTree = fromFlex(model.toJson())
+  const hasTiled = (liveTree.root.children?.length ?? 0) > 0
+  const singleId = singleTiledWindowId(liveTree)
+  const isAlone = Boolean(singleId) && (liveTree.floats?.length ?? 0) === 0
+  const isNarrow = containerWidth < 640
+  const isFullFrame = Boolean(singleId) && fullFrameProp && !isNarrow && !isTouch
+  const singleInfo = singleId ? info.get(singleId) : undefined
+
+  const triggerFloatToggle = React.useCallback(
+    (targetId: string) => {
+      held.current.pointer = false
+      const next = toggleWindowFloat(fromFlex(model.toJson()), targetId)
+      modelRef.current = Model.fromJson(toFlex(next, live.current.windows, targetId), model)
+      redraw()
+      const answer = live.current.onArrange(next, targetId, targetId)
+      if (answer && typeof (answer as Promise<unknown>).then === "function") {
+        held.current.pending++
+        void (answer as Promise<unknown>)
+          .catch(() => {})
+          .finally(() => {
+            held.current.pending--
+            redraw()
+          })
+      }
+    },
+    [model],
+  )
+
   return (
     <div
+      ref={rootRef}
       data-slot="window-manager"
       data-empty={!hasTiled}
+      data-alone={isAlone ? "true" : "false"}
+      data-full-frame={isFullFrame ? "true" : "false"}
       className={cn("relative size-full min-h-0 overflow-hidden", className)}
       onPointerDownCapture={() => {
         held.current.pointer = true
       }}
     >
+      {isFullFrame && singleId && (
+        <WindowControls
+          title={singleInfo?.title}
+          visible={notchVisible}
+          onFloat={() => triggerFloatToggle(singleId)}
+          onClose={() => onClose(singleId)}
+        />
+      )}
       <Layout
         model={model}
         factory={(node: TabNode) => (
-          <div data-slot="window-body" className="size-full min-h-0 overflow-auto bg-background">
+          <div
+            data-slot="window-body"
+            data-full-frame-body={isFullFrame && node.getId() === singleId ? "true" : undefined}
+            className="size-full min-h-0 overflow-auto bg-background"
+          >
             {children(node.getId())}
           </div>
         )}
@@ -545,5 +736,5 @@ function focusOf(model: Model, hint: string | undefined): string | undefined {
   return found[0] ?? hint
 }
 
-export { WindowManager }
+export { WindowControls, WindowManager }
 export type { WindowFloat, WindowInfo, WindowManagerProps, WindowNode, WindowTree }

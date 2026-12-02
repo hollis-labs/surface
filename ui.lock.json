@@ -44,7 +44,7 @@
     },
     "card": {
       "files": {
-        "web/src/components/ui/card.tsx": "20579134852ebcf59c39eac5753e53c8d8d79bdcf383d1a2c5e65571ca00f92f"
+        "web/src/components/ui/card.tsx": "334fb64da0d7113abc99db7ef480e1cabc68e11173e67c14ce46954a55ae75e9"
       }
     },
     "card-approval": {
@@ -322,7 +322,7 @@
     },
     "sidebar": {
       "files": {
-        "web/src/components/ui/sidebar.tsx": "13c7182e595bb4686694a92f06a93be200ad354ecf90ea9727cb7ce831670d4b"
+        "web/src/components/ui/sidebar.tsx": "0cb9fb9e194064c26488a832a8bdc45331e856cb9d53f719b07701a9f9d26e1b"
       }
     },
     "skeleton": {
@@ -379,7 +379,7 @@
     },
     "timeline": {
       "files": {
-        "web/src/components/ui/timeline.tsx": "56412e3317896a6fa56fea9380736ffd523b05f48aac16e2a17403eb24caa646"
+        "web/src/components/ui/timeline.tsx": "b29e616ba6053c5bafd3bf1d1a35e446677086b1e31b346e49683d4dbfa75d8e"
       }
     },
     "toast": {
@@ -409,7 +409,7 @@
     },
     "view-header": {
       "files": {
-        "web/src/components/ui/view-header.tsx": "50dbbdf0bd702d5ae0da1dfc136a77c83da99246896c1f9efae5eacfc8fa86bd"
+        "web/src/components/ui/view-header.tsx": "2b04a4c007dbc90ed1328b3dd48d22402977001361f2ffbb0f1b270e0c7ccb94"
       }
     },
     "view-toolbar": {

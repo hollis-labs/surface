@@ -54,7 +54,7 @@ function Card({
       data-selected={selected ? "true" : undefined}
       data-interactive={interactive ? "true" : undefined}
       className={cn(
-        "group/card relative flex flex-col gap-(--card-spacing) overflow-hidden rounded-lg border border-border bg-card py-(--card-spacing) type-body text-card-foreground [--card-spacing:--spacing(3.5)] has-data-[slot=card-footer]:pb-0 has-[>img:first-child]:pt-0 data-[size=sm]:[--card-spacing:--spacing(2.5)] data-[size=sm]:has-data-[slot=card-footer]:pb-0 data-[interactive=true]:transition-colors data-[interactive=true]:hover:border-border-raised data-[selected=true]:border-primary data-[interactive=true]:data-[selected=true]:bg-accent *:[img:first-child]:rounded-t-lg *:[img:last-child]:rounded-b-lg",
+        "group/card relative flex shrink-0 flex-col gap-(--card-spacing) overflow-hidden rounded-lg border border-border bg-card py-(--card-spacing) type-body text-card-foreground [--card-spacing:--spacing(3.5)] has-data-[slot=card-footer]:pb-0 has-[>img:first-child]:pt-0 data-[size=sm]:[--card-spacing:--spacing(2.5)] data-[size=sm]:has-data-[slot=card-footer]:pb-0 data-[interactive=true]:transition-colors data-[interactive=true]:hover:border-border-raised data-[selected=true]:border-primary *:[img:first-child]:rounded-t-lg *:[img:last-child]:rounded-b-lg",
         tone && tone !== "neutral" && "before:pointer-events-none before:absolute before:inset-y-2 before:left-0 before:w-0.5 before:rounded-full",
         tone && CARD_TONE_EDGE[tone],
         className

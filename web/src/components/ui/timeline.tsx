@@ -79,27 +79,28 @@ function TimelineItem({
     <li
       data-slot="timeline-item"
       data-tone={tone}
-      className={cn(
-        "group/timeline-item relative flex min-w-0 gap-2.5 pb-2.5 last:pb-0 before:absolute before:top-3.5 before:bottom-0 before:left-[6.5px] before:w-px before:bg-border-raised last:before:hidden",
-        className,
-      )}
+      className={cn("group/timeline-item relative flex min-w-0 gap-2.5", className)}
       {...props}
     >
       <div
         data-slot="timeline-node"
-        className="relative z-10 flex w-3.5 shrink-0 items-start justify-center pt-[6px] text-muted-foreground [&_svg]:size-3"
+        className="flex w-3.5 shrink-0 flex-col items-center pt-[6px] text-muted-foreground [&_svg]:size-3"
       >
         {icon ?? (
           <span
             aria-hidden="true"
             className={cn(
-              "block size-[7px] rounded-full border",
+              "block size-2 shrink-0 rounded-full border",
               active ? "border-foreground bg-foreground" : TIMELINE_PIN_TONE[tone],
             )}
           />
         )}
+        <span
+          aria-hidden="true"
+          className="mt-1 w-px flex-1 bg-border-raised group-last/timeline-item:hidden"
+        />
       </div>
-      <div className="flex min-w-0 flex-1 flex-col gap-1.5">
+      <div className="flex min-w-0 flex-1 flex-col gap-1.5 pb-2.5 group-last/timeline-item:pb-0">
         <div className="flex min-w-0 items-baseline justify-between gap-2">
           <div className="flex min-w-0 flex-1 flex-wrap items-baseline gap-x-1.5 gap-y-0.5 type-body text-foreground">
             {children}

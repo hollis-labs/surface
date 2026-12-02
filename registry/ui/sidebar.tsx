@@ -117,18 +117,61 @@ function SidebarHeader({ className, ...props }: React.ComponentProps<"div">) {
   )
 }
 
-function SidebarBody({
+function SidebarPeekHeader({
+  eyebrow,
+  title,
+  meta,
+  actions,
   className,
-  flush = false,
   ...props
-}: React.ComponentProps<"div"> & {
-  /** Omit default p-1.5 inset when children provide their own pane padding (e.g. a peek panel). */
-  flush?: boolean
+}: Omit<React.ComponentProps<"div">, "title"> & {
+  eyebrow?: React.ReactNode
+  title?: React.ReactNode
+  meta?: React.ReactNode
+  actions?: React.ReactNode
 }) {
   return (
     <div
+      data-slot="sidebar-peek-header"
+      className={cn("flex shrink-0 flex-col gap-1 border-b border-border px-4 py-3", className)}
+      {...props}
+    >
+      {(eyebrow || actions) && (
+        <div className="flex items-center justify-between gap-2 type-label text-muted-foreground">
+          <span className="min-w-0 truncate">{eyebrow}</span>
+          {actions && <div className="flex shrink-0 items-center gap-0.5">{actions}</div>}
+        </div>
+      )}
+      {title && <h2 className="type-title text-foreground wrap-break-word">{title}</h2>}
+      {meta && (
+        <div className="flex min-w-0 flex-wrap items-center gap-1.5 type-label text-muted-foreground">{meta}</div>
+      )}
+    </div>
+  )
+}
+
+function SidebarBody({
+  className,
+  flush = false,
+  inset,
+  ...props
+}: React.ComponentProps<"div"> & {
+  /** Omit default p-1.5 inset when children provide their own pane padding. */
+  flush?: boolean
+  /** Shared body inset preset: "default" (p-1.5 for sidebar lists), "peek" (p-4 for right-hand peeks), "none" (flush). */
+  inset?: "default" | "peek" | "none"
+}) {
+  const resolved = inset ?? (flush ? "none" : "default")
+  return (
+    <div
       data-slot="sidebar-body"
-      className={cn("flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain", !flush && "p-1.5", className)}
+      data-inset={resolved}
+      className={cn(
+        "flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain",
+        resolved === "default" && "p-1.5",
+        resolved === "peek" && "p-4",
+        className,
+      )}
       {...props}
     />
   )
@@ -422,6 +465,7 @@ export {
   SidebarLayout,
   Sidebar,
   SidebarHeader,
+  SidebarPeekHeader,
   SidebarBody,
   SidebarFooter,
   SidebarGroup,

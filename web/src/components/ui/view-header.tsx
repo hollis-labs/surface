@@ -3,7 +3,7 @@ import { cn } from "cn"
 import { ViewToolbar, type ViewToolbarProps } from "@/components/ui/view-toolbar"
 
 export interface ViewHeaderProps extends ViewToolbarProps {
-  title: ReactNode
+  title?: ReactNode
   description?: ReactNode
   icon?: ReactNode
   breadcrumbs?: ReactNode
@@ -43,10 +43,19 @@ export function ViewHeader({
           className,
         )}
       >
-        <div className="flex min-w-0 flex-wrap items-center gap-x-2.5 gap-y-0.5">
+        <div
+          className={cn(
+            "flex min-w-0 items-center gap-x-2 gap-y-0.5",
+            breadcrumbs ? "min-w-36 flex-1 overflow-hidden" : "flex-wrap gap-x-2.5",
+          )}
+        >
           {leading && <div className="flex shrink-0 items-center">{leading}</div>}
           {icon && <span aria-hidden="true" className="shrink-0 text-muted-foreground [&_svg]:size-4">{icon}</span>}
-          <h2 className="min-w-0 truncate type-title text-foreground">{title}</h2>
+          {breadcrumbs ? (
+            <div className="min-w-0 flex-1 overflow-hidden">{breadcrumbs}</div>
+          ) : (
+            title && <h2 className="min-w-0 truncate type-title text-foreground">{title}</h2>
+          )}
           {summary && <span className="min-w-0 type-label text-muted-foreground">{summary}</span>}
         </div>
         {hasTools && (

@@ -164,6 +164,7 @@ function OverlayPanelContent({
   children,
   side = "right",
   width = "md",
+  fullHeight = false,
   showCloseButton = true,
   onDock,
   dockLabel = "Dock as sidebar",
@@ -173,6 +174,8 @@ function OverlayPanelContent({
 }: React.ComponentProps<"aside"> & {
   side?: "right" | "left"
   width?: "sm" | "md" | "lg"
+  /** Lock panel to full available container height from frame 0 to prevent layout shift during async loading. */
+  fullHeight?: boolean
   showCloseButton?: boolean
   /** Optional affordance to dock the panel into a sidebar; meaning belongs to the caller. */
   onDock?: () => void
@@ -253,6 +256,7 @@ function OverlayPanelContent({
         left: INSET,
         right: INSET,
         bottom: INSET,
+        ...(fullHeight ? { height: "62%" } : {}),
         maxHeight: "62%",
       }
     : {
@@ -261,6 +265,7 @@ function OverlayPanelContent({
         ...(side === "right" ? { right: INSET } : { left: INSET }),
         width: resolvedWidth,
         maxWidth: `calc(50% - ${INSET * 2}px)`,
+        ...(fullHeight ? { height: `calc(100% - ${INSET * 2}px)` } : {}),
         maxHeight: `calc(100% - ${INSET * 2}px)`,
       }
 

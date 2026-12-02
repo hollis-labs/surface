@@ -392,9 +392,6 @@
         "Button:hover:text-foreground": 1,
         "Button:size-6": 1,
         "Button:text-muted-foreground": 1
-      },
-      "icon-name": {
-        "Button:icon": 1
       }
     },
     "web/src/cite/templates.tsx": {

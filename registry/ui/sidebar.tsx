@@ -200,8 +200,39 @@ function SidebarGroup({ className, ...props }: React.ComponentProps<"div">) {
   )
 }
 
-/** Sticky group heading inside a scrolling sidebar list. */
-function SidebarGroupLabel({ className, ...props }: React.ComponentProps<"div">) {
+/** Sticky group heading inside a scrolling sidebar list. Optional `onToggle` makes it a collapsible division trigger. */
+function SidebarGroupLabel({
+  className,
+  count,
+  collapsible = false,
+  expanded = true,
+  onToggle,
+  children,
+  ...props
+}: React.ComponentProps<"div"> & {
+  /** Optional right-aligned tabular count (e.g. division member count). */
+  count?: React.ReactNode
+  collapsible?: boolean
+  expanded?: boolean
+  onToggle?: () => void
+}) {
+  if (collapsible && onToggle) {
+    return (
+      <button
+        type="button"
+        data-slot="sidebar-group-label"
+        aria-expanded={expanded}
+        onClick={onToggle}
+        className={cn(
+          "sticky top-0 z-10 flex w-full cursor-pointer items-center justify-between gap-2 rounded-sm bg-sidebar/95 px-2 py-1 text-left type-label type-eyebrow text-muted-foreground backdrop-blur-xs transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring",
+          className,
+        )}
+      >
+        <span className="min-w-0 flex-1 truncate">{children}</span>
+        {count !== undefined && <span className="shrink-0 font-mono tabular-nums">{count}</span>}
+      </button>
+    )
+  }
   return (
     <div
       data-slot="sidebar-group-label"
@@ -209,6 +240,20 @@ function SidebarGroupLabel({ className, ...props }: React.ComponentProps<"div">)
         "sticky top-0 z-10 flex items-center justify-between gap-2 bg-sidebar/95 px-2 py-1 type-label type-eyebrow text-muted-foreground backdrop-blur-xs",
         className,
       )}
+      {...props}
+    >
+      <span className="min-w-0 flex-1 truncate">{children}</span>
+      {count !== undefined && <span className="shrink-0 font-mono tabular-nums">{count}</span>}
+    </div>
+  )
+}
+
+/** Indented quiet subheading inside a SidebarGroup (e.g. a Cell inside a Division). */
+function SidebarSubgroupLabel({ className, ...props }: React.ComponentProps<"div">) {
+  return (
+    <div
+      data-slot="sidebar-subgroup-label"
+      className={cn("flex min-h-5 items-center gap-2 pr-1.5 pl-6 type-label text-muted-foreground", className)}
       {...props}
     />
   )
@@ -473,6 +518,7 @@ export {
   SidebarFooter,
   SidebarGroup,
   SidebarGroupLabel,
+  SidebarSubgroupLabel,
   SidebarHandle,
   SidebarToggle,
 }

@@ -21,6 +21,7 @@ import {
   Package,
   Radar,
   Radio,
+  RefreshCw,
   Target,
   Zap,
 } from "lucide-react"
@@ -48,6 +49,7 @@ import {
   machines,
   openCiteDrawer,
   openURL,
+  refreshRef,
   registry,
   requestRef,
   segments,
@@ -210,6 +212,21 @@ export function RefCard({ refId, onCloseHover }: { refId: RefIdentity; onCloseHo
       error={card.phase === "error" ? card.error : undefined}
       actions={
         <>
+          {canResolve(refId.kind) && (
+            <Button
+              variant="ghost"
+              size="icon-xs"
+              data-slot="cite-preview-refresh"
+              disabled={state.status === "loading"}
+              title="Refresh preview"
+              aria-label="Refresh preview"
+              onClick={() => refreshRef(refId)}
+            >
+              <RefreshCw
+                className={state.status === "loading" ? "animate-spin motion-reduce:animate-none" : undefined}
+              />
+            </Button>
+          )}
           {externalUrl ? (
             <Button
               variant="outline"

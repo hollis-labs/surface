@@ -9,7 +9,7 @@
     },
     "app-frame": {
       "files": {
-        "web/src/components/ui/app-frame.tsx": "32f07fa864b0c585b3fed5aefbd0291854acc361d4f7d00efd6cda0079540b9e"
+        "web/src/components/ui/app-frame.tsx": "479e1322536759271a7e9cb32a32ea677436cca9de96a61d4e96abbc05d2a551"
       }
     },
     "attention-layer": {
@@ -104,7 +104,7 @@
     },
     "cite-card": {
       "files": {
-        "web/src/components/ui/cite-card.tsx": "1026c5bce3fecaeb9a7efd0c47db891e20358d3b7a864d5ecb7befb952d29b8e"
+        "web/src/components/ui/cite-card.tsx": "58b5ff23161449108288c867632187b3cb9ab7c9951a40df4f93738ce9b6e6d3"
       }
     },
     "cite-chip": {
@@ -257,7 +257,7 @@
     },
     "overlay-panel": {
       "files": {
-        "web/src/components/ui/overlay-panel.tsx": "c31520d627db3b8c91a4a179191fcb134b5036a57b0a1a738187d344b8663fd3"
+        "web/src/components/ui/overlay-panel.tsx": "763fa0238363500e0b806481b952a66297bcfedda800403f0a3a81e847fd3a6a"
       }
     },
     "popover": {
@@ -322,7 +322,7 @@
     },
     "sidebar": {
       "files": {
-        "web/src/components/ui/sidebar.tsx": "d83fe49a086b0a6ab370f0b57e935be935b911526c80967ac415b81d2cedc0ce"
+        "web/src/components/ui/sidebar.tsx": "cdf7ed979e82d40a2515b5c021a33d4ced8612053af4871772374bcf262372d0"
       }
     },
     "skeleton": {
@@ -379,7 +379,7 @@
     },
     "timeline": {
       "files": {
-        "web/src/components/ui/timeline.tsx": "b29e616ba6053c5bafd3bf1d1a35e446677086b1e31b346e49683d4dbfa75d8e"
+        "web/src/components/ui/timeline.tsx": "bf79cc193ef9e1c37b10a04dcb725bab64f688f8df2a16406ca69cd98f12eb73"
       }
     },
     "toast": {
@@ -425,7 +425,7 @@
     "window-manager": {
       "files": {
         "web/src/components/ui/window-manager.tsx": "0ea1c0d723c90749af42eecd99ca41425724d4238a740c89c2a817669102b5c7",
-        "web/src/components/ui/window-manager.css": "26c9658c64783faa040df1e16b939918bc380b3bbad867398f4007598e3227dc"
+        "web/src/components/ui/window-manager.css": "71208a5bb8aa0626e1f85dd62e83703b6843e57dbce369f9a9964ef3489ad8f7"
       }
     },
     "window-scope": {

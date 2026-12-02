@@ -384,7 +384,7 @@ export function Desktop({ modules }: DesktopProps) {
 
   const bar = (
     <>
-      <div className="flex h-full min-w-0 flex-1 items-center gap-1">
+      <div className="flex h-full min-w-0 flex-1 items-center gap-0.5">
         <DropdownMenu open={menu} onOpenChange={setMenu}>
           <BarTip label="Menu">
             <DropdownMenuTrigger
@@ -461,7 +461,7 @@ export function Desktop({ modules }: DesktopProps) {
         {narrow ? <WindowSwitcher /> : <WindowTabs />}
       </div>
 
-      <div className="flex h-full shrink-0 items-center gap-1">
+      <div className="flex h-full shrink-0 items-center gap-0.5">
         <BarButton icon="search" label="Command palette" keys={showKeys("cmd+k")} onClick={() => setPalette(true)} />
 
         <AttentionBadge ui={ui} />

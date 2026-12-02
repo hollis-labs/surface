@@ -58,7 +58,7 @@
 
 /* The layout fills the component and leaves a crisp gap around the windows on --desk. */
 [data-slot="window-manager"] > .flexlayout__layout {
-  top: 2px;
+  top: 4px;
   right: var(--window-gap, 6px);
   bottom: var(--window-gap, 6px);
   left: var(--window-gap, 6px);

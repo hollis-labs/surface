@@ -95,19 +95,27 @@ function CiteCard({
   actions?: React.ReactNode
 }) {
   return (
-    <div data-slot="cite-card" data-phase={phase} className={cn("flex min-w-0 flex-col gap-1.5 text-[13px]", className)} {...props}>
+    <div data-slot="cite-card" data-phase={phase} className={cn("flex min-h-40 min-w-0 flex-col gap-1.5 text-[13px]", className)} {...props}>
       <CiteKind icon={icon} kindLabel={kindLabel} status={status} />
       <div className="flex min-w-0 flex-col gap-0.5">
-        <div className="line-clamp-2 text-[14px] leading-[1.35] font-semibold break-words text-foreground">{title}</div>
-        {subtitle ? <div className="truncate text-xs text-muted-foreground">{subtitle}</div> : null}
+        {phase === "loading" && (!title || title === canonical) ? (
+          <Skeleton data-slot="cite-card-title-skeleton" className="my-0.5 h-4 w-44" />
+        ) : (
+          <div className="line-clamp-2 text-[14px] leading-[1.35] font-semibold break-words text-foreground">{title}</div>
+        )}
+        {subtitle ? (
+          <div className="truncate text-xs text-muted-foreground">{subtitle}</div>
+        ) : phase === "loading" ? (
+          <Skeleton className="h-3 w-32" />
+        ) : null}
         <code className="font-mono text-[11px] wrap-anywhere text-muted-foreground" title={canonical}>
           {canonical}
         </code>
       </div>
       {phase === "loading" && !description ? (
-        <div className="flex flex-col gap-1">
+        <div data-slot="cite-card-body-skeleton" className="flex flex-col gap-1.5 py-0.5">
           <Skeleton className="h-3 w-full" />
-          <Skeleton className="h-3 w-2/3" />
+          <Skeleton className="h-3 w-5/6" />
         </div>
       ) : null}
       {visual ? <div data-slot="cite-visual">{visual}</div> : null}
@@ -125,9 +133,16 @@ function CiteCard({
             </React.Fragment>
           ))}
         </dl>
+      ) : phase === "loading" ? (
+        <div data-slot="cite-card-fields-skeleton" className="grid grid-cols-[5.5rem_minmax(0,1fr)] gap-x-2 gap-y-1.5 border-t border-border pt-1.5">
+          <Skeleton className="h-3 w-14" />
+          <Skeleton className="h-3 w-28" />
+          <Skeleton className="h-3 w-12" />
+          <Skeleton className="h-3 w-20" />
+        </div>
       ) : null}
       {updated || actions ? (
-        <div className="flex flex-wrap items-center gap-1.5 border-t border-border pt-2 font-mono text-[11px]">
+        <div className="mt-auto flex flex-wrap items-center gap-1.5 border-t border-border pt-2 font-mono text-[11px]">
           <span className="min-w-0 flex-1 truncate text-muted-foreground">{updated}</span>
           {actions}
         </div>
@@ -142,6 +157,7 @@ function CiteCard({
  */
 function CiteRecordHeader({
   className,
+  loading = false,
   icon,
   kindLabel,
   canonical,
@@ -156,6 +172,8 @@ function CiteRecordHeader({
   renderValue,
   ...props
 }: Omit<React.ComponentProps<"div">, "title"> & {
+  /** Renders skeleton placeholders for title, badge, and metadata strip without shifting header height. */
+  loading?: boolean
   icon?: React.ReactNode
   kindLabel: string
   canonical: string
@@ -170,7 +188,7 @@ function CiteRecordHeader({
   renderValue?: (field: CiteCardField) => React.ReactNode
 }) {
   return (
-    <div data-slot="cite-record-header" className={cn("flex min-w-0 flex-col gap-1.5", className)} {...props}>
+    <div data-slot="cite-record-header" data-loading={loading ? "true" : undefined} className={cn("flex min-w-0 flex-col gap-1.5", className)} {...props}>
       <div className="flex flex-wrap items-center gap-1.5">
         <span className="inline-flex items-center gap-1.5 font-mono text-[10.5px] font-medium tracking-[0.12em] text-muted-foreground uppercase [&>svg]:size-3.5 [&>svg]:shrink-0 [&>svg]:text-primary">
           {icon}
@@ -180,13 +198,26 @@ function CiteRecordHeader({
         <code className="max-w-72 truncate font-mono text-[11px] text-muted-foreground" title={canonical}>
           {canonical}
         </code>
-        {status ? <CiteStatus label={status.label} tone={status.tone} /> : null}
+        {status ? (
+          <CiteStatus label={status.label} tone={status.tone} />
+        ) : loading ? (
+          <Skeleton data-slot="cite-header-badge-skeleton" className="h-4.5 w-16" />
+        ) : null}
         {updated ? <span className="font-mono text-[10.5px] text-muted-foreground">{updated}</span> : null}
         {actions ? <div className="ml-auto flex flex-wrap items-center gap-1">{actions}</div> : null}
       </div>
       <div className="flex min-w-0 flex-wrap items-baseline gap-x-2 gap-y-0.5">
-        <h1 className="text-[15px] leading-snug font-semibold tracking-tight break-words text-foreground">{title}</h1>
-        {subtitle ? <span className="truncate text-xs text-muted-foreground">{subtitle}</span> : null}
+        {loading ? (
+          <>
+            <Skeleton data-slot="cite-header-title-skeleton" className="my-0.5 h-4.5 w-48" />
+            <Skeleton className="h-3.5 w-24" />
+          </>
+        ) : (
+          <>
+            <h1 className="text-[15px] leading-snug font-semibold tracking-tight break-words text-foreground">{title}</h1>
+            {subtitle ? <span className="truncate text-xs text-muted-foreground">{subtitle}</span> : null}
+          </>
+        )}
       </div>
       {visual ? <div data-slot="cite-visual">{visual}</div> : null}
       {fields.length > 0 ? (
@@ -202,6 +233,12 @@ function CiteRecordHeader({
               </span>
             </span>
           ))}
+        </div>
+      ) : loading ? (
+        <div data-slot="cite-header-meta-skeleton" className="flex flex-wrap items-center gap-x-3 gap-y-1 pt-0.5">
+          <Skeleton className="h-3.5 w-24" />
+          <Skeleton className="h-3.5 w-20" />
+          <Skeleton className="h-3.5 w-28" />
         </div>
       ) : null}
       {error ? <p className="text-xs text-destructive">{error}</p> : null}

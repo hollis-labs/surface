@@ -9,7 +9,7 @@ import { CiteRecordHeader, type CiteTone } from "@/components/ui/cite-card"
 import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "@/components/ui/empty"
 import { Markdown } from "@/components/ui/markdown"
 import { OverlayPanel, OverlayPanelContent, OverlayPanelTitle } from "@/components/ui/overlay-panel"
-import { Spinner } from "@/components/ui/spinner"
+import { Skeleton } from "@/components/ui/skeleton"
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group"
 import { ObjectActionsMenu } from "../desk/ObjectActionsMenu"
 import type { ViewProps } from "../sdk/types"
@@ -19,9 +19,11 @@ import {
   type CiteRecord,
   canResolve,
   closeCiteDrawer,
+  getCachedRecord,
   kindLabel,
   loadRecord,
   openURL,
+  refreshRef,
   registry,
   useCiteDrawer,
   useRefState,
@@ -89,25 +91,62 @@ export function RecordBody({ body }: { body: string }) {
   )
 }
 
+function CiteBodySkeleton() {
+  return (
+    <div data-slot="cite-body-skeleton" className="flex flex-col gap-3">
+      <div className="flex flex-col gap-2">
+        <Skeleton className="h-3.5 w-3/4" />
+        <Skeleton className="h-3.5 w-full" />
+        <Skeleton className="h-3.5 w-11/12" />
+        <Skeleton className="h-3.5 w-2/3" />
+      </div>
+      <Skeleton className="h-24 w-full" />
+      <div className="flex flex-col gap-2">
+        <Skeleton className="h-3.5 w-full" />
+        <Skeleton className="h-3.5 w-5/6" />
+        <Skeleton className="h-3.5 w-1/2" />
+      </div>
+    </div>
+  )
+}
+
 export function CiteRecordView({ win, desk }: ViewProps) {
   const kind = String(win.args?.kind ?? "")
   const id = String(win.args?.id ?? "")
-  const [rec, setRec] = useState<CiteRecord | null>(null)
+  const [rec, setRec] = useState<CiteRecord | null>(() =>
+    kind && id ? (getCachedRecord({ kind, canonical: id }) ?? null) : null,
+  )
   const [error, setError] = useState("")
   const [busy, setBusy] = useState(false)
-  const load = useCallback(() => {
-    if (!kind || !id) return
-    setBusy(true)
-    setError("")
-    loadRecord({ kind, canonical: id })
-      .then((r) => {
-        setRec(r)
-        void desk.setTitle(win.id, r.chipLabel || r.title)
-      })
-      .catch((err: Error) => setError(err.message))
-      .finally(() => setBusy(false))
-  }, [kind, id, desk, win.id])
-  useEffect(load, [load])
+  const load = useCallback(
+    (forceRefresh = false) => {
+      if (!kind || !id) return
+      if (!forceRefresh) {
+        const cached = getCachedRecord({ kind, canonical: id })
+        if (cached) {
+          setRec(cached)
+          setError("")
+          setBusy(false)
+          void desk.setTitle(win.id, cached.chipLabel || cached.title)
+          return
+        }
+      }
+      setBusy(true)
+      setError("")
+      loadRecord({ kind, canonical: id }, { forceRefresh })
+        .then((r) => {
+          setRec(r)
+          void desk.setTitle(win.id, r.chipLabel || r.title)
+        })
+        .catch((err: Error) => setError(err.message))
+        .finally(() => setBusy(false))
+    },
+    [kind, id, desk, win.id],
+  )
+  useEffect(() => {
+    setRec(kind && id ? (getCachedRecord({ kind, canonical: id }) ?? null) : null)
+    load(false)
+  }, [kind, id, load])
   useEffect(() => desk.report(win.id, { kind: "record", ref: `cite:${kind}:${id}` }), [desk, win.id, kind, id])
 
   const Icon = iconFor(kind)
@@ -118,7 +157,7 @@ export function CiteRecordView({ win, desk }: ViewProps) {
           <EmptyTitle>{kindLabel(kind)}</EmptyTitle>
           <EmptyDescription>{error}</EmptyDescription>
         </EmptyHeader>
-        <Button variant="outline" size="sm" onClick={load}>
+        <Button variant="outline" size="sm" onClick={() => load(true)}>
           <RefreshCw />
           Try again
         </Button>
@@ -126,8 +165,31 @@ export function CiteRecordView({ win, desk }: ViewProps) {
     )
   if (!rec)
     return (
-      <div className="grid h-full place-items-center">
-        <Spinner />
+      <div className="flex h-full min-h-0 flex-col">
+        <div className="border-b border-border bg-card/40 px-3.5 py-2.5">
+          <CiteRecordHeader
+            loading
+            icon={<Icon />}
+            kindLabel={kindLabel(kind)}
+            canonical={id}
+            title={id}
+            actions={
+              <Button
+                variant="ghost"
+                size="icon-xs"
+                onClick={() => load(true)}
+                disabled={busy}
+                title="Refresh record"
+                aria-label="Refresh record"
+              >
+                <RefreshCw className={busy ? "size-3.5 animate-spin motion-reduce:animate-none" : "size-3.5"} />
+              </Button>
+            }
+          />
+        </div>
+        <div className="min-h-0 flex-1 overflow-auto p-3.5">
+          <CiteBodySkeleton />
+        </div>
       </div>
     )
   const slots = resolveCiteSlots({ kind, canonical: id }, rec, rec)
@@ -150,8 +212,15 @@ export function CiteRecordView({ win, desk }: ViewProps) {
           error={error || undefined}
           actions={
             <>
-              <Button variant="ghost" size="xs" onClick={load} disabled={busy} title="Reload record">
-                <RefreshCw className="size-3.5" />
+              <Button
+                variant="ghost"
+                size="xs"
+                onClick={() => load(true)}
+                disabled={busy}
+                title="Refresh record"
+                aria-label="Refresh record"
+              >
+                <RefreshCw className={busy ? "size-3.5 animate-spin motion-reduce:animate-none" : "size-3.5"} />
                 Reload
               </Button>
               {rec.url ? (
@@ -197,32 +266,49 @@ export function CiteDrawerBody({ active, onClose }: { active: CiteDrawerEntry; o
   const resolvable = Boolean(kind && canResolve(kind))
   const refState = useRefState(kind, id, resolvable)
   const preview = useMemo(() => buildPreviewCard(registry, active, refState), [active, refState])
-  const [rec, setRec] = useState<CiteRecord | null>(null)
+  const [rec, setRec] = useState<CiteRecord | null>(() =>
+    kind && id ? (getCachedRecord({ kind, canonical: id }) ?? null) : null,
+  )
   const [error, setError] = useState("")
   const [busy, setBusy] = useState(false)
 
-  const load = useCallback(() => {
-    if (!kind || !id || !resolvable) {
-      setRec(null)
-      setError("")
-      return
-    }
-    setBusy(true)
-    setError("")
-    loadRecord({ kind, canonical: id })
-      .then((r) => setRec(r))
-      .catch((err: Error) => {
+  const load = useCallback(
+    (forceRefresh = false) => {
+      if (!kind || !id || !resolvable) {
         setRec(null)
-        setError(err.message)
-      })
-      .finally(() => setBusy(false))
-  }, [kind, id, resolvable])
+        setError("")
+        setBusy(false)
+        return
+      }
+      if (!forceRefresh) {
+        const cached = getCachedRecord({ kind, canonical: id })
+        if (cached) {
+          setRec(cached)
+          setError("")
+          setBusy(false)
+          return
+        }
+      }
+      setBusy(true)
+      setError("")
+      loadRecord({ kind, canonical: id }, { forceRefresh })
+        .then((r) => setRec(r))
+        .catch((err: Error) => {
+          setRec(null)
+          setError(err.message)
+        })
+        .finally(() => setBusy(false))
+    },
+    [kind, id, resolvable],
+  )
 
   useEffect(() => {
-    setRec(null)
+    const cached = kind && id ? (getCachedRecord({ kind, canonical: id }) ?? null) : null
+    setRec(cached)
     setError("")
-    load()
-  }, [load])
+    if (!cached) load(false)
+    else setBusy(false)
+  }, [kind, id, load])
 
   const Icon = iconFor(kind)
   const entity = refState.status === "found" ? refState.entity : undefined
@@ -238,11 +324,14 @@ export function CiteDrawerBody({ active, onClose }: { active: CiteDrawerEntry; o
   const updated = freshness(rec?.updatedAt ?? preview?.updatedAt, rec?.preview?.readAt ?? entity?.preview?.readAt)
   const description = rec?.description ?? preview?.description ?? why?.message
   const url = rec?.url ?? entity?.url ?? (kind === "url" ? id : undefined)
+  const headerLoading = Boolean(resolvable && busy && !rec && !entity)
+  const bodyLoading = Boolean(resolvable && busy && !rec)
 
   return (
     <div className="flex h-full min-h-0 flex-col">
       <div className="relative border-b border-border bg-card/50 py-2.5 pr-11 pl-3.5">
         <CiteRecordHeader
+          loading={headerLoading}
           icon={<Icon />}
           kindLabel={kindLabel(kind)}
           canonical={id}
@@ -257,8 +346,19 @@ export function CiteDrawerBody({ active, onClose }: { active: CiteDrawerEntry; o
           actions={
             <>
               {resolvable && (
-                <Button variant="ghost" size="icon-xs" onClick={load} disabled={busy} title="Reload">
-                  <RefreshCw className="size-3.5" />
+                <Button
+                  variant="ghost"
+                  size="icon-xs"
+                  data-slot="cite-refresh"
+                  onClick={() => {
+                    refreshRef(active)
+                    load(true)
+                  }}
+                  disabled={busy}
+                  title="Refresh"
+                  aria-label="Refresh reference"
+                >
+                  <RefreshCw className={busy ? "size-3.5 animate-spin motion-reduce:animate-none" : "size-3.5"} />
                 </Button>
               )}
               {url ? (
@@ -296,10 +396,8 @@ export function CiteDrawerBody({ active, onClose }: { active: CiteDrawerEntry; o
         )}
       </div>
       <div className="min-h-0 flex-1 overflow-auto p-3.5">
-        {busy && !rec && !entity ? (
-          <div className="grid h-40 place-items-center">
-            <Spinner />
-          </div>
+        {bodyLoading ? (
+          <CiteBodySkeleton />
         ) : (
           <CiteDetailSections sections={slots.sections} rawBody={rec?.body}>
             {rec?.body ? (
@@ -338,6 +436,7 @@ export function WindowCiteDrawer({ windowId }: { windowId: string }) {
         data-slot="window-cite-drawer"
         width="md"
         side="right"
+        fullHeight
         showCloseButton={false}
         aria-label={`Reference ${active.kind}:${active.canonical}`}
       >
@@ -360,7 +459,13 @@ export function CiteDrawer() {
 
   return (
     <OverlayPanel open={isGlobal} onOpenChange={(open) => !open && closeCiteDrawer()} scope="desk">
-      <OverlayPanelContent width="lg" side="right" showCloseButton={false} aria-label={`${kindLabel(kind)}: ${id}`}>
+      <OverlayPanelContent
+        width="lg"
+        side="right"
+        fullHeight
+        showCloseButton={false}
+        aria-label={`${kindLabel(kind)}: ${id}`}
+      >
         <OverlayPanelTitle className="sr-only">{`${kindLabel(kind)}: ${id}`}</OverlayPanelTitle>
         {isGlobal && active && <CiteDrawerBody active={active} onClose={closeCiteDrawer} />}
       </OverlayPanelContent>

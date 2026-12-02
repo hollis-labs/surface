@@ -60,7 +60,7 @@ function AppFrame({
           data-shown={barFloating ? barShown : undefined}
           inert={barFloating && !barShown}
           className={cn(
-            "flex h-9 shrink-0 items-center justify-between gap-3 bg-desk px-2 pt-0.5 pb-1 type-chrome text-muted-foreground select-none",
+            "flex h-8 shrink-0 items-center justify-between gap-2 bg-desk px-2 py-0 type-chrome text-muted-foreground select-none",
             barFloating &&
               "absolute inset-x-0 top-0 z-40 bg-desk shadow-md transition-transform duration-150 ease-out data-[shown=false]:-translate-y-full data-[shown=false]:shadow-none motion-reduce:transition-none",
           )}

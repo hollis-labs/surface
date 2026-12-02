@@ -78,7 +78,7 @@ export function fakeHost(): FakeHost {
   }
   const publishTo = (c: Conv, events: Ev[]) => {
     for (const e of events) {
-      const ev = { v: "chatstream/1", ...e, seq: c.log.length + 1 } as StreamEvent
+      const ev = { v: "chatstream/1", time: new Date().toISOString(), ...e, seq: c.log.length + 1 } as StreamEvent
       c.log.push(ev)
       if (ev.verb === "run.start" && ev.run_id) c.activeRun = ev.run_id
       if (["run.finish", "run.error", "run.abort"].includes(ev.verb) && ev.run_id) {

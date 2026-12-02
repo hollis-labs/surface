@@ -1,6 +1,6 @@
 import assert from "node:assert/strict"
 import { test } from "node:test"
-import { append, endRun, initialState, reduceEvent, startRun } from "./reduce.ts"
+import { append, endRun, formatClock, initialState, reduceEvent, startRun } from "./reduce.ts"
 
 const ev = (verb: string, more: Record<string, unknown> = {}) => ({ seq: 0, run_id: "r1", verb, ...more })
 
@@ -85,4 +85,20 @@ test("Nanite's daily budget owner notice reaches the conversation", () => {
     text: "Daily token budget reached 80%: 80/100 tokens.",
     tone: "quiet",
   })
+})
+
+test("wire timestamps propagate onto text, thinking, and tool items and format as HH:MM", () => {
+  const ts = "2026-12-02T15:02:00.000Z"
+  let s = startRun(initialState, "r1")
+  s = reduceEvent(s, ev("message.start", { role: "assistant", message_id: "m1", time: ts }))
+  s = reduceEvent(s, ev("part.start", { part_id: "p1", kind: "text" }))
+  s = reduceEvent(s, ev("part.start", { part_id: "c1", kind: "tool_call", meta: { name: "card_ask" }, time: ts }))
+  s = reduceEvent(s, ev("part.end", { part_id: "c1", final: { input: { title: "Message style" } } }))
+  const textItem = s.items["r1:p1"]
+  const toolItem = s.items["r1:c1"]
+  assert.equal(textItem?.kind === "text" && textItem.time, ts)
+  assert.equal(toolItem?.kind === "tool" && toolItem.time, ts)
+  assert.deepEqual(toolItem?.kind === "tool" && toolItem.input, { title: "Message style" })
+  assert.match(formatClock(ts), /^\d{2}:\d{2}$/)
+  assert.equal(formatClock(undefined), "")
 })

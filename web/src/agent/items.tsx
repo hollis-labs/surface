@@ -3,7 +3,7 @@
  * card of its own (an approval, a plan, progress) is drawn by the component `toolCards` names
  * for it, and every other tool by the plain row.
  */
-import type { ChatItem } from "@hollis-labs/surface-chat"
+import { type ChatItem, formatClock } from "@hollis-labs/surface-chat"
 import { CheckIcon, CopyIcon, ExternalLinkIcon } from "lucide-react"
 import { type ComponentType, useCallback, useEffect, useMemo, useState } from "react"
 import { Badge } from "@/components/ui/badge"
@@ -30,7 +30,10 @@ export type ToolItem = Of<"tool">
  * so it never splits the conversation or causes layout jumps when cards open or close.
  */
 function AskedCard({ item }: { item: ToolItem }) {
-  const input = (item.input ?? {}) as {
+  const rawInput = (item.input ?? {}) as Record<string, unknown>
+  const input = (
+    rawInput.input && typeof rawInput.input === "object" && !Array.isArray(rawInput.input) ? rawInput.input : rawInput
+  ) as {
     kind?: string
     title?: string
     risk?: string
@@ -337,6 +340,7 @@ function AssistantMessage({
           <MessageHeader
             data-slot="message-head"
             who={name || "Agent"}
+            time={formatClock(item.time) || undefined}
             actions={
               copyButton ? (
                 <Button
@@ -384,7 +388,7 @@ export const renderers: { [K in ChatItem["kind"]]: ComponentType<{ item: Of<K> }
     ) : (
       <Message from="user" className="mt-2 first:mt-0">
         <MessageContent>
-          <MessageHeader who="You" />
+          <MessageHeader who="You" time={formatClock(item.time) || undefined} />
           <div>{item.text}</div>
         </MessageContent>
       </Message>

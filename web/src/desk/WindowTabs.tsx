@@ -25,10 +25,10 @@ const FOLD_AFTER = 600
 function Tab({ w, active }: { w: DeskWin; active: boolean }) {
   return (
     <div
-      className={`group/tab relative flex h-7 min-w-0 max-w-44 shrink items-center hover:bg-accent focus-within:bg-accent ${
+      className={`group/tab relative flex h-7 min-w-0 max-w-44 shrink items-center transition-colors ${
         active
-          ? "rounded-t-sm rounded-b-none border-b border-primary text-foreground"
-          : "rounded-sm text-muted-foreground hover:text-foreground"
+          ? "rounded-t-sm rounded-b-none border-b border-primary bg-accent text-foreground"
+          : "rounded-sm bg-transparent text-muted-foreground hover:bg-accent/60 hover:text-foreground focus-within:bg-accent/60"
       }`}
       data-task-active={active || undefined}
     >

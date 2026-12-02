@@ -200,7 +200,6 @@
         "Button:shadow-none": 1,
         "Button:size-6": 1,
         "Button:size-8": 1,
-        "Button:text-sm": 1,
         "Input:bg-transparent": 1,
         "Input:dark:bg-transparent": 1,
         "Input:dark:disabled:bg-transparent": 1,
@@ -213,11 +212,6 @@
         "Textarea:disabled:bg-transparent": 1,
         "Textarea:rounded-none": 1,
         "Textarea:shadow-none": 1
-      }
-    },
-    "registry/ui/prompt-input.tsx": {
-      "component-restyle": {
-        "InputGroupButton:rounded-sm": 1
       }
     },
     "registry/ui/scroll-area.tsx": {

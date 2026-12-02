@@ -62,7 +62,7 @@ function MessageContent({ className, ...props }: React.ComponentProps<"div">) {
     <div
       data-slot="message-content"
       className={cn(
-        "flex min-w-0 max-w-full flex-col gap-1.5 overflow-hidden type-body leading-relaxed wrap-anywhere text-foreground",
+        "flex min-w-0 max-w-full flex-col gap-1.5 overflow-hidden type-body leading-relaxed wrap-anywhere text-foreground [&_p]:max-w-[72ch]",
         "group-data-[from=assistant]/message:w-full",
         "group-data-[frame=card]/message:rounded-lg group-data-[frame=card]/message:border group-data-[frame=card]/message:border-border group-data-[frame=card]/message:bg-card group-data-[frame=card]/message:px-3.5 group-data-[frame=card]/message:py-2.5",
         "group-data-[from=user]/message:w-full group-data-[from=user]/message:max-w-[calc(72ch+24px)] group-data-[from=user]/message:rounded-md group-data-[from=user]/message:border-l group-data-[from=user]/message:border-l-primary group-data-[from=user]/message:bg-muted group-data-[from=user]/message:px-3 group-data-[from=user]/message:pt-2 group-data-[from=user]/message:pb-2.5 group-data-[from=user]/message:whitespace-pre-wrap",

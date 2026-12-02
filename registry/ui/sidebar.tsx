@@ -111,7 +111,7 @@ function SidebarHeader({ className, ...props }: React.ComponentProps<"div">) {
   return (
     <div
       data-slot="sidebar-header"
-      className={cn("flex min-h-11 shrink-0 items-center gap-2 border-b border-sidebar-border px-2.5 py-1.5", className)}
+      className={cn("flex min-h-11 shrink-0 items-center gap-2 border-b border-sidebar-border px-2.5 pt-2 pb-2.5", className)}
       {...props}
     />
   )
@@ -191,7 +191,10 @@ function SidebarGroup({ className, ...props }: React.ComponentProps<"div">) {
   return (
     <div
       data-slot="sidebar-group"
-      className={cn("flex flex-col gap-0.5 pb-2 last:pb-0", className)}
+      className={cn(
+        "mt-1 flex flex-col gap-0.5 border-t border-border/80 pt-1.5 pb-1 first:mt-0 first:border-t-0 first:pt-0 last:pb-0",
+        className,
+      )}
       {...props}
     />
   )

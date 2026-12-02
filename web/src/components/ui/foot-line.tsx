@@ -22,12 +22,12 @@ function FootLine({
       data-slot="foot-line"
       data-variant={variant}
       className={cn(
-        "flex shrink-0 flex-wrap items-center justify-between gap-2 border-t border-border type-label text-muted-foreground tabular-nums",
+        "flex shrink-0 flex-wrap items-center justify-between gap-2 border-t border-border bg-background type-label text-muted-foreground tabular-nums",
         variant === "action-bar"
-          ? "min-h-10 bg-card px-3.5 py-1.5"
+          ? "min-h-10 px-3.5 py-1.5"
           : variant === "peek"
-            ? "bg-background p-3"
-            : "min-h-8 bg-card/50 px-3 py-1",
+            ? "px-3 py-2"
+            : "min-h-8 px-3 py-1",
         className,
       )}
       {...props}

@@ -128,7 +128,9 @@
     --type-body: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
     --type-ui: var(--type-body);
     --window-gap: 6px;
-    --reading-measure: 640px;
+    --size-view-header: 2.75rem;
+    --size-foot-line: 2rem;
+    --reading-measure: 72ch;
     --card-col-min: 320px;
 }
 [data-type="mono"] {
@@ -188,7 +190,7 @@
     --chart-3: var(--p-magenta);
     --chart-4: var(--p-green);
     --chart-5: var(--p-yellow);
-    --sidebar: var(--card);
+    --sidebar: var(--background);
     --sidebar-foreground: var(--p-fg);
     --sidebar-primary: var(--p-accent);
     --sidebar-primary-foreground: var(--p-bg);
@@ -245,7 +247,7 @@
     --chart-3: var(--p-magenta);
     --chart-4: var(--p-green);
     --chart-5: var(--p-yellow);
-    --sidebar: var(--card);
+    --sidebar: var(--background);
     --sidebar-foreground: var(--p-fg);
     --sidebar-primary: var(--p-accent);
     --sidebar-primary-foreground: var(--p-bg);

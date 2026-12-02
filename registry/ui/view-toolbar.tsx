@@ -65,6 +65,9 @@ export function ViewToolbar({ primaryAction, actions = [], children, trailing, i
             </DropdownMenuContent>
           </DropdownMenu>
         </div>}
+        {trailing && inline && Boolean(children || primary || actions.length > 0) && (
+          <span aria-hidden="true" className="mx-0.5 h-4 w-px shrink-0 bg-border" />
+        )}
         {trailing}
       </div>
     )}

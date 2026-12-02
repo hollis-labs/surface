@@ -255,9 +255,9 @@ function OverlayPanelContent({
         position: container ? "absolute" : "fixed",
         left: 8,
         right: 8,
-        bottom: 4,
-        ...(fullHeight ? { height: "62%" } : {}),
-        maxHeight: "62%",
+        bottom: 0,
+        ...(fullHeight ? { height: "76%" } : {}),
+        maxHeight: "76%",
       }
     : {
         position: container ? "absolute" : "fixed",
@@ -280,7 +280,7 @@ function OverlayPanelContent({
       data-side={bottomSheet ? "bottom" : side}
       data-width={width}
       className={cn(
-        "z-40 flex flex-col overflow-hidden rounded-lg border border-border-raised bg-popover type-body text-popover-foreground shadow-surface-overlay outline-none",
+        "z-40 flex flex-col overflow-hidden rounded-lg border border-border-raised bg-popover type-body text-popover-foreground shadow-surface-overlay outline-none focus-visible:shadow-none",
         className,
       )}
       style={{ ...positionStyle, ...style }}
@@ -397,7 +397,7 @@ function OverlayPanelBody({
       role={overflows ? "region" : undefined}
       aria-labelledby={overflows ? titleId : undefined}
       className={cn(
-        "flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain outline-none",
+        "flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain outline-none focus-visible:shadow-none",
         flush ? "gap-0 p-0" : "gap-3 px-3.5 py-3",
         className,
       )}

@@ -334,7 +334,7 @@
   }
   /* Focus: buttons and other controls show the crisp ring; text fields show one thin line on their
      own border and never a ring or halo outside it (docs/taste.md §14). */
-  :focus-visible:not([data-slot="command-input"]):not([data-slot="input-group-control"]):not([data-slot="input"]):not([data-slot="textarea"]):not([data-slot="text-editor"]):not([data-slot="dialog-title"]) {
+  :focus-visible:not([data-slot="command-input"]):not([data-slot="input-group-control"]):not([data-slot="input"]):not([data-slot="textarea"]):not([data-slot="text-editor"]):not([data-slot="dialog-title"]):not([data-slot="overlay-panel-content"]):not([data-slot="overlay-panel-title"]):not([data-slot="overlay-panel-body"]) {
     box-shadow: var(--glow);
   }
   :is([data-slot="input"], [data-slot="textarea"]):is(:focus, :focus-visible) {

@@ -45,7 +45,7 @@ function PromptInputFooter({ className, ...props }: React.ComponentProps<typeof 
   return (
     <InputGroupAddon
       align="block-end"
-      className={cn("justify-between gap-1.5 px-1.5 pt-0.5 pb-1", className)}
+      className={cn("justify-between gap-1.5 px-2 pt-0.5 pb-1.5", className)}
       {...props}
     />
   )

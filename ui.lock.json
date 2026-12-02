@@ -272,7 +272,7 @@
     },
     "prompt-input": {
       "files": {
-        "web/src/components/ui/prompt-input.tsx": "9285f9bf18a5afa71ab20779ae384bbc1ea6b2555f0ba5d53089952e94f99379"
+        "web/src/components/ui/prompt-input.tsx": "a6511f408077c6ed8bc2039a8e2e9a9e4ed8bc77db1b197163a54ae938e3661a"
       }
     },
     "record-header": {
@@ -409,7 +409,7 @@
     },
     "view-header": {
       "files": {
-        "web/src/components/ui/view-header.tsx": "5494232b5afd6f477ea89f2a8ddf20ba464853f049db99770283e089cccd6d3e"
+        "web/src/components/ui/view-header.tsx": "c16c8de1b4222e03b15b1e4bac1d24c6e77c8834fbd2fa06da6af71f684130a5"
       }
     },
     "view-toolbar": {

@@ -33,7 +33,7 @@ export function ViewHeader({
   className,
 }: ViewHeaderProps) {
   if (compact) {
-    const hasTools = Boolean(viewSwitch || primaryAction || actions?.length || trailing || children)
+    const hasMidTools = Boolean(viewSwitch || primaryAction || actions?.length || children)
     return (
       <header
         data-slot="view-header"
@@ -45,8 +45,8 @@ export function ViewHeader({
       >
         <div
           className={cn(
-            "flex min-w-0 items-center gap-x-2 gap-y-0.5",
-            breadcrumbs ? "min-w-36 flex-1 overflow-hidden" : "flex-wrap gap-x-2.5",
+            "order-1 flex min-w-0 flex-1 items-center gap-x-2 gap-y-0.5 @2xl/view-header:flex-initial",
+            breadcrumbs ? "min-w-36 @2xl/view-header:flex-1 overflow-hidden" : "flex-wrap gap-x-2.5",
           )}
         >
           {leading && <div className="flex shrink-0 items-center">{leading}</div>}
@@ -58,14 +58,27 @@ export function ViewHeader({
           )}
           {summary && <span className="min-w-0 type-label text-muted-foreground">{summary}</span>}
         </div>
-        {hasTools && (
-          <div className="ml-auto flex max-w-full min-w-0 flex-wrap items-center gap-2">
+        {hasMidTools && (
+          <div className="order-3 flex w-full max-w-full min-w-0 flex-wrap items-center gap-2 @2xl/view-header:order-2 @2xl/view-header:ml-auto @2xl/view-header:w-auto">
             {viewSwitch && <div className="flex shrink-0 items-center">{viewSwitch}</div>}
-            {(primaryAction || actions?.length || trailing || children) && (
-              <ViewToolbar inline primaryAction={primaryAction} actions={actions} trailing={trailing}>
+            {(primaryAction || actions?.length || children) && (
+              <ViewToolbar inline primaryAction={primaryAction} actions={actions}>
                 {children}
               </ViewToolbar>
             )}
+          </div>
+        )}
+        {trailing && (
+          <div
+            className={cn(
+              "order-2 flex shrink-0 items-center gap-1 @2xl/view-header:order-3",
+              !hasMidTools && "@2xl/view-header:ml-auto",
+            )}
+          >
+            {hasMidTools && (
+              <span aria-hidden="true" className="mx-0.5 hidden h-4 w-px shrink-0 bg-border @2xl/view-header:block" />
+            )}
+            {trailing}
           </div>
         )}
       </header>

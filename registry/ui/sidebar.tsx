@@ -85,13 +85,23 @@ function SidebarToggle({
 function Sidebar({
   className,
   label = "Sidebar",
+  surface = "sidebar",
   ...props
-}: React.ComponentProps<"aside"> & { label?: string }) {
+}: React.ComponentProps<"aside"> & {
+  label?: string
+  /** "sidebar" uses --sidebar (--card); "peek" sits on --background so inset wells step down cleanly. */
+  surface?: "sidebar" | "peek"
+}) {
   return (
     <aside
       aria-label={label}
       data-slot="sidebar"
-      className={cn("flex h-full min-h-0 w-full flex-col bg-sidebar text-sidebar-foreground", className)}
+      data-surface={surface}
+      className={cn(
+        "flex h-full min-h-0 w-full flex-col",
+        surface === "peek" ? "bg-background text-foreground" : "bg-sidebar text-sidebar-foreground",
+        className,
+      )}
       {...props}
     />
   )
@@ -107,11 +117,18 @@ function SidebarHeader({ className, ...props }: React.ComponentProps<"div">) {
   )
 }
 
-function SidebarBody({ className, ...props }: React.ComponentProps<"div">) {
+function SidebarBody({
+  className,
+  flush = false,
+  ...props
+}: React.ComponentProps<"div"> & {
+  /** Omit default p-1.5 inset when children provide their own pane padding (e.g. a peek panel). */
+  flush?: boolean
+}) {
   return (
     <div
       data-slot="sidebar-body"
-      className={cn("flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain p-1.5", className)}
+      className={cn("flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain", !flush && "p-1.5", className)}
       {...props}
     />
   )

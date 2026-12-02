@@ -2,7 +2,7 @@ import * as React from "react"
 import { cn } from "cn"
 import { ChevronDownIcon, ChevronRightIcon } from "lucide-react"
 
-import { Badge, type BadgeTone } from "@/components/ui/badge"
+import type { BadgeTone } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { CardWell } from "@/components/ui/card"
 
@@ -37,9 +37,19 @@ function TimelineGroup({
   )
 }
 
+const TIMELINE_PIN_TONE: Record<BadgeTone, string> = {
+  neutral: "border-muted-foreground bg-background",
+  info: "border-foreground bg-foreground",
+  success: "border-success bg-success",
+  warning: "border-warning bg-warning",
+  attention: "border-attention bg-attention",
+  destructive: "border-destructive bg-destructive",
+}
+
 function TimelineItem({
   icon,
   tone = "neutral",
+  active = false,
   time,
   duration,
   detail,
@@ -51,6 +61,8 @@ function TimelineItem({
 }: React.ComponentProps<"li"> & {
   icon?: React.ReactNode
   tone?: BadgeTone
+  /** Highlights the latest event pin as solid foreground (06-operations-board timeline). */
+  active?: boolean
   /** Right-aligned tabular mono timestamp. */
   time?: React.ReactNode
   /** Optional elapsed duration shown quietly beside the timestamp. */
@@ -68,16 +80,24 @@ function TimelineItem({
       data-slot="timeline-item"
       data-tone={tone}
       className={cn(
-        "group/timeline-item relative flex min-w-0 gap-2.5 pb-2.5 last:pb-0 before:absolute before:top-4 before:bottom-0 before:left-[9px] before:w-px before:bg-border last:before:hidden",
+        "group/timeline-item relative flex min-w-0 gap-2.5 pb-2.5 last:pb-0 before:absolute before:top-3.5 before:bottom-0 before:left-[6.5px] before:w-px before:bg-border-raised last:before:hidden",
         className,
       )}
       {...props}
     >
       <div
         data-slot="timeline-node"
-        className="relative z-10 mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-full bg-background text-muted-foreground [&_svg]:size-3"
+        className="relative z-10 flex w-3.5 shrink-0 items-start justify-center pt-[6px] text-muted-foreground [&_svg]:size-3"
       >
-        {icon ?? <Badge bare size="xs" tone={tone} aria-hidden="true" />}
+        {icon ?? (
+          <span
+            aria-hidden="true"
+            className={cn(
+              "block size-[7px] rounded-full border",
+              active ? "border-foreground bg-foreground" : TIMELINE_PIN_TONE[tone],
+            )}
+          />
+        )}
       </div>
       <div className="flex min-w-0 flex-1 flex-col gap-1.5">
         <div className="flex min-w-0 items-baseline justify-between gap-2">
@@ -132,12 +152,12 @@ function TimelineFold({
     <li
       data-slot="timeline-fold"
       className={cn(
-        "relative flex min-w-0 items-center gap-2.5 pb-2.5 last:pb-0 before:absolute before:top-4 before:bottom-0 before:left-[9px] before:w-px before:bg-border last:before:hidden",
+        "relative flex min-w-0 items-center gap-2.5 pb-2.5 last:pb-0 before:absolute before:top-3.5 before:bottom-0 before:left-[6.5px] before:w-px before:bg-border-raised last:before:hidden",
         className,
       )}
     >
-      <div className="relative z-10 flex size-5 shrink-0 items-center justify-center rounded-full bg-background">
-        <Badge bare size="xs" tone="neutral" aria-hidden="true" />
+      <div className="relative z-10 flex w-3.5 shrink-0 items-center justify-center">
+        <span aria-hidden="true" className="block size-[7px] rounded-full border border-muted-foreground bg-background" />
       </div>
       <Button type="button" variant="ghost" size="xs" onClick={() => setExpanded(true)}>
         {label ?? `${count} more`}

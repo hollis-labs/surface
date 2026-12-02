@@ -130,11 +130,6 @@
         "CardBody:text-foreground": 1
       }
     },
-    "registry/ui/checkbox.tsx": {
-      "arbitrary-style": {
-        "rounded-[4px]": 1
-      }
-    },
     "registry/ui/cite-card.tsx": {
       "arbitrary-style": {
         "leading-[1.35]": 1,
@@ -272,9 +267,6 @@
       }
     },
     "registry/ui/toggle-group.tsx": {
-      "arbitrary-style": {
-        "data-[size=sm]:rounded-[min(var(--radius-md),10px)]": 1
-      },
       "raw-variable": {
         "gap-[--spacing(var(--gap))]": 1
       }

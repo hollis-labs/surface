@@ -14,8 +14,8 @@ function FootLine({
   variant = "pane",
   ...props
 }: React.ComponentProps<"footer"> & {
-  /** "pane" is a compact 32px footer for sidebars/panes; "action-bar" is the window-level action bar. */
-  variant?: "pane" | "action-bar"
+  /** "pane" is a compact 32px footer; "peek" is a right-hand peek action footer (p-3); "action-bar" is the window-level action bar. */
+  variant?: "pane" | "peek" | "action-bar"
 }) {
   return (
     <footer
@@ -23,7 +23,11 @@ function FootLine({
       data-variant={variant}
       className={cn(
         "flex shrink-0 flex-wrap items-center justify-between gap-2 border-t border-border type-label text-muted-foreground tabular-nums",
-        variant === "action-bar" ? "min-h-10 bg-card px-3.5 py-1.5" : "min-h-8 bg-card/50 px-3 py-1",
+        variant === "action-bar"
+          ? "min-h-10 bg-card px-3.5 py-1.5"
+          : variant === "peek"
+            ? "bg-background p-3"
+            : "min-h-8 bg-card/50 px-3 py-1",
         className,
       )}
       {...props}

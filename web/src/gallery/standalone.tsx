@@ -51,6 +51,7 @@ function Standalone() {
         key={section}
         first={section}
         draft={draft}
+        syncDocument
         onSection={(id) => {
           window.history.replaceState(null, "", `#${id}`)
           tell(id)

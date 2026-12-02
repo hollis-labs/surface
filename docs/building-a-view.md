@@ -1,5 +1,9 @@
 # Building a Surface view
 
+Read [the Surface Design System & Module Standardization Guide](design-system.md)
+first for the canonical baseline (`01-agent-chat` surfaces, borders, headers,
+sidebars, footers, overlays, and worker migration checklist).
+
 Start from the page type and a populated gallery specimen. Compose the installed
 registry components from `@/components/ui/*`; their source is `registry/ui/` and
 their generated inventory is `registry/registry.json`. App code owns data and

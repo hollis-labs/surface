@@ -28,24 +28,35 @@ export function ViewHeader({
   compact = false,
   primaryAction,
   actions,
+  trailing,
   children,
   className,
 }: ViewHeaderProps) {
   if (compact) {
+    const hasTools = Boolean(viewSwitch || primaryAction || actions?.length || trailing || children)
     return (
       <header
         data-slot="view-header"
         data-compact="true"
-        className={cn("flex min-h-11 min-w-0 shrink-0 flex-wrap items-center gap-2 border-b border-border px-3 py-1.5", className)}
+        className={cn(
+          "@container/view-header flex min-h-11 min-w-0 shrink-0 flex-wrap items-center gap-x-2.5 gap-y-1.5 border-b border-border px-3 py-1.5",
+          className,
+        )}
       >
-        {leading && <div className="flex shrink-0 items-center">{leading}</div>}
-        {icon && <span aria-hidden="true" className="shrink-0 text-muted-foreground [&_svg]:size-4">{icon}</span>}
-        <h2 className="min-w-0 truncate type-title text-foreground">{title}</h2>
-        {summary && <span className="truncate type-label text-muted-foreground">{summary}</span>}
-        {viewSwitch && <div className="flex shrink-0 items-center">{viewSwitch}</div>}
-        {(primaryAction || actions?.length || children) && (
-          <div className="flex min-w-0 flex-1 items-center justify-end gap-2">
-            <ViewToolbar primaryAction={primaryAction} actions={actions}>{children}</ViewToolbar>
+        <div className="flex min-w-0 flex-wrap items-center gap-x-2.5 gap-y-0.5">
+          {leading && <div className="flex shrink-0 items-center">{leading}</div>}
+          {icon && <span aria-hidden="true" className="shrink-0 text-muted-foreground [&_svg]:size-4">{icon}</span>}
+          <h2 className="min-w-0 truncate type-title text-foreground">{title}</h2>
+          {summary && <span className="min-w-0 type-label text-muted-foreground">{summary}</span>}
+        </div>
+        {hasTools && (
+          <div className="ml-auto flex max-w-full min-w-0 flex-wrap items-center gap-2">
+            {viewSwitch && <div className="flex shrink-0 items-center">{viewSwitch}</div>}
+            {(primaryAction || actions?.length || trailing || children) && (
+              <ViewToolbar inline primaryAction={primaryAction} actions={actions} trailing={trailing}>
+                {children}
+              </ViewToolbar>
+            )}
           </div>
         )}
       </header>
@@ -65,6 +76,10 @@ export function ViewHeader({
       </div>
       {viewSwitch && <div className="flex shrink-0 items-center">{viewSwitch}</div>}
     </div>
-    {(primaryAction || actions?.length || children) && <ViewToolbar primaryAction={primaryAction} actions={actions}>{children}</ViewToolbar>}
+    {(primaryAction || actions?.length || trailing || children) && (
+      <ViewToolbar primaryAction={primaryAction} actions={actions} trailing={trailing}>
+        {children}
+      </ViewToolbar>
+    )}
   </header>
 }

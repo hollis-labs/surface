@@ -409,12 +409,12 @@
     },
     "view-header": {
       "files": {
-        "web/src/components/ui/view-header.tsx": "bc36e021120b52ce101c3af1de593fe4bc5082545b89fdfc5c58d9299afb709e"
+        "web/src/components/ui/view-header.tsx": "50dbbdf0bd702d5ae0da1dfc136a77c83da99246896c1f9efae5eacfc8fa86bd"
       }
     },
     "view-toolbar": {
       "files": {
-        "web/src/components/ui/view-toolbar.tsx": "320ea294cb34ffbcd0c4a9d8ac7fffcc1fe6ebeef07a37366311ef7744ba283c"
+        "web/src/components/ui/view-toolbar.tsx": "8f79449efc05a937ad416b3ca14a11824fba6980bfb1e47054444254e2000801"
       }
     },
     "widget": {

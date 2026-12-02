@@ -18,28 +18,55 @@ export interface ViewToolbarProps {
   primaryAction?: ViewAction
   actions?: ViewAction[]
   children?: ReactNode
+  /** Trailing custom control (e.g. a view-specific overflow menu) placed after primary and secondary actions. */
+  trailing?: ReactNode
+  /** Compact inline mode for single-line headers: sizes to content instead of claiming full width. */
+  inline?: boolean
 }
 /** One labelled primary action. Secondary actions are named icons, with menu overflow. */
-export function ViewToolbar({ primaryAction, actions = [], children }: ViewToolbarProps) {
+export function ViewToolbar({ primaryAction, actions = [], children, trailing, inline = false }: ViewToolbarProps) {
   for (const action of actions) if (!action.icon) throw new Error(`Secondary action ${action.id} needs an icon and label`)
   const primary = primaryAction
-  return <div data-slot="view-toolbar" className="@container/view-toolbar flex w-full min-w-0 flex-wrap items-center gap-2" role="group" aria-label="View actions">
-    {children && <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2">{children}</div>}
-    <div className="ml-auto flex min-w-0 items-center gap-1">
-      {primary && <Button size="sm" onClick={primary.onSelect} disabled={primary.disabled || primary.pending} aria-busy={primary.pending || undefined}>
-        {primary.pending ? <Spinner /> : primary.icon}{primary.label}
-      </Button>}
-      <div className="hidden items-center gap-1 @sm/view-toolbar:flex">
-        {actions.slice(0, 3).map(action => <IconButton key={action.id} label={action.label} icon={action.pending ? <Spinner /> : action.icon} shortcut={action.shortcut} disabled={action.disabled || action.pending} aria-busy={action.pending || undefined} onClick={action.onSelect} />)}
+  const showActionsClass = inline ? "hidden items-center gap-1 @sm/view-header:flex" : "hidden items-center gap-1 @sm/view-toolbar:flex"
+  const overflowClass =
+    actions.length <= 3
+      ? inline
+        ? "@sm/view-header:hidden"
+        : "@sm/view-toolbar:hidden"
+      : undefined
+  return <div
+    data-slot="view-toolbar"
+    className={
+      inline
+        ? "flex max-w-full min-w-0 flex-wrap items-center gap-2"
+        : "@container/view-toolbar flex w-full min-w-0 flex-wrap items-center gap-2"
+    }
+    role="group"
+    aria-label="View actions"
+  >
+    {children && (
+      <div className={inline ? "flex max-w-full min-w-0 flex-wrap items-center gap-2" : "flex min-w-0 flex-1 flex-wrap items-center gap-2"}>
+        {children}
       </div>
-      {actions.length > 0 && <div className={actions.length <= 3 ? "@sm/view-toolbar:hidden" : undefined}>
-        <DropdownMenu>
-          <DropdownMenuTrigger render={<Button variant="chrome-icon" size="icon-sm" aria-label="More actions"><MoreHorizontalIcon /></Button>} />
-          <DropdownMenuContent align="end">
-            {actions.map(action => <DropdownMenuItem key={action.id} disabled={action.disabled || action.pending} onClick={action.onSelect}>{action.pending ? <Spinner /> : action.icon}{action.label}</DropdownMenuItem>)}
-          </DropdownMenuContent>
-        </DropdownMenu>
-      </div>}
-    </div>
+    )}
+    {(primary || actions.length > 0 || trailing) && (
+      <div className={inline ? "flex min-w-0 items-center gap-1" : "ml-auto flex min-w-0 items-center gap-1"}>
+        {primary && <Button size="sm" onClick={primary.onSelect} disabled={primary.disabled || primary.pending} aria-busy={primary.pending || undefined}>
+          {primary.pending ? <Spinner /> : primary.icon}{primary.label}
+        </Button>}
+        {actions.length > 0 && <div className={showActionsClass}>
+          {actions.slice(0, 3).map(action => <IconButton key={action.id} label={action.label} icon={action.pending ? <Spinner /> : action.icon} shortcut={action.shortcut} disabled={action.disabled || action.pending} aria-busy={action.pending || undefined} onClick={action.onSelect} />)}
+        </div>}
+        {actions.length > 0 && <div className={overflowClass}>
+          <DropdownMenu>
+            <DropdownMenuTrigger render={<Button variant="chrome-icon" size="icon-sm" aria-label="More actions"><MoreHorizontalIcon /></Button>} />
+            <DropdownMenuContent align="end">
+              {actions.map(action => <DropdownMenuItem key={action.id} disabled={action.disabled || action.pending} onClick={action.onSelect}>{action.pending ? <Spinner /> : action.icon}{action.label}</DropdownMenuItem>)}
+            </DropdownMenuContent>
+          </DropdownMenu>
+        </div>}
+        {trailing}
+      </div>
+    )}
   </div>
 }

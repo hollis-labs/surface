@@ -610,6 +610,24 @@
       ]
     },
     {
+      "name": "foot-line",
+      "type": "registry:ui",
+      "title": "Foot Line",
+      "dependencies": [
+        "cn@0.5.2"
+      ],
+      "registryDependencies": [
+        "@surface/badge",
+        "@surface/button"
+      ],
+      "files": [
+        {
+          "path": "registry/ui/foot-line.tsx",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
       "name": "genui-surface",
       "type": "registry:ui",
       "title": "Genui Surface",
@@ -1023,6 +1041,27 @@
       ]
     },
     {
+      "name": "sidebar",
+      "type": "registry:ui",
+      "title": "Sidebar",
+      "dependencies": [
+        "cn@0.5.2",
+        "lucide-react@1.74.0"
+      ],
+      "registryDependencies": [
+        "@surface/button",
+        "@surface/icon-button",
+        "@surface/overlay-panel",
+        "@surface/resizable"
+      ],
+      "files": [
+        {
+          "path": "registry/ui/sidebar.tsx",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
       "name": "skeleton",
       "type": "registry:ui",
       "title": "Skeleton",
@@ -1256,6 +1295,9 @@
       "name": "view-header",
       "type": "registry:ui",
       "title": "View Header",
+      "dependencies": [
+        "cn@0.5.2"
+      ],
       "registryDependencies": [
         "@surface/view-toolbar"
       ],

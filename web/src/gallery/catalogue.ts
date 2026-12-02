@@ -196,6 +196,11 @@ export const SPECIMENS: readonly SpecimenEntry[] = [
   entry("display/card-well-and-tones", "CardLead, CardWell (plain and tone well), tone edge, selected border", {
     item: "card",
   }),
+  entry(
+    "display/sidebar-and-foot-line",
+    "SidebarLayout (resizable, hideable, narrow overlay/stack), ArrivalMarker, FootLine, compact ViewHeader",
+    { item: "sidebar" },
+  ),
   entry("display/empty", "Empty state", { item: "empty" }),
   entry("display/scroll-area", "Scroll area", { item: "scroll-area" }),
   entry("display/resizable", "Resizable panels", { item: "resizable" }),

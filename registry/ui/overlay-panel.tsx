@@ -364,7 +364,14 @@ function OverlayPanelActions({ className, ...props }: React.ComponentProps<"div"
 }
 
 /** Scrollable body of an OverlayPanel: pinned header/footer stay put, Tab stop when overflowing. */
-function OverlayPanelBody({ className, ...props }: React.ComponentProps<"div">) {
+function OverlayPanelBody({
+  flush = false,
+  className,
+  ...props
+}: React.ComponentProps<"div"> & {
+  /** Edge-to-edge body without padding (e.g. when hosting a full-bleed Sidebar in narrow mode). */
+  flush?: boolean
+}) {
   const { titleId } = useOverlayPanelContext()
   const [el, setEl] = React.useState<HTMLDivElement | null>(null)
   const [overflows, setOverflows] = React.useState(false)
@@ -384,7 +391,11 @@ function OverlayPanelBody({ className, ...props }: React.ComponentProps<"div">) 
       tabIndex={overflows ? 0 : undefined}
       role={overflows ? "region" : undefined}
       aria-labelledby={overflows ? titleId : undefined}
-      className={cn("flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto overscroll-contain px-3.5 py-3 outline-none", className)}
+      className={cn(
+        "flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain outline-none",
+        flush ? "gap-0 p-0" : "gap-3 px-3.5 py-3",
+        className,
+      )}
       {...props}
     />
   )

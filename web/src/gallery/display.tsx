@@ -1,5 +1,7 @@
 /** Showing things: rows, tables, cards, regions, status, diffs. */
+
 import { AlertTriangle, ChevronRight, FileText, Folder, Inbox, MoreHorizontal, ShieldAlert } from "lucide-react"
+import { useState } from "react"
 import { Avatar, AvatarFallback, AvatarGroup, AvatarGroupCount } from "@/components/ui/avatar"
 import { Badge } from "@/components/ui/badge"
 import {
@@ -24,6 +26,7 @@ import {
 } from "@/components/ui/card"
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible"
 import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty"
+import { ArrivalMarker, FootLine, FootLineActions, FootLineCounts } from "@/components/ui/foot-line"
 import { IconButton } from "@/components/ui/icon-button"
 import {
   Item,
@@ -40,11 +43,235 @@ import { Progress } from "@/components/ui/progress"
 import { ResizableHandle, ResizablePanel, ResizablePanelGroup } from "@/components/ui/resizable"
 import { ScrollArea } from "@/components/ui/scroll-area"
 import { Separator } from "@/components/ui/separator"
+import {
+  Sidebar,
+  SidebarBody,
+  SidebarFooter,
+  SidebarGroup,
+  SidebarGroupLabel,
+  SidebarHeader,
+  SidebarLayout,
+  SidebarToggle,
+} from "@/components/ui/sidebar"
 import { Skeleton } from "@/components/ui/skeleton"
 import { Spinner } from "@/components/ui/spinner"
 import { Table, TableBody, TableCaption, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
+import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group"
+import { ViewHeader } from "@/components/ui/view-header"
+import { OverlayRegion, WindowScope } from "@/components/ui/window-scope"
 import { Diff } from "./diff"
 import { Section, Specimen } from "./Specimen"
+
+const SIDEBAR_QUEUE_INITIAL = [
+  {
+    id: "req-1",
+    group: "Needs you",
+    title: "Approve production secret rotation",
+    meta: "Requests · High risk",
+    age: "12m",
+    tone: "attention" as const,
+    body: "Rotate the signing key for the workspace token broker and confirm active sessions stay valid.",
+  },
+  {
+    id: "req-2",
+    group: "Needs you",
+    title: "Confirm Surface v0.30 token release",
+    meta: "Surface · CW-20261202-0015",
+    age: "28m",
+    tone: "warning" as const,
+    body: "Review Surface Dark and Light contrast checks at 1280 and 390 before publishing the next tag.",
+  },
+  {
+    id: "req-3",
+    group: "Recent",
+    title: "Verify registry lock sync",
+    meta: "Registry · 85 files",
+    age: "1h",
+    tone: "success" as const,
+    body: "All installed registry components match their source manifest with zero new style debt.",
+  },
+]
+
+function SidebarAndFootLineDemo() {
+  const [frame, setFrame] = useState<HTMLDivElement | null>(null)
+  const [items, setItems] = useState(SIDEBAR_QUEUE_INITIAL)
+  const [selectedId, setSelectedId] = useState(SIDEBAR_QUEUE_INITIAL[0].id)
+  const [heldCount, setHeldCount] = useState(1)
+  const [sidebarOpen, setSidebarOpen] = useState(true)
+  const [narrowMode, setNarrowMode] = useState<"overlay" | "stack">("overlay")
+
+  const selected = items.find((it) => it.id === selectedId) ?? items[0]
+  const needsYou = items.filter((it) => it.group === "Needs you")
+  const recent = items.filter((it) => it.group === "Recent")
+
+  const revealHeld = () => {
+    if (heldCount <= 0) return
+    const nextNum = items.length + 1
+    setItems((prev) => [
+      {
+        id: `req-${nextNum}`,
+        group: "Needs you",
+        title: `New approval #${nextNum} held for review`,
+        meta: "Requests · Arrived while working",
+        age: "now",
+        tone: "attention" as const,
+        body: "This item was held behind the arrival marker so your current scroll position and selection stayed steady.",
+      },
+      ...prev,
+    ])
+    setHeldCount(0)
+  }
+
+  return (
+    <div
+      ref={setFrame}
+      className="relative flex h-[24rem] w-full flex-col overflow-hidden rounded-lg border border-border bg-background"
+    >
+      <WindowScope container={frame}>
+        <OverlayRegion className="flex min-h-0 flex-1 flex-col">
+          <SidebarLayout
+            side="left"
+            width="md"
+            open={sidebarOpen}
+            onOpenChange={setSidebarOpen}
+            narrow={narrowMode}
+            narrowBelow={640}
+            sidebarTitle="Queue"
+            backLabel="Queue"
+            shortcut
+            sidebar={
+              <Sidebar label="Queue sidebar">
+                <SidebarHeader>
+                  <span className="truncate type-chrome text-foreground">Queue</span>
+                  <span className="ml-auto type-label text-muted-foreground tabular-nums">{items.length}</span>
+                </SidebarHeader>
+                <SidebarBody>
+                  <SidebarGroup>
+                    <SidebarGroupLabel>
+                      <span>Needs you</span>
+                      <span className="tabular-nums">{needsYou.length}</span>
+                    </SidebarGroupLabel>
+                    <ItemGroup density="dense">
+                      {needsYou.map((it) => (
+                        <Item
+                          key={it.id}
+                          as="button"
+                          size="dense"
+                          selected={it.id === selected.id}
+                          onClick={() => {
+                            setSelectedId(it.id)
+                            if (narrowMode === "stack") setSidebarOpen(false)
+                          }}
+                        >
+                          <ItemMedia variant="icon">
+                            <Badge bare tone={it.tone} aria-hidden="true" />
+                          </ItemMedia>
+                          <ItemContent>
+                            <ItemTitle>{it.title}</ItemTitle>
+                            <ItemDescription>{it.meta}</ItemDescription>
+                          </ItemContent>
+                          <ItemTrailing>{it.age}</ItemTrailing>
+                        </Item>
+                      ))}
+                    </ItemGroup>
+                  </SidebarGroup>
+                  <SidebarGroup>
+                    <SidebarGroupLabel>
+                      <span>Recent</span>
+                      <span className="tabular-nums">{recent.length}</span>
+                    </SidebarGroupLabel>
+                    <ItemGroup density="dense">
+                      {recent.map((it) => (
+                        <Item
+                          key={it.id}
+                          as="button"
+                          size="dense"
+                          selected={it.id === selected.id}
+                          onClick={() => {
+                            setSelectedId(it.id)
+                            if (narrowMode === "stack") setSidebarOpen(false)
+                          }}
+                        >
+                          <ItemMedia variant="icon">
+                            <Badge bare tone={it.tone} aria-hidden="true" />
+                          </ItemMedia>
+                          <ItemContent>
+                            <ItemTitle>{it.title}</ItemTitle>
+                            <ItemDescription>{it.meta}</ItemDescription>
+                          </ItemContent>
+                          <ItemTrailing>{it.age}</ItemTrailing>
+                        </Item>
+                      ))}
+                    </ItemGroup>
+                  </SidebarGroup>
+                </SidebarBody>
+                <SidebarFooter>
+                  <ArrivalMarker count={heldCount} message="waiting in queue" onReveal={revealHeld} />
+                  <FootLine variant="pane">
+                    <FootLineCounts>
+                      <span>{needsYou.length} waiting</span>
+                      <span>·</span>
+                      <span>{items.length} total</span>
+                    </FootLineCounts>
+                    <FootLineActions>
+                      <Button variant="ghost" size="xs" onClick={() => setHeldCount((c) => c + 1)}>
+                        + Hold 1
+                      </Button>
+                    </FootLineActions>
+                  </FootLine>
+                </SidebarFooter>
+              </Sidebar>
+            }
+          >
+            <ViewHeader
+              compact
+              leading={<SidebarToggle />}
+              title={selected.title}
+              summary={selected.meta}
+              viewSwitch={
+                <ToggleGroup
+                  size="sm"
+                  value={[narrowMode]}
+                  onValueChange={(values) => {
+                    const next = values[0]
+                    if (next === "overlay" || next === "stack") setNarrowMode(next)
+                  }}
+                  aria-label="Narrow sidebar mode"
+                >
+                  <ToggleGroupItem value="overlay">Overlay</ToggleGroupItem>
+                  <ToggleGroupItem value="stack">Stack</ToggleGroupItem>
+                </ToggleGroup>
+              }
+            />
+            <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto p-3.5">
+              <MetaLine items={[selected.group, selected.meta, `Updated ${selected.age}`]} />
+              <CardWell tone={selected.tone === "success" ? undefined : selected.tone} label="Next decision">
+                {selected.body}
+              </CardWell>
+              <p className="type-body text-muted-foreground">
+                Drag the sidebar hairline, press ⌘B inside this window, or resize below 640px to switch between overlay
+                and stacked list/detail navigation.
+              </p>
+            </div>
+            <FootLine variant="action-bar">
+              <FootLineCounts>
+                <span>{selected.group}</span>
+                <span>·</span>
+                <span>{items.length} items</span>
+              </FootLineCounts>
+              <FootLineActions>
+                <Button variant="outline" size="sm">
+                  Defer
+                </Button>
+                <Button size="sm">Approve</Button>
+              </FootLineActions>
+            </FootLine>
+          </SidebarLayout>
+        </OverlayRegion>
+      </WindowScope>
+    </div>
+  )
+}
 
 const ROWS = [
   { name: "notes", kind: "module", state: "running" },
@@ -365,6 +592,19 @@ export function Display() {
               </CardFooter>
             </Card>
           </div>
+        </Specimen>
+      </Section>
+      <Section
+        title="Slice 4: Sidebar, FootLine, ArrivalMarker & ViewHeader"
+        about="Resizable hideable Sidebar built on ResizablePanelGroup and OverlayPanel, pinned pane FootLine, held ArrivalMarker, window action-bar FootLine, and compact G2 ViewHeader."
+        draft="cw-20261202-0015"
+      >
+        <Specimen
+          id="display/sidebar-and-foot-line"
+          label="SidebarLayout (resizable, hideable, overlay/stack narrow), sticky groups, ArrivalMarker, FootLine"
+          wide
+        >
+          <SidebarAndFootLineDemo />
         </Specimen>
       </Section>
       <Diff />

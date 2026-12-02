@@ -169,6 +169,11 @@
         "web/src/components/ui/field.tsx": "8e54d2838051eeb741f6925863b690c98928b25bbb26f3cd26a5b75121d06acb"
       }
     },
+    "foot-line": {
+      "files": {
+        "web/src/components/ui/foot-line.tsx": "75012a650c57d1681a8831ab32e2b66044c45cd87276973d6cf1192aa0560885"
+      }
+    },
     "genui-surface": {
       "files": {
         "web/src/components/ui/genui-surface.tsx": "a597f65297c04752a4f8f8ea0603102d1c8cacd936ffaedc6b9b44bc9bb38a18"
@@ -242,7 +247,7 @@
     },
     "overlay-panel": {
       "files": {
-        "web/src/components/ui/overlay-panel.tsx": "e5d84ad045021c3dcf74d6fcc19c146e2e56c42e11aaf437f402f25e0c6a14e5"
+        "web/src/components/ui/overlay-panel.tsx": "c31520d627db3b8c91a4a179191fcb134b5036a57b0a1a738187d344b8663fd3"
       }
     },
     "popover": {
@@ -262,7 +267,7 @@
     },
     "resizable": {
       "files": {
-        "web/src/components/ui/resizable.tsx": "565714189484affdabde40be5028fa7232c91a045ad7e955423703fd8ed8c73b"
+        "web/src/components/ui/resizable.tsx": "14c8055770b4ae64d140778b1bea02c80e3d297880d87623f911598958b26c1c"
       }
     },
     "risk-badge": {
@@ -293,6 +298,11 @@
     "sheet": {
       "files": {
         "web/src/components/ui/sheet.tsx": "8b86a8059118ce177a202b0ff8b3bef0daa4de3065255a47b0b6b644896191ca"
+      }
+    },
+    "sidebar": {
+      "files": {
+        "web/src/components/ui/sidebar.tsx": "b6f7dd05d4d675a393ff118eb80b82510e7c1fb3153cca15fc307d90ffef9000"
       }
     },
     "skeleton": {
@@ -374,7 +384,7 @@
     },
     "view-header": {
       "files": {
-        "web/src/components/ui/view-header.tsx": "a6bbd3e532f8b85fe458e83e1694bbc35c091a356deade1ed001e11d2f541001"
+        "web/src/components/ui/view-header.tsx": "6371bfb3757fa6f77d916c105375d96214b68dae9f500fd1b9886d85915354b5"
       }
     },
     "view-toolbar": {

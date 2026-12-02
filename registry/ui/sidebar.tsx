@@ -1,0 +1,414 @@
+import * as React from "react"
+import { cn } from "cn"
+import { ArrowLeftIcon, PanelLeftIcon, PanelRightIcon } from "lucide-react"
+
+import { Button } from "@/components/ui/button"
+import { IconButton } from "@/components/ui/icon-button"
+import {
+  OverlayPanel,
+  OverlayPanelBody,
+  OverlayPanelContent,
+  OverlayPanelHeader,
+  OverlayPanelTitle,
+} from "@/components/ui/overlay-panel"
+import { ResizableHandle, ResizablePanel, ResizablePanelGroup } from "@/components/ui/resizable"
+
+/**
+ * Shared resizable, hideable Sidebar built on ResizablePanelGroup (no second resize engine) and
+ * OverlayPanel (for narrow="overlay"). Remembered width/open state belongs in a caller hook
+ * (e.g. useSidebarState in @hollis-labs/surface-page/sdk), never inside the registry component.
+ */
+
+export type SidebarWidth = "sm" | "md" | "lg" | "peek"
+
+const SIDEBAR_PRESETS: Record<SidebarWidth, { defaultPx: number; minPx: number; max: number | string }> = {
+  sm: { defaultPx: 208, minPx: 176, max: "50%" },
+  md: { defaultPx: 256, minPx: 176, max: "50%" },
+  lg: { defaultPx: 288, minPx: 176, max: "50%" },
+  peek: { defaultPx: 360, minPx: 320, max: 440 },
+}
+
+interface SidebarLayoutContextValue {
+  side: "left" | "right"
+  open: boolean
+  isNarrow: boolean
+  toggle: () => void
+  shortcut?: string
+}
+
+const SidebarLayoutContext = React.createContext<SidebarLayoutContextValue | null>(null)
+
+function SidebarHandle({ className, ...props }: React.ComponentProps<typeof ResizableHandle>) {
+  return <ResizableHandle data-slot="sidebar-handle" className={className} {...props} />
+}
+
+function SidebarToggle({
+  side,
+  open,
+  onToggle,
+  label,
+  shortcut,
+  className,
+}: {
+  side?: "left" | "right"
+  open?: boolean
+  onToggle?: () => void
+  label?: string
+  shortcut?: string
+  className?: string
+}) {
+  const ctx = React.useContext(SidebarLayoutContext)
+  const resolvedSide = side ?? ctx?.side ?? "left"
+  const resolvedOpen = open ?? ctx?.open ?? false
+  const resolvedToggle = onToggle ?? ctx?.toggle ?? (() => {})
+  const resolvedShortcut = shortcut ?? ctx?.shortcut
+
+  const Icon = resolvedSide === "right" ? PanelRightIcon : PanelLeftIcon
+  const defaultLabel = resolvedOpen
+    ? `Hide ${resolvedSide === "right" ? "peek" : "sidebar"}`
+    : `Show ${resolvedSide === "right" ? "peek" : "sidebar"}`
+
+  return (
+    <IconButton
+      variant="chrome-icon"
+      size="icon-xs"
+      label={label ?? defaultLabel}
+      shortcut={resolvedShortcut}
+      aria-expanded={resolvedOpen}
+      onClick={resolvedToggle}
+      icon={<Icon />}
+      className={className}
+    />
+  )
+}
+
+function Sidebar({
+  className,
+  label = "Sidebar",
+  ...props
+}: React.ComponentProps<"aside"> & { label?: string }) {
+  return (
+    <aside
+      aria-label={label}
+      data-slot="sidebar"
+      className={cn("flex h-full min-h-0 w-full flex-col bg-sidebar text-sidebar-foreground", className)}
+      {...props}
+    />
+  )
+}
+
+function SidebarHeader({ className, ...props }: React.ComponentProps<"div">) {
+  return (
+    <div
+      data-slot="sidebar-header"
+      className={cn("flex min-h-11 shrink-0 items-center gap-2 border-b border-sidebar-border px-2.5 py-1.5", className)}
+      {...props}
+    />
+  )
+}
+
+function SidebarBody({ className, ...props }: React.ComponentProps<"div">) {
+  return (
+    <div
+      data-slot="sidebar-body"
+      className={cn("flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain p-1.5", className)}
+      {...props}
+    />
+  )
+}
+
+function SidebarFooter({ className, ...props }: React.ComponentProps<"div">) {
+  return (
+    <div
+      data-slot="sidebar-footer"
+      className={cn("shrink-0", className)}
+      {...props}
+    />
+  )
+}
+
+function SidebarGroup({ className, ...props }: React.ComponentProps<"div">) {
+  return (
+    <div
+      data-slot="sidebar-group"
+      className={cn("flex flex-col gap-0.5 pb-2 last:pb-0", className)}
+      {...props}
+    />
+  )
+}
+
+/** Sticky group heading inside a scrolling sidebar list. */
+function SidebarGroupLabel({ className, ...props }: React.ComponentProps<"div">) {
+  return (
+    <div
+      data-slot="sidebar-group-label"
+      className={cn(
+        "sticky top-0 z-10 flex items-center justify-between gap-2 bg-sidebar/95 px-2 py-1 type-label type-eyebrow text-muted-foreground backdrop-blur-xs",
+        className,
+      )}
+      {...props}
+    />
+  )
+}
+
+function SidebarLayout({
+  side = "left",
+  width = "md",
+  minWidth,
+  maxWidth,
+  open: controlledOpen,
+  defaultOpen = true,
+  onOpenChange,
+  sizePx,
+  onSizeChange,
+  narrow = "overlay",
+  narrowBelow = 640,
+  sidebarTitle = "Sidebar",
+  sidebar,
+  backLabel,
+  shortcut = false,
+  collapsedHandle = true,
+  className,
+  children,
+}: {
+  side?: "left" | "right"
+  width?: SidebarWidth
+  minWidth?: number
+  maxWidth?: number | string
+  open?: boolean
+  defaultOpen?: boolean
+  onOpenChange?: (open: boolean) => void
+  sizePx?: number
+  onSizeChange?: (px: number) => void
+  /** Behavior below narrowBelow container width: "overlay" (OverlayPanel) or "stack" (list -> detail + Back). */
+  narrow?: "overlay" | "stack"
+  narrowBelow?: number
+  sidebarTitle?: string
+  sidebar: React.ReactNode
+  backLabel?: string
+  /** Bind Ctrl/Cmd+B inside this layout to toggle the sidebar. */
+  shortcut?: boolean
+  /** Leave a slim edge handle with a reopen control when hidden on desktop (docs/taste.md §6). */
+  collapsedHandle?: boolean
+  className?: string
+  children: React.ReactNode
+}) {
+  const [uncontrolledOpen, setUncontrolledOpen] = React.useState(defaultOpen)
+  const open = controlledOpen ?? uncontrolledOpen
+  const setOpen = React.useCallback(
+    (next: boolean) => {
+      if (controlledOpen === undefined) setUncontrolledOpen(next)
+      onOpenChange?.(next)
+    },
+    [controlledOpen, onOpenChange],
+  )
+
+  const layoutRef = React.useRef<HTMLDivElement | null>(null)
+  const [containerWidth, setContainerWidth] = React.useState<number>(1024)
+  const [narrowOverlayOpen, setNarrowOverlayOpen] = React.useState(false)
+  const wasNarrowRef = React.useRef(false)
+
+  React.useLayoutEffect(() => {
+    const el = layoutRef.current
+    if (!el) return
+    const measure = () => {
+      const w = el.clientWidth || 1024
+      setContainerWidth(w)
+      const nowNarrow = w < narrowBelow
+      if (nowNarrow && !wasNarrowRef.current && narrow === "overlay") {
+        // Never auto-cover narrow content with an overlay sidebar on load or resize down.
+        setNarrowOverlayOpen(false)
+      }
+      wasNarrowRef.current = nowNarrow
+    }
+    measure()
+    const observer = new ResizeObserver(measure)
+    observer.observe(el)
+    return () => observer.disconnect()
+  }, [narrow, narrowBelow])
+
+  const isNarrow = containerWidth < narrowBelow
+  const effectiveOpen = isNarrow && narrow === "overlay" ? narrowOverlayOpen : open
+  const setEffectiveOpen = React.useCallback(
+    (next: boolean) => {
+      if (isNarrow && narrow === "overlay") {
+        setNarrowOverlayOpen(next)
+      } else {
+        setOpen(next)
+      }
+    },
+    [isNarrow, narrow, setOpen],
+  )
+  const toggle = React.useCallback(() => setEffectiveOpen(!effectiveOpen), [effectiveOpen, setEffectiveOpen])
+
+  React.useEffect(() => {
+    if (!shortcut) return
+    const el = layoutRef.current
+    if (!el) return
+    const onKeyDown = (event: KeyboardEvent) => {
+      if ((event.metaKey || event.ctrlKey) && !event.altKey && !event.shiftKey && event.key.toLowerCase() === "b") {
+        if (event.target instanceof Node && !el.contains(event.target)) return
+        event.preventDefault()
+        toggle()
+      }
+    }
+    window.addEventListener("keydown", onKeyDown)
+    return () => window.removeEventListener("keydown", onKeyDown)
+  }, [shortcut, toggle])
+
+  const ctxValue = React.useMemo<SidebarLayoutContextValue>(
+    () => ({
+      side,
+      open: effectiveOpen,
+      isNarrow,
+      toggle,
+      shortcut: shortcut ? "⌘B" : undefined,
+    }),
+    [side, effectiveOpen, isNarrow, toggle, shortcut],
+  )
+
+  const preset = SIDEBAR_PRESETS[width]
+  const resolvedMin = minWidth ?? preset.minPx
+  const resolvedMax = maxWidth ?? preset.max
+  const resolvedDefault = Math.max(resolvedMin, sizePx ?? preset.defaultPx)
+
+  if (isNarrow) {
+    if (narrow === "stack") {
+      return (
+        <SidebarLayoutContext.Provider value={ctxValue}>
+          <div
+            ref={layoutRef}
+            data-slot="sidebar-layout"
+            data-side={side}
+            data-narrow="stack"
+            className={cn("flex h-full min-h-0 w-full flex-col overflow-hidden", className)}
+          >
+            {open ? (
+              <div className="flex min-h-0 flex-1 flex-col overflow-hidden">{sidebar}</div>
+            ) : (
+              <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
+                <div className="flex shrink-0 items-center gap-2 border-b border-border bg-card px-2.5 py-1.5">
+                  <Button variant="ghost" size="xs" onClick={() => setOpen(true)}>
+                    <ArrowLeftIcon />
+                    {backLabel ?? sidebarTitle}
+                  </Button>
+                </div>
+                <div className="flex min-h-0 flex-1 flex-col overflow-hidden">{children}</div>
+              </div>
+            )}
+          </div>
+        </SidebarLayoutContext.Provider>
+      )
+    }
+
+    return (
+      <SidebarLayoutContext.Provider value={ctxValue}>
+        <div
+          ref={layoutRef}
+          data-slot="sidebar-layout"
+          data-side={side}
+          data-narrow="overlay"
+          className={cn("relative flex h-full min-h-0 w-full flex-col overflow-hidden", className)}
+        >
+          <div className="flex min-h-0 flex-1 flex-col overflow-hidden">{children}</div>
+          <OverlayPanel open={narrowOverlayOpen} onOpenChange={setNarrowOverlayOpen}>
+            <OverlayPanelContent side={side} width={width === "peek" ? "md" : "sm"}>
+              <OverlayPanelHeader>
+                <OverlayPanelTitle>{sidebarTitle}</OverlayPanelTitle>
+              </OverlayPanelHeader>
+              <OverlayPanelBody flush>{sidebar}</OverlayPanelBody>
+            </OverlayPanelContent>
+          </OverlayPanel>
+        </div>
+      </SidebarLayoutContext.Provider>
+    )
+  }
+
+  const sidebarPanel = (
+    <ResizablePanel
+      id={`sidebar-${side}`}
+      defaultSize={resolvedDefault}
+      minSize={resolvedMin}
+      maxSize={resolvedMax}
+      onResize={(panelSize) => {
+        if (panelSize.inPixels > 0) onSizeChange?.(Math.round(panelSize.inPixels))
+      }}
+      className="flex min-h-0 flex-col overflow-hidden"
+    >
+      {sidebar}
+    </ResizablePanel>
+  )
+
+  const mainPanel = (
+    <ResizablePanel id="sidebar-main" minSize="40%" className="flex min-h-0 flex-col overflow-hidden">
+      {children}
+    </ResizablePanel>
+  )
+
+  const collapsedRail = collapsedHandle ? (
+    <div
+      data-slot="sidebar-collapsed-handle"
+      data-side={side}
+      className={cn(
+        "flex shrink-0 flex-col items-center bg-sidebar py-1.5 px-0.5",
+        side === "left" ? "border-r border-sidebar-border" : "border-l border-sidebar-border",
+      )}
+    >
+      <SidebarToggle
+        side={side}
+        open={false}
+        onToggle={() => setOpen(true)}
+        label={`Show ${sidebarTitle}`}
+        shortcut={shortcut ? "⌘B" : undefined}
+      />
+    </div>
+  ) : null
+
+  return (
+    <SidebarLayoutContext.Provider value={ctxValue}>
+      <div
+        ref={layoutRef}
+        data-slot="sidebar-layout"
+        data-side={side}
+        data-open={open ? "true" : "false"}
+        className={cn("flex h-full min-h-0 w-full overflow-hidden", className)}
+      >
+        {open ? (
+          <ResizablePanelGroup orientation="horizontal">
+            {side === "left" ? (
+              <>
+                {sidebarPanel}
+                <SidebarHandle aria-label={`Resize ${sidebarTitle}`} />
+                {mainPanel}
+              </>
+            ) : (
+              <>
+                {mainPanel}
+                <SidebarHandle aria-label={`Resize ${sidebarTitle}`} />
+                {sidebarPanel}
+              </>
+            )}
+          </ResizablePanelGroup>
+        ) : (
+          <>
+            {side === "left" && collapsedRail}
+            <div className="flex min-h-0 flex-1 flex-col overflow-hidden">{children}</div>
+            {side === "right" && collapsedRail}
+          </>
+        )}
+      </div>
+    </SidebarLayoutContext.Provider>
+  )
+}
+
+export {
+  SidebarLayout,
+  Sidebar,
+  SidebarHeader,
+  SidebarBody,
+  SidebarFooter,
+  SidebarGroup,
+  SidebarGroupLabel,
+  SidebarHandle,
+  SidebarToggle,
+}

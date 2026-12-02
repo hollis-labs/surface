@@ -98,5 +98,11 @@ export type {
 } from "./requests"
 export { requestAge } from "./requests"
 export { ApiError, setSetting } from "./runtime"
+export {
+  readSidebarPreference,
+  type SidebarPreference,
+  useSidebarState,
+  writeSidebarPreference,
+} from "./sidebar"
 export * from "./types"
 export { isOwnerTyping } from "./typing"

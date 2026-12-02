@@ -146,6 +146,7 @@
   "display/table",
   "display/card",
   "display/card-well-and-tones",
+  "display/sidebar-and-foot-line",
   "display/empty",
   "display/scroll-area",
   "display/resizable",

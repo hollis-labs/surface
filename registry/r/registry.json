@@ -348,6 +348,9 @@
       "dependencies": [
         "cn@0.5.2"
       ],
+      "registryDependencies": [
+        "@surface/badge"
+      ],
       "files": [
         {
           "path": "registry/ui/card.tsx",

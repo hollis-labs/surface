@@ -46,8 +46,8 @@ const itemVariants = cva(
       },
       size: {
         dense: "min-h-7 gap-2 px-2 py-1",
-        default: "gap-2.5 px-3 py-2.5",
-        sm: "gap-2.5 px-3 py-2.5",
+        default: "min-h-10.5 gap-2.5 px-3 py-2",
+        sm: "min-h-10.5 gap-2.5 px-3 py-2",
         xs: "gap-2 px-2.5 py-2 in-data-[slot=dropdown-menu-content]:p-0",
       },
     },
@@ -71,7 +71,11 @@ function Item({
     defaultTagName: "div",
     props: mergeProps<"div">(
       {
-        className: cn(itemVariants({ variant, size, className }), selected && "border-l-primary bg-accent"),
+        className: cn(
+          itemVariants({ variant, size, className }),
+          selected &&
+            "relative bg-accent text-foreground before:pointer-events-none before:absolute before:inset-y-1 before:left-0.5 before:w-0.5 before:rounded-full before:bg-primary"
+        ),
         "aria-pressed": as === "button" ? selected : undefined,
         "aria-current": as === "a" && selected ? "page" : undefined,
       },
@@ -158,11 +162,38 @@ function ItemDescription({ className, ...props }: React.ComponentProps<"p">) {
   )
 }
 
-function ItemActions({ className, ...props }: React.ComponentProps<"div">) {
+/** One trailing slot on a row: a right-aligned tabular figure, age, quiet picker, or single chip. */
+function ItemTrailing({ className, ...props }: React.ComponentProps<"div">) {
+  return (
+    <div
+      data-slot="item-trailing"
+      className={cn(
+        "ml-auto flex shrink-0 items-center gap-1.5 text-right type-label text-muted-foreground tabular-nums",
+        className
+      )}
+      {...props}
+    />
+  )
+}
+
+function ItemActions({
+  className,
+  reveal = "always",
+  ...props
+}: React.ComponentProps<"div"> & {
+  /** "hover" keeps row actions quiet until pointer hover, keyboard focus inside the row, or touch/narrow. */
+  reveal?: "always" | "hover"
+}) {
   return (
     <div
       data-slot="item-actions"
-      className={cn("flex items-center gap-2", className)}
+      data-reveal={reveal}
+      className={cn(
+        "flex shrink-0 items-center gap-1",
+        reveal === "hover" &&
+          "opacity-100 [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-hover/item:opacity-100 [@media(hover:hover)]:group-focus-within/item:opacity-100 transition-opacity",
+        className
+      )}
       {...props}
     />
   )
@@ -198,6 +229,7 @@ export {
   Item,
   ItemMedia,
   ItemContent,
+  ItemTrailing,
   ItemActions,
   ItemGroup,
   ItemSeparator,

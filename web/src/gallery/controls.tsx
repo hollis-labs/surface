@@ -61,6 +61,14 @@ export function Controls() {
             </Badge>
           ))}
         </Specimen>
+        <Specimen id="controls/badge-bare-dot" label="Badge bare dot (state marks)">
+          {(["neutral", "success", "warning", "info", "attention", "destructive"] as const).map((tone) => (
+            <span key={tone} className="inline-flex items-center gap-1.5 type-chrome text-foreground">
+              <Badge bare tone={tone} aria-hidden="true" />
+              <span>{tone}</span>
+            </span>
+          ))}
+        </Specimen>
         <Specimen id="controls/kbd" label="Kbd">
           <Kbd>⌘K</Kbd>
           <KbdGroup>

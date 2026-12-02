@@ -171,6 +171,7 @@ export const SPECIMENS: readonly SpecimenEntry[] = [
   ),
   entry("controls/button-icon-sizes", "Icon buttons in every size", { item: "button", variant: "icon" }),
   entry("controls/badge-variants", "Badge in every variant", { item: "badge" }),
+  entry("controls/badge-bare-dot", "Badge bare dot across state tones", { item: "badge", variant: "bare" }),
   entry("controls/kbd", "Key caps", { item: "kbd" }),
   entry("controls/input-states", "Input: default, disabled, invalid", { item: "input" }),
   entry("controls/input-group", "Input group with an icon and a button", { item: "input-group" }),
@@ -187,8 +188,14 @@ export const SPECIMENS: readonly SpecimenEntry[] = [
     entry(`display/item-${variant}`, `Item row, ${variant}`, { item: "item", variant }),
   ),
   entry("display/item-sizes", "Item rows, sm and xs", { item: "item", variant: "sm" }),
+  entry("display/item-grammar", "Row grammar: lead, meta line, trailing, hover actions, selected edge", {
+    item: "item",
+  }),
   entry("display/table", "Table", { item: "table" }),
   entry("display/card", "Card, default and sm", { item: "card" }),
+  entry("display/card-well-and-tones", "CardLead, CardWell (plain and tone well), tone edge, selected border", {
+    item: "card",
+  }),
   entry("display/empty", "Empty state", { item: "empty" }),
   entry("display/scroll-area", "Scroll area", { item: "scroll-area" }),
   entry("display/resizable", "Resizable panels", { item: "resizable" }),

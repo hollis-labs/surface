@@ -1,6 +1,7 @@
 /** Showing things: rows, tables, cards, regions, status, diffs. */
-import { ChevronRight, FileText, Folder, Inbox } from "lucide-react"
+import { AlertTriangle, ChevronRight, FileText, Folder, Inbox, MoreHorizontal, ShieldAlert } from "lucide-react"
 import { Avatar, AvatarFallback, AvatarGroup, AvatarGroupCount } from "@/components/ui/avatar"
+import { Badge } from "@/components/ui/badge"
 import {
   Breadcrumb,
   BreadcrumbItem,
@@ -10,10 +11,31 @@ import {
   BreadcrumbSeparator,
 } from "@/components/ui/breadcrumb"
 import { Button } from "@/components/ui/button"
-import { Card, CardAction, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card"
+import {
+  Card,
+  CardAction,
+  CardContent,
+  CardDescription,
+  CardFooter,
+  CardHeader,
+  CardLead,
+  CardTitle,
+  CardWell,
+} from "@/components/ui/card"
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible"
 import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty"
-import { Item, ItemActions, ItemContent, ItemDescription, ItemMedia, ItemTitle } from "@/components/ui/item"
+import { IconButton } from "@/components/ui/icon-button"
+import {
+  Item,
+  ItemActions,
+  ItemContent,
+  ItemDescription,
+  ItemGroup,
+  ItemMedia,
+  ItemTitle,
+  ItemTrailing,
+} from "@/components/ui/item"
+import { MetaLine } from "@/components/ui/meta-line"
 import { Progress } from "@/components/ui/progress"
 import { ResizableHandle, ResizablePanel, ResizablePanelGroup } from "@/components/ui/resizable"
 import { ScrollArea } from "@/components/ui/scroll-area"
@@ -203,6 +225,146 @@ export function Display() {
             </Avatar>
             <AvatarGroupCount>+3</AvatarGroupCount>
           </AvatarGroup>
+        </Specimen>
+      </Section>
+      <Section
+        title="Slice 2: Row grammar & Card wells"
+        about="ItemTrailing with inside-radius selected edge and hover/focus actions; CardLead, CardWell (plain and exceptional tone well), Card tone edge, and selected border."
+        draft="cw-20261202-0015"
+      >
+        <Specimen id="display/item-grammar" label="Item: dense, default, selected, trailing, hover actions" wide>
+          <ItemGroup density="dense">
+            <Item selected>
+              <ItemMedia variant="icon">
+                <Badge bare tone="attention" aria-hidden="true" />
+              </ItemMedia>
+              <ItemContent>
+                <ItemTitle>Approve production secret rotation</ItemTitle>
+                <ItemDescription>
+                  <MetaLine items={["Requests", "High risk", "Held for review"]} />
+                </ItemDescription>
+              </ItemContent>
+              <ItemTrailing>
+                <Badge tone="attention" size="xs">
+                  Needs you
+                </Badge>
+              </ItemTrailing>
+              <ItemActions reveal="hover">
+                <IconButton size="icon-xs" label="Row actions" icon={<MoreHorizontal />} />
+              </ItemActions>
+            </Item>
+            <Item>
+              <ItemMedia variant="icon">
+                <FileText />
+              </ItemMedia>
+              <ItemContent>
+                <ItemTitle>surface-theme-tokens.md</ItemTitle>
+                <ItemDescription>
+                  <MetaLine items={["Notes", "Updated by Aeryn"]} />
+                </ItemDescription>
+              </ItemContent>
+              <ItemTrailing>14m</ItemTrailing>
+              <ItemActions reveal="hover">
+                <IconButton size="icon-xs" label="Row actions" icon={<MoreHorizontal />} />
+              </ItemActions>
+            </Item>
+            <Item size="dense">
+              <ItemMedia variant="icon">
+                <Badge bare tone="success" aria-hidden="true" />
+              </ItemMedia>
+              <ItemContent>
+                <ItemTitle>surface-ui verify</ItemTitle>
+              </ItemContent>
+              <ItemTrailing>82 files</ItemTrailing>
+              <ItemActions reveal="hover">
+                <IconButton size="icon-xs" label="Row actions" icon={<MoreHorizontal />} />
+              </ItemActions>
+            </Item>
+          </ItemGroup>
+        </Specimen>
+        <Specimen
+          id="display/card-well-and-tones"
+          label="Card: CardLead, CardWell, tone well, tone edge, selected"
+          wide
+        >
+          <div className="grid w-full grid-cols-1 gap-3 @xl:grid-cols-3">
+            <Card>
+              <CardHeader>
+                <div className="flex items-start gap-2.5">
+                  <CardLead>
+                    <FileText />
+                  </CardLead>
+                  <div className="min-w-0 flex-1">
+                    <CardTitle>Design pilot kit</CardTitle>
+                    <CardDescription>
+                      <MetaLine items={["Slice 2", "Updated 5m ago"]} />
+                    </CardDescription>
+                  </div>
+                </div>
+              </CardHeader>
+              <CardContent>
+                <CardWell>
+                  <code className="type-identifier type-label">surface-ui sync && surface-ui verify</code>
+                </CardWell>
+              </CardContent>
+              <CardFooter className="justify-between gap-2">
+                <span className="type-label text-muted-foreground">82 files verified</span>
+                <Button size="sm" variant="outline">
+                  Inspect
+                </Button>
+              </CardFooter>
+            </Card>
+            <Card selected>
+              <CardHeader>
+                <div className="flex items-start gap-2.5">
+                  <CardLead tone="attention">
+                    <ShieldAlert />
+                  </CardLead>
+                  <div className="min-w-0 flex-1">
+                    <CardTitle>Workstream release gate</CardTitle>
+                    <CardDescription>
+                      <MetaLine items={["Surface", "CW-20261202-0015"]} />
+                    </CardDescription>
+                  </div>
+                </div>
+              </CardHeader>
+              <CardContent>
+                <CardWell tone="attention" label="Held for your review">
+                  Theme tokens and raised borders need visual sign-off at 1280 and 390 before tagging.
+                </CardWell>
+              </CardContent>
+              <CardFooter className="justify-between gap-2">
+                <span className="type-label text-muted-foreground">Waiting 12m</span>
+                <Button size="sm">Review</Button>
+              </CardFooter>
+            </Card>
+            <Card tone="warning">
+              <CardHeader>
+                <div className="flex items-start gap-2.5">
+                  <CardLead tone="warning">
+                    <AlertTriangle />
+                  </CardLead>
+                  <div className="min-w-0 flex-1">
+                    <CardTitle>Background monitor</CardTitle>
+                    <CardDescription>
+                      <MetaLine items={["Degraded", "No live agent"]} />
+                    </CardDescription>
+                  </div>
+                </div>
+              </CardHeader>
+              <CardContent>
+                <p className="type-body text-muted-foreground">
+                  Queued follow-ups stay paused until an agent is assigned to this queue.
+                </p>
+              </CardContent>
+              <CardFooter className="justify-between gap-2">
+                <span className="type-label text-muted-foreground">3 queued</span>
+                <Button size="sm" variant="outline">
+                  Assign
+                </Button>
+              </CardFooter>
+            </Card>
+          </div>
         </Specimen>
       </Section>
       <Diff />

@@ -24,7 +24,7 @@
     },
     "badge": {
       "files": {
-        "web/src/components/ui/badge.tsx": "83f263c01b6c4edd0668364b34582576e6d868ea33e70969a0f3f56b632b5a67"
+        "web/src/components/ui/badge.tsx": "c5a57bfe10f9653650f84750c9238bf1185b665f05c1f97677883afdb095a670"
       }
     },
     "bar-button": {
@@ -44,7 +44,7 @@
     },
     "card": {
       "files": {
-        "web/src/components/ui/card.tsx": "af85e41fcec7444a0b73ea2828bef9efe37fd594f12f4eb61319391294466a8c"
+        "web/src/components/ui/card.tsx": "d6793cae517e82360035d4a8f275c87f6726826b6d173a182aaa3a0b9b9e0525"
       }
     },
     "card-approval": {
@@ -69,7 +69,7 @@
     },
     "card-frame": {
       "files": {
-        "web/src/components/ui/card-frame.tsx": "226e7528e737f1b539f7d0c757cf941c2d5846210da865876bfdde144eb436b6"
+        "web/src/components/ui/card-frame.tsx": "0452a22479d1d330771cbbb21b98c6a464e56bc7d260d9f3cde76a7bff736329"
       }
     },
     "card-miss": {
@@ -206,7 +206,7 @@
     },
     "item": {
       "files": {
-        "web/src/components/ui/item.tsx": "c8f10638defe595e735cfe13dd845f6dce5a344ced658467c400a1931cbf07c8"
+        "web/src/components/ui/item.tsx": "8530c63b529739deb7ee85319c91deebc02b9932013b4761e2c73ffd68f71d58"
       }
     },
     "kbd": {
@@ -242,7 +242,7 @@
     },
     "popover": {
       "files": {
-        "web/src/components/ui/popover.tsx": "ead692ade5ccfe9ab1090eae8fc3461a0cddd5c720bda04576a19b1e9a07e381"
+        "web/src/components/ui/popover.tsx": "b118939acab69086261201d4a69ae20210b73978453f338fd0af5254d2c37d92"
       }
     },
     "progress": {

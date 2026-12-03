@@ -181,7 +181,7 @@ try {
     const head = card.querySelector('[data-slot=card-header]')?.getBoundingClientRect()
     const pane = card.closest('[data-requests-pane]')
     const footer = pane
-      ? pane.closest('[data-window]')?.querySelector('[role=group][aria-label^="Actions for"] [data-slot=card-footer]')
+      ? pane.closest('[data-window]')?.querySelector('fieldset[aria-label^="Actions for"] [data-slot=card-footer]')
       : card.querySelector('[data-slot=card-footer]')
     const foot = footer?.getBoundingClientRect()
     let body = card.querySelector('[data-slot=card-content]')

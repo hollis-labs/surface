@@ -27,7 +27,7 @@ export async function injectedFixture({ entry, resolveDir, request, onEvent = ()
     styles.delete(join(root, "web/src/index.css"))
     writeFileSync(join(temp, "fixture.css"), `@import "${join(root, "web/src/index.css")}";\n${[...styles].map(path=>`@import "${path}";`).join("\n")}\n@source "${join(root, "web/src")}";\n${sources.map(path => `@source ${JSON.stringify(path)};`).join("\n")}\n`)
 
-    await viteBuild({ configFile: false, root: temp, logLevel: "error", plugins: [tailwind()], build: { outDir: join(temp, "css"), rollupOptions: { input: join(temp, "fixture.css") } } })
+    await viteBuild({ configFile: false, root: temp, logLevel: "error", plugins: [tailwind()], build: { assetsInlineLimit: (file) => file.endsWith(".woff2") || undefined, outDir: join(temp, "css"), rollupOptions: { input: join(temp, "fixture.css") } } })
     const assets = join(temp, "css/assets")
     const css = readdirSync(assets).filter(n => n.endsWith(".css")).map(n => readFileSync(join(assets, n), "utf8")).join("\n")
     const js = readFileSync(join(temp, "fixture.js"), "utf8")

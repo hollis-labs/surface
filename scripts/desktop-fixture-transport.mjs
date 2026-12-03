@@ -18,6 +18,7 @@ export function desktopTransport() {
     if (path === "/fixture-events") return send([{topic:"desk.changed",data:state}])
     if (path === "/api/app") return send({name:"fixture",title:"Fixture",modules:transport.selected.map(id=>({id,title:id})),views,commands:[{id:"droppad.toggle",title:"Toggle Drop Pad",keys:"Ctrl+Alt+D",module:"align",server:true}]})
     if (path === "/api/settings") return send([{full_key:"surface.top_bar",value:"show"}])
+    if (method === "GET" && path === "/api/marks") return send([])
     if (path === "/api/cite") return send({kinds:[],config:{}})
     if (path === "/api/cite/resolve") return send({results:Object.fromEntries(url.searchParams.getAll("id").map(id=>[id,{title:id}]))})
     if (path === "/api/events") {if(body?.topic) await event(body.topic,body.data);return send({})}

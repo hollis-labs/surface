@@ -9,7 +9,7 @@
  *   node scripts/gallery-specimens.mjs [--out <dir>]
  * Writes report.json to --out. Any failed assertion fails the process.
  */
-import { spawn } from "node:child_process"
+import { execFileSync, spawn } from "node:child_process"
 import { existsSync, mkdirSync, mkdtempSync, writeFileSync } from "node:fs"
 import { tmpdir } from "node:os"
 import { join, resolve } from "node:path"
@@ -42,9 +42,15 @@ const errors = []
 try {
   const port = await freePort(),
     cdp = await freePort()
-  vite = spawn(process.execPath, ["node_modules/vite/bin/vite.js", "--config", "web/vite.gallery.config.ts"], {
+  // A static bundle keeps hot reload from replacing documents during the catalogue sweep.
+  // Keep React's development diagnostics so invalid DOM composition still fails the check.
+  const galleryEnv = { ...process.env, GALLERY_OUT: join(temp, "site"), NODE_ENV: "development" }
+  const viteCli = "node_modules/vite/bin/vite.js"
+  const config = ["--config", "web/vite.gallery.config.ts"]
+  execFileSync(process.execPath, [viteCli, "build", ...config], { cwd: root, env: galleryEnv, stdio: "inherit" })
+  vite = spawn(process.execPath, [viteCli, "preview", ...config, "--host", "127.0.0.1", "--port", String(port), "--strictPort"], {
     cwd: root,
-    env: { ...process.env, GALLERY_PORT: String(port) },
+    env: galleryEnv,
     stdio: ["ignore", "pipe", "pipe"],
   })
   for (const stream of [vite.stdout, vite.stderr]) stream.on("data", (b) => (serverLog = (serverLog + b).slice(-8000)))

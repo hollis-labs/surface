@@ -3,7 +3,13 @@
 One version for the whole of Surface: the registry at the tag, the Go module and the
 `@hollis-labs/surface-*` npm packages (`docs/releasing.md`).
 
-## Unreleased
+## [0.30.0] - 2026-12-03
+
+- The desk ships Surface Dark and Surface Light, bundled Inter, shared type roles and a compact shell. Window controls appear in the full-frame corner and desk tabs keep stable module labels.
+- The registry adds shared sidebars, contained overlays, record headers, inline editing, timelines, card wells, widgets and code output with copy and maximize controls. The gallery demonstrates the components and the design guide documents adoption.
+- Cards carry continuous semantic tone edges. Selected rows use neutral edges, Requests uses compact queue rows, and chart series follow the active palette independently of syntax highlighting. The design guide explains when a card, well, edge or labeled cue fits the underlying data.
+- The new Start board shows waiting requests, open marks and saved items. Modules can register Start widgets. Requests anchors actions below scrolling content and groups filtering and navigation in the header. Settings and Cite use the shared sidebar and overlay layouts.
+- Chat adopts the shared message, receipt, timeline and composer components. The Vite page plugin recognizes themes imported through symlinked application roots.
 
 - Reusable Go/web module implementations move to `github.com/hollis-labs/manifold-modules/modules/<id>` and its independent release. Existing published Surface versions retain their old packages; consumers of a later SDK without those packages must select explicit collection imports and web sources.
 - The full development demo and real-module integration/browser coverage live in an independent `examples` consumer pinned to released dependencies. The root SDK has no collection requirement; its default web build exercises the core page, while `make demo` retains the full demo and root `bin/demo` output.

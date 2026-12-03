@@ -59,7 +59,23 @@ Routine healthy items carry **no hue** (idle dots, normal cards, healthy rows st
 - `destructive` (`--destructive`): crashed, failed, exhausted, destructive action
 - `success` (`--success`): ready / passed / completed receipt
 
-**Never put two state markers on one card** (e.g., never combine a left tone edge and a colored status badge on the same card).
+Give each fact one state marker. A card with a warning edge can name the condition in plain text. Selection and severity may coexist when they describe different facts.
+
+### Choosing the treatment from the data
+
+Start with what the person needs to notice or decide. Identify the field, event or transition that supplies that fact and the region where the person can act on it.
+
+| User question | Treatment |
+|---|---|
+| Which item am I reading? | Neutral selected row or card edge. Keep the queue title short and expose its full text in detail. |
+| What needs me, and why? | Put a labeled attention cue at the decision. A risk badge may express a separate risk; put the explanation or affected change in a recessed well. |
+| What changed while I was working? | Keep the current selection stable. In Requests, hold incoming items at the foot of the queue until revealed. Age and event order belong in the trail. |
+| Which object does this refer to? | Use the linked object's Cite chip beside the field or action it qualifies. |
+| How do the values compare? | Use chart tokens for series identity, label units and pair each series with a matching legend. Differentiate measured and comparison periods with solid and dashed lines. Reserve severity for an actual threshold or outcome. |
+| What work remains? | Use a checklist when the record supplies discrete items and completion state. Show progress from those records. Leave free-form summaries as prose. |
+| What did the tool return? | Pass authored Markdown through Markdown, including language-tagged fences. Render known source and structured payloads with their declared language. Keep literal logs preformatted with bounded scrolling and copy. |
+
+Use a neutral card frame with a compact header, and let its contents establish hierarchy. A tint or edge belongs to the smallest region that explains the state. Use the available pane width to add card columns before stretching a short metric or trend. In light and dark views, verify that selection, risk and an incoming event can each be recognized by their label, location or shape.
 
 ---
 

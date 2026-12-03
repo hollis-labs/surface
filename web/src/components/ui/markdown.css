@@ -19,7 +19,7 @@
 [data-slot="markdown"] .hljs-selector-tag,
 [data-slot="markdown"] .hljs-tag,
 [data-slot="markdown"] .hljs-deletion {
-  color: var(--chart-3);
+  color: var(--p-magenta);
 }
 [data-slot="markdown"] .hljs-string,
 [data-slot="markdown"] .hljs-regexp,
@@ -54,7 +54,7 @@
 [data-slot="markdown"] .hljs-variable,
 [data-slot="markdown"] .hljs-params,
 [data-slot="markdown"] .hljs-property {
-  color: var(--chart-2);
+  color: var(--p-cyan);
 }
 [data-slot="markdown"] .hljs-section,
 [data-slot="markdown"] .hljs-strong {

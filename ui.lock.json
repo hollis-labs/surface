@@ -44,7 +44,7 @@
     },
     "card": {
       "files": {
-        "web/src/components/ui/card.tsx": "ac06e7b8547b018b524d8c3a001f30e338cd537e625c477747649275126b2987"
+        "web/src/components/ui/card.tsx": "d5430b78fe09e4fe441cf75f5e220ecfb7d191fa2667783509e5bb33fb0da309"
       }
     },
     "card-approval": {
@@ -221,7 +221,7 @@
     },
     "item": {
       "files": {
-        "web/src/components/ui/item.tsx": "b69b7a501f07736f08c5a5e66e978222bcd6f9f3bb434e05ec3d84426e353831"
+        "web/src/components/ui/item.tsx": "e68dc998d461cdd5ef9457ce280326b96847b48cf0deebe9c0f79eef18e96ff9"
       }
     },
     "kbd": {

@@ -74,7 +74,7 @@ function Item({
         className: cn(
           itemVariants({ variant, size, className }),
           selected &&
-            "relative bg-accent text-foreground before:pointer-events-none before:absolute before:inset-y-1 before:left-0.5 before:w-0.5 before:rounded-full before:bg-primary"
+            "border-l-primary bg-accent text-foreground"
         ),
         "aria-pressed": as === "button" ? selected : undefined,
         "aria-current": as === "a" && selected ? "page" : undefined,

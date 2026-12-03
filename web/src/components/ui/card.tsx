@@ -7,11 +7,11 @@ export type CardTone = "neutral" | "success" | "warning" | "info" | "attention" 
 
 const CARD_TONE_EDGE: Record<CardTone, string> = {
   neutral: "",
-  success: "border-l-success",
-  warning: "border-l-warning",
-  info: "border-l-info",
-  attention: "border-l-attention",
-  destructive: "border-l-destructive",
+  success: "border-l-success!",
+  warning: "border-l-warning!",
+  info: "border-l-info!",
+  attention: "border-l-attention!",
+  destructive: "border-l-destructive!",
 }
 
 const CARD_LEAD_TONE: Record<CardTone, string> = {

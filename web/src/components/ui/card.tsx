@@ -7,11 +7,11 @@ export type CardTone = "neutral" | "success" | "warning" | "info" | "attention" 
 
 const CARD_TONE_EDGE: Record<CardTone, string> = {
   neutral: "",
-  success: "before:bg-success",
-  warning: "before:bg-warning",
-  info: "before:bg-info",
-  attention: "before:bg-attention",
-  destructive: "before:bg-destructive",
+  success: "border-l-success",
+  warning: "border-l-warning",
+  info: "border-l-info",
+  attention: "border-l-attention",
+  destructive: "border-l-destructive",
 }
 
 const CARD_LEAD_TONE: Record<CardTone, string> = {
@@ -61,7 +61,7 @@ function Card({
       className={cn(
         "group/card relative flex shrink-0 flex-col gap-(--card-spacing) overflow-hidden rounded-lg border border-border bg-card py-(--card-spacing) type-body text-card-foreground [--card-spacing:--spacing(3.5)] has-data-[slot=card-footer]:pb-0 has-[>img:first-child]:pt-0 data-[size=sm]:[--card-spacing:--spacing(2.5)] data-[size=sm]:has-data-[slot=card-footer]:pb-0 data-[interactive=true]:transition-colors data-[interactive=true]:hover:border-border-raised data-[selected=true]:border-primary *:[img:first-child]:rounded-t-lg *:[img:last-child]:rounded-b-lg",
         footerTarget === "sticky" && "overflow-clip",
-        tone && tone !== "neutral" && "before:pointer-events-none before:absolute before:inset-y-2 before:left-0 before:w-0.5 before:rounded-full",
+        tone && tone !== "neutral" && "border-l-2",
         tone && CARD_TONE_EDGE[tone],
         className
       )}

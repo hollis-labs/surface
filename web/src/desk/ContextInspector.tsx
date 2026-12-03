@@ -14,6 +14,7 @@ import { Identifier } from "@/components/ui/identifier"
 import { Item, ItemContent, ItemDescription, ItemTitle } from "@/components/ui/item"
 import { Switch } from "@/components/ui/switch"
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group"
+import { ViewHeader } from "@/components/ui/view-header"
 import { Icon, useEvent, type ViewProps } from "../sdk"
 import { call, setSetting } from "../sdk/runtime"
 
@@ -345,19 +346,24 @@ export function ContextInspector(_: ViewProps) {
   const [tab, setTab] = useState<"now" | "history">("now")
   return (
     <div className="@container flex h-full min-h-0 flex-col bg-background">
-      <div className="flex shrink-0 items-center gap-2 border-b px-3 py-2">
-        <span className="type-body ">Context</span>
-        <ToggleGroup
-          size="sm"
-          spacing={0}
-          value={[tab]}
-          onValueChange={(v: string[]) => v[0] && setTab(v[0] as "now" | "history")}
-        >
-          <ToggleGroupItem value="now">Now</ToggleGroupItem>
-          <ToggleGroupItem value="history">History</ToggleGroupItem>
-        </ToggleGroup>
-        <span className="type-chrome text-muted-foreground">Why the agent gets the context it gets.</span>
-      </div>
+      <ViewHeader
+        compact
+        controlsAlign="start"
+        title="Context"
+        summary="Why the agent gets the context it gets."
+        viewSwitch={
+          <ToggleGroup
+            aria-label="Context view"
+            size="sm"
+            spacing={0}
+            value={[tab]}
+            onValueChange={(v: string[]) => v[0] && setTab(v[0] as "now" | "history")}
+          >
+            <ToggleGroupItem value="now">Now</ToggleGroupItem>
+            <ToggleGroupItem value="history">History</ToggleGroupItem>
+          </ToggleGroup>
+        }
+      />
       {tab === "now" ? (
         <div className="min-h-0 flex-1 overflow-auto">
           <Now />

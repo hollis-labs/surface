@@ -265,31 +265,6 @@
         "Button:text-muted-foreground": 4
       }
     },
-    "web/src/agent/ActivityTimeline.tsx": {
-      "arbitrary-type": {
-        "text-[10.5px]": 1,
-        "text-[10px]": 3,
-        "text-[11px]": 5
-      },
-      "component-restyle": {
-        "Badge:bg-chart-2/10": 1,
-        "Badge:bg-primary/15": 1,
-        "Badge:border-chart-2/30": 1,
-        "Badge:border-primary/40": 1,
-        "Badge:font-mono": 5,
-        "Badge:text-[10px]": 1,
-        "Badge:text-chart-2": 1,
-        "Badge:text-primary": 1,
-        "Button:font-normal": 1,
-        "Button:h-auto": 1,
-        "Button:px-3": 1,
-        "Button:py-2": 1,
-        "Button:rounded-none": 1,
-        "Button:text-left": 1,
-        "Input:h-6": 1,
-        "Input:text-xs": 1
-      }
-    },
     "web/src/agent/AgentInspectorModal.tsx": {
       "component-restyle": {
         "Badge:font-mono": 9,
@@ -489,12 +464,6 @@
     "web/src/desk/RequestsWindow.tsx": {
       "browser-storage": {
         "localStorage": 2
-      },
-      "component-restyle": {
-        "Button:size-7": 1
-      },
-      "icon-name": {
-        "Button:icon": 1
       }
     },
     "web/src/desk/topBar.ts": {

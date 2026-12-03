@@ -8,6 +8,14 @@ import { Button } from "@/components/ui/button"
  * viewport and, over it, a button back to the end. It draws; keeping to the end is the
  * caller's (put a ref on ConversationViewport and ConversationContent).
  */
+function ConversationLayout(props: React.ComponentProps<"div">) {
+  return <div data-slot="conversation-layout" className="flex min-h-0 flex-1 flex-col" {...props} />
+}
+
+function ConversationLane(props: React.ComponentProps<"div">) {
+  return <div data-slot="conversation-lane" {...props} />
+}
+
 function Conversation({ className, ...props }: React.ComponentProps<"div">) {
   return <div data-slot="conversation" className={cn("relative min-h-0 flex-1 overflow-hidden", className)} {...props} />
 }
@@ -17,14 +25,14 @@ function ConversationViewport({ className, ...props }: React.ComponentProps<"div
     <div
       data-slot="conversation-viewport"
       role="log"
-      className={cn("absolute inset-0 overflow-x-hidden overflow-y-auto overscroll-contain", className)}
+      className={cn("absolute inset-0 flex flex-col overflow-x-hidden overflow-y-auto overscroll-contain", className)}
       {...props}
     />
   )
 }
 
 function ConversationContent({ className, ...props }: React.ComponentProps<"div">) {
-  return <div data-slot="conversation-content" className={cn("flex min-w-0 max-w-full flex-col gap-4 p-4", className)} {...props} />
+  return <div data-slot="conversation-content" className={cn("mt-auto flex min-w-0 max-w-full shrink-0 flex-col gap-4 p-4", className)} {...props} />
 }
 
 function ConversationEmptyState({
@@ -69,4 +77,4 @@ function ConversationScrollButton({ className, ...props }: React.ComponentProps<
   )
 }
 
-export { Conversation, ConversationViewport, ConversationContent, ConversationEmptyState, ConversationScrollButton }
+export { ConversationLayout, ConversationLane, Conversation, ConversationViewport, ConversationContent, ConversationEmptyState, ConversationScrollButton }

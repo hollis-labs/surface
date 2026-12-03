@@ -52,7 +52,7 @@ for (const location of ["directory", "goModule"]) {
     const module = await import(`data:text/javascript;base64,${Buffer.from(chunk.code).toString("base64")}`)
     assert.equal(module.answer, "app dependency / app registry")
     const sources = readFileSync(join(app, "src/generated/surface-modules.css"), "utf8")
-    assert.ok(sources.includes(JSON.stringify(join(root, "reusable"))))
+    assert.ok(sources.includes(JSON.stringify(realpathSync(join(root, "reusable")))))
     assert.ok(built[0].output.some((entry) => entry.fileName === "surface-build.json"))
   })
 }

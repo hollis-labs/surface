@@ -1,0 +1,21 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+  "name": "code-output",
+  "title": "Code Output",
+  "dependencies": [
+    "cn@0.5.2",
+    "lucide-react@1.74.0"
+  ],
+  "registryDependencies": [
+    "@surface/button",
+    "@surface/dialog"
+  ],
+  "files": [
+    {
+      "path": "registry/ui/code-output.tsx",
+      "content": "import * as React from \"react\"\nimport { CheckIcon, CopyIcon, Maximize2Icon } from \"lucide-react\"\nimport { cn } from \"cn\"\nimport { Button } from \"@/components/ui/button\"\nimport { Dialog, DialogBody, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from \"@/components/ui/dialog\"\n\nfunction CopyButton({ text }: { text: () => string }) {\n  const [done, setDone] = React.useState(false)\n  React.useEffect(() => {\n    if (!done) return\n    const t = window.setTimeout(() => setDone(false), 1400)\n    return () => window.clearTimeout(t)\n  }, [done])\n  return (\n    <Button\n      type=\"button\"\n      variant=\"ghost\"\n      size=\"icon-xs\"\n      aria-label={done ? \"Copied\" : \"Copy the code\"}\n      title={done ? \"Copied\" : \"Copy\"}\n      onClick={() => {\n        void navigator.clipboard?.writeText(text()).then(() => setDone(true), () => {})\n      }}\n    >\n      {done ? <CheckIcon /> : <CopyIcon />}\n    </Button>\n  )\n}\n\n/** One scroll surface for both fenced code and preformatted tool results. */\nexport function CodeOutput({ label = \"Code\", density = \"normal\", fullText, children, className, ...props }: React.ComponentProps<\"pre\"> & {\n  fullText?: string\n  label?: string\n  density?: \"normal\" | \"compact\"\n}) {\n  const pre = React.useRef<HTMLPreElement>(null)\n  const textStyle = cn(\"min-w-0 overflow-auto overscroll-contain whitespace-pre rounded-md bg-well px-2.5 py-2 type-identifier text-foreground\", density === \"compact\" ? \"type-label\" : \"type-chrome leading-5\", className)\n  return (\n    <div data-slot=\"conversation-output\" className=\"group/output relative min-w-0 max-w-full\">\n      <pre {...props} ref={pre} tabIndex={0} aria-label={label} className={cn(textStyle, \"max-h-60\")}>{children}</pre>\n      <div className=\"absolute top-1 right-1 flex rounded-sm bg-well opacity-0 group-hover/output:opacity-100 group-focus-within/output:opacity-100 pointer-coarse:opacity-100\">\n        <CopyButton text={() => fullText ?? pre.current?.textContent ?? \"\"} />\n        <Dialog>\n          <DialogTrigger render={<Button type=\"button\" variant=\"ghost\" size=\"icon-xs\" aria-label={`Maximize ${label}`} title=\"Maximize\"><Maximize2Icon /></Button>} />\n          <DialogContent width=\"lg\">\n            <DialogHeader><DialogTitle>{label}</DialogTitle></DialogHeader>\n            <DialogBody><div data-slot=\"conversation-output\"><pre tabIndex={0} className={textStyle}>{fullText ?? children}</pre></div></DialogBody>\n          </DialogContent>\n        </Dialog>\n      </div>\n    </div>\n  )\n}\n",
+      "type": "registry:ui"
+    }
+  ],
+  "type": "registry:ui"
+}

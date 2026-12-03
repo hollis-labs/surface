@@ -91,6 +91,37 @@ function Item({
   })
 }
 
+function NavigationBranch({ children }: { children: React.ReactNode }) {
+  return <div data-slot="navigation-branch" className="mb-0.5 ml-4 flex flex-col gap-0.5 border-l border-border pl-[calc(.75rem-1px)]">{children}</div>
+}
+
+/** Fixed lead, flexible label, intrinsic metadata. Actions replace the metadata on interaction. */
+function NavigationRow({ lead, children, meta, detail, actions, selected, secondary, ...button }: Omit<React.ComponentProps<"button">, "className"> & {
+  lead?: React.ReactNode
+  meta?: React.ReactNode
+  detail?: React.ReactNode
+  actions?: React.ReactNode
+  selected?: boolean
+  secondary?: boolean
+}) {
+  return (
+    <div className="group/nav relative min-w-0">
+      <button {...button} type="button" data-slot="navigation-row" aria-current={selected}
+        className={cn("grid min-h-navigation-row w-full items-center gap-x-2 rounded-md border-l border-transparent px-1.5 py-1 text-left type-chrome hover:bg-muted",
+          lead ? "grid-cols-[20px_minmax(0,1fr)_auto]" : "grid-cols-[minmax(0,1fr)_auto]",
+          detail && "min-h-navigation-detail", secondary && !selected && "font-normal",
+          selected && "border-primary bg-accent")}>
+        {lead && <span className="grid size-[20px] place-items-center">{lead}</span>}
+        <span className="flex min-w-0 items-baseline gap-1.5">{children}</span>
+        {meta && <span className={cn("inline-flex shrink-0 items-center gap-1 type-label whitespace-nowrap text-muted-foreground tabular-nums",
+          actions && "group-hover/nav:invisible group-focus-within/nav:invisible group-has-[[data-popup-open]]/nav:invisible")}>{meta}</span>}
+        {detail && <span className={cn("line-clamp-2 type-label text-muted-foreground", lead ? "col-[2/-1]" : "col-span-full")}>{detail}</span>}
+      </button>
+      {actions && <div className="pointer-events-none absolute top-0 right-0 flex h-7 items-center rounded-md bg-sidebar opacity-0 group-hover/nav:pointer-events-auto group-hover/nav:opacity-100 group-focus-within/nav:pointer-events-auto group-focus-within/nav:opacity-100 has-[[data-popup-open]]:pointer-events-auto has-[[data-popup-open]]:opacity-100">{actions}</div>}
+    </div>
+  )
+}
+
 const itemMediaVariants = cva(
   "flex shrink-0 items-center justify-center gap-2 group-has-data-[slot=item-description]/item:translate-y-0.5 group-has-data-[slot=item-description]/item:self-start [&_svg]:pointer-events-none",
   {
@@ -226,6 +257,8 @@ function ItemFooter({ className, ...props }: React.ComponentProps<"div">) {
 }
 
 export {
+  NavigationBranch,
+  NavigationRow,
   Item,
   ItemMedia,
   ItemContent,

@@ -162,6 +162,8 @@ export interface AppMenuPin {
 
 /** The app's declaration of its desk menu (generate.Menu). */
 export interface AppMenu {
+  /** Offer the complete manifest in this app’s navigation during design review. */
+  showViewDirectory?: boolean
   groups: AppMenuGroup[]
   items: AppMenuItem[]
   pins: AppMenuPin[]

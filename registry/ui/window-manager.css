@@ -206,6 +206,9 @@
   overflow-x: hidden;
   overflow-y: visible;
 }
+[data-slot="window-manager"][data-full-frame="true"] > .flexlayout__layout {
+  top: 0;
+}
 [data-slot="window-manager"][data-full-frame="true"]
   .flexlayout__tabset:not(.flexlayout__float_window .flexlayout__tabset)
   > .flexlayout__tabset_tabbar_outer {
@@ -226,8 +229,6 @@
     [data-slot="dialog-content"] *
   ) {
   margin-top: calc(-1 * var(--window-top-inset, 0px));
-  padding-top: 0.375rem;
-  padding-bottom: 0.375rem;
 }
 
 /* Full-frame corner notch (WindowControls): 22px high (10px above frame, 12px inside);

@@ -210,6 +210,29 @@ function OverlayPanelContent({
     return () => observer.disconnect()
   }, [ctx.open, container])
 
+  // Share the panel footprint with the surrounding conversation as it resizes.
+  React.useLayoutEffect(() => {
+    const panel = panelRef.current
+    const layout = container?.closest<HTMLElement>('[data-slot="conversation-layout"]')
+    if (!panel || !layout || !container) return
+    const sync = () => {
+      const area = container.getBoundingClientRect()
+      const bounds = panel.getBoundingClientRect()
+      const sheet = panel.dataset.side === "bottom"
+      layout.style.setProperty("--conversation-overlay-inline", `${sheet ? 0 : area.right - bounds.left}px`)
+      layout.style.setProperty("--conversation-overlay-block", `${sheet ? area.bottom - bounds.top : 0}px`)
+    }
+    sync()
+    const observer = new ResizeObserver(sync)
+    observer.observe(panel)
+    observer.observe(container)
+    return () => {
+      observer.disconnect()
+      layout.style.removeProperty("--conversation-overlay-inline")
+      layout.style.removeProperty("--conversation-overlay-block")
+    }
+  }, [ctx.open, waiting, container, containerWidth])
+
   // Focus handling: only take focus when takeFocus=true; restore only if focus remained inside.
   React.useEffect(() => {
     if (!ctx.open) return
@@ -257,7 +280,7 @@ function OverlayPanelContent({
         right: 8,
         bottom: 0,
         ...(fullHeight ? { height: "76%" } : {}),
-        maxHeight: "76%",
+        maxHeight: fullHeight ? "76%" : "62%",
       }
     : {
         position: container ? "absolute" : "fixed",
@@ -320,7 +343,7 @@ function OverlayPanelHeader({ className, ...props }: React.ComponentProps<"div">
   return (
     <div
       data-slot="overlay-panel-header"
-      className={cn("flex shrink-0 flex-col gap-1 border-b border-border px-3.5 py-2.5 pe-14", className)}
+      className={cn("flex min-h-view-header shrink-0 flex-col justify-center gap-1 border-b border-border px-3 py-1.5 pe-14", className)}
       {...props}
     />
   )
@@ -397,7 +420,7 @@ function OverlayPanelBody({
       role={overflows ? "region" : undefined}
       aria-labelledby={overflows ? titleId : undefined}
       className={cn(
-        "flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain outline-none focus-visible:shadow-none",
+        "flex min-h-0 min-w-0 flex-1 flex-col overflow-x-hidden overflow-y-auto overscroll-contain outline-none focus-visible:shadow-none",
         flush ? "gap-0 p-0" : "gap-3 px-3.5 py-3",
         className,
       )}

@@ -3,7 +3,7 @@ import { CardApproval } from "@/components/ui/card-approval"
 import { CardChoice } from "@/components/ui/card-choice"
 import { CardConfirm } from "@/components/ui/card-confirm"
 import { CardForm, type CardFormField } from "@/components/ui/card-form"
-import type { AnswerableCardProps, CardState } from "@/components/ui/card-frame"
+import { type AnswerableCardProps, CardFrame, type CardState } from "@/components/ui/card-frame"
 import { CardMiss } from "@/components/ui/card-miss"
 import { CardNotice } from "@/components/ui/card-notice"
 import { CardPlan } from "@/components/ui/card-plan"
@@ -72,7 +72,7 @@ export function Cards() {
         about="Agents can embed live domain cards from Ops (Kanban workstreams, Agent sessions, Fleet hosts), Registry records, Native Trackers, and Visual Alignment Proposals directly in chat or the Cards drawer."
       >
         <Specimen id="cards/entity-workstream" label="Ops Kanban Workstream Card (ops.workstream)">
-          <div className="w-full">
+          <CardFrame>
             <ModuleEntityCardBody
               entity={{
                 id: "CW-20261122-0008",
@@ -90,10 +90,10 @@ export function Cards() {
                 tags: ["surface-next", "cards", "ops"],
               }}
             />
-          </div>
+          </CardFrame>
         </Specimen>
         <Specimen id="cards/entity-agent" label="Ops Live Agent Session Card (ops.agent)">
-          <div className="w-full">
+          <CardFrame>
             <ModuleEntityCardBody
               entity={{
                 id: "agt-surface-fe",
@@ -109,10 +109,10 @@ export function Cards() {
                 summary: "Implementing Slice 14 visual alignment workbench, drop pad, and native trackers.",
               }}
             />
-          </div>
+          </CardFrame>
         </Specimen>
         <Specimen id="cards/entity-host" label="Fleet Server Host Card (ops.host)">
-          <div className="w-full">
+          <CardFrame>
             <ModuleEntityCardBody
               entity={{
                 id: "example-host",
@@ -129,10 +129,10 @@ export function Cards() {
                 },
               }}
             />
-          </div>
+          </CardFrame>
         </Specimen>
         <Specimen id="cards/entity-tracker" label="Native Tracker Item Card (tracker.item)">
-          <div className="w-full">
+          <CardFrame>
             <ModuleEntityCardBody
               entity={{
                 id: "trk-item-01",
@@ -144,7 +144,7 @@ export function Cards() {
                 tags: ["alignment", "drop-pad", "ux"],
               }}
             />
-          </div>
+          </CardFrame>
         </Specimen>
       </Section>
       <Approval />

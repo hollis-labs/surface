@@ -248,6 +248,7 @@ function SidebarAndFootLineDemo() {
           >
             <ViewHeader
               compact
+              controlsAlign="start"
               leading={<SidebarToggle />}
               title={selected.title}
               summary={selected.meta}

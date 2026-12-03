@@ -23,7 +23,7 @@ export type SidebarWidth = "sm" | "md" | "lg" | "peek"
 
 const SIDEBAR_PRESETS: Record<SidebarWidth, { defaultPx: number; minPx: number; max: number | string }> = {
   sm: { defaultPx: 208, minPx: 176, max: "50%" },
-  md: { defaultPx: 256, minPx: 176, max: "50%" },
+  md: { defaultPx: 264, minPx: 176, max: "50%" },
   lg: { defaultPx: 288, minPx: 176, max: "50%" },
   peek: { defaultPx: 360, minPx: 320, max: 440 },
 }
@@ -111,7 +111,7 @@ function SidebarHeader({ className, ...props }: React.ComponentProps<"div">) {
   return (
     <div
       data-slot="sidebar-header"
-      className={cn("flex h-10 min-h-10 shrink-0 items-center gap-1.5 border-b border-sidebar-border px-2 py-1.5", className)}
+      className={cn("flex min-h-view-header shrink-0 items-center gap-1 border-b border-sidebar-border px-2", className)}
       {...props}
     />
   )
@@ -253,7 +253,7 @@ function SidebarSubgroupLabel({ className, ...props }: React.ComponentProps<"div
   return (
     <div
       data-slot="sidebar-subgroup-label"
-      className={cn("flex min-h-4.5 items-center gap-2 pr-1.5 pl-6 type-label text-muted-foreground", className)}
+      className={cn("flex min-h-5 items-center gap-2 pr-1.5 pl-[2.125rem] type-label text-muted-foreground", className)}
       {...props}
     />
   )
@@ -312,6 +312,7 @@ function SidebarLayout({
   )
 
   const layoutRef = React.useRef<HTMLDivElement | null>(null)
+  const measuredGroupWidth = React.useRef<number | undefined>(undefined)
   const [containerWidth, setContainerWidth] = React.useState<number>(1024)
   const [narrowOverlayOpen, setNarrowOverlayOpen] = React.useState(false)
   const wasNarrowRef = React.useRef(false)
@@ -438,8 +439,16 @@ function SidebarLayout({
       defaultSize={resolvedDefault}
       minSize={resolvedMin}
       maxSize={resolvedMax}
-      onResize={(panelSize) => {
-        if (panelSize.inPixels > 0) onSizeChange?.(Math.round(panelSize.inPixels))
+      groupResizeBehavior="preserve-pixel-size"
+      onResize={(panelSize, _id, previousPanelSize) => {
+        const width = layoutRef.current?.clientWidth
+        const sameWidth = width === measuredGroupWidth.current
+        measuredGroupWidth.current = width
+        // The group can temporarily clamp its sidebar during a window resize.
+        // Remember changes made within a stable group, such as dragging its divider.
+        if (width && previousPanelSize && sameWidth && panelSize.inPixels > 0) {
+          onSizeChange?.(Math.round(panelSize.inPixels))
+        }
       }}
       className="flex min-h-0 flex-col overflow-hidden"
     >
@@ -481,29 +490,15 @@ function SidebarLayout({
         data-open={open ? "true" : "false"}
         className={cn("flex h-full min-h-0 w-full overflow-hidden", className)}
       >
-        {open ? (
-          <ResizablePanelGroup orientation="horizontal">
-            {side === "left" ? (
-              <>
-                {sidebarPanel}
-                <SidebarHandle aria-label={`Resize ${sidebarTitle}`} />
-                {mainPanel}
-              </>
-            ) : (
-              <>
-                {mainPanel}
-                <SidebarHandle aria-label={`Resize ${sidebarTitle}`} />
-                {sidebarPanel}
-              </>
-            )}
-          </ResizablePanelGroup>
-        ) : (
-          <>
-            {side === "left" && collapsedRail}
-            <div className="flex min-h-0 flex-1 flex-col overflow-hidden">{children}</div>
-            {side === "right" && collapsedRail}
-          </>
-        )}
+        {!open && side === "left" && collapsedRail}
+        <ResizablePanelGroup orientation="horizontal">
+          {open && side === "left" && sidebarPanel}
+          {open && side === "left" && <SidebarHandle aria-label={`Resize ${sidebarTitle}`} />}
+          {mainPanel}
+          {open && side === "right" && <SidebarHandle aria-label={`Resize ${sidebarTitle}`} />}
+          {open && side === "right" && sidebarPanel}
+        </ResizablePanelGroup>
+        {!open && side === "right" && collapsedRail}
       </div>
     </SidebarLayoutContext.Provider>
   )

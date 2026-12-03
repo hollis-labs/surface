@@ -155,8 +155,9 @@ function SettingControl({
   const isShortEnum = entry.type === "enum" && (entry.options?.length ?? 0) > 0 && (entry.options?.length ?? 0) <= 3
   return (
     <div
+      data-modified-setting={entry.set || undefined}
       className={`flex flex-col items-stretch justify-between gap-2.5 border-b border-border py-3 last:border-b-0 ${
-        entry.set ? "rounded-md border-l-2 border-l-primary bg-muted/40 px-3" : ""
+        entry.set ? "rounded-md border-l-2 border-l-primary bg-muted/40 px-3 [[data-modified-setting]+&]:mt-1" : ""
       } ${compact ? "" : "@2xl/settings:flex-row @2xl/settings:items-center"}`}
     >
       <div className="flex min-w-0 flex-1 flex-col gap-0.5">
@@ -568,6 +569,7 @@ function Settings({ win, desk }: ViewProps) {
   const [entries, setEntries] = useState<SettingEntry[]>(allSettings())
   const [error, setError] = useState("")
   const [lastApplied, setLastApplied] = useState("")
+  const [undo, setUndo] = useState<{ before: SettingEntry; after: unknown; set: boolean } | null>(null)
   const [search, setSearch] = useState("")
   const requestedSection = typeof win?.args?.section === "string" ? (win.args.section as SettingsSectionId) : undefined
   const [section, setSection] = useState<SettingsSectionId>(requestedSection ?? "appearance")
@@ -586,17 +588,36 @@ function Settings({ win, desk }: ViewProps) {
   useEffect(refresh, [refresh])
   useEvent("config.changed", refresh)
 
-  const change = (e: SettingEntry, value: unknown) => {
+  const write = (key: string, value: unknown, override: boolean) =>
+    override ? setSetting(key, value) : call("DELETE", `/api/settings/${encodeURIComponent(key)}`)
+  const apply = async (entry: SettingEntry, value: unknown, override: boolean) => {
     setError("")
-    setSetting(e.full_key, value)
-      .then(() => setLastApplied(`${e.title} set to ${String(value)} · applied just now`))
-      .catch((err: Error) => setError(`${e.title}: ${err.message}`))
-  }
-  const reset = (e: SettingEntry) =>
-    void call("DELETE", `/api/settings/${encodeURIComponent(e.full_key)}`).then(() => {
-      setLastApplied(`${e.title} reset to default`)
+    try {
+      await write(entry.full_key, value, override)
+      setUndo({ before: entry, after: value, set: override })
+      setLastApplied(override ? `${entry.title} updated` : `${entry.title} reset to default`)
       refresh()
-    })
+    } catch (err) {
+      setError(`${entry.title}: ${String(err)}`)
+    }
+  }
+  const change = (entry: SettingEntry, value: unknown) => void apply(entry, value, true)
+  const reset = (entry: SettingEntry) => void apply(entry, entry.default, false)
+  const undoAvailable =
+    undo &&
+    entries.some((e) => e.full_key === undo.before.full_key && e.set === undo.set && Object.is(e.value, undo.after))
+  const undoChange = async () => {
+    if (!undoAvailable) return
+    const { before } = undo
+    try {
+      await write(before.full_key, before.value, before.set)
+      setUndo(null)
+      setLastApplied(`${before.title} restored`)
+      refresh()
+    } catch (err) {
+      setError(`${before.title}: ${String(err)}`)
+    }
+  }
 
   const visibleEntries = useMemo(
     () =>
@@ -693,6 +714,7 @@ function Settings({ win, desk }: ViewProps) {
                   return (
                     <Item
                       key={s.id}
+                      as="button"
                       size="default"
                       selected={active}
                       className="cursor-pointer"
@@ -714,13 +736,14 @@ function Settings({ win, desk }: ViewProps) {
                 })}
                 <div className="my-1.5 border-t border-sidebar-border" />
                 <Item
+                  as="button"
                   size="default"
                   selected={section === "changed"}
                   className="cursor-pointer"
                   onClick={() => setSection("changed")}
                 >
                   <ItemMedia variant="icon">
-                    <Icon name="history" size={14} />
+                    <Icon name="rotate-ccw" size={14} />
                   </ItemMedia>
                   <ItemContent>
                     <ItemTitle>Changed from default</ItemTitle>
@@ -753,7 +776,7 @@ function Settings({ win, desk }: ViewProps) {
               </span>
             }
           >
-            <div className="relative flex w-56 items-center">
+            <div className="relative flex w-full min-w-0 items-center @2xl/settings:w-56">
               <Input
                 controlSize="xs"
                 placeholder="Search settings…"
@@ -774,9 +797,9 @@ function Settings({ win, desk }: ViewProps) {
             </div>
           </ViewHeader>
 
-          <div className="flex min-h-0 flex-1 overflow-hidden">
+          <div className="flex min-h-0 flex-1 flex-col overflow-y-auto @2xl/settings:flex-row @2xl/settings:overflow-hidden">
             {/* Active category pane (stays open beside Matches when searching, 09-settings d2) */}
-            <div className="min-h-0 min-w-0 flex-1 overflow-y-auto px-6 py-4">
+            <div className="min-w-0 shrink-0 px-3 py-4 @2xl/settings:min-h-0 @2xl/settings:flex-1 @2xl/settings:overflow-y-auto @2xl/settings:px-6">
               <div className="flex max-w-2xl flex-col gap-4">
                 <BuildEvidence />
                 {error && (
@@ -892,7 +915,7 @@ function Settings({ win, desk }: ViewProps) {
             {q && (
               <aside
                 aria-label="Search matches"
-                className="flex w-88 shrink-0 flex-col border-l border-border bg-background"
+                className="order-first flex min-w-0 shrink-0 flex-col border-b border-border bg-background @2xl/settings:order-last @2xl/settings:w-80 @2xl/settings:border-b-0 @2xl/settings:border-l"
               >
                 <div className="flex shrink-0 items-center justify-between gap-2 px-4 pt-3 pb-2">
                   <span className="type-label text-muted-foreground tabular-nums">
@@ -924,7 +947,16 @@ function Settings({ win, desk }: ViewProps) {
             <FootLineCounts>
               <span>Changes apply at once</span>
             </FootLineCounts>
-            {lastApplied && <span className="truncate type-label text-muted-foreground">{lastApplied}</span>}
+            {lastApplied && (
+              <span role="status" className="truncate type-label text-muted-foreground">
+                {lastApplied}
+              </span>
+            )}
+            {undoAvailable && (
+              <Button variant="link" size="xs" onClick={() => void undoChange()}>
+                Undo
+              </Button>
+            )}
           </FootLine>
         </div>
       </SidebarLayout>
@@ -948,92 +980,95 @@ function Layouts({ desk }: ViewProps) {
       .catch((err: Error) => setError(err.message))
   }
   return (
-    <div className="flex flex-col gap-3 p-4">
-      <p className="text-muted-foreground">
-        A layout is an arrangement you can come back to: which windows are open, how they sit, and the setup that goes
-        with them (your mode, the agent's standing instructions, the reflexes that are on).
-      </p>
-      <form
-        className="flex items-center gap-2"
-        onSubmit={(e) => {
-          e.preventDefault()
-          if (name.trim()) save(name.trim())
-        }}
-      >
-        <Input
-          controlSize="xs"
-          className="flex-1"
-          placeholder="Save the desk as it is now, as…"
-          value={name}
-          onChange={(e) => setName(e.target.value)}
-        />
-        <Button type="submit" disabled={!name.trim()}>
-          Save
-        </Button>
-      </form>
-      {error && <p className="text-destructive">{error}</p>}
-      {layouts.length === 0 && <p className="text-muted-foreground type-chrome">No saved layouts yet.</p>}
-      {layouts.map((l) => (
-        <div
-          key={l.name}
-          className="flex flex-col gap-2 rounded-lg border bg-card p-3 data-[on=true]:border-ring"
-          data-on={l.name === active}
+    <div className="flex h-full min-h-0 flex-col">
+      <ViewHeader compact title="Layouts" summary={layouts.length + " saved"} />
+      <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto p-4">
+        <p className="text-muted-foreground">
+          A layout is an arrangement you can come back to: which windows are open, how they sit, and the setup that goes
+          with them (your mode, the agent's standing instructions, the reflexes that are on).
+        </p>
+        <form
+          className="flex items-center gap-2"
+          onSubmit={(e) => {
+            e.preventDefault()
+            if (name.trim()) save(name.trim())
+          }}
         >
-          <div className="flex items-center gap-2">
-            <Icon name="layout-dashboard" size={15} />
-            <strong>{l.name}</strong>
-            {l.name === active && (
-              <Badge size="xs" variant="secondary">
-                in use
-              </Badge>
+          <Input
+            controlSize="xs"
+            className="flex-1"
+            placeholder="Save the desk as it is now, as…"
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+          />
+          <Button type="submit" disabled={!name.trim()}>
+            Save
+          </Button>
+        </form>
+        {error && <p className="text-destructive">{error}</p>}
+        {layouts.length === 0 && <p className="text-muted-foreground type-chrome">No saved layouts yet.</p>}
+        {layouts.map((l) => (
+          <div
+            key={l.name}
+            className="flex flex-col gap-2 rounded-lg border bg-card p-3 data-[on=true]:border-ring"
+            data-on={l.name === active}
+          >
+            <div className="flex flex-wrap items-center gap-2">
+              <Icon name="layout-dashboard" size={15} />
+              <strong>{l.name}</strong>
+              {l.name === active && (
+                <Badge size="xs" variant="secondary">
+                  in use
+                </Badge>
+              )}
+              <span className="flex-1" />
+              <Button variant="outline" size="sm" onClick={() => void loadLayout(l.name)}>
+                Arrange
+              </Button>
+              <Button
+                variant="outline"
+                size="sm"
+                title="Replace it with the desk as it is now"
+                onClick={() => save(l.name)}
+              >
+                Update
+              </Button>
+              <Button
+                variant="destructive"
+                size="sm"
+                onClick={() => {
+                  void desk
+                    .confirm({
+                      title: `Delete layout “${l.name}”?`,
+                      message: "This saved arrangement will be removed.",
+                      confirmLabel: "Delete",
+                      danger: true,
+                    })
+                    .then((yes) => {
+                      if (yes) void deleteLayout(l.name).then(refresh)
+                    })
+                }}
+              >
+                Delete
+              </Button>
+            </div>
+            {l.about && <p className="text-muted-foreground">{l.about}</p>}
+            <p className="text-muted-foreground type-chrome">
+              {l.mode} · {l.windows.map((w) => w.title || w.view).join(", ") || "no windows"}
+            </p>
+            {l.setup && Object.keys(l.setup).length > 0 && (
+              <dl className="grid gap-1 type-chrome [&_dd]:text-muted-foreground [&_div]:flex [&_div]:gap-2 [&_dt]:w-24 [&_dt]:shrink-0 [&_dt]:text-muted-foreground">
+                {Object.entries(l.setup).map(([k, v]) => (
+                  <div key={k}>
+                    <dt>{k}</dt>
+                    <dd>{typeof v === "string" ? v : JSON.stringify(v)}</dd>
+                  </div>
+                ))}
+              </dl>
             )}
-            <span className="flex-1" />
-            <Button variant="outline" size="sm" onClick={() => void loadLayout(l.name)}>
-              Arrange
-            </Button>
-            <Button
-              variant="outline"
-              size="sm"
-              title="Replace it with the desk as it is now"
-              onClick={() => save(l.name)}
-            >
-              Update
-            </Button>
-            <Button
-              variant="destructive"
-              size="sm"
-              onClick={() => {
-                void desk
-                  .confirm({
-                    title: `Delete layout “${l.name}”?`,
-                    message: "This saved arrangement will be removed.",
-                    confirmLabel: "Delete",
-                    danger: true,
-                  })
-                  .then((yes) => {
-                    if (yes) void deleteLayout(l.name).then(refresh)
-                  })
-              }}
-            >
-              Delete
-            </Button>
           </div>
-          {l.about && <p className="text-muted-foreground">{l.about}</p>}
-          <p className="text-muted-foreground type-chrome">
-            {l.mode} · {l.windows.map((w) => w.title || w.view).join(", ") || "no windows"}
-          </p>
-          {l.setup && Object.keys(l.setup).length > 0 && (
-            <dl className="grid gap-1 type-chrome [&_dd]:text-muted-foreground [&_div]:flex [&_div]:gap-2 [&_dt]:w-24 [&_dt]:shrink-0 [&_dt]:text-muted-foreground">
-              {Object.entries(l.setup).map(([k, v]) => (
-                <div key={k}>
-                  <dt>{k}</dt>
-                  <dd>{typeof v === "string" ? v : JSON.stringify(v)}</dd>
-                </div>
-              ))}
-            </dl>
-          )}
-        </div>
-      ))}
+        ))}
+      </div>
     </div>
   )
 }
@@ -1053,74 +1088,71 @@ function Marks(_: ViewProps) {
   const savedTotal = pinned.length + bookmarks.length
 
   return (
-    <div className="flex flex-col gap-3 p-4 type-chrome">
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border pb-2.5">
-        <div className="inline-flex items-center rounded-sm border border-border/80 bg-muted/40 p-0.5">
-          <Button
-            type="button"
-            variant={tab === "marks" ? "secondary" : "ghost"}
-            size="xs"
-            onClick={() => setTab("marks")}
+    <div className="flex h-full min-h-0 flex-col">
+      <ViewHeader
+        compact
+        title="Marks"
+        controlsAlign="start"
+        viewSwitch={
+          <ToggleGroup
+            size="sm"
+            spacing={0}
+            aria-label="Marks view"
+            value={[tab]}
+            onValueChange={([value]) => {
+              if (value === "marks" || value === "saved") setTab(value)
+            }}
           >
-            <Icon name="message-square-quote" size={12} />
-            Marks ({openMarks.length})
-          </Button>
-          <Button
-            type="button"
-            variant={tab === "saved" ? "secondary" : "ghost"}
-            size="xs"
-            onClick={() => setTab("saved")}
-          >
-            <Icon name="bookmark" size={12} />
-            Pinned & Bookmarks ({savedTotal})
-          </Button>
-        </div>
-
+            <ToggleGroupItem value="marks">Marks ({openMarks.length})</ToggleGroupItem>
+            <ToggleGroupItem value="saved">Pinned &amp; Bookmarks ({savedTotal})</ToggleGroupItem>
+          </ToggleGroup>
+        }
+      >
         {tab === "marks" && doneMarks.length > 0 && (
           <Button
-            type="button"
+            aria-pressed={showDone}
             variant={showDone ? "secondary" : "ghost"}
             size="xs"
-            onClick={() => setShowDone((v) => !v)}
+            onClick={() => setShowDone(!showDone)}
           >
-            <Icon name={showDone ? "eye-off" : "eye"} size={11} />
-            Show done ({doneMarks.length})
+            <Icon name={showDone ? "eye-off" : "eye"} size={12} /> Show done ({doneMarks.length})
           </Button>
         )}
+      </ViewHeader>
+      <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto p-4 type-body">
+        {tab === "marks" ? (
+          <>
+            <p className="text-muted-foreground">
+              Marks are notes pinned to a part of something, by you or the agent. Click a reference chip to inspect or
+              open the object.
+            </p>
+            {visibleMarks.length === 0 && <p className="text-muted-foreground type-chrome">No open marks.</p>}
+            {visibleMarks.map((m) => (
+              <MarkCard key={m.id} mark={m} />
+            ))}
+          </>
+        ) : (
+          <div className="flex flex-col gap-4">
+            <p className="text-muted-foreground">
+              Objects you have pinned or bookmarked from any module or reference card across the desk.
+            </p>
+            <SavedObjectsSection
+              title="Pinned Objects"
+              icon="pin"
+              emptyText="No pinned objects yet. Use Pin in any object action menu (⋯) to keep items here."
+              items={pinned}
+              onRemove={(item) => toggleObjectPin({ kind: item.kind, id: item.id, title: item.title })}
+            />
+            <SavedObjectsSection
+              title="Bookmarks"
+              icon="bookmark"
+              emptyText="No bookmarked objects yet. Use Bookmark in any object action menu (⋯) to save items for later."
+              items={bookmarks}
+              onRemove={(item) => toggleObjectBookmark({ kind: item.kind, id: item.id, title: item.title })}
+            />
+          </div>
+        )}
       </div>
-
-      {tab === "marks" ? (
-        <>
-          <p className="text-muted-foreground">
-            Marks are notes pinned to a part of something, by you or the agent. Click a reference chip to inspect or
-            open the object.
-          </p>
-          {visibleMarks.length === 0 && <p className="text-muted-foreground type-chrome">No open marks.</p>}
-          {visibleMarks.map((m) => (
-            <MarkCard key={m.id} mark={m} />
-          ))}
-        </>
-      ) : (
-        <div className="flex flex-col gap-4">
-          <p className="text-muted-foreground">
-            Objects you have pinned or bookmarked from any module or reference card across the desk.
-          </p>
-          <SavedObjectsSection
-            title="Pinned Objects"
-            icon="pin"
-            emptyText="No pinned objects yet. Use Pin in any object action menu (⋯) to keep items here."
-            items={pinned}
-            onRemove={(item) => toggleObjectPin({ kind: item.kind, id: item.id, title: item.title })}
-          />
-          <SavedObjectsSection
-            title="Bookmarks"
-            icon="bookmark"
-            emptyText="No bookmarked objects yet. Use Bookmark in any object action menu (⋯) to save items for later."
-            items={bookmarks}
-            onRemove={(item) => toggleObjectBookmark({ kind: item.kind, id: item.id, title: item.title })}
-          />
-        </div>
-      )}
     </div>
   )
 }

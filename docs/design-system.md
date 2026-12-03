@@ -2,9 +2,35 @@
 
 This is the canonical implementation standard for all Surface core views and Manifold modules. It resolves drift across earlier design-pilot mocks by standardizing every view on one baseline (**`01-agent-chat`** for ground, borders, radii, headers, sidebars, footers, overlays, and density) and enforcing reuse through shared registry primitives (`@/components/ui/*`).
 
-**Core rule:** Never polish views one-by-one with local styles or custom chrome. If a shared look, spacing, or interaction is missing, add or fix the primitive in `hollis-labs/surface/registry/ui/` (or `registry/theme/surface.css`), sync the registry, and let every view inherit it automatically.
+**Component selection.** Start in the component gallery and registry. Reuse an existing component or compose existing components using their supported variants and slots. If a new UI component appears necessary, pause that part of the work before implementation. Show the user the gap in the actual screen, which existing components you considered, and what you propose to add and where it would live. Wait for the user to confirm the plan. Fix shared styling in the owning registry component or theme.
+
+**Accepted baselines.** Chrispian accepted Agent Chat at Basalisk r10, Operations Board at r13, and Files and Requests at r15 on December 3, 2026. The shared shell has a 32px bar and a 4px gap below it. The Board chooses lanes from available pane width, including the space left after opening details. Its narrow header groups title and create, then summary, then controls. Full workstream and activity views use the large window-scoped dialog. Use these running views as implementation references.
+
+**Choosing a reference.** For a module with a pilot example, start with its finished live example and polish notes. Use the corresponding template to identify regions, states and interactions. For a module without a mock, start with the closest accepted running view and its template. Record a module’s acceptance alongside its reference, preview version and intentional differences as the rollout proceeds. Review shared primitive polish and Cite templates after the module pass. Consult the versioned design kit for examples and template specifications.
+
+**Implementing the kit on Basalisk.** The v3 registry inventory describes its cited main-branch revision. In the rollout checkout, use the shared Sidebar for navigation and peeks, and InlineEdit for editable values where its save and cancel behavior fits the view. Preserve explicit Save, Revert and version history for versioned editors. Boards can ship on the existing Card and CardWell; shared edge, color and Cite-template refinements belong to the polish pass. The Report template awaits a real reporting screen.
+
+Open Agent Chat or Operations from the app menu to review the current implementation. Record the acceptance revision separately from the current deployment and the date of each comparison capture. The r16 module review records populated examples.
+
+**Preserving a list while inspecting an item.** Keep the desktop list in the same `SidebarLayout` as its selection changes. Toggle the preview through the layout’s `open` prop. Moving the list between separate render branches recreates its scroll container and can return a long folder to the top. Files exercises this with a selection deep in a folder.
+
+**Desk tabs.** Use the module label in the top bar and mobile window switcher. Show folder names, subjects and other changing context inside the view. Status indicators may accompany the stable label.
+
+**Inbox actions.** Keep the selected item's actions at the bottom of its pane and let the content above scroll. Requests uses the existing card footer and its pane target. Mail uses the shared footer below the message body. Check with a long item at both desktop and phone widths.
+
+**Grouping header controls.** For a compact header like Requests, use `ViewHeader` with `controlsAlign="start"` to keep the view switch and Filters button beside the count. Start inbox filters collapsed. Expose the expanded state on the button and preserve active filters when the controls close. Place window-level actions in the trailing group.
 
 ---
+
+## When a port looks scaled differently
+
+Compare the reference and the running module in the same browser at the same **per-site zoom**, pane width, theme, saved sidebar width and content state. Read the computed root font size on both pages. Chrome remembers zoom per origin. At higher page zoom the layout has fewer CSS pixels available, so lines wrap sooner and a pane can cross a container breakpoint.
+
+Decide what each dimension follows before choosing its unit. Use the shared type roles for text, relative spacing for breathing room around text, and the theme’s named frame sizes for aligned chrome. Let content grow or fold when it needs space. Use pane-width queries for a layout that changes with available room. Apply a reading measure to paragraphs and lists together. Give tables and code their own overflow behavior.
+
+In Agent Chat the 32px desk bar and 40px pane header coincided with 2rem and 2.5rem at a 16px default. At a 20px default those expressions produced 40px and 50px, while the pilot retained its original frame sizes. The session title also inherited the metadata role. The shared theme now owns the frame sizes and Chat gives the session title the body role. The owner confirmed the match at equal zoom and a 16px default.
+
+When a mismatch recurs, toggle populated captures at the same origin-independent settings, then change one input to reveal which sizing rule diverges. Locate the component that owns that relationship and carry its behavior into the registry. Verify the port in the actual module with real content including missing fields, long output and saved pane sizes.
 
 ## 1. Surfaces, Borders & Color Discipline
 
@@ -109,7 +135,7 @@ Every module view MUST assemble its chrome exclusively from these shared primiti
 - Card actions use `variant="outline"`; only the selected card's primary action takes the filled primary button (G14).
 
 ### E. Floating Overlays & Cite Drawers (`OverlayRegion`, `OverlayPanel`, `Cite`)
-- Wrap **only the scrollable body** (e.g., `<Thread>` in Chat, never the bottom dock or composer) in `<OverlayRegion>` so a floating panel is physically contained inside the body area and can **never** overlap a bottom dock or input box at any viewport width.
+- Wrap **only the scrollable body** (e.g., `<Thread>` in Chat, never the bottom dock or composer) in `<OverlayRegion>` so the narrow sheet stays above the composer. At wide conversation widths the shared layout reserves a side lane across stream and dock, allowing Activity to use the full pane height.
 - On wide panes (`>= 880px`), reserve right padding on the scrollable body so a crisp `24px` reading gutter separates prose from the floating panel (G15). On narrow mobile (`< 480px`), `OverlayPanelContent` anchors flush as a bottom sheet (`bottom: 0`, `maxHeight: 76%`, single crisp `border-border-raised` edge with no focus-glow double border) while the stream reserves bottom clearance so content stays visible above it.
 - **Cite drawers & previews:** Use `fullHeight` on the Cite drawer with fixed header row heights and `<Skeleton>` placeholders for header, metadata, tabs, and body (0px outer and internal layout shift between loading and loaded). Cache Cite previews and records in memory with a **10-minute TTL** and include a quiet Refresh icon button to force a fresh read.
 
@@ -139,23 +165,14 @@ Before marking a module migration complete, confirm every item:
    node <surface>/examples/run.mjs typecheck --collection-dir <manifold-modules>
    go test ./modules/<id>/...
    ```
-5. **2-Agent Adversarial Visual-Diff Gate (Section 5 below):** Complete with unanimous **PASS** BEFORE deploying to a preview instance or asking for human review.
+5. Compare the populated port with its finished pilot, or with an approved module of the same kind. Include one interaction that distinguishes the real module from its static example.
 
----
+## Reviewing a port
 
-## 5. Populated Side-by-Side Visual-Diff & 2-Agent Review Gate (Mandatory)
+Use the same pane dimensions, root font size, zoom and palette for both captures. Compare the relationships that survive content changes: the header and first row, label to metadata, sidebar to body, selection to preview, and action bar to scrolling content. Open the narrow view inside the actual desk. Check the path back to the list and that long content leaves the primary action reachable.
 
-Never verify a view on an empty state, error screen (`503 Service Unavailable`), or unpopulated fixture, and **never let the builder self-approve its own work**.
+Start with real records in a disposable app when available. A fixture can cover an external service or a state that is hard to reproduce. Identify that fixture in the evidence and record which live paths you verified. An empty view is useful evidence for its empty state. A populated screen and its actions need their own pass.
 
-1. **Build an Element Coverage Matrix first:** Parse every element and state in the target pilot example's `out/index.html` + `shots/*.png` + approved overrides into an explicit checklist (**Implement now** vs **File Torque backlog task**). No silent omissions.
-2. **Builder implements & captures populated states:**
-   - Rebuild the local demo binary (`node examples/run.mjs build --collection-dir <manifold-modules>`) after every `surface` or module edit.
-   - Seed real fixtures or intercept `/api/m/<id>/...` routes in headless Chromium with a **realistic, fully populated dataset matching the reference mock** (agency/division/cell grouping, multi-line exceptions, expanded sub-trees, markdown code wells, answered receipts, active overlays with expanded failures, queued items, and loading/loaded Cite states).
-   - Capture **`1280×800` Dark**, **`1280×800` Light**, **`390×844` Dark**, and key interactive states (e.g. loading skeleton vs loaded drawer, active tab after clicking inside the window) alongside raw DOM geometry assertions (header heights, gutters, 0px layout shift, 0 page errors).
-3. **Independent Adversarial Reviewer audits (read-only, fresh context):**
-   - Spin up a separate read-only Reviewer agent that did **not** build the code. Give it ONLY the reference mock PNGs/HTML, the user's approved overrides, and the captured screenshots + raw DOM metrics (never the builder's rationale).
-   - Reviewer checks every pixel layer-by-layer (outer shell, header/sidebar alignment, roster contrast & grouping, stream & gutter, overlays & mobile bottom sheet, light mode inversion, Cite zero-shift skeleton) and issues a strict **`PASS`** or **`FAIL`** with an itemized defect list.
-4. **Fix at the system layer & loop until unanimous `PASS`:**
-   - Whenever a gap stems from a shared primitive or theme token (`AppFrame`, `WindowManager`, `ViewHeader`, `Sidebar`, `Timeline`, `Markdown`, `Card`, `OverlayPanel`, `CiteCard`, `PromptInput`), fix it in `hollis-labs/surface/registry/`, sync/verify (`ui.mjs build && sync && verify`), rebuild, re-capture, and re-submit to the Reviewer.
-   - Repeat until **both the Independent Reviewer and the Coordinator agree `PASS`** across every checklist area.
-5. **Deploy only after unanimous `PASS`:** Only once static checks, populated captures, and the 2-agent review gate are all green should the build be cross-compiled and deployed for human review.
+Before replacing navigation, list the sections and data summaries the running module exposes. Open each section through the port’s visible controls at desktop and phone widths. The Usage pilot covered the overview; the running module also has Trends, Intelligence and Sources. Its ranked capacity and upcoming resets carry information beyond the individual account cards.
+
+A second reviewer can investigate a discrepancy or compare independent captures. Chrispian confirms which deployed views become design baselines. Record the module, preview version, reference and any deliberate differences, so a later port can use the accepted running implementation.

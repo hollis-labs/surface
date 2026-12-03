@@ -15,6 +15,10 @@ export interface ViewHeaderProps extends ViewToolbarProps {
   viewSwitch?: ReactNode
   /** Single-line header order (G2): leading · title · summary · viewSwitch · actions. */
   compact?: boolean
+  /** Keep the primary action beside the title and give an operational summary a full row on narrow panes. */
+  narrowSummaryRow?: boolean
+  /** Place compact view switches and filters beside the summary, leaving trailing actions at the far edge. */
+  controlsAlign?: "start" | "end"
   className?: string
 }
 export function ViewHeader({
@@ -26,12 +30,39 @@ export function ViewHeader({
   summary,
   viewSwitch,
   compact = false,
+  narrowSummaryRow = false,
+  controlsAlign = "end",
   primaryAction,
   actions,
   trailing,
   children,
   className,
 }: ViewHeaderProps) {
+  if (compact && narrowSummaryRow) {
+    return (
+      <header data-slot="view-header" data-compact="true" className={cn("@container/view-header flex min-h-(--size-view-header) shrink-0 flex-col justify-center border-b border-border", className)}>
+        <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1.5 px-3 py-2 @2xl/view-header:flex-nowrap @2xl/view-header:px-2 @2xl/view-header:py-0">
+          <div className="order-1 flex min-w-0 flex-1 items-center gap-2 @2xl/view-header:flex-initial">
+            {leading}
+            {icon}
+            {breadcrumbs ?? <h2 className="min-w-0 truncate type-title">{title}</h2>}
+          </div>
+          {summary && <div className="order-3 min-w-0 basis-full type-label text-muted-foreground @2xl/view-header:order-2 @2xl/view-header:flex-1 @2xl/view-header:truncate">{summary}</div>}
+          {viewSwitch && <div className="order-4 flex shrink-0 @2xl/view-header:order-3">{viewSwitch}</div>}
+          {(children || Boolean(actions?.length)) && (
+            <div className="order-5 ml-auto @2xl/view-header:order-4">
+              <ViewToolbar inline actions={actions}>{children}</ViewToolbar>
+            </div>
+          )}
+          {primaryAction && <div className="order-2 ml-auto @2xl/view-header:order-5 @2xl/view-header:ml-0"><ViewToolbar inline primaryAction={primaryAction} /></div>}
+          {trailing && <div className="order-6 flex shrink-0 items-center gap-2">
+            <span aria-hidden="true" className="hidden h-4 w-px bg-border @2xl/view-header:block" />
+            {trailing}
+          </div>}
+        </div>
+      </header>
+    )
+  }
   if (compact) {
     const hasMidTools = Boolean(viewSwitch || primaryAction || actions?.length || children)
     return (
@@ -39,13 +70,14 @@ export function ViewHeader({
         data-slot="view-header"
         data-compact="true"
         className={cn(
-          "@container/view-header flex min-h-10 min-w-0 shrink-0 flex-wrap items-center gap-x-2.5 gap-y-1.5 border-b border-border px-3 py-1.5",
+          "@container/view-header flex min-h-view-header min-w-0 shrink-0 flex-wrap items-center gap-x-2.5 gap-y-1.5 border-b border-border px-2 py-0",
           className,
         )}
       >
         <div
           className={cn(
             "order-1 flex min-w-0 flex-1 items-center gap-x-2 overflow-hidden",
+            controlsAlign === "start" && "@2xl/view-header:flex-initial",
             breadcrumbs ? "min-w-36" : "",
           )}
         >
@@ -59,6 +91,7 @@ export function ViewHeader({
                 className={cn(
                   "min-w-0 truncate type-title text-foreground",
                   summary ? "max-w-[55%] shrink-0" : "",
+                  controlsAlign === "start" && "@2xl/view-header:max-w-none",
                 )}
               >
                 {title}
@@ -68,7 +101,7 @@ export function ViewHeader({
           {summary && <span className="min-w-0 flex-1 truncate type-label text-muted-foreground">{summary}</span>}
         </div>
         {hasMidTools && (
-          <div className="order-3 flex w-full max-w-full min-w-0 flex-wrap items-center gap-2 @2xl/view-header:order-2 @2xl/view-header:ml-auto @2xl/view-header:w-auto">
+          <div className={cn("order-3 flex w-full max-w-full min-w-0 flex-wrap items-center gap-2 @2xl/view-header:order-2 @2xl/view-header:w-auto", controlsAlign === "end" && "@2xl/view-header:ml-auto")}>
             {viewSwitch && <div className="flex shrink-0 items-center">{viewSwitch}</div>}
             {(primaryAction || actions?.length || children) && (
               <ViewToolbar inline primaryAction={primaryAction} actions={actions}>
@@ -81,7 +114,7 @@ export function ViewHeader({
           <div
             className={cn(
               "order-2 flex shrink-0 items-center gap-1 @2xl/view-header:order-3",
-              !hasMidTools && "@2xl/view-header:ml-auto",
+              (!hasMidTools || controlsAlign === "start") && "@2xl/view-header:ml-auto",
             )}
           >
             {hasMidTools && (

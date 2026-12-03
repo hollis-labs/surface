@@ -1,5 +1,4 @@
 import * as React from "react"
-import { CheckIcon, CopyIcon } from "lucide-react"
 import ReactMarkdown, { type Components, type Options } from "react-markdown"
 import rehypeHighlight, { type Options as HighlightOptions } from "rehype-highlight"
 import remarkGfm from "remark-gfm"
@@ -19,7 +18,7 @@ import typescript from "highlight.js/lib/languages/typescript"
 import xml from "highlight.js/lib/languages/xml"
 import yaml from "highlight.js/lib/languages/yaml"
 import { cn } from "cn"
-import { Button } from "@/components/ui/button"
+import { CodeOutput } from "@/components/ui/code-output"
 import "./markdown.css"
 
 /**
@@ -83,46 +82,8 @@ const highlight: HighlightOptions = {
 const defaultRemark: PluggableList = [remarkGfm]
 const defaultRehype: PluggableList = [[rehypeHighlight, highlight]]
 
-function CopyButton({ text }: { text: () => string }) {
-  const [done, setDone] = React.useState(false)
-  React.useEffect(() => {
-    if (!done) return
-    const t = window.setTimeout(() => setDone(false), 1400)
-    return () => window.clearTimeout(t)
-  }, [done])
-  return (
-    <Button
-      type="button"
-      variant="ghost"
-      size="icon-xs"
-      aria-label={done ? "Copied" : "Copy the code"}
-      title={done ? "Copied" : "Copy"}
-      onClick={() => {
-        void navigator.clipboard?.writeText(text()).then(() => setDone(true), () => {})
-      }}
-    >
-      {done ? <CheckIcon /> : <CopyIcon />}
-    </Button>
-  )
-}
-
-function CodeBlock({ node: _node, className, ...p }: React.ComponentProps<"pre"> & { node?: unknown }) {
-  const ref = React.useRef<HTMLPreElement>(null)
-  return (
-    <div data-slot="markdown-code" className="group/code relative my-2 overflow-hidden rounded-md bg-well first:mt-0 last:mb-0">
-      <div className="absolute top-1.5 right-1.5 opacity-0 transition-opacity group-focus-within/code:opacity-100 group-hover/code:opacity-100">
-        <CopyButton text={() => ref.current?.textContent ?? ""} />
-      </div>
-      <pre
-        ref={ref}
-        className={cn(
-          "overflow-x-auto px-2.5 py-2 type-chrome type-identifier leading-5 text-foreground",
-          className,
-        )}
-        {...p}
-      />
-    </div>
-  )
+function CodeBlock({ node: _node, ...props }: React.ComponentProps<"pre"> & { node?: unknown }) {
+  return <div data-slot="markdown-code" className="my-2 first:mt-0 last:mb-0"><CodeOutput {...props} /></div>
 }
 
 /* Sizes: the default (chat, cards) and, inside data-size="document", a page of text. */

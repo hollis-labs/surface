@@ -70,7 +70,7 @@ export function Specimen({
   return (
     <div
       data-gallery-specimen={id}
-      className={`flex min-w-0 flex-col gap-2 rounded-lg border border-border bg-background p-3 ${wide ? "@2xl:col-span-2" : ""}`}
+      className={`flex min-w-0 flex-col gap-2 p-3 ${id.startsWith("cards/") ? "" : "rounded-lg border border-border bg-background"} ${wide ? "@2xl:col-span-2" : ""}`}
     >
       <span className="type-label text-muted-foreground">{label}</span>
       <div className="flex min-w-0 flex-wrap items-center gap-2">{children}</div>

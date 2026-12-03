@@ -1,4 +1,5 @@
 import * as React from "react"
+import { createPortal } from "react-dom"
 import { cn } from "cn"
 import { Badge } from "@/components/ui/badge"
 
@@ -30,6 +31,9 @@ const CARD_WELL_TONE_TEXT: Record<Exclude<CardTone, "neutral">, string> = {
   destructive: "text-destructive",
 }
 
+/** A decision pane can dock its card's action row outside the scrolling content. */
+const CardFooterTarget = React.createContext<HTMLElement | "sticky" | null>(null)
+
 function Card({
   className,
   size = "default",
@@ -46,6 +50,7 @@ function Card({
   /** Enables hover border lift (--border-raised) and selected fill (--accent) for clickable cards. */
   interactive?: boolean
 }) {
+  const footerTarget = React.useContext(CardFooterTarget)
   return (
     <div
       data-slot="card"
@@ -55,6 +60,7 @@ function Card({
       data-interactive={interactive ? "true" : undefined}
       className={cn(
         "group/card relative flex shrink-0 flex-col gap-(--card-spacing) overflow-hidden rounded-lg border border-border bg-card py-(--card-spacing) type-body text-card-foreground [--card-spacing:--spacing(3.5)] has-data-[slot=card-footer]:pb-0 has-[>img:first-child]:pt-0 data-[size=sm]:[--card-spacing:--spacing(2.5)] data-[size=sm]:has-data-[slot=card-footer]:pb-0 data-[interactive=true]:transition-colors data-[interactive=true]:hover:border-border-raised data-[selected=true]:border-primary *:[img:first-child]:rounded-t-lg *:[img:last-child]:rounded-b-lg",
+        footerTarget === "sticky" && "overflow-clip",
         tone && tone !== "neutral" && "before:pointer-events-none before:absolute before:inset-y-2 before:left-0 before:w-0.5 before:rounded-full",
         tone && CARD_TONE_EDGE[tone],
         className
@@ -310,20 +316,25 @@ function CardContent({ className, ...props }: React.ComponentProps<"div">) {
 }
 
 function CardFooter({ className, ...props }: React.ComponentProps<"div">) {
-  return (
+  const target = React.useContext(CardFooterTarget)
+  const footer = (
     <div
       data-slot="card-footer"
       className={cn(
         "mt-auto flex items-center rounded-b-lg border-t p-(--card-spacing)",
+        target === "sticky" && "sticky bottom-0 z-10 bg-card",
+        target && target !== "sticky" && "w-full rounded-none bg-card [--card-spacing:--spacing(3.5)]",
         className
       )}
       {...props}
     />
   )
+  return target && target !== "sticky" ? createPortal(footer, target) : footer
 }
 
 export {
   Card,
+  CardFooterTarget,
   CardHeader,
   CardFooter,
   CardTitle,

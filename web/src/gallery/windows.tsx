@@ -238,6 +238,7 @@ export function Windows() {
                   <div className="relative flex size-full min-h-0 flex-col bg-background">
                     <ViewHeader
                       compact
+                      narrowSummaryRow
                       title="Files"
                       summary="14 items"
                       primaryAction={{

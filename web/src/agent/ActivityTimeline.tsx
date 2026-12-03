@@ -10,9 +10,11 @@
 
 import { type ChatItem, useChat } from "@hollis-labs/surface-chat"
 import { useMemo, useState } from "react"
-import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
+import { CodeOutput } from "@/components/ui/code-output"
 import { Input } from "@/components/ui/input"
+import { Timeline, TimelineGroup, TimelineItem } from "@/components/ui/timeline"
+import { ViewHeader } from "@/components/ui/view-header"
 import { viewById } from "../desk/store"
 import { Icon, type ViewProps } from "../sdk"
 import { agentSession } from "./AgentPanel"
@@ -202,46 +204,12 @@ const SAMPLE_ENTRIES: TimelineEntry[] = [
   },
 ]
 
-function categoryStyle(cat: ActivityCategory, status: TimelineEntry["status"]) {
-  if (status === "error") {
-    return {
-      dot: "border-destructive/50 bg-destructive/15 text-destructive",
-      badge: "border-destructive/30 bg-destructive/15 text-destructive",
-      icon: "triangle-exclamation-point",
-    }
-  }
-  switch (cat) {
-    case "read":
-      return {
-        dot: "border-chart-2/50 bg-chart-2/15 text-chart-2",
-        badge: "border-chart-2/30 bg-chart-2/10 text-chart-2",
-        icon: "search",
-      }
-    case "write":
-      return {
-        dot: "border-primary/50 bg-primary/15 text-primary",
-        badge: "border-primary/30 bg-primary/15 text-primary",
-        icon: "terminal",
-      }
-    case "card":
-      return {
-        dot: "border-chart-3/50 bg-chart-3/15 text-chart-3",
-        badge: "border-chart-3/30 bg-chart-3/15 text-chart-3",
-        icon: "gallery-vertical-end",
-      }
-    case "desk":
-      return {
-        dot: "border-success/50 bg-success/15 text-success",
-        badge: "border-success/30 bg-success/15 text-success",
-        icon: "layout-dashboard",
-      }
-    default:
-      return {
-        dot: "border-border bg-secondary text-foreground",
-        badge: "border-border bg-secondary text-muted-foreground",
-        icon: "cpu",
-      }
-  }
+const categoryIcon: Record<ActivityCategory, string> = {
+  read: "search",
+  write: "terminal",
+  card: "gallery-vertical-end",
+  desk: "layout-dashboard",
+  system: "cpu",
 }
 
 export function ActivityTimelineWindow({ win, desk }: ViewProps) {
@@ -252,7 +220,6 @@ export function ActivityTimelineWindow({ win, desk }: ViewProps) {
 
   const [filter, setFilter] = useState<"all" | ActivityCategory | "error">("all")
   const [query, setQuery] = useState("")
-  const [expanded, setExpanded] = useState<Record<string, boolean>>(() => (focusGroup ? { [focusGroup]: true } : {}))
   const [showSample, setShowSample] = useState(false)
 
   const liveEntries = useMemo<TimelineEntry[]>(() => {
@@ -311,29 +278,20 @@ export function ActivityTimelineWindow({ win, desk }: ViewProps) {
     }
   }, [entries])
 
-  const toggle = (id: string) => setExpanded((prev) => ({ ...prev, [id]: !prev[id] }))
-
   return (
-    <div className="flex h-full min-h-0 flex-col bg-background text-xs text-foreground">
-      {/* Compact Module Header */}
-      <header className="flex flex-wrap items-center gap-1.5 border-b border-border bg-card/60 px-2.5 py-1.5">
-        <div className="flex items-center gap-1.5">
-          <Icon name="activity" size={14} className="text-primary" />
-          <span className="font-mono font-semibold text-foreground">Activity Timeline</span>
-          <Badge variant="secondary" className="font-mono">
-            {counts.total} {counts.total === 1 ? "step" : "steps"}
-          </Badge>
-          {counts.running > 0 && (
-            <Badge className="border-primary/40 bg-primary/15 font-mono text-primary">{counts.running} active</Badge>
-          )}
-          {counts.errors > 0 && (
-            <Badge variant="destructive" className="font-mono">
-              {counts.errors} failed
-            </Badge>
-          )}
-        </div>
-
-        <div className="ml-auto flex flex-wrap items-center gap-1">
+    <div className="flex h-full min-h-0 flex-col bg-background type-body text-foreground">
+      <ViewHeader
+        compact
+        title="Activity"
+        summary={[
+          `${counts.total} steps`,
+          counts.running && `${counts.running} active`,
+          counts.errors && `${counts.errors} failed`,
+        ]
+          .filter(Boolean)
+          .join(" · ")}
+      >
+        <div className="flex flex-wrap items-center gap-1">
           {(
             [
               { id: "all", label: "All" },
@@ -354,17 +312,19 @@ export function ActivityTimelineWindow({ win, desk }: ViewProps) {
             </Button>
           ))}
         </div>
-      </header>
+      </ViewHeader>
 
       {/* Secondary Filter & Sample Switch Bar */}
-      <div className="flex items-center gap-2 border-b border-border/70 bg-card/30 px-2.5 py-1.5">
+      <div className="flex flex-wrap items-center gap-2 border-b border-border px-3 py-2">
         <Input
-          className="h-6 max-w-60 text-xs"
+          controlSize="xs"
+          className="max-w-60"
+          aria-label="Filter activity"
           placeholder="Filter tool, path, or #topic…"
           value={query}
           onChange={(e) => setQuery(e.target.value)}
         />
-        <span className="flex-1 text-[11px] text-muted-foreground">
+        <span className="min-w-36 flex-1 type-label text-muted-foreground">
           {isUsingSample
             ? "Showing golden sample timeline (live tool calls appear here automatically as the agent works)."
             : `Showing ${filtered.length} of ${entries.length} live steps from this conversation.`}
@@ -389,97 +349,48 @@ export function ActivityTimelineWindow({ win, desk }: ViewProps) {
 
       {/* Vertical Activity Timeline */}
       <div className="min-h-0 flex-1 overflow-y-auto px-3.5 py-3">
-        <div className="relative flex flex-col gap-2.5 before:absolute before:top-3 before:bottom-3 before:left-[13px] before:w-px before:bg-border">
-          {filtered.map((entry) => {
-            const st = categoryStyle(entry.category, entry.status)
-            const isOpen = Boolean(expanded[entry.id] || entry.id === focusGroup)
-            return (
-              <div key={entry.id} className="relative pl-8">
-                {/* Semantic Timeline Node Icon */}
-                <span
-                  className={`absolute top-1.5 left-0 flex size-7 items-center justify-center rounded-sm border ${st.dot} ${
-                    entry.status === "running" ? "animate-pulse" : ""
-                  }`}
-                >
-                  <Icon name={st.icon} size={13} />
-                </span>
-
-                {/* Step Card */}
-                <div
-                  className={`rounded-md border transition-colors ${
-                    isOpen ? "border-primary/40 bg-card" : "border-border/80 bg-card/60 hover:border-border"
-                  }`}
-                >
-                  <Button
-                    variant="ghost"
-                    className="flex h-auto w-full items-center justify-start gap-2 rounded-none px-3 py-2 text-left font-normal"
-                    onClick={() => toggle(entry.id)}
-                  >
-                    <span className="font-mono text-[11px] font-semibold text-foreground">{entry.summary}</span>
-                    <Badge variant="outline" className={`font-mono ${st.badge}`}>
-                      {entry.tool}
-                    </Badge>
-                    {entry.detail && (
-                      <span className="min-w-0 flex-1 truncate font-mono text-[11px] text-muted-foreground">
-                        {entry.detail}
-                      </span>
-                    )}
-                    {!entry.detail && <span className="flex-1" />}
-                    <Badge
-                      variant="outline"
-                      className="border-chart-2/30 bg-chart-2/10 font-mono text-[10px] text-chart-2"
-                    >
-                      #{entry.topic}
-                    </Badge>
-                    <span className="font-mono text-[10.5px] text-muted-foreground">{entry.turnLabel}</span>
-                    <span
-                      className={`size-2 rounded-full ${
-                        entry.status === "running"
-                          ? "animate-ping bg-primary"
-                          : entry.status === "error"
-                            ? "bg-destructive"
-                            : "bg-success"
-                      }`}
-                      title={entry.status}
-                    />
-                    <Icon name={isOpen ? "chevron-up" : "chevron-down"} size={13} className="text-muted-foreground" />
-                  </Button>
-
-                  {isOpen && (
-                    <div className="flex flex-col gap-2 border-t border-border/70 bg-desk/60 px-3 py-2.5">
+        <Timeline>
+          <TimelineGroup>
+            {filtered.map((entry) => (
+              <TimelineItem
+                key={entry.id}
+                defaultOpen={entry.id === focusGroup}
+                icon={
+                  <Icon
+                    name={entry.status === "error" ? "triangle-exclamation-point" : categoryIcon[entry.category]}
+                    size={13}
+                  />
+                }
+                time={entry.turnLabel}
+                detail={
+                  entry.input !== undefined || entry.result !== undefined ? (
+                    <div className="grid min-w-0 gap-2">
                       {entry.input !== undefined && (
-                        <div className="flex flex-col gap-1">
-                          <span className="font-mono text-[10px] tracking-wider text-muted-foreground uppercase">
-                            Input Parameters
-                          </span>
-                          <pre className="m-0 max-h-44 overflow-auto rounded-sm border border-border/70 bg-background/80 p-2 font-mono text-[11px] text-chart-2">
-                            {typeof entry.input === "string" ? entry.input : JSON.stringify(entry.input, null, 2)}
-                          </pre>
-                        </div>
+                        <CodeOutput label="Input parameters" density="compact">
+                          {typeof entry.input === "string" ? entry.input : JSON.stringify(entry.input, null, 2)}
+                        </CodeOutput>
                       )}
                       {entry.result !== undefined && (
-                        <div className="flex flex-col gap-1">
-                          <span className="font-mono text-[10px] tracking-wider text-muted-foreground uppercase">
-                            {entry.status === "error" ? "Error Output" : "Result Payload"}
-                          </span>
-                          <pre
-                            className={`m-0 max-h-52 overflow-auto rounded-sm border p-2 font-mono text-[11px] whitespace-pre-wrap ${
-                              entry.status === "error"
-                                ? "border-destructive/40 bg-destructive/10 text-destructive"
-                                : "border-border/70 bg-background/80 text-foreground"
-                            }`}
-                          >
-                            {entry.result || "(empty)"}
-                          </pre>
-                        </div>
+                        <CodeOutput label={entry.status === "error" ? "Error" : "Output"} density="compact">
+                          {entry.result || "(empty)"}
+                        </CodeOutput>
                       )}
                     </div>
-                  )}
-                </div>
-              </div>
-            )
-          })}
-        </div>
+                  ) : undefined
+                }
+              >
+                <span>{entry.summary}</span>
+                <span className="type-label text-muted-foreground">
+                  {" "}
+                  {entry.tool} · #{entry.topic} · {entry.status}
+                </span>
+                {entry.detail && (
+                  <span className="block break-words type-label text-muted-foreground">{entry.detail}</span>
+                )}
+              </TimelineItem>
+            ))}
+          </TimelineGroup>
+        </Timeline>
       </div>
     </div>
   )

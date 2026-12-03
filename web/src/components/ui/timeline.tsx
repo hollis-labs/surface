@@ -24,6 +24,8 @@ function TimelineGroup({
   title,
   meta,
   collapsible = false,
+  open: controlledOpen,
+  onOpenChange,
   defaultOpen = true,
   divided = false,
   className,
@@ -38,11 +40,14 @@ function TimelineGroup({
   /** Optional inline metadata beside the turn heading (e.g. "· 3 steps · running"). */
   meta?: React.ReactNode
   collapsible?: boolean
+  open?: boolean
+  onOpenChange?: (open: boolean) => void
   defaultOpen?: boolean
   /** Renders a crisp hairline divider above subsequent groups. */
   divided?: boolean
 }) {
-  const [open, setOpen] = React.useState(defaultOpen)
+  const [localOpen, setLocalOpen] = React.useState(defaultOpen)
+  const open = controlledOpen ?? localOpen
   const hasTurnHeader = collapsible || title !== undefined
 
   return (
@@ -61,7 +66,10 @@ function TimelineGroup({
           type="button"
           data-slot="timeline-group-header"
           aria-expanded={open}
-          onClick={() => setOpen((v) => !v)}
+          onClick={() => {
+            if (controlledOpen === undefined) setLocalOpen(!open)
+            onOpenChange?.(!open)
+          }}
           className="flex min-h-7 w-full min-w-0 cursor-pointer items-start gap-2 rounded-md px-1.5 py-1.5 text-left transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
         >
           {index !== undefined && (
@@ -113,6 +121,7 @@ function TimelineItem({
   detail,
   detailFooter,
   detailLabel: _detailLabel,
+  followOpen,
   defaultOpen = false,
   className,
   children,
@@ -133,8 +142,12 @@ function TimelineItem({
   /** Kept for compatibility; detail toggles from the entire step row (no separate Detail button). */
   detailLabel?: string
   defaultOpen?: boolean
+  /** Follow the latest step until the reader chooses a state for this row. */
+  followOpen?: boolean
 }) {
-  const [open, setOpen] = React.useState(defaultOpen)
+  const [manualOpen, setManualOpen] = React.useState<boolean>()
+  const [initialOpen, setOpen] = React.useState(defaultOpen)
+  const open = manualOpen ?? followOpen ?? initialOpen
   React.useEffect(() => {
     if (defaultOpen) setOpen(true)
   }, [defaultOpen])
@@ -174,7 +187,7 @@ function TimelineItem({
           type="button"
           data-slot="timeline-toggle"
           aria-expanded={open}
-          onClick={() => setOpen((v) => !v)}
+          onClick={() => followOpen === undefined ? setOpen(!open) : setManualOpen(!open)}
           className="group/timeline-row relative flex min-h-7 w-full min-w-0 cursor-pointer items-start gap-2 rounded-md px-1.5 py-1 text-left transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
         >
           <span
@@ -186,7 +199,7 @@ function TimelineItem({
           >
             {node}
           </span>
-          <span className="flex min-w-0 flex-1 flex-wrap items-baseline gap-x-1.5 gap-y-0.5 type-chrome font-normal text-foreground">
+          <span className="flex min-w-0 flex-1 flex-wrap items-baseline gap-x-1.5 gap-y-0.5 type-body wrap-anywhere text-foreground">
             {children}
           </span>
           {(duration || time) && (
@@ -219,7 +232,7 @@ function TimelineItem({
       )}
       {hasDetail && open && (
         <div className="mt-0.5 mr-1.5 mb-2 ml-7.5 flex flex-col gap-1.5">
-          <CardWell data-slot="timeline-detail" compact>
+          <CardWell data-slot="timeline-detail" compact className="min-w-0 has-[>[data-slot=conversation-output]]:p-0">
             {detail}
           </CardWell>
           {detailFooter && (

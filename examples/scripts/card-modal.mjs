@@ -179,9 +179,16 @@ try {
     if (!card) return null
     const r = card.getBoundingClientRect()
     const head = card.querySelector('[data-slot=card-header]')?.getBoundingClientRect()
-    const foot = card.querySelector('[data-slot=card-footer]')?.getBoundingClientRect()
-    const body = card.querySelector('[data-slot=card-content]')
-    const submit = [...card.querySelectorAll('button')].find(b => b.textContent.includes('Submit'))?.getBoundingClientRect()
+    const pane = card.closest('[data-requests-pane]')
+    const footer = pane
+      ? pane.closest('[data-window]')?.querySelector('[role=group][aria-label^="Actions for"] [data-slot=card-footer]')
+      : card.querySelector('[data-slot=card-footer]')
+    const foot = footer?.getBoundingClientRect()
+    let body = card.querySelector('[data-slot=card-content]')
+    while (body && !(body.scrollHeight > body.clientHeight + 1 && /auto|scroll/.test(getComputedStyle(body).overflowY))) {
+      body = body.parentElement
+    }
+    const submit = [...(footer?.querySelectorAll('button') || [])].find(b => b.textContent.includes('Submit'))?.getBoundingClientRect()
     return { top: Math.round(r.top), bottom: Math.round(r.bottom), headTop: head && Math.round(head.top),
       footBottom: foot && Math.round(foot.bottom), submitBottom: submit && Math.round(submit.bottom),
       scrolls: !!body && body.scrollHeight > body.clientHeight + 1, vh: innerHeight, vw: innerWidth,

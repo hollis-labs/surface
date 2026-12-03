@@ -72,6 +72,7 @@ import {
   toWin,
   useDeskState,
   viewById,
+  windowTabLabel,
 } from "./store"
 import { ThemePicker } from "./ThemePicker"
 import { useTopBar } from "./topBar"
@@ -400,6 +401,21 @@ export function Desktop({ modules }: DesktopProps) {
             />
           </BarTip>
           <DropdownMenuContent className="min-w-60" sideOffset={8}>
+            {appMeta()?.menu?.showViewDirectory && (
+              <DropdownMenuSub>
+                <DropdownMenuSubTrigger>All views</DropdownMenuSubTrigger>
+                <DropdownMenuSubContent>
+                  {[...manifest.views]
+                    .sort((a, b) => a.title.localeCompare(b.title))
+                    .map((view) => (
+                      <DropdownMenuItem key={view.id} onClick={() => void desk.open(view.id)}>
+                        <Icon name={view.icon || "app-window"} size={15} />
+                        {view.title}
+                      </DropdownMenuItem>
+                    ))}
+                </DropdownMenuSubContent>
+              </DropdownMenuSub>
+            )}
             {navMenu.home && (
               <>
                 <DropdownMenuItem onClick={() => navMenu.home && void desk.open(navMenu.home.view)}>
@@ -804,10 +820,10 @@ function WindowSwitcher() {
             size="xs"
             className="ml-1  min-w-0 max-w-56 shrink gap-1.5   text-foreground hover:bg-accent"
             title="Windows"
-            aria-label={`Window: ${shown.title}. Switch windows`}
+            aria-label={`Window: ${windowTabLabel(shown)}. Switch windows`}
           >
             <Icon name={viewById(shown.view)?.icon} size={13} className="text-primary" />
-            <span className="truncate">{shown.dirty ? `● ${shown.title}` : shown.title}</span>
+            <span className="truncate">{shown.dirty ? `● ${windowTabLabel(shown)}` : windowTabLabel(shown)}</span>
             {state.wins.length > 1 && <span className="text-muted-foreground">{state.wins.length}</span>}
             <Icon name="chevron-down" size={12} className="text-muted-foreground" />
           </Button>
@@ -817,14 +833,14 @@ function WindowSwitcher() {
         {state.wins.map((w) => (
           <DropdownMenuItem key={w.id} onClick={() => void act({ type: "focus", id: w.id })}>
             <Icon name={viewById(w.view)?.icon} size={15} />
-            <span className="truncate">{w.dirty ? `● ${w.title}` : w.title}</span>
+            <span className="truncate">{w.dirty ? `● ${windowTabLabel(w)}` : windowTabLabel(w)}</span>
             {w.id === shown.id && <Icon name="check" size={14} className="ml-auto" />}
           </DropdownMenuItem>
         ))}
         <DropdownMenuSeparator />
         <DropdownMenuItem onClick={() => void closeWindow(shown.id)}>
           <Icon name="x" size={15} />
-          <span>Close {shown.title}</span>
+          <span>Close {windowTabLabel(shown)}</span>
         </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>

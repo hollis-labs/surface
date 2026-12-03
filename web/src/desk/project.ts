@@ -82,14 +82,13 @@ export function projectActiveModuleTree(
   const focusedWin = wins.find((w) => w.id === focus)
   const baseWin = focusedWin && !floatIds.has(focusedWin.id) ? focusedWin : tiledWins[tiledWins.length - 1]
 
-  // Core utility views ("surface.*") are grouped by view id, so Settings doesn't tile
-  // alongside Workflows or Activity unless floated.
-  const groupKeyOf = (w: ProjectWin) => (w.module === "surface" ? w.view : w.module)
+  // Each view is an independent launch destination. One module can provide several,
+  // such as Planner, Content, and Writer. Multiple instances of one view may tile together.
   const allowedTiled = new Set<string>()
   if (baseWin) {
-    const sameModuleWins = tiledWins.filter((w) => groupKeyOf(w) === groupKeyOf(baseWin))
+    const sameViewWins = tiledWins.filter((w) => w.view === baseWin.view)
     const moduleTiling = tilingOf(baseWin.view) ?? "full"
-    if (moduleTiling === "tile" || sameModuleWins.length > 1) for (const w of sameModuleWins) allowedTiled.add(w.id)
+    if (moduleTiling === "tile" || sameViewWins.length > 1) for (const w of sameViewWins) allowedTiled.add(w.id)
     else allowedTiled.add(baseWin.id)
   }
 

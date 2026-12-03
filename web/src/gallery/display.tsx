@@ -598,9 +598,7 @@ export function Display() {
               </ItemMedia>
               <ItemContent>
                 <ItemTitle>Approve production secret rotation</ItemTitle>
-                <ItemDescription>
-                  <MetaLine items={["Requests", "High risk", "Held for review"]} />
-                </ItemDescription>
+                <MetaLine items={["Requests", "High risk", "Held for review"]} />
               </ItemContent>
               <ItemTrailing>
                 <Badge tone="attention" size="xs">
@@ -617,9 +615,7 @@ export function Display() {
               </ItemMedia>
               <ItemContent>
                 <ItemTitle>surface-theme-tokens.md</ItemTitle>
-                <ItemDescription>
-                  <MetaLine items={["Notes", "Updated by Aeryn"]} />
-                </ItemDescription>
+                <MetaLine items={["Notes", "Updated by Aeryn"]} />
               </ItemContent>
               <ItemTrailing>14m</ItemTrailing>
               <ItemActions reveal="hover">

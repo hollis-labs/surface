@@ -14,6 +14,7 @@ const placement = {
   workflows: { groupId: "workspace", order: 90 },
   "frag.outbox": { groupId: "workspace", order: 90 },
   "surface.requests": { groupId: "workspace", order: 90 },
+  "surface.start": { groupId: "workspace", order: 5 },
   work: { groupId: "workspace", order: 10 },
   align: { groupId: "workspace", order: 15 },
   trackers: { groupId: "workspace", order: 18 },

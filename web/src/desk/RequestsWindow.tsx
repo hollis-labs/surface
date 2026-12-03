@@ -684,12 +684,12 @@ export function RequestsWindow({ win }: ViewProps) {
           data-request-id={item.id}
           aria-selected={selected}
           selected={selected}
-          size="xs"
+          size="dense"
           onClick={() => selectRow(item)}
         >
           <ItemMedia variant="icon">{categoryIcon(item.category)}</ItemMedia>
           <ItemContent className="min-w-0">
-            <ItemTitle>{item.title}</ItemTitle>
+            <ItemTitle title={item.title}>{item.title}</ItemTitle>
             <Text variant="label" tone="muted">
               {[
                 kindLabel(item),

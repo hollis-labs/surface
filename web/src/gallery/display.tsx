@@ -671,7 +671,7 @@ export function Display() {
             <Card selected>
               <CardHeader>
                 <div className="flex items-start gap-2.5">
-                  <CardLead tone="attention">
+                  <CardLead>
                     <ShieldAlert />
                   </CardLead>
                   <div className="min-w-0 flex-1">
@@ -695,7 +695,7 @@ export function Display() {
             <Card tone="warning">
               <CardHeader>
                 <div className="flex items-start gap-2.5">
-                  <CardLead tone="warning">
+                  <CardLead>
                     <AlertTriangle />
                   </CardLead>
                   <div className="min-w-0 flex-1">

@@ -68,6 +68,9 @@ try {
   }
   const click = async (s) => {
     const box = await ev(`(()=>{const el=(${s}); if(!el) throw Error('Missing target'); const r=el.getBoundingClientRect(); return {x:r.x+r.width/2,y:r.y+r.height/2}})()`)
+    await page.send("Input.dispatchMouseEvent", { type: "mouseMoved", ...box })
+    // Full-frame window actions reveal on hover before they accept pointer events.
+    await until(`(${s}).contains(document.elementFromPoint(${box.x},${box.y}))`, "window action accepts the pointer")
     for (const type of ["mousePressed", "mouseReleased"]) await page.send("Input.dispatchMouseEvent", { type, ...box, button: "left", clickCount: 1 })
     await sleep(300)
   }

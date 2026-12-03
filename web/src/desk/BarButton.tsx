@@ -30,6 +30,7 @@ export function BarButton({
   icon,
   on,
   pressed,
+  tone,
   className = "",
   children,
   ...props
@@ -45,6 +46,8 @@ export function BarButton({
   on?: boolean
   /** For a toggle: aria-pressed. Leave unset for a plain action. */
   pressed?: boolean
+  /** Highlight icon color for live attention/unread indicators without a badge. */
+  tone?: "default" | "attention" | "info"
   children?: ReactNode
 }) {
   return (
@@ -56,6 +59,7 @@ export function BarButton({
       icon={<Icon name={icon} size={14} />}
       on={on}
       pressed={pressed}
+      tone={tone}
       className={className}
     >
       {children}

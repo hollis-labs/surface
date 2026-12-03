@@ -134,6 +134,34 @@ function serverResolver(kind: string): KindResolver {
   }
 }
 
+/** 10-minute in-memory TTL for both Cite preview lookups and full record fetches. */
+export const CITE_CACHE_TTL_MS = 10 * 60 * 1000
+
+const recordCache = new Map<string, { record: CiteRecord; fetchedAt: number }>()
+const recordInFlight = new Map<string, Promise<CiteRecord>>()
+const recordCacheKey = (ref: Pick<RefIdentity, "kind" | "canonical">) => `${ref.kind}:${ref.canonical}`
+
+/** Return a fresh cached CiteRecord when within the 10-minute TTL window. */
+export function getCachedRecord(
+  ref: Pick<RefIdentity, "kind" | "canonical">,
+  now = Date.now(),
+): CiteRecord | undefined {
+  const key = recordCacheKey(ref)
+  const entry = recordCache.get(key)
+  if (!entry) return undefined
+  if (now - entry.fetchedAt >= CITE_CACHE_TTL_MS) {
+    recordCache.delete(key)
+    return undefined
+  }
+  return entry.record
+}
+
+/** Clear all cached full Cite records (e.g. on config reload or tests). */
+export function clearCiteRecordCache() {
+  recordCache.clear()
+  recordInFlight.clear()
+}
+
 // Until the server says which kinds it resolves, none is: chips show what was written.
 let client: RefResolverClient = createRefResolverClient({ resolvers: {} })
 let kinds = new Map<string, ServerKind>()
@@ -150,6 +178,7 @@ let generation = 0
 /** Ask the server what it resolves. Called once when the page is ready; safe to call again. */
 export function initCite(reload = false): Promise<void> {
   if (!reload && started) return started
+  if (reload) clearCiteRecordCache()
   const current = ++generation
   started = call<{ kinds: ServerKind[]; config?: CiteConfig }>("GET", "/api/cite")
     .then((state) => {
@@ -159,7 +188,7 @@ export function initCite(reload = false): Promise<void> {
       unsubscribe()
       client.dispose()
       client = createRefResolverClient({
-        ttlMs: 300_000,
+        ttlMs: CITE_CACHE_TTL_MS,
         notFoundTtlMs: 30_000,
         resolvers: Object.fromEntries(state.kinds.map((k) => [k.kind, serverResolver(k.kind)])),
       })
@@ -184,6 +213,7 @@ export function watchCiteConfig(): () => void {
     remove()
     generation++
     started = null
+    clearCiteRecordCache()
     unsubscribe()
     client.dispose()
     client = createRefResolverClient({ resolvers: {} })
@@ -224,14 +254,43 @@ export function useRefState(kind: string, canonical: string, fetch: boolean): Re
 /** Ask for a reference now (the card opened before the chip asked). */
 export const requestRef = (ref: RefIdentity) => client.request([{ kind: ref.kind, canonical: ref.canonical }])
 
+/** Bypass the 10-minute preview TTL cache for one reference and fetch fresh metadata. */
+export function refreshRef(ref: RefIdentity) {
+  client.invalidate(ref.kind, ref.canonical)
+  if (client.get(ref.kind, ref.canonical).status === "idle") {
+    client.request([{ kind: ref.kind, canonical: ref.canonical }])
+  }
+}
+
 /** Text split into plain and reference segments. */
 export const segments = (text: string): Segment[] => detect(text, registry)
 
-export const loadRecord = (ref: RefIdentity) =>
-  call<CiteRecord>(
+export function loadRecord(
+  ref: RefIdentity,
+  options?: { forceRefresh?: boolean; bypassCache?: boolean },
+): Promise<CiteRecord> {
+  const key = recordCacheKey(ref)
+  const force = Boolean(options?.forceRefresh || options?.bypassCache)
+  if (!force) {
+    const cached = getCachedRecord(ref)
+    if (cached) return Promise.resolve(cached)
+    const pending = recordInFlight.get(key)
+    if (pending) return pending
+  }
+  const req = call<CiteRecord>(
     "GET",
     `/api/cite/record?kind=${encodeURIComponent(ref.kind)}&id=${encodeURIComponent(ref.canonical)}`,
   )
+    .then((rec) => {
+      recordCache.set(key, { record: rec, fetchedAt: Date.now() })
+      return rec
+    })
+    .finally(() => {
+      if (recordInFlight.get(key) === req) recordInFlight.delete(key)
+    })
+  recordInFlight.set(key, req)
+  return req
+}
 
 const hasCommand = (id: string) => app().commands.some((c) => c.id === id)
 

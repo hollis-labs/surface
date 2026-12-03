@@ -101,6 +101,14 @@ test("a tiled focused window still fills the frame, and its module's windows til
   assert.deepEqual(two.backgroundIds, ["s"])
 })
 
+test("launch destinations sharing an engine each take the full frame", () => {
+  const wins = ["work", "work.content", "work.writer"].map((view) => ({ id: view, view, module: "work" }))
+  const tree: Tree = { root: { type: "row", children: wins.map((w) => tiled(w.id)) } }
+  for (const w of wins) {
+    assert.deepEqual([...projectActiveModuleTree(tree, wins, w.id, "tile", tilingOf).visibleIds], [w.id])
+  }
+})
+
 test("no window is ever drawn twice, whichever window has the focus", () => {
   const wins = [
     { id: "a", view: "agents", module: "agents" },

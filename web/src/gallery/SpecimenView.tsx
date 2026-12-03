@@ -49,6 +49,8 @@ export function specimenParams(search: string): SpecimenParams {
 function applyLook(el: HTMLElement, palette: Palette, mode: SpecimenMode, type: TypeStyle) {
   const undo = applyPalette(palette, el, type)
   el.classList.toggle("dark", mode === "dark")
+  el.classList.toggle("light", mode === "light")
+  el.dataset.theme = mode
   el.style.colorScheme = mode
   return undo
 }

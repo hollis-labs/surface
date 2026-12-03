@@ -395,10 +395,13 @@ export function createConversationStore(opts: ConversationStoreOptions) {
     sending = true
     const request = newId()
     const id = userItemId(request)
+    const nowIso = new Date().toISOString()
     set(
       append(
         { ...state, error: "" },
-        how.auto ? { kind: "user", id, text: "", auto: how.auto } : { kind: "user", id, text: text.trim() },
+        how.auto
+          ? { kind: "user", id, text: "", auto: how.auto, time: nowIso }
+          : { kind: "user", id, text: text.trim(), time: nowIso },
       ),
     )
     const turn = () =>

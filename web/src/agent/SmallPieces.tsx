@@ -693,9 +693,8 @@ export function ReplyChipsRow({ chips, onSelectChip }: { chips: string[]; onSele
         <Button
           key={chip}
           type="button"
-          size="xs"
+          size="sm"
           variant="outline"
-          className=" rounded-full  text-muted-foreground hover:border-chart-2/50 hover:text-foreground"
           onClick={() => {
             setUsed(true)
             onSelectChip(chip)

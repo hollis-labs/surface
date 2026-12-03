@@ -9,6 +9,8 @@ Use the accompanying `context/surface-module-contract.md`, `context/surface-work
 
 Start from the user's desired outcome and the object whose state changes. Describe the sequence of user, agent, and system actions, including who moves next, what evidence is available, and what happens on cancellation, failure, or a stale answer. Design the views around that sequence.
 
+Start in the component gallery and registry. Reuse an existing component or compose existing components using their supported variants and slots. If a new UI component appears necessary, pause that part of the work before implementation. Show the user the gap in the actual screen, which existing components you considered, and what you propose to add and where it would live. Wait for the user to confirm the plan.
+
 Produce a reviewable brief with:
 
 - The outcome, actors, durable records, source of truth, states and transitions.
@@ -23,3 +25,5 @@ Use existing module capabilities before adding a new host contract. Read `module
 Keep the server's tools usable headlessly. A successful walkthrough must show the same state after a user action and the corresponding agent tool, and show the view refreshing from an event. Include the owner typing while an agent proposes a change, and a repeated or outdated response when the workflow has asynchronous decisions.
 
 Before delivery, check the seam, manifest/web entry names, generated app wiring, registry consistency, and relevant behavior tests. Use a disposable app data directory. Distinguish a proposed workflow, implemented behavior, and a live smoke-tested specialist in the report.
+
+For a mock-to-module port, start with the finished example and its template linked in the design guide. When a module has no direct mock, use the closest accepted running view. The guide records the accepted preview revisions for Chat, Board, Files and Requests. Check actions with long content at desktop and narrow pane widths. Consult “When a port looks scaled differently” in Surface’s `docs/design-system.md`. Match per-origin zoom, root type size, pane dimensions and state. Use the shared owner of each sizing relationship. Confirm the result in the populated module.

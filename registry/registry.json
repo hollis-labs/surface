@@ -348,6 +348,9 @@
       "dependencies": [
         "cn@0.5.2"
       ],
+      "registryDependencies": [
+        "@surface/badge"
+      ],
       "files": [
         {
           "path": "registry/ui/card.tsx",
@@ -402,6 +405,25 @@
       "files": [
         {
           "path": "registry/ui/cite-chip.tsx",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
+      "name": "code-output",
+      "type": "registry:ui",
+      "title": "Code Output",
+      "dependencies": [
+        "cn@0.5.2",
+        "lucide-react@1.74.0"
+      ],
+      "registryDependencies": [
+        "@surface/button",
+        "@surface/dialog"
+      ],
+      "files": [
+        {
+          "path": "registry/ui/code-output.tsx",
           "type": "registry:ui"
         }
       ]
@@ -607,6 +629,24 @@
       ]
     },
     {
+      "name": "foot-line",
+      "type": "registry:ui",
+      "title": "Foot Line",
+      "dependencies": [
+        "cn@0.5.2"
+      ],
+      "registryDependencies": [
+        "@surface/badge",
+        "@surface/button"
+      ],
+      "files": [
+        {
+          "path": "registry/ui/foot-line.tsx",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
       "name": "genui-surface",
       "type": "registry:ui",
       "title": "Genui Surface",
@@ -692,6 +732,28 @@
       "files": [
         {
           "path": "registry/ui/identifier.tsx",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
+      "name": "inline-edit",
+      "type": "registry:ui",
+      "title": "Inline Edit",
+      "dependencies": [
+        "cn@0.5.2",
+        "lucide-react@1.74.0"
+      ],
+      "registryDependencies": [
+        "@surface/badge",
+        "@surface/button",
+        "@surface/input",
+        "@surface/kbd",
+        "@surface/textarea"
+      ],
+      "files": [
+        {
+          "path": "registry/ui/inline-edit.tsx",
           "type": "registry:ui"
         }
       ]
@@ -790,6 +852,23 @@
       ]
     },
     {
+      "name": "lane-tabs",
+      "type": "registry:ui",
+      "title": "Lane Tabs",
+      "dependencies": [
+        "cn@0.5.2"
+      ],
+      "registryDependencies": [
+        "@surface/badge"
+      ],
+      "files": [
+        {
+          "path": "registry/ui/lane-tabs.tsx",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
       "name": "markdown",
       "type": "registry:ui",
       "title": "Markdown",
@@ -797,13 +876,12 @@
       "dependencies": [
         "cn@0.5.2",
         "highlight.js@11.11.1",
-        "lucide-react@1.74.0",
         "react-markdown@10.1.0",
         "rehype-highlight@7.0.2",
         "remark-gfm@4.0.1"
       ],
       "registryDependencies": [
-        "@surface/button"
+        "@surface/code-output"
       ],
       "files": [
         {
@@ -822,7 +900,12 @@
       "title": "Message",
       "description": "One chat message: the person's in a bubble, the agent's across the width, and a notice line.",
       "dependencies": [
-        "cn@0.5.2"
+        "cn@0.5.2",
+        "lucide-react@1.74.0"
+      ],
+      "registryDependencies": [
+        "@surface/button",
+        "@surface/spinner"
       ],
       "files": [
         {
@@ -838,6 +921,25 @@
       "files": [
         {
           "path": "registry/ui/meta-line.tsx",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
+      "name": "overlay-panel",
+      "type": "registry:ui",
+      "title": "Overlay Panel",
+      "dependencies": [
+        "cn@0.5.2",
+        "lucide-react@1.74.0"
+      ],
+      "registryDependencies": [
+        "@surface/button",
+        "@surface/window-scope"
+      ],
+      "files": [
+        {
+          "path": "registry/ui/overlay-panel.tsx",
           "type": "registry:ui"
         }
       ]
@@ -885,11 +987,26 @@
         "lucide-react@1.74.0"
       ],
       "registryDependencies": [
+        "@surface/button",
         "@surface/input-group"
       ],
       "files": [
         {
           "path": "registry/ui/prompt-input.tsx",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
+      "name": "record-header",
+      "type": "registry:ui",
+      "title": "Record Header",
+      "dependencies": [
+        "cn@0.5.2"
+      ],
+      "files": [
+        {
+          "path": "registry/ui/record-header.tsx",
           "type": "registry:ui"
         }
       ]
@@ -950,6 +1067,20 @@
       ]
     },
     {
+      "name": "segmented-meter",
+      "type": "registry:ui",
+      "title": "Segmented Meter",
+      "dependencies": [
+        "cn@0.5.2"
+      ],
+      "files": [
+        {
+          "path": "registry/ui/segmented-meter.tsx",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
       "name": "select",
       "type": "registry:ui",
       "title": "Select",
@@ -996,6 +1127,27 @@
       "files": [
         {
           "path": "registry/ui/sheet.tsx",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
+      "name": "sidebar",
+      "type": "registry:ui",
+      "title": "Sidebar",
+      "dependencies": [
+        "cn@0.5.2",
+        "lucide-react@1.74.0"
+      ],
+      "registryDependencies": [
+        "@surface/button",
+        "@surface/icon-button",
+        "@surface/overlay-panel",
+        "@surface/resizable"
+      ],
+      "files": [
+        {
+          "path": "registry/ui/sidebar.tsx",
           "type": "registry:ui"
         }
       ]
@@ -1143,6 +1295,26 @@
       ]
     },
     {
+      "name": "timeline",
+      "type": "registry:ui",
+      "title": "Timeline",
+      "dependencies": [
+        "cn@0.5.2",
+        "lucide-react@1.74.0"
+      ],
+      "registryDependencies": [
+        "@surface/badge",
+        "@surface/button",
+        "@surface/card"
+      ],
+      "files": [
+        {
+          "path": "registry/ui/timeline.tsx",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
       "name": "toast",
       "type": "registry:ui",
       "title": "Toast",
@@ -1234,6 +1406,9 @@
       "name": "view-header",
       "type": "registry:ui",
       "title": "View Header",
+      "dependencies": [
+        "cn@0.5.2"
+      ],
       "registryDependencies": [
         "@surface/view-toolbar"
       ],
@@ -1265,6 +1440,29 @@
       ]
     },
     {
+      "name": "widget",
+      "type": "registry:ui",
+      "title": "Widget",
+      "dependencies": [
+        "cn@0.5.2",
+        "lucide-react@1.74.0"
+      ],
+      "registryDependencies": [
+        "@surface/badge",
+        "@surface/button",
+        "@surface/card",
+        "@surface/icon-button",
+        "@surface/meta-line",
+        "@surface/skeleton"
+      ],
+      "files": [
+        {
+          "path": "registry/ui/widget.tsx",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
       "name": "window-manager",
       "type": "registry:ui",
       "title": "Window Manager",
@@ -1275,7 +1473,8 @@
         "lucide-react@1.74.0"
       ],
       "registryDependencies": [
-        "@surface/button"
+        "@surface/button",
+        "@surface/icon-button"
       ],
       "files": [
         {
@@ -1293,7 +1492,8 @@
       "type": "registry:ui",
       "title": "Window Scope",
       "dependencies": [
-        "@base-ui/react@1.9.0"
+        "@base-ui/react@1.9.0",
+        "cn@0.5.2"
       ],
       "files": [
         {
@@ -1308,6 +1508,7 @@
       "title": "Theme",
       "description": "Every colour, radius and font a component may name, in light and dark. Import it once, after Tailwind; an app restyles by overriding its variables, never a component.",
       "dependencies": [
+        "@fontsource-variable/inter@5.3.0",
         "shadcn@4.23.0",
         "tw-animate-css@1.4.0"
       ],

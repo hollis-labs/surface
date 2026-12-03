@@ -1,0 +1,20 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+  "name": "foot-line",
+  "title": "Foot Line",
+  "dependencies": [
+    "cn@0.5.2"
+  ],
+  "registryDependencies": [
+    "@surface/badge",
+    "@surface/button"
+  ],
+  "files": [
+    {
+      "path": "registry/ui/foot-line.tsx",
+      "content": "import * as React from \"react\"\nimport { cn } from \"cn\"\n\nimport { Badge } from \"@/components/ui/badge\"\nimport { Button } from \"@/components/ui/button\"\n\n/**\n * Pinned foot line (design-guide G4/G5): sits outside a pane, sidebar, or window scroller with a\n * hairline above, muted counts in words on the left, and at most one quiet trailing action (or the\n * window's single primary action when variant=\"action-bar\").\n */\nfunction FootLine({\n  className,\n  variant = \"pane\",\n  ...props\n}: React.ComponentProps<\"footer\"> & {\n  /** \"pane\" is a compact 32px footer; \"peek\" is a right-hand peek action footer (p-3); \"action-bar\" is the window-level action bar. */\n  variant?: \"pane\" | \"peek\" | \"action-bar\"\n}) {\n  return (\n    <footer\n      data-slot=\"foot-line\"\n      data-variant={variant}\n      className={cn(\n        \"flex shrink-0 flex-wrap items-center justify-between gap-2 border-t border-border bg-background type-label text-muted-foreground tabular-nums\",\n        variant === \"action-bar\"\n          ? \"min-h-10 px-3.5 py-1.5\"\n          : variant === \"peek\"\n            ? \"px-3 py-2\"\n            : \"min-h-8 px-3 py-1\",\n        className,\n      )}\n      {...props}\n    />\n  )\n}\n\nfunction FootLineCounts({ className, ...props }: React.ComponentProps<\"div\">) {\n  return (\n    <div\n      data-slot=\"foot-line-counts\"\n      className={cn(\"flex min-w-0 flex-wrap items-center gap-2 truncate\", className)}\n      {...props}\n    />\n  )\n}\n\nfunction FootLineActions({ className, ...props }: React.ComponentProps<\"div\">) {\n  return (\n    <div\n      data-slot=\"foot-line-actions\"\n      className={cn(\"ml-auto flex shrink-0 items-center gap-1.5\", className)}\n      {...props}\n    />\n  )\n}\n\n/**\n * Held arrival marker (design-guide G4): sits directly above a FootLine when new items arrive while\n * the user is working. Never moves the list, steals focus, or changes selection until revealed.\n */\nfunction ArrivalMarker({\n  count,\n  message,\n  actionLabel = \"Show\",\n  onReveal,\n  className,\n  ...props\n}: React.ComponentProps<\"div\"> & {\n  count: number\n  /** Plain explanation, e.g. \"came in while you were answering\". */\n  message?: string\n  actionLabel?: string\n  onReveal?: () => void\n}) {\n  if (count <= 0) return null\n  return (\n    <div\n      role=\"status\"\n      aria-live=\"polite\"\n      data-slot=\"arrival-marker\"\n      className={cn(\n        \"flex shrink-0 items-center justify-between gap-2 border-t border-border bg-accent/60 px-3 py-1 type-label text-foreground tabular-nums\",\n        className,\n      )}\n      {...props}\n    >\n      <span className=\"flex min-w-0 items-center gap-1.5 truncate\">\n        <Badge bare size=\"xs\" tone=\"attention\" aria-hidden=\"true\" />\n        <span className=\"truncate\">\n          {count} new{message ? ` · ${message}` : \"\"}\n        </span>\n      </span>\n      {onReveal && (\n        <Button variant=\"ghost\" size=\"xs\" onClick={onReveal}>\n          {actionLabel}\n        </Button>\n      )}\n    </div>\n  )\n}\n\nexport { FootLine, FootLineCounts, FootLineActions, ArrivalMarker }\n",
+      "type": "registry:ui"
+    }
+  ],
+  "type": "registry:ui"
+}

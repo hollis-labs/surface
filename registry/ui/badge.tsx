@@ -6,7 +6,7 @@ import { cn } from "cn"
 
 export type BadgeTone = "neutral" | "success" | "warning" | "info" | "attention" | "destructive"
 const toneClasses: Record<BadgeTone, string> = {
-  neutral: "data-[tone=neutral]:border-border data-[tone=neutral]:bg-muted data-[tone=neutral]:text-muted-foreground",
+  neutral: "data-[tone=neutral]:border-border-raised data-[tone=neutral]:bg-muted/60 data-[tone=neutral]:text-foreground",
   success: "data-[tone=success]:border-success/30 data-[tone=success]:bg-success/15 data-[tone=success]:text-success",
   warning: "data-[tone=warning]:border-warning/30 data-[tone=warning]:bg-warning/15 data-[tone=warning]:text-warning",
   info: "data-[tone=info]:border-info/30 data-[tone=info]:bg-info/15 data-[tone=info]:text-info",
@@ -39,16 +39,57 @@ const badgeVariants = cva(
   }
 )
 
+const bareToneClasses: Record<BadgeTone, string> = {
+  neutral: "bg-muted-foreground",
+  success: "bg-success",
+  warning: "bg-warning",
+  info: "bg-info",
+  attention: "bg-attention",
+  destructive: "bg-destructive",
+}
+
 function Badge({
   className,
   variant = "default",
   size = "default",
   tone,
   dot = false,
+  bare = false,
   children,
   render,
   ...props
-}: useRender.ComponentProps<"span"> & VariantProps<typeof badgeVariants> & { tone?: BadgeTone; dot?: boolean; children?: ReactNode }) {
+}: useRender.ComponentProps<"span"> & VariantProps<typeof badgeVariants> & {
+  tone?: BadgeTone
+  dot?: boolean
+  /** Render the state mark as a standalone dot (no pill border or fill). */
+  bare?: boolean
+  children?: ReactNode
+}) {
+  if (bare) {
+    const resolvedTone: BadgeTone = tone ?? "neutral"
+    return useRender({
+      defaultTagName: "span",
+      props: mergeProps<"span">(
+        {
+          className: cn(
+            "inline-block shrink-0 rounded-full",
+            size === "xs" ? "size-1.5" : "size-2",
+            bareToneClasses[resolvedTone],
+            className
+          ),
+          children: children ? <span className="sr-only">{children}</span> : undefined,
+        },
+        props
+      ),
+      render,
+      state: {
+        slot: "badge",
+        variant: "bare",
+        size,
+        tone: resolvedTone,
+      },
+    })
+  }
   return useRender({
     defaultTagName: "span",
     props: mergeProps<"span">(

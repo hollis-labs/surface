@@ -1,9 +1,70 @@
-/** The palettes Surface ships. Blade Runner is the default (the theme's CSS carries it too). Generated from
- * Basalisk's themes (frontend/src/desktop/themes.ts) and Omarchy's colors.toml files (github.com/basecamp/omarchy,
- * themes/<name>/colors.toml); dark ones only for now. */
+/** The palettes Surface ships. Surface Dark and Surface Light are the two themes offered in the
+ * picker (neutral surfaces, no accent hue; colour is for state only). The 13 earlier Linux/Omarchy
+ * palettes stay available here by id for apps or users that explicitly choose them. */
 import type { Palette } from "./palette.ts"
 
+export const SURFACE_DARK: Palette = {
+  id: "surface-dark",
+  name: "Surface Dark",
+  mode: "dark",
+  source: "Surface Default (neutral dark, graphite accent)",
+  background: "#111214",
+  foreground: "#e8e8ea",
+  muted: "#a8a9ad",
+  accent: "#d6d7da",
+  accent2: "#7ba9d8",
+  selection: "#2d2e33",
+  red: "#e5766b",
+  green: "#6fc38c",
+  yellow: "#d8ad58",
+  blue: "#7ba9d8",
+  magenta: "#c38eb3",
+  cyan: "#7ba9d8",
+  desk: "#0b0b0c",
+  card: "#17181a",
+  popover: "#1c1d20",
+  well: "#0d0e0f",
+  border: "rgb(232 232 234 / 0.09)",
+  hover: "#232428",
+  primaryFill: "#ececee",
+  primaryFillForeground: "#111214",
+  link: "#7ba9d8",
+}
+
+export const SURFACE_LIGHT: Palette = {
+  id: "surface-light",
+  name: "Surface Light",
+  mode: "light",
+  source: "Surface Light (designed light, graphite accent)",
+  background: "#f7f7f8",
+  foreground: "#1b1c1f",
+  muted: "#63646a",
+  accent: "#33353a",
+  accent2: "#2e61a0",
+  selection: "#dcdde2",
+  red: "#ac312a",
+  green: "#206d3f",
+  yellow: "#7e5904",
+  blue: "#2e61a0",
+  magenta: "#91407f",
+  cyan: "#2e61a0",
+  desk: "#e6e6e9",
+  card: "#ffffff",
+  popover: "#ffffff",
+  well: "#eeeef1",
+  border: "rgb(27 28 31 / 0.10)",
+  hover: "#ececef",
+  primaryFill: "#1b1c1f",
+  primaryFillForeground: "#ffffff",
+  link: "#2e61a0",
+}
+
+/** The two themes offered by the theme picker (Dark and Light; "system" resolves between them). */
+export const PICKER_PALETTES: readonly Palette[] = [SURFACE_DARK, SURFACE_LIGHT]
+
 export const PALETTES: Palette[] = [
+  SURFACE_DARK,
+  SURFACE_LIGHT,
   {
     id: "blade-runner",
     name: "Blade Runner",
@@ -241,9 +302,18 @@ export const PALETTES: Palette[] = [
 ]
 
 /** The default palette. */
-export const DEFAULT_PALETTE: Palette = PALETTES[0]
+export const DEFAULT_PALETTE: Palette = SURFACE_DARK
 
 /** A shipped palette by id. */
 export function paletteById(id: string): Palette | undefined {
   return PALETTES.find((p) => p.id === id)
+}
+
+/** Resolve a `surface.palette` setting ("surface-dark", "surface-light", "system", "dark", "light",
+ * or a legacy palette id) into a Palette. */
+export function resolveThemePalette(id: string | undefined, prefersDark = true): Palette {
+  if (!id || id === "system") return prefersDark ? SURFACE_DARK : SURFACE_LIGHT
+  if (id === "dark") return SURFACE_DARK
+  if (id === "light") return SURFACE_LIGHT
+  return paletteById(id) ?? DEFAULT_PALETTE
 }

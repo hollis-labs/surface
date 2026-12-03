@@ -141,8 +141,15 @@ export function reduceConversation(state: ChatState, ev: StreamEvent): ChatState
       const request = text(value.request_id)
       const id = request ? userItemId(request) : `${ev.run_id || "run"}:steer:${ev.seq}`
       const had = s.items[id]
-      if (had?.kind === "user") return said && !had.text ? patch(s, id, () => ({ ...had, text: said })) : s
-      return append(s, { kind: "user", id, text: said })
+      if (had?.kind === "user") {
+        const nextText = said && !had.text ? said : had.text
+        const nextTime = ev.time ?? had.time
+        if (nextText !== had.text || nextTime !== had.time) {
+          return patch(s, id, () => ({ ...had, text: nextText, ...(nextTime ? { time: nextTime } : {}) }))
+        }
+        return s
+      }
+      return append(s, { kind: "user", id, text: said, ...(ev.time ? { time: ev.time } : {}) })
     }
     if (ev.kind !== "chat.approval") return s
   }
@@ -209,9 +216,19 @@ export function reduceConversation(state: ChatState, ev: StreamEvent): ChatState
       const id = request ? userItemId(request) : key(`user:${ev.message_id ?? ""}`)
       const auto = autoLabel(meta)
       const had = cur.items[id]
-      // The page that sent it already shows it: the item stays, in its place.
+      // The page that sent it already shows it: the item stays, in its place, taking the wire timestamp when given.
       const item: ChatItem =
-        had?.kind === "user" ? had : auto ? { kind: "user", id, text: "", auto } : { kind: "user", id, text: "" }
+        had?.kind === "user"
+          ? ev.time && had.time !== ev.time
+            ? { ...had, time: ev.time }
+            : had
+          : {
+              kind: "user",
+              id,
+              text: "",
+              ...(auto ? { auto } : {}),
+              ...(ev.time ? { time: ev.time } : {}),
+            }
       return append({ ...cur, parts: { ...cur.parts, [USER]: id } }, item)
     }
     case "message.end": {

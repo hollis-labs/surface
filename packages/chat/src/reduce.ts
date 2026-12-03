@@ -11,7 +11,7 @@
 import type { StreamEvent } from "./stream.ts"
 
 export type ChatItem =
-  | { kind: "user"; id: string; text: string; auto?: string }
+  | { kind: "user"; id: string; text: string; auto?: string; time?: string }
   | {
       kind: "text"
       id: string
@@ -21,9 +21,10 @@ export type ChatItem =
       runId?: string
       messageId?: string
       partId?: string
+      time?: string
     }
   /** The agent's reasoning (a reasoning part), for an activity view; the thread need not draw it. */
-  | { kind: "thinking"; id: string; text: string; streaming: boolean }
+  | { kind: "thinking"; id: string; text: string; streaming: boolean; time?: string }
   | {
       kind: "tool"
       id: string
@@ -31,9 +32,18 @@ export type ChatItem =
       input?: unknown
       result?: string
       status: "running" | "done" | "error"
+      time?: string
     }
   | { kind: "plan"; id: string; planID: string; text: string; disposition: string }
   | { kind: "notice"; id: string; text: string; tone: "error" | "quiet" }
+
+/** Formats an RFC 3339 wire timestamp as local 24h HH:MM (e.g. "09:02"). */
+export function formatClock(iso?: string): string {
+  if (!iso) return ""
+  const d = new Date(iso)
+  if (Number.isNaN(d.getTime())) return ""
+  return `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`
+}
 
 export interface Approval {
   run: string
@@ -91,6 +101,8 @@ export interface ChatState {
   run: string | null
   /** The assistant message currently open in the followed run, if the wire supplied its id. */
   messageId?: string | null
+  /** The wire timestamp of the message currently open in the followed run. */
+  messageTime?: string | null
   /** The followed run's parts: part id → "text", "tool_call" or "result:<item id>". */
   parts: Readonly<Record<string, string>>
   /** A question waiting for the person. */
@@ -164,12 +176,12 @@ export function remove(s: ChatState, id: string): ChatState {
 
 /** The stored thread as items. The run still going is left out: its stream rebuilds it. */
 export function startRun(s: ChatState, run: string): ChatState {
-  return { ...s, run, messageId: null, parts: {}, approval: null }
+  return { ...s, run, messageId: null, messageTime: null, parts: {}, approval: null }
 }
 
 /** The followed run is over: nothing in it is still running or streaming. */
 export function endRun(s: ChatState): ChatState {
-  let next: ChatState = { ...s, run: null, messageId: null, parts: {}, approval: null }
+  let next: ChatState = { ...s, run: null, messageId: null, messageTime: null, parts: {}, approval: null }
   for (const id of s.ids) {
     const it = s.items[id]
     if (it?.kind === "tool" && it.status === "running") next = patch(next, id, () => ({ ...it, status: "done" }))
@@ -182,6 +194,31 @@ export function endRun(s: ChatState): ChatState {
 const note = (s: ChatState, id: string, text: string, tone: "error" | "quiet"): ChatState =>
   append(s, { kind: "notice", id, text, tone })
 
+function extractToolInput(final: unknown): unknown {
+  if (final === null || typeof final !== "object" || Array.isArray(final)) return final
+  const obj = final as Record<string, unknown>
+  const keys = Object.keys(obj)
+  if (
+    "input" in obj &&
+    obj.input !== undefined &&
+    keys.every((k) => k === "input" || k === "name" || k === "call_id" || k === "id")
+  ) {
+    return obj.input
+  }
+  if (keys.length === 1 && typeof obj.text === "string") {
+    const trimmed = obj.text.trim()
+    if (trimmed.startsWith("{") && trimmed.endsWith("}")) {
+      try {
+        const parsed: unknown = JSON.parse(trimmed)
+        if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) return parsed
+      } catch {
+        // leave raw final when text is not JSON
+      }
+    }
+  }
+  return final
+}
+
 /** One event of the followed run. Events of any other run change nothing. */
 export function reduceEvent(s: ChatState, ev: StreamEvent): ChatState {
   const run = s.run
@@ -190,13 +227,18 @@ export function reduceEvent(s: ChatState, ev: StreamEvent): ChatState {
   const key = (part: string) => `${run}:${part}`
   switch (ev.verb) {
     case "message.start":
-      return { ...s, messageId: ev.role === "assistant" ? ev.message_id || null : null }
+      return {
+        ...s,
+        messageId: ev.role === "assistant" ? ev.message_id || null : null,
+        messageTime: ev.time || null,
+      }
     case "message.end":
-      return { ...s, messageId: null }
+      return { ...s, messageId: null, messageTime: null }
     case "part.start": {
       if (!ev.part_id) return s
       // A run that answers (a resumed turn, a new one) means the offer was taken up.
       const base = s.interrupted ? { ...s, interrupted: null } : s
+      const time = ev.time || base.messageTime || undefined
       if (ev.kind === "text") {
         const next = { ...base, parts: { ...base.parts, [ev.part_id]: "text" } }
         const messageId = ev.message_id || s.messageId
@@ -208,15 +250,28 @@ export function reduceEvent(s: ChatState, ev: StreamEvent): ChatState {
           runId: run,
           partId: ev.part_id,
           ...(messageId ? { messageId } : {}),
+          ...(time ? { time } : {}),
         })
       }
       if (ev.kind === "reasoning") {
         const next = { ...base, parts: { ...base.parts, [ev.part_id]: "reasoning" } }
-        return append(next, { kind: "thinking", id: key(ev.part_id), text: "", streaming: true })
+        return append(next, {
+          kind: "thinking",
+          id: key(ev.part_id),
+          text: "",
+          streaming: true,
+          ...(time ? { time } : {}),
+        })
       }
       if (ev.kind === "tool_call") {
         const next = { ...base, parts: { ...base.parts, [ev.part_id]: "tool_call" } }
-        return append(next, { kind: "tool", id: key(ev.part_id), name: String(ev.meta?.name ?? ""), status: "running" })
+        return append(next, {
+          kind: "tool",
+          id: key(ev.part_id),
+          name: String(ev.meta?.name ?? ""),
+          status: "running",
+          ...(time ? { time } : {}),
+        })
       }
       if (ev.kind === "tool_result") {
         const call = key(String(ev.meta?.call_id ?? ""))
@@ -236,6 +291,20 @@ export function reduceEvent(s: ChatState, ev: StreamEvent): ChatState {
         return patch(s, key(ev.part_id), (it) => (it.kind === "text" ? { ...it, text: it.text + add } : it))
       if (kind === "reasoning")
         return patch(s, key(ev.part_id), (it) => (it.kind === "thinking" ? { ...it, text: it.text + add } : it))
+      if (kind === "tool_call") {
+        const trimmed = add.trim()
+        if (trimmed.startsWith("{") && trimmed.endsWith("}")) {
+          try {
+            const parsed: unknown = JSON.parse(trimmed)
+            if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) {
+              return patch(s, key(ev.part_id), (it) => (it.kind === "tool" ? { ...it, input: parsed } : it))
+            }
+          } catch {
+            // partial JSON delta; wait for part.end
+          }
+        }
+        return s
+      }
       if (kind.startsWith("result:"))
         return patch(s, kind.slice(7), (it) => (it.kind === "tool" ? { ...it, result: (it.result ?? "") + add } : it))
       return s
@@ -245,8 +314,10 @@ export function reduceEvent(s: ChatState, ev: StreamEvent): ChatState {
       const kind = s.parts[ev.part_id]
       if (kind === "text")
         return patch(s, key(ev.part_id), (it) => (it.kind === "text" ? { ...it, streaming: false } : it))
-      if (kind === "tool_call")
-        return patch(s, key(ev.part_id), (it) => (it.kind === "tool" ? { ...it, input: ev.final } : it))
+      if (kind === "tool_call") {
+        const input = extractToolInput(ev.final)
+        return patch(s, key(ev.part_id), (it) => (it.kind === "tool" ? { ...it, input } : it))
+      }
       if (kind === "reasoning") {
         // History carries no deltas: the finished part's text is in final.
         const f = ev.final as { text?: unknown } | undefined

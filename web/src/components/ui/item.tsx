@@ -36,7 +36,7 @@ function ItemSeparator({
 }
 
 const itemVariants = cva(
-  "group/item flex w-full flex-wrap items-center rounded-lg border text-left type-chrome disabled:pointer-events-none disabled:opacity-50 transition-colors duration-100 outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 [a]:transition-colors [a]:hover:bg-muted",
+  "group/item flex w-full flex-wrap items-center rounded-md border text-left type-chrome disabled:pointer-events-none disabled:opacity-50 transition-colors duration-100 outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 [a]:transition-colors [a]:hover:bg-muted",
   {
     variants: {
       variant: {
@@ -45,9 +45,9 @@ const itemVariants = cva(
         muted: "border-transparent bg-muted/50",
       },
       size: {
-        dense: "min-h-7 gap-2 px-2 py-1",
-        default: "gap-2.5 px-3 py-2.5",
-        sm: "gap-2.5 px-3 py-2.5",
+        dense: "min-h-6.5 gap-2 px-1.5 py-0.5",
+        default: "min-h-10.5 gap-2.5 px-3 py-2",
+        sm: "min-h-10.5 gap-2.5 px-3 py-2",
         xs: "gap-2 px-2.5 py-2 in-data-[slot=dropdown-menu-content]:p-0",
       },
     },
@@ -71,7 +71,11 @@ function Item({
     defaultTagName: "div",
     props: mergeProps<"div">(
       {
-        className: cn(itemVariants({ variant, size, className }), selected && "border-l-primary bg-accent"),
+        className: cn(
+          itemVariants({ variant, size, className }),
+          selected &&
+            "relative bg-accent text-foreground before:pointer-events-none before:absolute before:inset-y-1 before:left-0.5 before:w-0.5 before:rounded-full before:bg-primary"
+        ),
         "aria-pressed": as === "button" ? selected : undefined,
         "aria-current": as === "a" && selected ? "page" : undefined,
       },
@@ -85,6 +89,37 @@ function Item({
       selected,
     },
   })
+}
+
+function NavigationBranch({ children }: { children: React.ReactNode }) {
+  return <div data-slot="navigation-branch" className="mb-0.5 ml-4 flex flex-col gap-0.5 border-l border-border pl-[calc(.75rem-1px)]">{children}</div>
+}
+
+/** Fixed lead, flexible label, intrinsic metadata. Actions replace the metadata on interaction. */
+function NavigationRow({ lead, children, meta, detail, actions, selected, secondary, ...button }: Omit<React.ComponentProps<"button">, "className"> & {
+  lead?: React.ReactNode
+  meta?: React.ReactNode
+  detail?: React.ReactNode
+  actions?: React.ReactNode
+  selected?: boolean
+  secondary?: boolean
+}) {
+  return (
+    <div className="group/nav relative min-w-0">
+      <button {...button} type="button" data-slot="navigation-row" aria-current={selected}
+        className={cn("grid min-h-navigation-row w-full items-center gap-x-2 rounded-md border-l border-transparent px-1.5 py-1 text-left type-chrome hover:bg-muted",
+          lead ? "grid-cols-[20px_minmax(0,1fr)_auto]" : "grid-cols-[minmax(0,1fr)_auto]",
+          detail && "min-h-navigation-detail", secondary && !selected && "font-normal",
+          selected && "border-primary bg-accent")}>
+        {lead && <span className="grid size-[20px] place-items-center">{lead}</span>}
+        <span className="flex min-w-0 items-baseline gap-1.5">{children}</span>
+        {meta && <span className={cn("inline-flex shrink-0 items-center gap-1 type-label whitespace-nowrap text-muted-foreground tabular-nums",
+          actions && "group-hover/nav:invisible group-focus-within/nav:invisible group-has-[[data-popup-open]]/nav:invisible")}>{meta}</span>}
+        {detail && <span className={cn("line-clamp-2 type-label text-muted-foreground", lead ? "col-[2/-1]" : "col-span-full")}>{detail}</span>}
+      </button>
+      {actions && <div className="pointer-events-none absolute top-0 right-0 flex h-7 items-center rounded-md bg-sidebar opacity-0 group-hover/nav:pointer-events-auto group-hover/nav:opacity-100 group-focus-within/nav:pointer-events-auto group-focus-within/nav:opacity-100 has-[[data-popup-open]]:pointer-events-auto has-[[data-popup-open]]:opacity-100">{actions}</div>}
+    </div>
+  )
 }
 
 const itemMediaVariants = cva(
@@ -158,11 +193,38 @@ function ItemDescription({ className, ...props }: React.ComponentProps<"p">) {
   )
 }
 
-function ItemActions({ className, ...props }: React.ComponentProps<"div">) {
+/** One trailing slot on a row: a right-aligned tabular figure, age, quiet picker, or single chip. */
+function ItemTrailing({ className, ...props }: React.ComponentProps<"div">) {
+  return (
+    <div
+      data-slot="item-trailing"
+      className={cn(
+        "ml-auto flex shrink-0 items-center gap-1.5 text-right type-label text-muted-foreground tabular-nums",
+        className
+      )}
+      {...props}
+    />
+  )
+}
+
+function ItemActions({
+  className,
+  reveal = "always",
+  ...props
+}: React.ComponentProps<"div"> & {
+  /** "hover" keeps row actions quiet until pointer hover, keyboard focus inside the row, or touch/narrow. */
+  reveal?: "always" | "hover"
+}) {
   return (
     <div
       data-slot="item-actions"
-      className={cn("flex items-center gap-2", className)}
+      data-reveal={reveal}
+      className={cn(
+        "flex shrink-0 items-center gap-1",
+        reveal === "hover" &&
+          "opacity-100 [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-hover/item:opacity-100 [@media(hover:hover)]:group-focus-within/item:opacity-100 transition-opacity",
+        className
+      )}
       {...props}
     />
   )
@@ -195,9 +257,12 @@ function ItemFooter({ className, ...props }: React.ComponentProps<"div">) {
 }
 
 export {
+  NavigationBranch,
+  NavigationRow,
   Item,
   ItemMedia,
   ItemContent,
+  ItemTrailing,
   ItemActions,
   ItemGroup,
   ItemSeparator,

@@ -4,8 +4,8 @@
  * `make ui-shots` photographs each section in dark and light. Nothing here calls the server.
  */
 import type { ViewProps } from "@hollis-labs/surface-page/sdk"
-import { PALETTES, type Palette, type TypeStyle } from "@hollis-labs/surface-theme"
-import { useLayoutEffect, useMemo, useRef, useState } from "react"
+import { applyPalette, PALETTES, type Palette, SURFACE_LIGHT, type TypeStyle } from "@hollis-labs/surface-theme"
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react"
 import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "@/components/ui/empty"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
@@ -106,7 +106,7 @@ function Draft({ job }: { job?: string }) {
 }
 
 export function Gallery({ win }: ViewProps) {
-  return <GalleryTabs first={typeof win.args.section === "string" ? win.args.section : undefined} />
+  return <GalleryTabs first={typeof win.args.section === "string" ? win.args.section : undefined} followDocument />
 }
 
 /**
@@ -117,22 +117,69 @@ export function GalleryTabs({
   first,
   onSection,
   draft,
+  syncDocument = false,
+  followDocument = false,
 }: {
   first?: string
   onSection?: (id: string) => void
   /** Show the Draft tab first, for this design job (`true`: any job's marked draft). */
   draft?: string | true
+  /** Standalone gallery page: apply the selected palette + mode to documentElement so frame and portals match. */
+  syncDocument?: boolean
+  /** Embedded inside an app window: follow documentElement's active palette/type when the app theme changes. */
+  followDocument?: boolean
 }) {
   const tabs = draft ? [{ id: "draft", title: "Draft" }, ...SECTIONS] : SECTIONS
   const [section, setSection] = useState<string>(
     first && tabs.some((s) => s.id === first) ? first : draft ? "draft" : "cards",
   )
-  // The palette and type style the gallery is drawn in: from the URL (?palette=, ?type=), else as last
-  // chosen in this browser, else the default. The page around it keeps its own.
-  const [palette, setPalette] = useState<Palette>(
-    () => galleryPaletteById(remembered("palette") ?? "") ?? (PALETTES[0] as Palette),
-  )
-  const [type, setType] = useState<TypeStyle>(() => (remembered("type") === "mono" ? "mono" : "mixed"))
+  // The palette and type style the gallery is drawn in: in standalone mode, URL -> localStorage -> default;
+  // inside an app window, follow the document's active palette so toggling Dark/Light updates the whole page.
+  const [palette, setPalette] = useState<Palette>(() => {
+    const urlPalette = new URLSearchParams(window.location.search).get("palette")
+    if (urlPalette) {
+      const fromUrl = galleryPaletteById(urlPalette)
+      if (fromUrl) return fromUrl
+    }
+    if (followDocument) {
+      const docPalette = galleryPaletteById(document.documentElement.dataset.palette ?? "")
+      if (docPalette) return docPalette
+      if (document.documentElement.classList.contains("light")) return SURFACE_LIGHT
+    }
+    const picked = galleryPaletteById(remembered("palette") ?? "")
+    if (picked) return picked
+    if (new URLSearchParams(window.location.search).get("theme") === "light") return SURFACE_LIGHT
+    return PALETTES[0] as Palette
+  })
+  const [type, setType] = useState<TypeStyle>(() => {
+    if (followDocument && document.documentElement.dataset.type === "mono") return "mono"
+    return remembered("type") === "mono" ? "mono" : "mixed"
+  })
+
+  // Standalone gallery: sync documentElement so outer chrome, portals (Select/Popover/Dialog), and dark: variants match.
+  useLayoutEffect(() => {
+    if (!syncDocument) return
+    return applyPalette(palette, document.documentElement, type)
+  }, [syncDocument, palette, type])
+
+  // Embedded app gallery: follow top-bar ThemePicker changes live.
+  useEffect(() => {
+    if (!followDocument) return
+    const syncFromDoc = () => {
+      const docId = document.documentElement.dataset.palette
+      const docPalette = docId ? galleryPaletteById(docId) : undefined
+      if (docPalette) setPalette(docPalette)
+      else if (document.documentElement.classList.contains("light")) setPalette(SURFACE_LIGHT)
+      const docType = document.documentElement.dataset.type
+      if (docType === "mono" || docType === "mixed") setType(docType)
+    }
+    const obs = new MutationObserver(syncFromDoc)
+    obs.observe(document.documentElement, {
+      attributes: true,
+      attributeFilter: ["data-palette", "data-theme", "data-type", "class"],
+    })
+    return () => obs.disconnect()
+  }, [followDocument])
   const choice = useMemo(
     () => ({
       palette,
@@ -193,8 +240,8 @@ export function GalleryTabs({
                 value={[type]}
                 onValueChange={(v: string[]) => v[0] && choice.setType(v[0] as TypeStyle)}
               >
-                <ToggleGroupItem value="mixed" aria-label="Mono chrome, sans body">
-                  Mixed
+                <ToggleGroupItem value="mixed" aria-label="Sans chrome, mono identifiers">
+                  Default
                 </ToggleGroupItem>
                 <ToggleGroupItem value="mono" aria-label="Mono everywhere">
                   Mono

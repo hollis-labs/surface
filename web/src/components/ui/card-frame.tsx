@@ -6,7 +6,7 @@ import * as React from "react"
 import { cn } from "cn"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
-import { Card, CardAction, CardContent, CardFooter, CardHeader, CardTitle } from "@/components/ui/card"
+import { Card, CardAction, CardContent, CardFooter, CardHeader, CardLead, CardTitle, type CardTone } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
 import { Markdown } from "@/components/ui/markdown"
 import { Spinner } from "@/components/ui/spinner"
@@ -93,18 +93,11 @@ interface CardFrameProps extends Omit<React.ComponentProps<"div">, "title"> {
   footer?: React.ReactNode
 }
 
-const TONE_ICON_STYLES: Record<NonNullable<CardFrameProps["tone"]>, string> = {
-  default: "border-primary/30 bg-primary/12 text-primary",
-  warning: "border-warning/40 bg-warning/15 text-warning",
-  danger: "border-destructive/40 bg-destructive/15 text-destructive",
-  success: "border-success/40 bg-success/15 text-success",
-}
-
-const TONE_EDGE_STYLES: Record<NonNullable<CardFrameProps["tone"]>, string> = {
-  default: "before:bg-primary/80",
-  warning: "before:bg-warning",
-  danger: "before:bg-destructive",
-  success: "before:bg-success",
+const FRAME_TO_CARD_TONE: Record<NonNullable<CardFrameProps["tone"]>, CardTone> = {
+  default: "neutral",
+  warning: "warning",
+  danger: "destructive",
+  success: "success",
 }
 
 /**
@@ -117,38 +110,32 @@ function CardFrame({ title, icon, meta, tone = "default", density = "default", f
   return (
     <Card
       size="sm"
+      tone={tone === "default" ? undefined : FRAME_TO_CARD_TONE[tone]}
       data-slot="card-frame"
       data-tone={tone}
       data-density={density}
       className={cn(
-        "relative max-h-(--card-max-h) w-full overflow-hidden border border-border/90 bg-card/95 shadow-xs before:absolute before:inset-y-0 before:left-0 before:w-1",
-        TONE_EDGE_STYLES[tone],
-        "data-[tone=danger]:border-destructive/45 data-[tone=success]:border-success/45 data-[tone=warning]:border-warning/50",
+        "max-h-(--card-max-h) w-full gap-0 py-0",
         className,
       )}
       {...props}
     >
       {(title || meta) && (
-        <CardHeader className="shrink-0 border-b border-border/65 bg-muted/35 px-3.5 py-2.5 group-data-[density=inline]/card:px-2 group-data-[density=inline]/card:py-1.5">
+        <CardHeader className="shrink-0 border-b px-3.5 py-2.5 group-data-[density=inline]/card:px-2.5 group-data-[density=inline]/card:py-1.5">
           <CardTitle className="flex min-w-0 items-center gap-2.5 text-foreground">
             {icon && (
-              <span
-                className={cn(
-                  "flex size-6 shrink-0 items-center justify-center rounded-full border [&_svg]:size-3.5 [&_svg]:shrink-0",
-                  TONE_ICON_STYLES[tone],
-                )}
-              >
+              <CardLead size="sm" tone={FRAME_TO_CARD_TONE[tone]}>
                 {icon}
-              </span>
+              </CardLead>
             )}
             <span className="min-w-0 truncate">{title}</span>
           </CardTitle>
           {meta && <CardAction className="flex items-center gap-1.5">{meta}</CardAction>}
         </CardHeader>
       )}
-      {children && <CardContent className="flex min-h-0 flex-col gap-3 overflow-y-auto px-3.5 py-3 group-data-[density=inline]/card:px-2 group-data-[density=inline]/card:py-2">{children}</CardContent>}
+      {children && <CardContent className="flex min-h-0 flex-col gap-3 overflow-y-auto px-3.5 py-3 group-data-[density=inline]/card:px-2.5 group-data-[density=inline]/card:py-2">{children}</CardContent>}
       {footer && (
-        <CardFooter className="shrink-0 flex-col items-stretch gap-2 border-t border-border/65 bg-muted/20 px-3.5 py-2.5 group-data-[density=inline]/card:px-2 group-data-[density=inline]/card:py-1.5">
+        <CardFooter className="shrink-0 flex-col items-stretch gap-2 px-3.5 py-2.5 group-data-[density=inline]/card:px-2.5 group-data-[density=inline]/card:py-1.5">
           {footer}
         </CardFooter>
       )}

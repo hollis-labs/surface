@@ -120,6 +120,19 @@ export const app = (): AppManifest => {
 }
 export const viewById = (id: string) => manifest?.views.find((v) => v.id === id)
 
+/** Stable shell label. Built-in desk tools have individual view labels under Surface. */
+export function windowTabLabel(win: DeskWin): string {
+  const view = viewById(win.view)
+  const owner = view?.module || win.module
+  if (view?.menu && manifest?.views.some((other) => other.menu && other.module === owner && other.id !== view.id))
+    return view.title
+  if (owner !== "surface") {
+    const label = manifest?.modules.find((module) => module.id === owner)?.title
+    if (label) return label
+  }
+  return view?.title || owner || win.view
+}
+
 /** The view that opens a file of this name: the first whose Opens patterns match it. */
 export function viewForFile(name: string): ViewDef | undefined {
   const base = name.toLowerCase().split("/").pop() ?? ""

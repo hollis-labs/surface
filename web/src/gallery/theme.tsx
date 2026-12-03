@@ -57,16 +57,22 @@ const TOKENS = [
   "background",
   "card",
   "popover",
+  "well",
+  "placeholder",
   "muted",
   "secondary",
   "accent",
   "border",
+  "border-raised",
   "input",
   "primary",
+  "primary-fill",
+  "link",
   "ring",
   "destructive",
   "success",
   "warning",
+  "attention",
   "info",
   "selection",
 ] as const
@@ -145,7 +151,7 @@ export function Theme() {
     <>
       <Section
         title="Theme: the palette in use"
-        about="Thirteen colours a Linux theme names. Everything else is derived from them by the theme. Pick another in the header."
+        about="Surface Dark and Surface Light state their surface steps; legacy palettes derive them from thirteen colours. Pick another in the header."
         draft={JOB}
       >
         <Specimen id="theme/palette-in-use" label={`palette: ${palette.name}`} wide>
@@ -196,14 +202,14 @@ export function Theme() {
 
       <Section
         title="Theme: type"
-        about="Mono chrome (bars, buttons, tabs, badges, titles) over a sans body, or mono everywhere. Switch it for the whole gallery in the header."
+        about="Sans chrome and body with mono identifiers and figures (default), or mono everywhere. Switch it for the whole gallery in the header."
         draft={JOB}
       >
         {(["mixed", "mono"] as const).map((t) => (
           <Specimen
             key={t}
             id={`theme/type-${t}`}
-            label={t === "mixed" ? "mixed: mono chrome, sans body" : "mono: everything in the mono font"}
+            label={t === "mixed" ? "default: sans chrome and body" : "mono: everything in the mono font"}
           >
             <InPalette palette={palette} type={t} className="w-full rounded-lg p-2">
               <Sample palette={palette} />

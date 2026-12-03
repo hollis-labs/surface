@@ -32,7 +32,7 @@ try {
   Object.assign(aliases, browserFixtureAliases())
   await build({ nodePaths: [join(repo, "node_modules")], entryPoints: [join(repo, "examples/web/src/cards/entity-browser.fixture.tsx")], outfile: join(temp, "fixture.js"), bundle: true, format: "iife", globalName: "entityFixture", platform: "browser", jsx: "automatic", alias: aliases, loader: { ".css": "empty" }, define: { "process.env.NODE_ENV": '"development"', "import.meta.env.DEV": "false" } })
   writeFileSync(join(temp, "fixture.css"), `@import "tailwindcss";\n@import "${join(repo, "registry/theme/surface.css")}";\n@source "${join(repo, "web/src")}";\n@source "${collectionDirectory()}";\nhtml, body { margin: 0; }\n`)
-  await viteBuild({ configFile: false, root: temp, logLevel: "error", plugins: [tailwind()], build: { outDir: join(temp, "css"), rollupOptions: { input: join(temp, "fixture.css") } } })
+  await viteBuild({ configFile: false, root: temp, logLevel: "error", plugins: [tailwind()], build: { assetsInlineLimit: (file) => file.endsWith(".woff2") || undefined, outDir: join(temp, "css"), rollupOptions: { input: join(temp, "fixture.css") } } })
   const assets = join(temp, "css/assets")
   const css = readdirSync(assets).filter((name) => name.endsWith(".css")).map((name) => readFileSync(join(assets, name), "utf8")).join("\n")
   const js = readFileSync(join(temp, "fixture.js"), "utf8")

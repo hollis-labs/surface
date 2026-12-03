@@ -1,9 +1,35 @@
 import * as React from "react"
 import { Dialog as DialogPrimitive } from "@base-ui/react/dialog"
+import { cn } from "cn"
 
 type Entry = { element: HTMLElement; modal: boolean; owner: React.RefObject<HTMLElement | null> }
 type ScopeState = { entries: Entry[]; inert: Map<HTMLElement, boolean> }
 const scopes = new WeakMap<HTMLElement, ScopeState>()
+
+type ActivePanel = { id: symbol; close: () => void }
+const activePanels = new WeakMap<object, ActivePanel>()
+const DESK_SCOPE_KEY = {}
+
+/** Claim the single OverlayPanel slot for a scope (window container or desk); replaces any prior panel. */
+function claimOverlayPanel(scopeNode: HTMLElement | null, id: symbol, close: () => void) {
+  const key = scopeNode ?? DESK_SCOPE_KEY
+  const prev = activePanels.get(key)
+  if (prev && prev.id !== id) prev.close()
+  activePanels.set(key, { id, close })
+}
+
+function releaseOverlayPanel(scopeNode: HTMLElement | null, id: symbol) {
+  const key = scopeNode ?? DESK_SCOPE_KEY
+  const prev = activePanels.get(key)
+  if (prev?.id === id) activePanels.delete(key)
+}
+
+function hasOpenModalInScope(scopeNode: HTMLElement | null): boolean {
+  if (!scopeNode) return false
+  const state = scopes.get(scopeNode)
+  return Boolean(state?.entries.some((entry) => entry.modal && scopeNode.contains(entry.element)))
+}
+
 function reconcile(container: HTMLElement, state: ScopeState) {
   for (const [element, original] of state.inert) element.inert = original
   state.inert.clear()
@@ -31,6 +57,12 @@ function reconcile(container: HTMLElement, state: ScopeState) {
   }
 }
 const WindowContext = React.createContext<HTMLElement | null>(null)
+const WindowScopeMountedContext = React.createContext<boolean>(false)
+const OverlayRegionContext = React.createContext<{
+  region: HTMLElement | null
+  setRegion: (el: HTMLElement | null) => void
+}>({ region: null, setRegion: () => {} })
+
 const OverlayContext = React.createContext<{
   container: HTMLElement | null
   modal: boolean
@@ -41,13 +73,59 @@ const OverlayContext = React.createContext<{
 
 /** Portal and focus boundary belonging to one window body. */
 function WindowScope({ container, children }: { container: HTMLElement | null; children: React.ReactNode }) {
+  const [region, setRegion] = React.useState<HTMLElement | null>(null)
   React.useLayoutEffect(() => {
     if (!container) return
     const previous = container.style.position
     if (getComputedStyle(container).position === "static") container.style.position = "relative"
     return () => { container.style.position = previous }
   }, [container])
-  return <WindowContext.Provider value={container}>{children}</WindowContext.Provider>
+  const regionCtx = React.useMemo(() => ({ region, setRegion }), [region])
+  return (
+    <WindowScopeMountedContext.Provider value={true}>
+      <WindowContext.Provider value={container}>
+        <OverlayRegionContext.Provider value={regionCtx}>{children}</OverlayRegionContext.Provider>
+      </WindowContext.Provider>
+    </WindowScopeMountedContext.Provider>
+  )
+}
+
+/**
+ * Marks the content region an OverlayPanel may cover inside a window, keeping the view's header,
+ * toolbar, and composer unobstructed (docs/taste.md §6). One per window.
+ */
+function OverlayRegion({ className, ref, ...props }: React.ComponentProps<"div">) {
+  const { setRegion } = React.useContext(OverlayRegionContext)
+  const merged = React.useCallback(
+    (node: HTMLDivElement | null) => {
+      setRegion(node)
+      if (typeof ref === "function") ref(node)
+      else if (ref) ref.current = node
+    },
+    [ref, setRegion],
+  )
+  return (
+    <div
+      ref={merged}
+      data-slot="overlay-region"
+      data-overlay-region=""
+      className={cn("relative min-h-0 flex-1", className)}
+      {...props}
+    />
+  )
+}
+
+/** Returns the active overlay region (or enclosing WindowScope container) for OverlayPanel. */
+function useOverlayRegion(scope?: "desk" | "window") {
+  const inWindowScope = React.useContext(WindowScopeMountedContext)
+  const windowContainer = React.useContext(WindowContext)
+  const { region } = React.useContext(OverlayRegionContext)
+  if (scope === "desk") return { container: null as HTMLElement | null, scopeOwner: null as HTMLElement | null, waiting: false }
+  if (scope === "window" && !inWindowScope) {
+    throw new Error("A window OverlayPanel requires WindowScope")
+  }
+  const container = region ?? windowContainer
+  return { container, scopeOwner: windowContainer ?? region, waiting: scope === "window" && !container }
 }
 
 function ScopedOverlayRoot({ scope, modal = true, onOpenChange, ...props }: DialogPrimitive.Root.Props & { scope?: "desk" | "window" }) {
@@ -132,4 +210,13 @@ function useOverlayBoundary(scope?: "desk" | "window", forwardedRef?: React.Ref<
   }
   return { ...context, popup, finalFocus }
 }
-export { WindowScope, ScopedOverlayRoot, useOverlayBoundary }
+export {
+  WindowScope,
+  OverlayRegion,
+  ScopedOverlayRoot,
+  useOverlayBoundary,
+  useOverlayRegion,
+  claimOverlayPanel,
+  releaseOverlayPanel,
+  hasOpenModalInScope,
+}

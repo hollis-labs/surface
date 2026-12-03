@@ -4,7 +4,7 @@
  * Window state comes from the server (./store); this file draws it and turns what the
  * owner does into actions.
  */
-import { applyPalette, DEFAULT_PALETTE, paletteById } from "@hollis-labs/surface-theme"
+import { applyPalette, DEFAULT_PALETTE, resolveThemePalette } from "@hollis-labs/surface-theme"
 import { Component, type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { AppFrame } from "@/components/ui/app-frame"
 import { Badge } from "@/components/ui/badge"
@@ -22,7 +22,6 @@ import {
 } from "@/components/ui/dropdown-menu"
 import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyTitle } from "@/components/ui/empty"
 import { IconButton } from "@/components/ui/icon-button"
-import { Kbd } from "@/components/ui/kbd"
 import { type WindowInfo, WindowManager, type WindowTree } from "@/components/ui/window-manager"
 import { WindowScope } from "@/components/ui/window-scope"
 import { AdeAttention, AdeGuide } from "../ade/Overlay"
@@ -60,6 +59,7 @@ import { ObjectActionToastHost } from "./ObjectActionsMenu"
 import { openingLinkOnBoot } from "./openLink"
 import { Palette } from "./Palette"
 import { projectActiveModuleTree } from "./project"
+import { StartBoard } from "./StartBoard"
 import {
   act,
   app,
@@ -72,6 +72,7 @@ import {
   toWin,
   useDeskState,
   viewById,
+  windowTabLabel,
 } from "./store"
 import { ThemePicker } from "./ThemePicker"
 import { useTopBar } from "./topBar"
@@ -142,7 +143,7 @@ export function Desktop({ modules }: DesktopProps) {
   const topBar = useTopBar(narrow)
   const attention = useAttention()
   const needsYou = attention.counts.needs_you ?? attention.items.filter((i) => i.state === "needs_you").length
-  const gap = (useSetting<number>("surface.gap") ?? 10) as number
+  const gap = (useSetting<number>("surface.gap") ?? 6) as number
   useAnswerSeen(agentOpen)
   const paletteId = (useSetting<string>("surface.palette") ?? DEFAULT_PALETTE.id) as string
   const typeStyle = (useSetting<string>("surface.type") ?? "mixed") === "mono" ? "mono" : "mixed"
@@ -154,9 +155,17 @@ export function Desktop({ modules }: DesktopProps) {
   }, [])
 
   // The palette and the type style are live settings: changing one redraws the desk at once, with no
-  // reload. The palette also says dark or light.
+  // reload. "system" tracks prefers-color-scheme between Surface Dark and Surface Light.
   useEffect(() => {
-    applyPalette(paletteById(paletteId) ?? DEFAULT_PALETTE, document.documentElement, typeStyle)
+    const mq =
+      typeof window !== "undefined" && window.matchMedia ? window.matchMedia("(prefers-color-scheme: dark)") : null
+    const apply = () => {
+      applyPalette(resolveThemePalette(paletteId, mq ? mq.matches : true), document.documentElement, typeStyle)
+    }
+    apply()
+    if (paletteId !== "system" || !mq) return
+    mq.addEventListener("change", apply)
+    return () => mq.removeEventListener("change", apply)
   }, [paletteId, typeStyle])
 
   useEffect(() => {
@@ -370,12 +379,13 @@ export function Desktop({ modules }: DesktopProps) {
   }, [])
   const hasInbox = manifest.views.some((v) => v.id === "inbox" && v.module === "inbox")
   const hasChat = manifest.views.some((v) => v.id === "chat" && v.module === "chat")
-  const chatInFront = state.wins.some((w) => w.id === state.focus && w.view === "chat")
+  const focusedChat = state.wins.find((w) => w.id === state.focus && w.view === "chat")
+  const chatInFront = Boolean(focusedChat)
   const tiled = state.layout === "tile"
 
   const bar = (
     <>
-      <div className="flex h-full min-w-0 flex-1 items-center gap-1">
+      <div className="flex h-full min-w-0 flex-1 items-center gap-0.5">
         <DropdownMenu open={menu} onOpenChange={setMenu}>
           <BarTip label="Menu">
             <DropdownMenuTrigger
@@ -391,6 +401,21 @@ export function Desktop({ modules }: DesktopProps) {
             />
           </BarTip>
           <DropdownMenuContent className="min-w-60" sideOffset={8}>
+            {appMeta()?.menu?.showViewDirectory && (
+              <DropdownMenuSub>
+                <DropdownMenuSubTrigger>All views</DropdownMenuSubTrigger>
+                <DropdownMenuSubContent>
+                  {[...manifest.views]
+                    .sort((a, b) => a.title.localeCompare(b.title))
+                    .map((view) => (
+                      <DropdownMenuItem key={view.id} onClick={() => void desk.open(view.id)}>
+                        <Icon name={view.icon || "app-window"} size={15} />
+                        {view.title}
+                      </DropdownMenuItem>
+                    ))}
+                </DropdownMenuSubContent>
+              </DropdownMenuSub>
+            )}
             {navMenu.home && (
               <>
                 <DropdownMenuItem onClick={() => navMenu.home && void desk.open(navMenu.home.view)}>
@@ -452,7 +477,7 @@ export function Desktop({ modules }: DesktopProps) {
         {narrow ? <WindowSwitcher /> : <WindowTabs />}
       </div>
 
-      <div className="flex h-full shrink-0 items-center gap-1">
+      <div className="flex h-full shrink-0 items-center gap-0.5">
         <BarButton icon="search" label="Command palette" keys={showKeys("cmd+k")} onClick={() => setPalette(true)} />
 
         <AttentionBadge ui={ui} />
@@ -502,10 +527,14 @@ export function Desktop({ modules }: DesktopProps) {
         {hasChat && (
           <BarButton
             icon="messages-square"
-            label="Open Agent chat"
-            tip="Agent chat"
+            label={chatInFront ? "Close Agent chat" : "Open Agent chat"}
+            tip={chatInFront ? "Close Agent chat" : "Agent chat"}
             on={chatInFront}
-            onClick={() => void desk.open("chat")}
+            pressed={chatInFront}
+            onClick={() => {
+              if (focusedChat) void closeWindow(focusedChat.id)
+              else void desk.open("chat")
+            }}
           />
         )}
 
@@ -560,17 +589,7 @@ export function Desktop({ modules }: DesktopProps) {
               focus={state.focus}
               onArrange={arrange}
               onClose={(id) => void closeWindow(id)}
-              empty={
-                <Empty className="size-full">
-                  <EmptyHeader>
-                    <EmptyTitle>{manifest.title}</EmptyTitle>
-                    <EmptyDescription>
-                      Open something from the menu, press <Kbd size="xs">{showKeys("cmd+k")}</Kbd> for the palette, or
-                      ask the agent.
-                    </EmptyDescription>
-                  </EmptyHeader>
-                </Empty>
-              }
+              empty={<StartBoard desk={desk} onOpenPalette={() => setPalette(true)} embedded />}
             >
               {(id) => <WindowBody id={id} modules={modules} />}
             </WindowManager>
@@ -801,10 +820,10 @@ function WindowSwitcher() {
             size="xs"
             className="ml-1  min-w-0 max-w-56 shrink gap-1.5   text-foreground hover:bg-accent"
             title="Windows"
-            aria-label={`Window: ${shown.title}. Switch windows`}
+            aria-label={`Window: ${windowTabLabel(shown)}. Switch windows`}
           >
             <Icon name={viewById(shown.view)?.icon} size={13} className="text-primary" />
-            <span className="truncate">{shown.dirty ? `● ${shown.title}` : shown.title}</span>
+            <span className="truncate">{shown.dirty ? `● ${windowTabLabel(shown)}` : windowTabLabel(shown)}</span>
             {state.wins.length > 1 && <span className="text-muted-foreground">{state.wins.length}</span>}
             <Icon name="chevron-down" size={12} className="text-muted-foreground" />
           </Button>
@@ -814,14 +833,14 @@ function WindowSwitcher() {
         {state.wins.map((w) => (
           <DropdownMenuItem key={w.id} onClick={() => void act({ type: "focus", id: w.id })}>
             <Icon name={viewById(w.view)?.icon} size={15} />
-            <span className="truncate">{w.dirty ? `● ${w.title}` : w.title}</span>
+            <span className="truncate">{w.dirty ? `● ${windowTabLabel(w)}` : windowTabLabel(w)}</span>
             {w.id === shown.id && <Icon name="check" size={14} className="ml-auto" />}
           </DropdownMenuItem>
         ))}
         <DropdownMenuSeparator />
         <DropdownMenuItem onClick={() => void closeWindow(shown.id)}>
           <Icon name="x" size={15} />
-          <span>Close {shown.title}</span>
+          <span>Close {windowTabLabel(shown)}</span>
         </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>

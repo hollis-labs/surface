@@ -10,7 +10,7 @@ import {
   ConversationViewport,
 } from "@/components/ui/conversation"
 import { Markdown, MarkdownExtensions, type MarkdownExtensionsValue } from "@/components/ui/markdown"
-import { Message, MessageContent, MessageNotice } from "@/components/ui/message"
+import { Message, MessageContent, MessageHeader, MessageNotice, ReceiptRow, StreamStub } from "@/components/ui/message"
 import { Tool, ToolContent, ToolHeader, ToolInput, ToolOutput } from "@/components/ui/tool"
 import { ItemView } from "../agent/items"
 import { ComposerSpecimens } from "./composer"
@@ -221,6 +221,42 @@ export function Chat() {
         draft="d_03adcb6b"
       >
         <ComposerSpecimens />
+      </Section>
+      <Section
+        title="Agent chat stream primitives"
+        about="Left-aligned owner turns (muted step + primary left edge), agent turns, ReceiptRow, and StreamStub (01-agent-chat)."
+        draft="cw-20261202-0015"
+      >
+        <Specimen id="chat/stream-primitives" label="MessageHeader, ReceiptRow & StreamStub (01-agent-chat)" wide>
+          <div className="flex w-full flex-col gap-3 rounded-lg border border-border bg-background p-4">
+            <Message from="user">
+              <MessageContent>
+                <MessageHeader who="You" time="09:02" />
+                <div>Morning. Where did we leave the header work?</div>
+              </MessageContent>
+            </Message>
+            <Message from="assistant" variant="flat">
+              <MessageContent>
+                <MessageHeader who="Design Lead" time="09:03" />
+                <div>One line at 1280 is done. The fold at 390 is one container query on the window.</div>
+              </MessageContent>
+            </Message>
+            <ReceiptRow label="Answered" subject="Message style" actionLabel="View" onAction={() => {}} />
+            <StreamStub
+              title="Diff: 3 files"
+              facts={
+                <span className="inline-flex items-center gap-1.5">
+                  <span className="text-success">+41</span>
+                  <span className="text-destructive">-12</span>
+                </span>
+              }
+              meta="composer.tsx · composer.css · chat.css"
+              actionLabel="Open"
+              onOpen={() => {}}
+            />
+            <StreamStub status="working" title="Running layout checks" meta="pnpm check:layout --width 390" />
+          </div>
+        </Specimen>
       </Section>
     </>
   )

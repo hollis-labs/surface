@@ -107,20 +107,6 @@
     },
     "registry/ui/card-frame.tsx": {
       "component-restyle": {
-        "Card:before:bg-destructive": 1,
-        "Card:before:bg-primary/80": 1,
-        "Card:before:bg-success": 1,
-        "Card:before:bg-warning": 1,
-        "Card:bg-card/95": 1,
-        "Card:border-border/90": 1,
-        "Card:data-[tone=danger]:border-destructive/45": 1,
-        "Card:data-[tone=success]:border-success/45": 1,
-        "Card:data-[tone=warning]:border-warning/50": 1,
-        "Card:shadow-xs": 1,
-        "CardFooter:bg-muted/20": 1,
-        "CardFooter:border-border/65": 1,
-        "CardHeader:bg-muted/35": 1,
-        "CardHeader:border-border/65": 1,
         "CardTitle:text-foreground": 1,
         "Markdown:text-muted-foreground": 1
       }
@@ -128,11 +114,6 @@
     "registry/ui/card-notice.tsx": {
       "component-restyle": {
         "CardBody:text-foreground": 1
-      }
-    },
-    "registry/ui/checkbox.tsx": {
-      "arbitrary-style": {
-        "rounded-[4px]": 1
       }
     },
     "registry/ui/cite-card.tsx": {
@@ -167,30 +148,8 @@
       }
     },
     "registry/ui/cite-chip.tsx": {
-      "arbitrary-style": {
-        "leading-[1.5]": 1
-      },
       "arbitrary-type": {
         "text-[0.86em]": 3
-      }
-    },
-    "registry/ui/command.tsx": {
-      "arbitrary-style": {
-        "**:[[cmdk-group-heading]]:tracking-[0.12em]": 1,
-        "shadow-[0_24px_64px_rgb(0_0_0/0.6)]": 1
-      },
-      "arbitrary-type": {
-        "**:[[cmdk-group-heading]]:text-[10px]": 1,
-        "text-[11px]": 1,
-        "text-[13px]": 1
-      },
-      "component-restyle": {
-        "DialogContent:border-transparent": 1,
-        "DialogContent:rounded-lg!": 1,
-        "DialogContent:shadow-[0_24px_64px_rgb(0_0_0/0.6)]": 1
-      },
-      "raw-variable": {
-        "[background:linear-gradient(var(--card),var(--card))_padding-box,linear-gradient(135deg,var(--p-accent,var(--primary)),var(--p-accent-2,var(--chart-2)))_border-box]": 1
       }
     },
     "registry/ui/conversation.tsx": {
@@ -202,17 +161,6 @@
     "registry/ui/dialog.tsx": {
       "icon-name": {
         "Button:icon": 1
-      }
-    },
-    "registry/ui/dropdown-menu.tsx": {
-      "arbitrary-style": {
-        "shadow-[0_0_0_1px_rgb(0_0_0/0.35),0_18px_40px_rgb(0_0_0/0.5)]": 2,
-        "tracking-[0.14em]": 1
-      },
-      "arbitrary-type": {
-        "text-[10.5px]": 1,
-        "text-[11px]": 1,
-        "text-[12.5px]": 4
       }
     },
     "registry/ui/field.tsx": {
@@ -234,17 +182,6 @@
         "Button:text-left": 1
       }
     },
-    "registry/ui/hover-card.tsx": {
-      "arbitrary-style": {
-        "shadow-[0_18px_50px_rgb(0_0_0/0.6)]": 1
-      },
-      "arbitrary-type": {
-        "text-[13px]": 1
-      },
-      "raw-variable": {
-        "[background:linear-gradient(var(--card),var(--card))_padding-box,linear-gradient(135deg,var(--p-accent,var(--primary)),var(--p-accent-2,var(--chart-2)))_border-box]": 1
-      }
-    },
     "registry/ui/input-group.tsx": {
       "arbitrary-style": {
         "[&>kbd]:rounded-[calc(var(--radius)-5px)]": 1,
@@ -260,7 +197,6 @@
         "Button:shadow-none": 1,
         "Button:size-6": 1,
         "Button:size-8": 1,
-        "Button:text-sm": 1,
         "Input:bg-transparent": 1,
         "Input:dark:bg-transparent": 1,
         "Input:dark:disabled:bg-transparent": 1,
@@ -275,41 +211,9 @@
         "Textarea:shadow-none": 1
       }
     },
-    "registry/ui/message.tsx": {
-      "arbitrary-style": {
-        "group-data-[from=user]/message:rounded-[6px_6px_2px_6px]": 1
-      },
-      "arbitrary-type": {
-        "text-[13px]": 1
-      }
-    },
-    "registry/ui/popover.tsx": {
-      "arbitrary-style": {
-        "shadow-[0_18px_40px_rgb(0_0_0/0.5)]": 1
-      }
-    },
-    "registry/ui/prompt-input.tsx": {
-      "arbitrary-type": {
-        "text-[13px]": 1
-      },
-      "component-restyle": {
-        "InputGroup:bg-card/90": 1,
-        "InputGroup:border-border": 1,
-        "InputGroup:dark:has-[textarea:enabled]:has-disabled:bg-card/90": 1,
-        "InputGroup:has-[textarea:enabled]:has-disabled:bg-card/90": 1,
-        "InputGroup:rounded-md": 1,
-        "InputGroupButton:rounded-sm": 1,
-        "InputGroupTextarea:text-[13px]": 1
-      }
-    },
     "registry/ui/scroll-area.tsx": {
       "arbitrary-style": {
         "rounded-[inherit]": 1
-      }
-    },
-    "registry/ui/select.tsx": {
-      "arbitrary-style": {
-        "data-[size=sm]:rounded-[min(var(--radius-md),10px)]": 1
       }
     },
     "registry/ui/sheet.tsx": {
@@ -323,9 +227,6 @@
       }
     },
     "registry/ui/toggle-group.tsx": {
-      "arbitrary-style": {
-        "data-[size=sm]:rounded-[min(var(--radius-md),10px)]": 1
-      },
       "raw-variable": {
         "gap-[--spacing(var(--gap))]": 1
       }
@@ -350,9 +251,7 @@
     },
     "registry/ui/window-manager.css": {
       "css-style-value": {
-        "border-radius:0": 2,
-        "box-shadow:0 12px 32px rgb(0 0 0 / 0.45)": 1,
-        "font-size:12px": 1
+        "border-radius:0": 2
       }
     },
     "registry/ui/window-manager.tsx": {
@@ -364,31 +263,6 @@
         "Button:rounded-sm": 4,
         "Button:size-5": 4,
         "Button:text-muted-foreground": 4
-      }
-    },
-    "web/src/agent/ActivityTimeline.tsx": {
-      "arbitrary-type": {
-        "text-[10.5px]": 1,
-        "text-[10px]": 3,
-        "text-[11px]": 5
-      },
-      "component-restyle": {
-        "Badge:bg-chart-2/10": 1,
-        "Badge:bg-primary/15": 1,
-        "Badge:border-chart-2/30": 1,
-        "Badge:border-primary/40": 1,
-        "Badge:font-mono": 5,
-        "Badge:text-[10px]": 1,
-        "Badge:text-chart-2": 1,
-        "Badge:text-primary": 1,
-        "Button:font-normal": 1,
-        "Button:h-auto": 1,
-        "Button:px-3": 1,
-        "Button:py-2": 1,
-        "Button:rounded-none": 1,
-        "Button:text-left": 1,
-        "Input:h-6": 1,
-        "Input:text-xs": 1
       }
     },
     "web/src/agent/AgentInspectorModal.tsx": {
@@ -415,55 +289,38 @@
         "kbd": 2
       }
     },
-    "web/src/agent/SmallPieces.tsx": {
-      "component-restyle": {
-        "Button:hover:border-chart-2/50": 1,
-        "Button:hover:text-foreground": 1,
-        "Button:rounded-full": 1,
-        "Button:text-muted-foreground": 1,
-        "Spinner:text-primary": 1
-      }
-    },
     "web/src/agent/items.tsx": {
       "arbitrary-type": {
-        "text-[10.5px]": 4,
-        "text-[10px]": 2,
-        "text-[11px]": 3
+        "text-[10.5px]": 2,
+        "text-[11px]": 1
       },
       "component-restyle": {
-        "Badge:bg-chart-2/10": 1,
-        "Badge:border-chart-2/30": 1,
-        "Badge:font-mono": 2,
-        "Badge:h-4": 2,
-        "Badge:px-1.5": 2,
-        "Badge:py-0": 2,
-        "Badge:text-[10px]": 2,
-        "Badge:text-chart-2": 1,
-        "Badge:text-muted-foreground": 1,
         "Button:bg-background/80": 1,
         "Button:border-primary/35": 1,
-        "Button:font-mono": 3,
-        "Button:h-5": 2,
+        "Button:font-mono": 2,
+        "Button:h-5": 1,
         "Button:h-5.5": 1,
         "Button:hover:bg-primary/15": 1,
-        "Button:hover:text-foreground": 1,
-        "Button:px-1.5": 2,
+        "Button:px-1.5": 1,
         "Button:px-2": 1,
-        "Button:size-5": 1,
-        "Button:text-[10.5px]": 3,
-        "Button:text-muted-foreground": 1,
+        "Button:text-[10.5px]": 2,
         "Button:text-primary": 1,
         "Spinner:text-primary": 1
       }
     },
-    "web/src/auth/AccountMenu.tsx": {
+    "web/src/agent/SmallPieces.tsx": {
       "component-restyle": {
-        "Button:h-5.5": 1,
-        "Button:px-1.5": 1,
-        "Button:rounded-sm": 1
-      },
+        "Spinner:text-primary": 1
+      }
+    },
+    "web/src/auth/AccountMenu.tsx": {
       "icon-name": {
         "Button:icon": 1
+      }
+    },
+    "web/src/auth/gate.tsx": {
+      "component-restyle": {
+        "FieldDescription:text-destructive": 3
       }
     },
     "web/src/auth/TwoStep.tsx": {
@@ -473,11 +330,6 @@
       "fixed-palette": {
         "bg-white": 1,
         "text-green-600": 1
-      }
-    },
-    "web/src/auth/gate.tsx": {
-      "component-restyle": {
-        "FieldDescription:text-destructive": 3
       }
     },
     "web/src/cards/EntityCard.tsx": {
@@ -507,12 +359,7 @@
       "component-restyle": {
         "Button:hover:text-foreground": 1,
         "Button:size-6": 1,
-        "Button:text-muted-foreground": 1,
-        "SheetContent:bg-background": 1,
-        "SheetContent:border-border": 1
-      },
-      "icon-name": {
-        "Button:icon": 1
+        "Button:text-muted-foreground": 1
       }
     },
     "web/src/cite/templates.tsx": {
@@ -560,6 +407,13 @@
         "Button:text-foreground/85": 1
       }
     },
+    "web/src/desk/coreViews.tsx": {
+      "component-restyle": {
+        "Button:h-auto": 1,
+        "Button:text-left": 1,
+        "Input:text-right": 1
+      }
+    },
     "web/src/desk/Desktop.tsx": {
       "browser-storage": {
         "localStorage": 2
@@ -579,6 +433,11 @@
     "web/src/desk/GhostCursor.tsx": {
       "raw-variable": {
         "drop-shadow-[0_0_6px_var(--p-accent)]": 1
+      }
+    },
+    "web/src/desk/navGroups.ts": {
+      "browser-storage": {
+        "localStorage": 1
       }
     },
     "web/src/desk/ObjectActionsMenu.tsx": {
@@ -603,17 +462,13 @@
       }
     },
     "web/src/desk/RequestsWindow.tsx": {
-      "arbitrary-style": {
-        "shadow-[inset_2px_0_0_var(--primary)]": 1
-      },
       "browser-storage": {
         "localStorage": 2
-      },
-      "component-restyle": {
-        "Button:size-7": 1
-      },
-      "icon-name": {
-        "Button:icon": 1
+      }
+    },
+    "web/src/desk/topBar.ts": {
+      "browser-storage": {
+        "localStorage": 2
       }
     },
     "web/src/desk/WindowPane.tsx": {
@@ -634,27 +489,6 @@
         "Button:pl-2": 1,
         "Button:pr-6": 1,
         "Button:text-inherit": 1
-      }
-    },
-    "web/src/desk/coreViews.tsx": {
-      "component-restyle": {
-        "Badge:text-primary": 1,
-        "Button:h-auto": 1,
-        "Button:hover:text-foreground": 1,
-        "Button:text-left": 1,
-        "Button:text-muted-foreground": 1,
-        "Input:pl-2": 1,
-        "Input:text-right": 1
-      }
-    },
-    "web/src/desk/navGroups.ts": {
-      "browser-storage": {
-        "localStorage": 1
-      }
-    },
-    "web/src/desk/topBar.ts": {
-      "browser-storage": {
-        "localStorage": 2
       }
     },
     "web/src/gallery/ade.tsx": {

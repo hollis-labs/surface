@@ -1,0 +1,19 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+  "name": "lane-tabs",
+  "title": "Lane Tabs",
+  "dependencies": [
+    "cn@0.5.2"
+  ],
+  "registryDependencies": [
+    "@surface/badge"
+  ],
+  "files": [
+    {
+      "path": "registry/ui/lane-tabs.tsx",
+      "content": "import * as React from \"react\"\nimport { cn } from \"cn\"\n\nimport { Badge, type BadgeTone } from \"@/components/ui/badge\"\n\n/**\n * LaneTabs (design-guide G17; registry-requests; 06-operations-board):\n * Single-lane selector for narrow board containers: equal-width tabs with stacked lane name,\n * tabular count, optional status dot when a lane holds something waiting/stuck, and a 2px\n * primary bottom bar on the active lane.\n */\n\nfunction LaneTabs({\n  label = \"Board lanes\",\n  className,\n  ...props\n}: React.ComponentProps<\"div\"> & { label?: string }) {\n  return (\n    <div\n      role=\"tablist\"\n      aria-label={label}\n      data-slot=\"lane-tabs\"\n      className={cn(\n        \"grid w-full shrink-0 grid-flow-col auto-cols-fr border-b border-border bg-background px-1\",\n        className,\n      )}\n      {...props}\n    />\n  )\n}\n\nfunction LaneTab({\n  active = false,\n  count,\n  tone,\n  className,\n  children,\n  ...props\n}: React.ComponentProps<\"button\"> & {\n  active?: boolean\n  count?: number\n  /** Optional status dot tone shown beside the count when the lane holds a held/warning item. */\n  tone?: Exclude<BadgeTone, \"neutral\">\n}) {\n  return (\n    <button\n      type=\"button\"\n      role=\"tab\"\n      aria-selected={active}\n      data-slot=\"lane-tab\"\n      data-active={active ? \"true\" : \"false\"}\n      className={cn(\n        \"-mb-px flex min-w-0 cursor-pointer flex-col items-center gap-0 border-b-2 border-transparent px-1 pt-2 pb-1.5 type-label text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring data-[active=true]:border-primary data-[active=true]:text-foreground\",\n        className,\n      )}\n      {...props}\n    >\n      <span className=\"max-w-full truncate font-medium\">{children}</span>\n      {count !== undefined && (\n        <span className=\"inline-flex items-center gap-1 tabular-nums\">\n          {tone && <Badge bare size=\"xs\" tone={tone} aria-hidden=\"true\" />}\n          <span>{count}</span>\n        </span>\n      )}\n    </button>\n  )\n}\n\nexport { LaneTabs, LaneTab }\n",
+      "type": "registry:ui"
+    }
+  ],
+  "type": "registry:ui"
+}

@@ -16,6 +16,11 @@ import { existsSync, mkdirSync, readFileSync, realpathSync, writeFileSync } from
 import { dirname, isAbsolute, join, relative, resolve, sep } from "node:path"
 import { isCSSRequest, preprocessCSS } from "vite"
 
+// Vite may resolve a symlinked app root before reporting the imported stylesheet.
+function physicalPath(file) {
+  return existsSync(file) ? realpathSync(file) : resolve(file)
+}
+
 function inside(directory, file) {
   const path = relative(directory, file)
   return path !== "" && path !== ".." && !path.startsWith(`..${sep}`) && !isAbsolute(path)
@@ -146,10 +151,10 @@ export function surfacePage({ theme, moduleSources = {} } = {}) {
       order: "pre",
       async handler(code, id) {
         if (resolvedConfig?.command !== "build" || !isCSSRequest(id) || /[?&](?:raw|url|inline)\b/.test(id)) return null
-        let consumed = resolve(id.split("?")[0]) === resolve(themeFile)
+        let consumed = physicalPath(id.split("?")[0]) === physicalPath(themeFile)
         if (!consumed && code.includes("@import")) {
           const { deps } = await preprocessCSS(code, id, resolvedConfig)
-          consumed = [...(deps ?? [])].some((file) => resolve(file) === resolve(themeFile))
+          consumed = [...(deps ?? [])].some((file) => physicalPath(file) === physicalPath(themeFile))
         }
         return { meta: { surfaceThemeFile: consumed ? themeFile : null } }
       },

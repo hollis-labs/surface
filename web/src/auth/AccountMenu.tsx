@@ -22,6 +22,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
 import { Field, FieldGroup, FieldLabel } from "@/components/ui/field"
+import { IconButton } from "@/components/ui/icon-button"
 import { Input } from "@/components/ui/input"
 import { Switch } from "@/components/ui/switch"
 import { Icon } from "../sdk/icon"
@@ -238,15 +239,13 @@ export function AccountMenu() {
       <DropdownMenu>
         <DropdownMenuTrigger
           render={
-            <Button
-              variant="ghost"
-              size="xs"
-              className="h-5.5 gap-1 rounded-sm px-1.5"
-              title={`Signed in as ${account.username}`}
-            >
-              <Icon name="circle-user" size={14} />
-              <span className="max-w-32 truncate">{account.display_name || account.username}</span>
-            </Button>
+            <IconButton
+              variant="chrome-icon"
+              size="icon-xs"
+              label={`Signed in as ${account.display_name || account.username}`}
+              title={`Signed in as ${account.display_name || account.username}`}
+              icon={<Icon name="circle-user" size={14} />}
+            />
           }
         />
         <DropdownMenuContent align="end" className="w-56">

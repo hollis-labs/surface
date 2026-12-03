@@ -15,7 +15,7 @@ import { Button } from "@/components/ui/button"
 import { IconButton } from "@/components/ui/icon-button"
 import { Icon, useSetting } from "../sdk"
 import { BarButton } from "./BarButton"
-import { act, closeWindow, type DeskWin, useDeskState, viewById } from "./store"
+import { act, closeWindow, type DeskWin, useDeskState, viewById, windowTabLabel } from "./store"
 
 export type WindowTabsMode = "always" | "auto" | "never"
 
@@ -23,27 +23,34 @@ const OPEN_AFTER = 120
 const FOLD_AFTER = 600
 
 function Tab({ w, active }: { w: DeskWin; active: boolean }) {
+  const label = windowTabLabel(w)
   return (
     <div
-      className={`group/tab relative flex h-6 min-w-0 max-w-44 shrink items-center rounded-sm hover:bg-accent focus-within:bg-accent ${
-        active ? "text-foreground" : "text-muted-foreground hover:text-foreground"
+      className={`group/tab relative flex h-7 min-w-0 max-w-44 shrink items-center transition-colors ${
+        active
+          ? "rounded-t-sm rounded-b-none border-b border-primary bg-accent text-foreground"
+          : "rounded-sm bg-transparent text-muted-foreground hover:bg-accent/60 hover:text-foreground focus-within:bg-accent/60"
       }`}
       data-task-active={active || undefined}
     >
       <Button
         variant="ghost"
         size="xs"
-        className=" min-w-0 flex-1 justify-start gap-1.5  bg-transparent pr-6 pl-2 text-inherit hover:bg-transparent hover:text-inherit dark:hover:bg-transparent"
-        title={w.title}
-        aria-label={`${w.title}${w.dirty ? ", unsaved changes" : ""}`}
+        className="min-w-0 flex-1 justify-start gap-1.5 bg-transparent pr-6 pl-2 text-inherit hover:bg-transparent hover:text-inherit dark:hover:bg-transparent"
+        title={label}
+        aria-label={`${label}${w.dirty ? ", unsaved changes" : ""}`}
         aria-current={active ? "true" : undefined}
         onClick={() => void act({ type: "focus", id: w.id })}
         onAuxClick={(e) => {
           if (e.button === 1) void closeWindow(w.id)
         }}
       >
-        <Icon name={viewById(w.view)?.icon} size={13} className={active ? "text-primary" : "text-muted-foreground"} />
-        <span className="truncate">{w.title}</span>
+        <Icon
+          name={viewById(w.view)?.icon}
+          size={13}
+          className={active ? "text-foreground" : "text-muted-foreground"}
+        />
+        <span className="truncate">{label}</span>
       </Button>
       {/* One slot at the tab's end, the same width on every tab, so nothing moves or is cut off
           when it changes: the close button (always on the tab in front; on hover and keyboard
@@ -63,12 +70,12 @@ function Tab({ w, active }: { w: DeskWin; active: boolean }) {
           className={`size-5  focus-visible:opacity-100 group-focus-within/tab:opacity-100 group-hover/tab:opacity-100 ${
             active && !w.dirty ? "" : "opacity-0"
           }`}
-          title={`Close ${w.title}`}
+          title={`Close ${label}`}
           onClick={(e) => {
             e.stopPropagation()
             void closeWindow(w.id)
           }}
-          label={`Close ${w.title}`}
+          label={`Close ${label}`}
           icon={<Icon name="x" size={12} />}
         />
       </span>

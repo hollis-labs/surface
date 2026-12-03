@@ -9,11 +9,39 @@ export interface BarButtonProps extends Omit<ComponentProps<typeof Button>, "chi
   shortcut?: string
   on?: boolean
   pressed?: boolean
+  /** Highlight icon color for live attention/unread indicators without adding a badge. */
+  tone?: "default" | "attention" | "info"
   children?: ReactNode
 }
-export function BarButton({ label, icon, shortcut, on, pressed, children, size = "xs", ...props }: BarButtonProps) {
+export function BarButton({
+  label,
+  icon,
+  shortcut,
+  on,
+  pressed,
+  tone = "default",
+  children,
+  size = "xs",
+  ...props
+}: BarButtonProps) {
+  const iconTone = tone === "attention" ? "text-attention" : tone === "info" ? "text-info" : undefined
   return <Tooltip>
-    <TooltipTrigger render={<Button {...props} variant="bar" size={size} data-on={on || undefined} aria-pressed={pressed} aria-label={label}>{icon}{children}</Button>} />
+    <TooltipTrigger
+      render={
+        <Button
+          {...props}
+          variant="bar"
+          size={size}
+          data-on={on || undefined}
+          data-tone={tone !== "default" ? tone : undefined}
+          aria-pressed={pressed}
+          aria-label={label}
+        >
+          {iconTone ? <span className={`inline-flex items-center ${iconTone}`}>{icon}</span> : icon}
+          {children}
+        </Button>
+      }
+    />
     <TooltipContent density="compact" side="bottom"><span>{label}</span>{shortcut && <Kbd size="xs">{shortcut}</Kbd>}</TooltipContent>
   </Tooltip>
 }

@@ -3,13 +3,13 @@
  * card of its own (an approval, a plan, progress) is drawn by the component `toolCards` names
  * for it, and every other tool by the plain row.
  */
-import type { ChatItem } from "@hollis-labs/surface-chat"
-import { CheckCircle2Icon, CheckIcon, CopyIcon, ExternalLinkIcon, ListChecksIcon } from "lucide-react"
+import { type ChatItem, formatClock } from "@hollis-labs/surface-chat"
+import { CheckIcon, CopyIcon, ExternalLinkIcon } from "lucide-react"
 import { type ComponentType, useCallback, useEffect, useMemo, useState } from "react"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Markdown } from "@/components/ui/markdown"
-import { Message, MessageContent, MessageNotice } from "@/components/ui/message"
+import { Message, MessageContent, MessageHeader, MessageNotice, ReceiptRow } from "@/components/ui/message"
 import { Spinner } from "@/components/ui/spinner"
 import { Tool, ToolContent, ToolHeader, ToolInput, ToolOutput } from "@/components/ui/tool"
 import { isLive, setOpenedFromChat, useCard, useCardsByIds } from "../cards/store"
@@ -30,7 +30,10 @@ export type ToolItem = Of<"tool">
  * so it never splits the conversation or causes layout jumps when cards open or close.
  */
 function AskedCard({ item }: { item: ToolItem }) {
-  const input = (item.input ?? {}) as {
+  const rawInput = (item.input ?? {}) as Record<string, unknown>
+  const input = (
+    rawInput.input && typeof rawInput.input === "object" && !Array.isArray(rawInput.input) ? rawInput.input : rawInput
+  ) as {
     kind?: string
     title?: string
     risk?: string
@@ -107,34 +110,20 @@ function AskedCard({ item }: { item: ToolItem }) {
     )
   }
 
-  // Answered / completed receipt: compact 1-line pill that never splits the chat stream.
+  // Answered / completed receipt: compact 1-line ReceiptRow (01-agent-chat).
   const answeredCount =
     liveCards.length > 0 ? liveCards.filter((c) => c.status === "submitted").length || totalCount : totalCount
   return (
-    <div
+    <ReceiptRow
       data-slot="chat-card-receipt"
-      className="my-1 flex items-center justify-between gap-2 rounded-sm border border-border/70 bg-muted/30 px-2.5 py-1.5 text-xs"
-    >
-      <div className="flex min-w-0 items-center gap-2">
-        <CheckCircle2Icon className="size-3.5 shrink-0 text-success" />
-        <span className="font-mono text-[11px] font-medium text-success">
-          {totalCount > 1 ? `Answered ${answeredCount} of ${totalCount}` : "Answered"}
-        </span>
-        <span className="truncate text-muted-foreground">{primaryTitle}</span>
-      </div>
-      <Button
-        variant="ghost"
-        size="xs"
-        className="h-5 shrink-0 gap-1 px-1.5 font-mono text-[10.5px] text-muted-foreground hover:text-foreground"
-        onClick={() => {
-          setOpenedFromChat(false)
-          void desk.open("surface.requests", { args: { manual: true, card: cardIds[0] } })
-        }}
-      >
-        <ListChecksIcon className="size-3" />
-        View
-      </Button>
-    </div>
+      label={totalCount > 1 ? `Answered ${answeredCount} of ${totalCount}` : "Answered"}
+      subject={primaryTitle}
+      actionLabel="View"
+      onAction={() => {
+        setOpenedFromChat(false)
+        void desk.open("surface.requests", { args: { manual: true, card: cardIds[0] } })
+      }}
+    />
   )
 }
 
@@ -348,54 +337,41 @@ function AssistantMessage({
     <div className={flat ? "flex flex-col gap-1.5" : "my-1 flex flex-col gap-1"}>
       <Message from="assistant" variant={variant}>
         <MessageContent>
-          <div
+          <MessageHeader
             data-slot="message-head"
-            className={
-              flat ? "flex h-5 items-center gap-1.5" : "mb-1 flex items-center gap-1.5 border-b border-border/60 pb-1.5"
+            who={name || "Agent"}
+            time={formatClock(item.time) || undefined}
+            actions={
+              copyButton ? (
+                <Button
+                  variant="ghost"
+                  size="icon-xs"
+                  className="opacity-0 transition-opacity group-hover/message:opacity-100 focus-visible:opacity-100"
+                  title={copied ? "Copied" : "Copy response"}
+                  aria-label={copied ? "Copied" : "Copy response"}
+                  onClick={copy}
+                >
+                  {copied ? <CheckIcon className="text-success" /> : <CopyIcon />}
+                </Button>
+              ) : undefined
             }
           >
-            {flat ? (
-              <span aria-hidden className="h-3 w-0.5 rounded-full bg-linear-to-b from-primary to-chart-2" />
-            ) : (
-              <span className="size-1.5 rounded-full bg-primary" />
-            )}
-            <span className="font-mono text-[11px] font-semibold text-primary">{name || "Agent"}</span>
             {activeTopic && (
-              <Badge
-                variant="outline"
-                className="h-4 border-chart-2/30 bg-chart-2/10 px-1.5 py-0 font-mono text-[10px] text-chart-2"
-                title={`Tracking topic: #${activeTopic}`}
-              >
+              <Badge size="xs" variant="outline" title={`Tracking topic: #${activeTopic}`}>
                 #{activeTopic}
               </Badge>
             )}
             {slot && topic && slot !== topic && (
-              <Badge
-                variant="secondary"
-                className="h-4 px-1.5 py-0 font-mono text-[10px] text-muted-foreground"
-                title={`Active context slot: ${slot}`}
-              >
+              <Badge size="xs" variant="secondary" title={`Active context slot: ${slot}`}>
                 {slot}
               </Badge>
             )}
             {item.streaming && (
-              <span className="flex items-center gap-1 font-mono text-[10.5px] text-primary">
+              <span className="inline-flex items-center gap-1 type-label text-info">
                 <Spinner className="size-2.5" /> streaming
               </span>
             )}
-            {copyButton && (
-              <Button
-                variant="ghost"
-                size="icon-xs"
-                className="ml-auto size-5 opacity-0 transition-opacity group-hover/message:opacity-100 focus-visible:opacity-100"
-                title={copied ? "Copied" : "Copy response"}
-                aria-label={copied ? "Copied" : "Copy response"}
-                onClick={copy}
-              >
-                {copied ? <CheckIcon className="size-3 text-success" /> : <CopyIcon className="size-3" />}
-              </Button>
-            )}
-          </div>
+          </MessageHeader>
           <Markdown streaming={item.streaming}>{cleanText}</Markdown>
         </MessageContent>
       </Message>
@@ -411,7 +387,10 @@ export const renderers: { [K in ChatItem["kind"]]: ComponentType<{ item: Of<K> }
       <MessageNotice>{item.auto}</MessageNotice>
     ) : (
       <Message from="user" className="mt-2 first:mt-0">
-        <MessageContent>{item.text}</MessageContent>
+        <MessageContent>
+          <MessageHeader who="You" time={formatClock(item.time) || undefined} />
+          <div>{item.text}</div>
+        </MessageContent>
       </Message>
     ),
   text: ({ item }) => <AssistantMessage item={item} />,

@@ -506,13 +506,8 @@ describe("references in the Agent chat (in Chrome)", () => {
       return [copied, sel.toString()]
     })()`)) as [string, string]
     assert.match(twin, /const a = 1/, "the twin's text is the browser's")
-    // The browser's copy ignores text-transform; toString() does not, so the twin's label is "TS".
-    assert.equal(withChip, twin.replace("TS\n", "ts\n").replace("the notes", `tesseract:${ULID}`))
-    assert.match(
-      withChip,
-      /^Run this:\n\nts\nconst a = 1\nThen see tesseract:/,
-      "the source's case, no extra blank line",
-    )
+    assert.equal(withChip, twin.replace("the notes", `tesseract:${ULID}`))
+    assert.equal(withChip, `Run this:\n\nconst a = 1\n\nThen see tesseract:${ULID}.`)
   })
 
   it("keeps the text of inputs and textareas when Select All copies a page with chips", async (t) => {

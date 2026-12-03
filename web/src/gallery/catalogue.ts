@@ -35,6 +35,8 @@ const entry = (id: string, title: string, facets: Facets = {}): SpecimenEntry =>
 
 /** The palettes the Theme tab draws one specimen for (PALETTES in @hollis-labs/surface-theme). */
 const PALETTE_IDS = [
+  "surface-dark",
+  "surface-light",
   "blade-runner",
   "aura",
   "moodpeak",
@@ -169,6 +171,7 @@ export const SPECIMENS: readonly SpecimenEntry[] = [
   ),
   entry("controls/button-icon-sizes", "Icon buttons in every size", { item: "button", variant: "icon" }),
   entry("controls/badge-variants", "Badge in every variant", { item: "badge" }),
+  entry("controls/badge-bare-dot", "Badge bare dot across state tones", { item: "badge", variant: "bare" }),
   entry("controls/kbd", "Key caps", { item: "kbd" }),
   entry("controls/input-states", "Input: default, disabled, invalid", { item: "input" }),
   entry("controls/input-group", "Input group with an icon and a button", { item: "input-group" }),
@@ -185,8 +188,32 @@ export const SPECIMENS: readonly SpecimenEntry[] = [
     entry(`display/item-${variant}`, `Item row, ${variant}`, { item: "item", variant }),
   ),
   entry("display/item-sizes", "Item rows, sm and xs", { item: "item", variant: "sm" }),
+  entry("display/item-grammar", "Row grammar: lead, meta line, trailing, hover actions, selected edge", {
+    item: "item",
+  }),
   entry("display/table", "Table", { item: "table" }),
   entry("display/card", "Card, default and sm", { item: "card" }),
+  entry("display/card-well-and-tones", "CardLead, CardWell (plain and tone well), tone edge, selected border", {
+    item: "card",
+  }),
+  entry(
+    "display/sidebar-and-foot-line",
+    "SidebarLayout (resizable, hideable, narrow overlay/stack), ArrivalMarker, FootLine, compact ViewHeader",
+    { item: "sidebar" },
+  ),
+  entry("display/widgets", "WidgetBoard and Widget: sm/md/lg, rows and figures, loading/empty/error", {
+    item: "widget",
+  }),
+  entry(
+    "display/record-and-timeline",
+    "RecordHeader, InlineEdit (heading, multiline, held-change), and Timeline spine with detail wells",
+    { item: "timeline" },
+  ),
+  entry(
+    "display/board-primitives",
+    "SegmentedMeter, CardProgressRing, CardHoverActions, and narrow LaneTabs for Operations Board",
+    { item: "segmented-meter" },
+  ),
   entry("display/empty", "Empty state", { item: "empty" }),
   entry("display/scroll-area", "Scroll area", { item: "scroll-area" }),
   entry("display/resizable", "Resizable panels", { item: "resizable" }),
@@ -201,6 +228,9 @@ export const SPECIMENS: readonly SpecimenEntry[] = [
   entry("display/diff-view-empty", "Diff with no files", { item: "diff-view", state: "empty" }),
 
   // Overlays
+  entry("overlays/overlay-panel", "OverlayPanel inside OverlayRegion: floating, inset, non-modal", {
+    item: "overlay-panel",
+  }),
   entry("overlays/dialog", "Dialog and alert dialog", { item: "dialog" }),
   entry("overlays/sheet-popover-tooltip", "Sheet, popover, tooltip", { item: "sheet" }),
   entry("overlays/menus", "Dropdown menu and context menu", { item: "dropdown-menu" }),
@@ -219,6 +249,9 @@ export const SPECIMENS: readonly SpecimenEntry[] = [
   entry("chat/composer-sending", "Composer, sending", { item: "prompt-input", state: "sending" }),
   entry("chat/composer-disabled", "Composer, disabled", { item: "prompt-input", state: "disabled" }),
   entry("chat/composer-streaming", "Composer while the reply streams", { item: "prompt-input", state: "streaming" }),
+  entry("chat/stream-primitives", "Agent chat stream primitives: owner turn, ReceiptRow, StreamStub", {
+    item: "message",
+  }),
 
   // Cite
   entry("cite/chip-states", "Cite chip in every state", { item: "cite-chip" }),
@@ -250,6 +283,10 @@ export const SPECIMENS: readonly SpecimenEntry[] = [
   // Windows
   entry("windows/app-frame-bar-modes", "App frame: docked and floating bar", { item: "app-frame" }),
   entry("windows/window-manager", "Window manager: two stacks and a float", { item: "window-manager" }),
+  entry("windows/full-frame-notch", "Full-frame single window with ViewHeader and WindowControls corner notch", {
+    item: "window-manager",
+    variant: "full-frame",
+  }),
 ]
 
 /** One specimen's entry, by id. */

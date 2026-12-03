@@ -3,6 +3,7 @@
 export const roleSizes = new Set(["10px", "11px", "12px", "13px", "15px", "20px"])
 export const roleFaces = new Set([
   '"CaskaydiaMono Nerd Font", "JetBrainsMono Nerd Font", "JetBrains Mono", "Cascadia Code", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace',
+  '"Inter Variable", Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif',
   'Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif',
 ])
 

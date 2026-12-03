@@ -1,0 +1,16 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+  "name": "record-header",
+  "title": "Record Header",
+  "dependencies": [
+    "cn@0.5.2"
+  ],
+  "files": [
+    {
+      "path": "registry/ui/record-header.tsx",
+      "content": "import * as React from \"react\"\nimport { cn } from \"cn\"\n\n/**\n * RecordHeader (design-guide G3 & G18; registry-requests):\n * Object-level header for a record, request, or item detail pane. Separates object controls\n * (eyebrow with kind, id, state, held changes, and menu) from window-level ViewHeader controls.\n */\n\nfunction RecordHeader({ className, ...props }: React.ComponentProps<\"header\">) {\n  return (\n    <header\n      data-slot=\"record-header\"\n      className={cn(\"flex shrink-0 flex-col gap-1.5 border-b border-border bg-background px-4 py-3\", className)}\n      {...props}\n    />\n  )\n}\n\nfunction RecordHeaderEyebrow({ className, ...props }: React.ComponentProps<\"div\">) {\n  return (\n    <div\n      data-slot=\"record-header-eyebrow\"\n      className={cn(\"flex min-w-0 flex-wrap items-center gap-2 type-label text-muted-foreground\", className)}\n      {...props}\n    />\n  )\n}\n\nfunction RecordHeaderActions({ className, ...props }: React.ComponentProps<\"div\">) {\n  return (\n    <div\n      data-slot=\"record-header-actions\"\n      className={cn(\"ml-auto flex shrink-0 items-center gap-1.5\", className)}\n      {...props}\n    />\n  )\n}\n\nfunction RecordHeaderTitle({\n  compact = false,\n  className,\n  ...props\n}: React.ComponentProps<\"div\"> & {\n  /** Use title scale (15px) inside split/request panes instead of full-page heading scale (20px). */\n  compact?: boolean\n}) {\n  return (\n    <div\n      data-slot=\"record-header-title\"\n      className={cn(\"min-w-0 text-foreground wrap-break-word\", compact ? \"type-title\" : \"type-heading\", className)}\n      {...props}\n    />\n  )\n}\n\nfunction RecordHeaderFacts({ className, ...props }: React.ComponentProps<\"div\">) {\n  return (\n    <div\n      data-slot=\"record-header-facts\"\n      className={cn(\"flex min-w-0 flex-wrap items-center gap-2 type-label text-muted-foreground\", className)}\n      {...props}\n    />\n  )\n}\n\nexport { RecordHeader, RecordHeaderEyebrow, RecordHeaderActions, RecordHeaderTitle, RecordHeaderFacts }\n",
+      "type": "registry:ui"
+    }
+  ],
+  "type": "registry:ui"
+}

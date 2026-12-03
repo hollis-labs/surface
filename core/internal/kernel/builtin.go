@@ -15,10 +15,10 @@ import (
 
 // coreSettings are the core's own live settings.
 var coreSettings = []module.Setting{
-	{Key: "theme", Title: "Theme", About: "How the desk is drawn.", Type: module.SettingEnum, Default: "dark", Options: []string{"dark", "light"}},
-	{Key: "palette", Title: "Palette", About: "The colors the desk is drawn in: a palette id from @hollis-labs/surface-theme (blade-runner, aura, tokyo-night, ...). Chosen from the bar.", Type: module.SettingString, Default: "blade-runner"},
-	{Key: "type", Title: "Type", About: "Mono chrome over a sans body (mixed), or mono everywhere (mono).", Type: module.SettingEnum, Default: "mixed", Options: []string{"mixed", "mono"}},
-	{Key: "gap", Title: "Window gap", About: "Space between tiled windows, in pixels.", Type: module.SettingInt, Default: 10},
+	{Key: "theme", Title: "Theme", About: "How the desk is drawn.", Type: module.SettingEnum, Default: "dark", Options: []string{"dark", "light", "system"}},
+	{Key: "palette", Title: "Palette", About: "The theme the desk is drawn in: surface-dark, surface-light, system (match OS), or a legacy palette id from @hollis-labs/surface-theme. Chosen from the bar.", Type: module.SettingString, Default: "surface-dark"},
+	{Key: "type", Title: "Type", About: "Sans chrome and body with mono identifiers and figures (mixed), or mono everywhere (mono).", Type: module.SettingEnum, Default: "mixed", Options: []string{"mixed", "mono"}},
+	{Key: "gap", Title: "Window gap", About: "Space between tiled windows, in pixels.", Type: module.SettingInt, Default: 6},
 	{Key: "agent_panel_width", Title: "Agent panel width", About: "Width of the agent panel, in pixels.", Type: module.SettingInt, Default: 420},
 	{Key: "top_bar", Title: "Top bar", About: "show: the bar is always there. auto: it stays out of sight and slides in when the pointer reaches the top edge. hide: it stays out of sight until you bring it back. A hidden bar gives the windows its row. The shortcut ctrl+alt+h switches between shown and hidden.", Type: module.SettingEnum, Default: "show", Options: []string{"show", "auto", "hide"}},
 	{Key: "window_tabs", Title: "Window tabs in the bar", About: "always: every open window has a tab. auto: the bar shows how many windows are open, and the tabs appear while the pointer or the keyboard is in them. never: no tabs; switch windows from the palette.", Type: module.SettingEnum, Default: "always", Options: []string{"always", "auto", "never"}},
@@ -42,6 +42,7 @@ var coreSettings = []module.Setting{
 
 // coreViews are the core's own windows. Their bodies are in the page's core (web/src/desk).
 var coreViews = []module.View{
+	{ID: "surface.start", Title: "Start", Icon: "layout-grid", Width: 980, Height: 700, Menu: true, Render: module.Component("surface/start")},
 	{ID: "surface.settings", Title: "Settings", Icon: "settings", Width: 640, Height: 620, Menu: true, Render: module.Component("surface/settings")},
 	{ID: "surface.layouts", Title: "Layouts", Icon: "layout-dashboard", Width: 520, Height: 560, Menu: true, Render: module.Component("surface/layouts")},
 	{ID: "surface.marks", Title: "Marks", Icon: "message-square-quote", Width: 480, Height: 600, Menu: true, Render: module.Component("surface/marks")},

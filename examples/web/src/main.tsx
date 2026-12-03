@@ -4,4 +4,9 @@ import { galleryViews } from "../../../web/src/gallery"
 import { demoMenu } from "./demo-menu"
 import "./index.css"
 
-mountPage({ modules, core: galleryViews, app, meta: { ...meta, menu: demoMenu } })
+mountPage({
+  modules,
+  core: galleryViews,
+  app,
+  meta: { ...meta, menu: { ...demoMenu, showViewDirectory: app.name === "basalisk" } },
+})

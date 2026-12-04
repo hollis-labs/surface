@@ -2,7 +2,7 @@
 import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { createPortal } from "react-dom"
 import { Button } from "@/components/ui/button"
-import { Card, CardContent, CardFooter, CardFooterTarget, CardHeader, CardLead, CardTitle } from "@/components/ui/card"
+import { Card, CardContent, CardFooterTarget, CardHeader, CardLead, CardTitle } from "@/components/ui/card"
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -619,52 +619,18 @@ export function RequestsWindow({ win }: ViewProps) {
     return null
   }
 
-  const renderDecisionBar = (item: UnifiedRequestItem) => {
-    if (item.done || item.card) return null
-    return (
-      <CardFooter className="flex-wrap gap-2">
-        {item.actions.length > 0 && (
-          <div className="flex flex-wrap items-center gap-1.5">
-            {item.actions.map((act, idx) => (
-              <Button
-                key={act.id}
-                size="xs"
-                variant={act.danger ? "destructive" : act.primary ? "default" : "outline"}
-                disabled={busyId === item.id}
-                onClick={() => void runAction(item.id, act.run)}
-              >
-                <span>{act.label}</span>
-                <Kbd size="xs">{act.primary ? "⏎" : idx + 1}</Kbd>
-              </Button>
-            ))}
-          </div>
-        )}
-        <div className="flex items-center gap-1.5">
-          {item.contribution?.session.Controls &&
-            (() => {
-              const Controls = item.contribution.session.Controls
-              return (
-                <Controls
-                  item={item}
-                  busy={busyId === item.id}
-                  expand={() => expandRequest(item)}
-                  run={(action) => runAction(item.id, action)}
-                />
-              )
-            })()}
-          <Button
-            type="button"
-            size="xs"
-            variant="ghost"
-            onClick={() => markHeld(item)}
-            title="Held: it stays in Requests and stops asking for attention"
-          >
-            Later
-          </Button>
-        </div>
-      </CardFooter>
-    )
-  }
+  const contributedAction = (item: UnifiedRequestItem, action: RequestAction) => (
+    <Button
+      key={action.id}
+      size="xs"
+      variant={action.danger ? "destructive" : action.primary ? "default" : "outline"}
+      disabled={busyId === item.id}
+      onClick={() => void runAction(item.id, action.run)}
+    >
+      <span>{action.label}</span>
+      <Kbd size="xs">{action.primary ? "⏎" : item.actions.indexOf(action) + 1}</Kbd>
+    </Button>
+  )
 
   const settleAction = (item: UnifiedRequestItem) => (
     <Button
@@ -714,20 +680,29 @@ export function RequestsWindow({ win }: ViewProps) {
           )}
           {renderRequestBody(item)}
         </CardContent>
-        {renderDecisionBar(item)}
       </Card>
     )
 
   const requestDecision = (item: UnifiedRequestItem, dock?: HTMLElement | null) => {
     const card = item.card
+    const actions = !card && !item.done ? item.actions : []
+    const primary = actions.find((action) => action.primary) ?? actions[0]
+    const Controls = !item.done && item.contribution?.session.Controls
     return (
       <RequestDecision
         key={item.id}
         dock={dock}
         actions={
           <>
-            {settleAction(item)}
-            {card && !item.done && !item.held && (
+            {Controls && (
+              <Controls
+                item={item}
+                busy={busyId === item.id}
+                expand={() => expandRequest(item)}
+                run={(action) => runAction(item.id, action)}
+              />
+            )}
+            {!item.done && (!card || !item.held) && (
               <Button size="xs" variant="ghost" disabled={Boolean(busyId)} onClick={() => void markHeld(item)}>
                 Later
               </Button>
@@ -742,6 +717,14 @@ export function RequestsWindow({ win }: ViewProps) {
                 Dismiss
               </Button>
             )}
+            {actions
+              .filter((action) => action !== primary)
+              .reverse()
+              .map((action) => contributedAction(item, action))}
+            <div className="flex items-center gap-2">
+              {settleAction(item)}
+              {primary && contributedAction(item, primary)}
+            </div>
           </>
         }
       >

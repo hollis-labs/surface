@@ -56,6 +56,7 @@ import {
 } from "./navGroups"
 import { ObjectActionsMenu } from "./ObjectActionsMenu"
 import { RequestsWindow } from "./RequestsWindow"
+import { ServiceConnections } from "./ServiceConnections"
 import { StartBoard } from "./StartBoard"
 import { app, deleteLayout, deskState, type LayoutDef, listLayouts, loadLayout, saveLayout } from "./store"
 
@@ -881,6 +882,7 @@ function Settings({ win, desk }: ViewProps) {
                   </div>
                 )}
 
+                {integrationsOnly && <ServiceConnections />}
                 {directory && (
                   <div className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,15rem),1fr))] gap-3">
                     {owners.map((scope) => {

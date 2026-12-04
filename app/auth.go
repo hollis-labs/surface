@@ -49,6 +49,12 @@ func authHandler(cfg Config, sapp *smodule.App, a *core.App, substrateHandler ht
 	for _, p := range identityPaths {
 		mux.Handle(p, substrateHandler)
 	}
+	// Only forward routes actually registered by the optional Substrate module.
+	for _, route := range smodule.Routes(sapp) {
+		if route.Path == "/api/connections" || strings.HasPrefix(route.Path, "/api/connections/") {
+			mux.Handle(route.Pattern(), substrateHandler)
+		}
+	}
 	mux.Handle("/", &gate{name: cfg.Name, sapp: sapp, svc: svc, core: a, next: a.Handler()})
 	return svc.Middleware(mux), nil
 }

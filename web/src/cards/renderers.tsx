@@ -229,7 +229,7 @@ class Boundary extends Component<{ card: ServerCard; children: ReactNode }, { er
 }
 
 /** Draws one card with the renderer registered for its kind. */
-export function CardView({ card }: { card: ServerCard }) {
+export function CardView({ card, dismissInFooter = false }: { card: ServerCard; dismissInFooter?: boolean }) {
   const found = registry.resolve(card.kind, card.version || "1")
   if (!found.ok) {
     return (
@@ -255,14 +255,16 @@ export function CardView({ card }: { card: ServerCard }) {
         <p className="text-muted-foreground text-xs">
           The agent stopped waiting for this (its run ended). Answer anyway and it is sent to the agent as a message.
         </p>
-        <Button
-          variant="ghost"
-          size="xs"
-          className="shrink-0"
-          onClick={() => void respond(card.id, { status: "canceled" })}
-        >
-          Dismiss
-        </Button>
+        {!dismissInFooter && (
+          <Button
+            variant="ghost"
+            size="xs"
+            className="shrink-0"
+            onClick={() => void respond(card.id, { status: "canceled" })}
+          >
+            Dismiss
+          </Button>
+        )}
       </div>
       {drawn}
     </div>

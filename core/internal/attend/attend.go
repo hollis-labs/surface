@@ -69,8 +69,9 @@ type Service struct {
 	bus     module.Events
 	windows func(context.Context) []module.Window
 
-	mu    sync.Mutex
-	items map[string]Item
+	mu      sync.Mutex
+	items   map[string]Item
+	settled map[string]bool
 
 	// events hands the bus's events to the worker. It is never closed: the bus may still be
 	// delivering an event when Close runs (removing a subscription does not wait for a
@@ -101,6 +102,25 @@ func New(ctx context.Context, db *sql.DB, bus module.Events, windows func(contex
 		}
 	}
 	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	s.settled = make(map[string]bool)
+	saved, err := db.QueryContext(ctx, "SELECT subject FROM attend_settled")
+	if err != nil {
+		return nil, err
+	}
+	for saved.Next() {
+		var id string
+		if err := saved.Scan(&id); err != nil {
+			saved.Close()
+			return nil, err
+		}
+		s.settled[id] = true
+	}
+	if err := saved.Err(); err != nil {
+		return nil, err
+	}
+	if err := saved.Close(); err != nil {
 		return nil, err
 	}
 	// Windows that are gone since the app last ran take their items with them.
@@ -152,7 +172,9 @@ func (s *Service) List() []Item {
 	s.mu.Lock()
 	out := make([]Item, 0, len(s.items))
 	for _, it := range s.items {
-		out = append(out, it)
+		if !s.settled[it.Subject] {
+			out = append(out, it)
+		}
 	}
 	s.mu.Unlock()
 	sort.Slice(out, func(i, j int) bool {
@@ -165,6 +187,41 @@ func (s *Service) List() []Item {
 		return out[i].Subject < out[j].Subject
 	})
 	return out
+}
+
+func (s *Service) settledSubjects() []string {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	out := make([]string, 0, len(s.settled))
+	for id := range s.settled {
+		out = append(out, id)
+	}
+	sort.Strings(out)
+	return out
+}
+
+// setSettled persists only an attention disposition. It never responds to a card.
+func (s *Service) setSettled(ctx context.Context, id string, settled bool) error {
+	s.mu.Lock()
+	query := "DELETE FROM attend_settled WHERE subject = ?"
+	if settled {
+		query = "INSERT INTO attend_settled(subject) VALUES (?) ON CONFLICT(subject) DO NOTHING"
+	}
+	_, err := s.db.ExecContext(ctx, query, id)
+	if err == nil {
+		if settled {
+			s.settled[id] = true
+		} else {
+			delete(s.settled, id)
+		}
+	}
+	s.mu.Unlock()
+	if err != nil {
+		return err
+	}
+	s.bus.Publish("attend.settled", map[string]any{"subject": id, "settled": settled})
+	s.changed()
+	return nil
 }
 
 // Counts says how many items there are in each state.

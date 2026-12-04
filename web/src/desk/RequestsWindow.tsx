@@ -1,7 +1,8 @@
 /** Requests owns queue state and navigation; module contributions own their domain requests. */
-import { useCallback, useEffect, useMemo, useRef, useState } from "react"
+import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from "react"
+import { createPortal } from "react-dom"
 import { Button } from "@/components/ui/button"
-import { Card, CardContent, CardFooter, CardFooterTarget, CardHeader, CardLead, CardTitle } from "@/components/ui/card"
+import { Card, CardContent, CardFooterTarget, CardHeader, CardLead, CardTitle } from "@/components/ui/card"
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -30,7 +31,9 @@ import {
   holdCard,
   isClaimed,
   isLive,
+  lateOpen,
   loadDraft,
+  respond,
   type ServerCard,
   setOpenedFromChat,
   startCards,
@@ -58,6 +61,7 @@ import {
 } from "./request-contract"
 import { createRequestLoader } from "./request-loader"
 import { useRequestSources } from "./request-sources"
+import { setSettled, useSettlement } from "./settlement"
 import { desk } from "./store"
 import { WindowPaneHeader } from "./WindowPane"
 
@@ -101,8 +105,38 @@ function writeHeldIds(ids: Set<string>) {
   }
 }
 
+// A queue has one fixed footer. By-agent cards each keep their own sticky footer.
+function RequestDecision({
+  children,
+  actions,
+  dock,
+}: {
+  children: ReactNode
+  actions: ReactNode
+  dock?: HTMLElement | null
+}) {
+  const [target, setTarget] = useState<HTMLDivElement | null>(null)
+  const footer = (
+    <div className="sticky bottom-0 z-10 flex flex-wrap items-center justify-end gap-2 border-t border-border bg-card px-3 py-2">
+      {actions}
+      <div
+        ref={setTarget}
+        className="min-w-0 max-w-full empty:hidden [&>[data-slot=card-footer]]:border-0 [&>[data-slot=card-footer]]:p-0"
+      />
+    </div>
+  )
+  return (
+    <CardFooterTarget.Provider value={target}>
+      {children}
+      {dock ? createPortal(footer, dock) : footer}
+    </CardFooterTarget.Provider>
+  )
+}
+
 export function RequestsWindow({ win }: ViewProps) {
   useEffect(startCards, [])
+  const { subjects: settled, ready: settlementReady } = useSettlement()
+  const [settledOnly, setSettledOnly] = useState(false)
   const requestSources = useRequestSources()
   const [cards, setCards] = useState<ServerCard[]>([])
   const [contributed, setContributed] = useState<Record<string, UnifiedRequestItem[]>>({})
@@ -168,8 +202,7 @@ export function RequestsWindow({ win }: ViewProps) {
         name: "Cards",
         load: async (signal: AbortSignal) => {
           const result = await call<ServerCard[]>("GET", "/api/cards?all=1", undefined, { signal })
-          if (!signal.aborted && live)
-            setCards((result ?? []).filter((card) => isRequestCard(card) && !isClaimed(card)))
+          if (!signal.aborted && live) setCards((result ?? []).filter((card) => isRequestCard(card)))
         },
       },
       ...contributions.map(({ source, session }) => ({
@@ -328,8 +361,12 @@ export function RequestsWindow({ win }: ViewProps) {
     })
   }, [contributed, cards, heldIds])
 
-  const waitingItems = useMemo(() => items.filter((i) => !i.done), [items])
-  const doneItems = useMemo(() => items.filter((i) => i.done), [items])
+  const available = useMemo(
+    () => (!settlementReady ? [] : items.filter((i) => !settled.has(i.id) && !(i.card && isClaimed(i.card)))),
+    [items, settled, settlementReady],
+  )
+  const waitingItems = useMemo(() => available.filter((i) => !i.done), [available])
+  const doneItems = useMemo(() => available.filter((i) => i.done), [available])
 
   // DR-024: hold newly arriving requests behind ArrivalMarker so the active list never jumps
   // and the selected row is never pushed down while the owner is working.
@@ -355,14 +392,14 @@ export function RequestsWindow({ win }: ViewProps) {
   }, [waitingItems.length])
 
   useEffect(() => {
-    if (hadOpenOnMount && waitingItems.length === 0 && isAutoFromChat) {
+    if (!settledOnly && hadOpenOnMount && waitingItems.length === 0 && isAutoFromChat) {
       setOpenedFromChat(false)
       const timer = window.setTimeout(() => {
         void desk.close(win.id)
       }, 180)
       return () => window.clearTimeout(timer)
     }
-  }, [hadOpenOnMount, waitingItems.length, isAutoFromChat, win.id])
+  }, [settledOnly, hadOpenOnMount, waitingItems.length, isAutoFromChat, win.id])
 
   // Gatecrasher approvals: their tiers, sources and kinds, for the filters (shown only when any exist).
   const gateOptions = useMemo(() => gateFacets(items.map((i) => i.card)), [items])
@@ -377,8 +414,13 @@ export function RequestsWindow({ win }: ViewProps) {
   const filteredWaiting = useMemo(() => visibleWaitingItems.filter(passes), [visibleWaitingItems, passes])
   const filteredDone = useMemo(() => doneItems.filter(passes), [doneItems, passes])
   const visibleRows = useMemo(
-    () => (showDone ? [...filteredWaiting, ...filteredDone] : filteredWaiting),
-    [showDone, filteredWaiting, filteredDone],
+    () =>
+      settledOnly
+        ? items.filter((i) => settled.has(i.id) && passes(i))
+        : showDone
+          ? [...filteredWaiting, ...filteredDone]
+          : filteredWaiting,
+    [settledOnly, items, settled, passes, showDone, filteredWaiting, filteredDone],
   )
 
   const previousOrder = useRef<string[]>([])
@@ -396,7 +438,7 @@ export function RequestsWindow({ win }: ViewProps) {
 
   const activeRows = workThrough ? filteredWaiting : visibleRows
   const activeItem = activeRows.find((row) => row.id === selectedId) ?? activeRows[0]
-  const heldArrivals = waitingItems.filter((row) => arrivalState.heldIds.has(row.id) && passes(row))
+  const heldArrivals = settledOnly ? [] : waitingItems.filter((row) => arrivalState.heldIds.has(row.id) && passes(row))
   const [detailsOpen, setDetailsOpen] = useState(false)
   const [narrow, setNarrow] = useState(false)
   const detailRef = useRef<HTMLElement>(null)
@@ -437,6 +479,7 @@ export function RequestsWindow({ win }: ViewProps) {
       const idx = currentItem ? rows.indexOf(currentItem) : -1
       if (e.key === "w" && waitingItems.length > 0) {
         e.preventDefault()
+        setSettledOnly(false)
         setWorkThrough((v) => !v)
       } else if (e.key === "v" && !workThrough) {
         e.preventDefault()
@@ -477,7 +520,10 @@ export function RequestsWindow({ win }: ViewProps) {
   // Approve all: the approvals shown (filter applied), waiting and not held for later, never a
   // high-risk or dangerous one, a review batch or a critical Gatecrasher approval (those ask
   // every time, one by one), after the owner confirms.
-  const bulkApprovable = useMemo(() => filteredWaiting.filter((item) => bulkApprovalAction(item)), [filteredWaiting])
+  const bulkApprovable = useMemo(
+    () => (settledOnly ? [] : filteredWaiting.filter((item) => bulkApprovalAction(item))),
+    [settledOnly, filteredWaiting],
+  )
   const bulkApproveAllApprovals = async () => {
     const items = bulkApprovable
     if (items.length === 0) return
@@ -557,7 +603,7 @@ export function RequestsWindow({ win }: ViewProps) {
 
   const renderRequestBody = (item: UnifiedRequestItem) => {
     if (item.card) {
-      return <CardView card={item.card} />
+      return <CardView card={item.card} dismissInFooter />
     }
     if (item.contribution) {
       const Renderer = item.contribution.session.Renderer
@@ -573,52 +619,29 @@ export function RequestsWindow({ win }: ViewProps) {
     return null
   }
 
-  const renderDecisionBar = (item: UnifiedRequestItem) => {
-    if (item.done || item.card) return null
-    return (
-      <CardFooter className="flex-wrap gap-2">
-        {item.actions.length > 0 && (
-          <div className="flex flex-wrap items-center gap-1.5">
-            {item.actions.map((act, idx) => (
-              <Button
-                key={act.id}
-                size="xs"
-                variant={act.danger ? "destructive" : act.primary ? "default" : "outline"}
-                disabled={busyId === item.id}
-                onClick={() => void runAction(item.id, act.run)}
-              >
-                <span>{act.label}</span>
-                <Kbd size="xs">{act.primary ? "⏎" : idx + 1}</Kbd>
-              </Button>
-            ))}
-          </div>
-        )}
-        <div className="flex items-center gap-1.5">
-          {item.contribution?.session.Controls &&
-            (() => {
-              const Controls = item.contribution.session.Controls
-              return (
-                <Controls
-                  item={item}
-                  busy={busyId === item.id}
-                  expand={() => expandRequest(item)}
-                  run={(action) => runAction(item.id, action)}
-                />
-              )
-            })()}
-          <Button
-            type="button"
-            size="xs"
-            variant="ghost"
-            onClick={() => markHeld(item)}
-            title="Held: it stays in Requests and stops asking for attention"
-          >
-            Later
-          </Button>
-        </div>
-      </CardFooter>
-    )
-  }
+  const contributedAction = (item: UnifiedRequestItem, action: RequestAction) => (
+    <Button
+      key={action.id}
+      size="xs"
+      variant={action.danger ? "destructive" : action.primary ? "default" : "outline"}
+      disabled={busyId === item.id}
+      onClick={() => void runAction(item.id, action.run)}
+    >
+      <span>{action.label}</span>
+      <Kbd size="xs">{action.primary ? "⏎" : item.actions.indexOf(action) + 1}</Kbd>
+    </Button>
+  )
+
+  const settleAction = (item: UnifiedRequestItem) => (
+    <Button
+      size="xs"
+      variant="ghost"
+      disabled={Boolean(busyId)}
+      onClick={() => void runAction(item.id, () => setSettled(item.id, !settled.has(item.id)))}
+    >
+      {settled.has(item.id) ? "Restore to list" : "Settle"}
+    </Button>
+  )
 
   const menuFor = (item: UnifiedRequestItem) => (
     <ObjectActionsMenu
@@ -657,9 +680,58 @@ export function RequestsWindow({ win }: ViewProps) {
           )}
           {renderRequestBody(item)}
         </CardContent>
-        {renderDecisionBar(item)}
       </Card>
     )
+
+  const requestDecision = (item: UnifiedRequestItem, dock?: HTMLElement | null) => {
+    const card = item.card
+    const actions = !card && !item.done ? item.actions : []
+    const primary = actions.find((action) => action.primary) ?? actions[0]
+    const Controls = !item.done && item.contribution?.session.Controls
+    return (
+      <RequestDecision
+        key={item.id}
+        dock={dock}
+        actions={
+          <>
+            {Controls && (
+              <Controls
+                item={item}
+                busy={busyId === item.id}
+                expand={() => expandRequest(item)}
+                run={(action) => runAction(item.id, action)}
+              />
+            )}
+            {!item.done && (!card || !item.held) && (
+              <Button size="xs" variant="ghost" disabled={Boolean(busyId)} onClick={() => void markHeld(item)}>
+                Later
+              </Button>
+            )}
+            {card && lateOpen(card) && (
+              <Button
+                size="xs"
+                variant="ghost"
+                disabled={Boolean(busyId)}
+                onClick={() => void runAction(item.id, () => respond(card.id, { status: "canceled" }))}
+              >
+                Dismiss
+              </Button>
+            )}
+            {actions
+              .filter((action) => action !== primary)
+              .reverse()
+              .map((action) => contributedAction(item, action))}
+            <div className="flex items-center gap-2">
+              {settleAction(item)}
+              {primary && contributedAction(item, primary)}
+            </div>
+          </>
+        }
+      >
+        {decision(item)}
+      </RequestDecision>
+    )
+  }
 
   const selectRow = (item: UnifiedRequestItem) => {
     if (arrivalState.heldIds.has(item.id)) revealArrivals()
@@ -782,7 +854,11 @@ export function RequestsWindow({ win }: ViewProps) {
       ["For", item.ref?.title || item.card?.subject],
       ["Kind", kindLabel(item)],
       ["Asked", item.created && clock(item.created)],
-      ["Status", item.outcomeText || (item.held ? "Held for later" : item.done ? item.status : "Waiting")],
+      [
+        "Status",
+        (settled.has(item.id) ? "Settled" : item.outcomeText) ||
+          (item.held ? "Held for later" : item.done ? item.status : "Waiting"),
+      ],
     ].filter((fact): fact is [string, string] => Boolean(fact[1]))
     const trail = [
       [
@@ -795,20 +871,7 @@ export function RequestsWindow({ win }: ViewProps) {
     return (
       <section aria-label="About this request" className="flex min-w-0 flex-col gap-5">
         <div>
-          <SectionLabel
-            trailing={
-              <div className="flex items-center gap-1">
-                {item.card && !item.done && !item.held && (
-                  <Button size="xs" variant="ghost" disabled={Boolean(busyId)} onClick={() => void markHeld(item)}>
-                    Later
-                  </Button>
-                )}
-                {menuFor(item)}
-              </div>
-            }
-          >
-            Request
-          </SectionLabel>
+          <SectionLabel trailing={<div className="flex items-center gap-1">{menuFor(item)}</div>}>Request</SectionLabel>
           <dl className="mt-1 grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-1">
             {facts.map(([term, value]) => (
               <div key={term} className="contents">
@@ -837,7 +900,7 @@ export function RequestsWindow({ win }: ViewProps) {
     )
   }
 
-  const filtersActive = filterKind !== "all" || Object.values(gateFilter).some(Boolean)
+  const filtersActive = settledOnly || filterKind !== "all" || Object.values(gateFilter).some(Boolean)
   const actionDock = (
     <fieldset
       ref={setFooterTarget}
@@ -903,9 +966,7 @@ export function RequestsWindow({ win }: ViewProps) {
       </div>
       <div className="grid min-w-0 gap-6 @2xl/request:grid-cols-[minmax(0,1fr)_minmax(11rem,24%)]">
         <div className="min-w-0">
-          <CardFooterTarget.Provider value={footerTarget}>
-            <div key={activeItem.id}>{decision(activeItem)}</div>
-          </CardFooterTarget.Provider>
+          {requestDecision(activeItem, footerTarget)}
           {next && (
             <Item as="button" size="xs" className="mt-2" onClick={() => setSelectedId(next.id)}>
               <Text tone="muted" variant="label">
@@ -931,7 +992,11 @@ export function RequestsWindow({ win }: ViewProps) {
     <Empty>
       <EmptyHeader>
         <EmptyTitle>
-          {items.length && filterKind !== "all" ? "No matching requests" : "Nothing is waiting on you"}
+          {settledOnly
+            ? "No settled requests match"
+            : items.length && filterKind !== "all"
+              ? "No matching requests"
+              : "Nothing is waiting on you"}
         </EmptyTitle>
         <EmptyDescription>Questions, approvals and proposals from every agent land here.</EmptyDescription>
       </EmptyHeader>
@@ -943,8 +1008,11 @@ export function RequestsWindow({ win }: ViewProps) {
     <Button
       size="sm"
       variant="outline"
-      disabled={!activeRows.length && !workThrough}
-      onClick={() => setWorkThrough((w) => !w)}
+      disabled={!filteredWaiting.length && !workThrough}
+      onClick={() => {
+        setSettledOnly(false)
+        setWorkThrough((w) => !w)
+      }}
     >
       {workThrough ? (viewMode === "agent" ? "Back to By agent" : "Back to Queue") : "Work through"}
     </Button>
@@ -958,13 +1026,15 @@ export function RequestsWindow({ win }: ViewProps) {
         title="Requests"
         summary={
           <>
-            {waitingItems.length
-              ? `${visibleWaitingItems.length} waiting`
-              : loading
-                ? "Loading"
-                : error
-                  ? "Unavailable"
-                  : "All clear"}{" "}
+            {settledOnly
+              ? `${visibleRows.length} settled`
+              : waitingItems.length
+                ? `${visibleWaitingItems.length} waiting`
+                : loading
+                  ? "Loading"
+                  : error
+                    ? "Unavailable"
+                    : "All clear"}{" "}
             {heldArrivals.length > 0 && (
               <Button size="xs" variant="ghost" onClick={revealArrivals}>
                 {heldArrivals.length} new
@@ -1039,6 +1109,17 @@ export function RequestsWindow({ win }: ViewProps) {
           aria-label="Request filters"
           className="flex max-h-40 shrink-0 flex-wrap items-center gap-2 overflow-y-auto border-b border-border px-3 py-1.5"
         >
+          <Button
+            size="sm"
+            variant={settledOnly ? "secondary" : "ghost"}
+            aria-pressed={settledOnly}
+            onClick={() => {
+              setWorkThrough(false)
+              setSettledOnly(!settledOnly)
+            }}
+          >
+            Settled
+          </Button>
           <DropdownMenu>
             <DropdownMenuTrigger
               render={
@@ -1056,7 +1137,11 @@ export function RequestsWindow({ win }: ViewProps) {
                     <DropdownMenuRadioItem key={k.id} value={k.id}>
                       {k.label}
                       <Text variant="label" tone="muted" className="ml-auto">
-                        {waitingItems.filter((r) => k.id === "all" || r.category === k.id).length}
+                        {
+                          (settledOnly ? items.filter((r) => settled.has(r.id)) : waitingItems).filter(
+                            (r) => k.id === "all" || r.category === k.id,
+                          ).length
+                        }
                       </Text>
                     </DropdownMenuRadioItem>
                   ))}
@@ -1126,7 +1211,11 @@ export function RequestsWindow({ win }: ViewProps) {
                       )
                     }
                   >
-                    {agent} · {visibleRows.filter((r) => r.agent === agent && !r.done).length} waiting
+                    {agent} ·{" "}
+                    {settledOnly
+                      ? visibleRows.filter((r) => r.agent === agent).length
+                      : visibleRows.filter((r) => r.agent === agent && !r.done).length}{" "}
+                    {settledOnly ? "settled" : "waiting"}
                   </SectionLabel>
                   {visibleRows
                     .filter((r) => r.agent === agent)
@@ -1142,9 +1231,9 @@ export function RequestsWindow({ win }: ViewProps) {
                               .filter(Boolean)
                               .join(" · ")}
                           </Text>
-                          {menuFor(item)}
+                          <div className="flex gap-1">{menuFor(item)}</div>
                         </div>
-                        <CardFooterTarget.Provider value="sticky">{decision(item)}</CardFooterTarget.Provider>
+                        {requestDecision(item)}
                       </div>
                     ))}
                 </section>

@@ -6,6 +6,8 @@
 import { useCallback, useEffect, useMemo, useState } from "react"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
+import { Card, CardContent, CardDescription, CardTitle } from "@/components/ui/card"
+import { Dialog, DialogBody, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog"
 import { FootLine, FootLineCounts } from "@/components/ui/foot-line"
 import { IconButton } from "@/components/ui/icon-button"
 import { Identifier } from "@/components/ui/identifier"
@@ -15,6 +17,7 @@ import { SectionLabel } from "@/components/ui/section-label"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Sidebar, SidebarBody, SidebarLayout, SidebarToggle } from "@/components/ui/sidebar"
 import { Switch } from "@/components/ui/switch"
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group"
 import { ViewHeader } from "@/components/ui/view-header"
 import { ActivityTimelineWindow } from "../agent/ActivityTimeline"
@@ -85,7 +88,7 @@ const SETTINGS_SECTIONS: { id: SettingsSectionId; label: string; icon: string; s
   },
   {
     id: "connections",
-    label: "Connections & Tether",
+    label: "Integrations",
     icon: "cable",
     subtitle: "Shared Tether MCP transport, hub endpoints, and workspace integrations.",
   },
@@ -128,17 +131,33 @@ const AGENT_KEYS = new Set([
   "surface.dev_mode",
 ])
 
-function isConnectionKey(e: SettingEntry): boolean {
-  return (
-    e.key.includes("tether") ||
-    e.key.includes("caster") ||
-    e.key.includes("tesseract") ||
-    e.key.includes("torque") ||
-    e.key.includes("token") ||
-    e.key.includes("url") ||
-    e.key.includes("command") ||
-    e.key.includes("args")
-  )
+// Older modules predate the section field. Keep their transport families together,
+// including authentication and routing options that do not contain "url" or "token".
+const legacyIntegrationKeys = new Set([
+  "surface.cite_config_file",
+  "surface.this_machine",
+  "approvals.key_file",
+  "usage.key_file",
+  "files.remotes",
+  "frag.delivery",
+  "design.repo",
+  "design.base_branch",
+  "design.designer_urn",
+  "design.sender_urn",
+  "assist.addresses",
+  "inbox.addresses",
+  "ops.sender_address",
+  "tether.agent_address",
+  "tether.author",
+])
+
+function settingSection(entry: SettingEntry): string {
+  if (entry.section?.trim()) return entry.section.trim()
+  const integration =
+    legacyIntegrationKeys.has(entry.full_key) ||
+    /^(pipeline|provider|bus|gatecrasher|tether|caster|tesseract|torque)(_|$)/.test(entry.key) ||
+    /(^|_)(token|url|command|args)(_|$)/.test(entry.key)
+  return integration ? "Integrations" : "General"
 }
 
 function SettingControl({
@@ -146,19 +165,23 @@ function SettingControl({
   onChange,
   onReset,
   compact = false,
+  inDialog = false,
 }: {
   entry: SettingEntry
   onChange: (entry: SettingEntry, value: unknown) => void
   onReset: (entry: SettingEntry) => void
   compact?: boolean
+  inDialog?: boolean
 }) {
   const isShortEnum = entry.type === "enum" && (entry.options?.length ?? 0) > 0 && (entry.options?.length ?? 0) <= 3
+  const frame =
+    entry.set && inDialog
+      ? "rounded-md border border-border-raised border-l-2 border-l-primary bg-secondary px-3"
+      : `border-b border-border last:border-b-0 ${entry.set ? "rounded-md border-l-2 border-l-primary bg-muted/40 px-3 [[data-modified-setting]+&]:mt-1.5" : ""}`
   return (
     <div
       data-modified-setting={entry.set || undefined}
-      className={`flex flex-col items-stretch justify-between gap-2.5 border-b border-border py-3 last:border-b-0 ${
-        entry.set ? "rounded-md border-l-2 border-l-primary bg-muted/40 px-3 [[data-modified-setting]+&]:mt-1" : ""
-      } ${compact ? "" : "@2xl/settings:flex-row @2xl/settings:items-center"}`}
+      className={`flex flex-col items-stretch justify-between gap-2.5 py-3 ${frame} ${compact ? "" : "@2xl/settings:flex-row @2xl/settings:items-center"}`}
     >
       <div className="flex min-w-0 flex-1 flex-col gap-0.5">
         <div className="flex items-center gap-1.5">
@@ -649,20 +672,10 @@ function Settings({ win, desk }: ViewProps) {
   const appearanceEntries = visibleEntries.filter((e) => APPEARANCE_KEYS.has(e.full_key))
   const workspaceEntries = visibleEntries.filter((e) => WORKSPACE_KEYS.has(e.full_key))
   const agentEntries = visibleEntries.filter((e) => AGENT_KEYS.has(e.full_key))
-  const connectionEntries = visibleEntries.filter(
-    (e) =>
-      !APPEARANCE_KEYS.has(e.full_key) &&
-      !WORKSPACE_KEYS.has(e.full_key) &&
-      !AGENT_KEYS.has(e.full_key) &&
-      isConnectionKey(e),
-  )
   const moduleEntries = visibleEntries.filter(
-    (e) =>
-      !APPEARANCE_KEYS.has(e.full_key) &&
-      !WORKSPACE_KEYS.has(e.full_key) &&
-      !AGENT_KEYS.has(e.full_key) &&
-      !isConnectionKey(e),
+    (e) => !APPEARANCE_KEYS.has(e.full_key) && !WORKSPACE_KEYS.has(e.full_key) && !AGENT_KEYS.has(e.full_key),
   )
+  const connectionEntries = moduleEntries.filter((e) => settingSection(e) === "Integrations")
   const changedEntries = visibleEntries.filter((e) => e.set)
 
   const sectionEntries = (id: SettingsSectionId): SettingEntry[] => {
@@ -675,8 +688,18 @@ function Settings({ win, desk }: ViewProps) {
     return []
   }
 
-  const moduleScopes = [...new Set(moduleEntries.map((e) => e.scope))]
-  const connectionScopes = [...new Set(connectionEntries.map((e) => e.scope))]
+  const directory = section === "modules" || section === "connections"
+  const integrationsOnly = section === "connections"
+  const ownerTitle = (scope: string) => (scope === "surface" ? "Global app" : scopeTitle(scope))
+  const owners = Array.from(
+    new Set(
+      integrationsOnly
+        ? ["surface", ...connectionEntries.map((e) => e.scope)]
+        : [...app().modules.map((m) => m.id), ...moduleEntries.map((e) => e.scope)],
+    ),
+  ).sort((a, b) =>
+    a === b ? 0 : a === "surface" ? -1 : b === "surface" ? 1 : ownerTitle(a).localeCompare(ownerTitle(b)),
+  )
   const activeMeta =
     section === "changed"
       ? {
@@ -800,7 +823,7 @@ function Settings({ win, desk }: ViewProps) {
           <div className="flex min-h-0 flex-1 flex-col overflow-y-auto @2xl/settings:flex-row @2xl/settings:overflow-hidden">
             {/* Active category pane (stays open beside Matches when searching, 09-settings d2) */}
             <div className="min-w-0 shrink-0 px-3 py-4 @2xl/settings:min-h-0 @2xl/settings:flex-1 @2xl/settings:overflow-y-auto @2xl/settings:px-6">
-              <div className="flex max-w-2xl flex-col gap-4">
+              <div className={directory ? "flex flex-col gap-4" : "flex max-w-2xl flex-col gap-4"}>
                 <BuildEvidence />
                 {error && (
                   <div className="rounded-md border border-destructive/40 bg-destructive/10 px-3 py-2 type-chrome text-destructive">
@@ -858,43 +881,87 @@ function Settings({ win, desk }: ViewProps) {
                   </div>
                 )}
 
-                {section === "connections" && (
-                  <div className="flex flex-col gap-5">
-                    {connectionScopes.map((scope) => (
-                      <section key={scope} className="flex flex-col">
-                        <div className="flex items-baseline justify-between border-b border-border pb-1.5">
-                          <SectionLabel>{scopeTitle(scope)}</SectionLabel>
-                          <span className="type-label text-muted-foreground">
-                            <Identifier>{scope}</Identifier>
-                          </span>
-                        </div>
-                        {connectionEntries
-                          .filter((e) => e.scope === scope)
-                          .map((e) => (
-                            <SettingControl key={e.full_key} entry={e} onChange={change} onReset={reset} />
-                          ))}
-                      </section>
-                    ))}
-                  </div>
-                )}
-
-                {section === "modules" && (
-                  <div className="flex flex-col gap-5">
-                    {moduleScopes.map((scope) => (
-                      <section key={scope} className="flex flex-col">
-                        <div className="flex items-baseline justify-between border-b border-border pb-1.5">
-                          <SectionLabel>{scopeTitle(scope)}</SectionLabel>
-                          <span className="type-label text-muted-foreground">
-                            <Identifier>{scope}</Identifier>
-                          </span>
-                        </div>
-                        {moduleEntries
-                          .filter((e) => e.scope === scope)
-                          .map((e) => (
-                            <SettingControl key={e.full_key} entry={e} onChange={change} onReset={reset} />
-                          ))}
-                      </section>
-                    ))}
+                {directory && (
+                  <div className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,15rem),1fr))] gap-3">
+                    {owners.map((scope) => {
+                      const list = activeList.filter((e) => e.scope === scope)
+                      const sections = Array.from(new Set(list.map(settingSection))).sort((a, b) =>
+                        a === b ? 0 : a === "General" ? -1 : b === "General" ? 1 : a.localeCompare(b),
+                      )
+                      const title = ownerTitle(scope)
+                      return (
+                        <Dialog key={`${section}:${scope}`} scope="window">
+                          <DialogTrigger
+                            nativeButton={false}
+                            render={<Card size="sm" interactive />}
+                            aria-label={title}
+                          >
+                            <CardContent>
+                              <CardTitle>{title}</CardTitle>
+                              <CardDescription>
+                                {list.length} {list.length === 1 ? "setting" : "settings"}
+                              </CardDescription>
+                            </CardContent>
+                          </DialogTrigger>
+                          <DialogContent scope="window" width="lg">
+                            <DialogHeader>
+                              <DialogTitle>{title}</DialogTitle>
+                            </DialogHeader>
+                            <DialogBody>
+                              {sections.length ? (
+                                <Tabs defaultValue={sections[0]}>
+                                  <TabsList aria-label="Configuration sections">
+                                    {sections.map((name) => (
+                                      <TabsTrigger key={name} value={name}>
+                                        {name}
+                                      </TabsTrigger>
+                                    ))}
+                                  </TabsList>
+                                  {sections.map((name) => (
+                                    <TabsContent
+                                      key={name}
+                                      value={name}
+                                      className="@container/settings [&>[data-modified-setting]+[data-modified-setting]]:mt-3"
+                                    >
+                                      {list
+                                        .filter((e) => settingSection(e) === name)
+                                        .map((e) => (
+                                          <SettingControl
+                                            inDialog
+                                            key={e.full_key}
+                                            entry={e}
+                                            onChange={change}
+                                            onReset={reset}
+                                          />
+                                        ))}
+                                    </TabsContent>
+                                  ))}
+                                </Tabs>
+                              ) : (
+                                <p className="type-body text-muted-foreground">
+                                  {integrationsOnly
+                                    ? "No global integrations configured."
+                                    : "This module has no registered settings."}
+                                </p>
+                              )}
+                            </DialogBody>
+                            {error && (
+                              <p role="alert" className="type-label text-destructive">
+                                {error}
+                              </p>
+                            )}
+                            {undoAvailable && list.some((e) => e.full_key === undo?.before.full_key) && (
+                              <FootLine>
+                                <FootLineCounts>{lastApplied}</FootLineCounts>
+                                <Button variant="link" size="xs" onClick={() => void undoChange()}>
+                                  Undo
+                                </Button>
+                              </FootLine>
+                            )}
+                          </DialogContent>
+                        </Dialog>
+                      )
+                    })}
                   </div>
                 )}
 

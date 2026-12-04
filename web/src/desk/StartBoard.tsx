@@ -20,6 +20,7 @@ import { call, onEvent } from "../sdk/runtime"
 import { useStartWidgets } from "../sdk/widgets"
 import { openItem } from "./openLink"
 import { isRequestCard } from "./request-contract"
+import { useSettledSubjects } from "./settlement"
 import { app, desk as deskClient, type LayoutDef, listLayouts, loadLayout } from "./store"
 
 function cardTitle(c: ServerCard): string {
@@ -42,7 +43,9 @@ export function StartBoard({
 }) {
   useEffect(startCards, [])
   const [capture, setCapture] = useState("")
-  const [waitingCards, setWaitingCards] = useState<ServerCard[]>([])
+  const settled = useSettledSubjects()
+  const [loadedCards, setWaitingCards] = useState<ServerCard[]>([])
+  const waitingCards = loadedCards.filter((c) => !settled.has(`card:${c.id}`))
   const [cardsState, setCardsState] = useState<"loading" | "ready" | "error">("loading")
   const [marks, setMarks] = useState<Mark[]>([])
   const [marksState, setMarksState] = useState<"loading" | "ready" | "error">("loading")

@@ -132,7 +132,14 @@ export interface ModuleWeb {
    * reach the owner anywhere (a queue that opens itself as a modal). Keep it small; it is
    * mounted for the page's life.
    */
-  overlay?: ComponentType<{ api: ModuleAPI }>
+  overlay?: ComponentType<{
+    api: ModuleAPI
+    settlement?: {
+      ready: boolean
+      subjects: ReadonlySet<string>
+      setSettled(subject: string, settled: boolean): Promise<void>
+    }
+  }>
 }
 
 /** A group of the app's menu (generate.MenuGroup). `parent` is another group's id. */

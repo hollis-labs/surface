@@ -154,6 +154,9 @@ type Setting struct {
 	Title    string          `json:"title"`
 	About    string          `json:"about,omitempty"`
 	Type     SettingType     `json:"type"`
+	// Section names the tab in this module's Settings editor. Use "Integrations"
+	// for settings also shown in the app's Integrations directory.
+	Section string `json:"section,omitempty"`
 	// Default is the value until the user sets one. It must match Type.
 	Default any `json:"default"`
 	// Options are the allowed values of a SettingEnum.

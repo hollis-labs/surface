@@ -145,6 +145,12 @@ Settings: []module.Setting{
 },
 ```
 
+Use the optional `Section` field to group settings into named tabs on the module's card in
+Settings → Module Preferences. Set `Section: "Integrations"` on every field of an external
+connection, including its authentication mode, credential location and routing options.
+Settings → Integrations exposes those same fields under the owning module. Both views
+edit the same key. Use `Section: "General"` for an explicitly general preference.
+
 Read a setting where it is used (`h.Config().Bool("show_done")`), never into a field at start: the owner can
 change it at any moment and nothing restarts. `h.Config().Watch(key, fn)` is for a module that must act on the
 change. In the page the full key is `<module>.<key>` (`useSetting("scratch.show_done")`).

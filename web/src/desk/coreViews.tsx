@@ -85,7 +85,7 @@ const SETTINGS_SECTIONS: { id: SettingsSectionId; label: string; icon: string; s
   },
   {
     id: "connections",
-    label: "Connections & Tether",
+    label: "Integrations",
     icon: "cable",
     subtitle: "Shared Tether MCP transport, hub endpoints, and workspace integrations.",
   },
@@ -157,7 +157,7 @@ function SettingControl({
     <div
       data-modified-setting={entry.set || undefined}
       className={`flex flex-col items-stretch justify-between gap-2.5 border-b border-border py-3 last:border-b-0 ${
-        entry.set ? "rounded-md border-l-2 border-l-primary bg-muted/40 px-3 [[data-modified-setting]+&]:mt-1" : ""
+        entry.set ? "rounded-md border-l-2 border-l-primary bg-muted/40 px-3 [[data-modified-setting]+&]:mt-1.5" : ""
       } ${compact ? "" : "@2xl/settings:flex-row @2xl/settings:items-center"}`}
     >
       <div className="flex min-w-0 flex-1 flex-col gap-0.5">

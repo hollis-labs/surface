@@ -51,3 +51,7 @@ Either engine announces its runs, and both are watched through what Surface hand
   stops without a terminal event counts as `failed`.
 
 The context trace keeps each end as a `run_end` signal on the turn.
+
+## Settled requests
+
+Use **Settle** when a request no longer needs your attention. It leaves the waiting queue, attention count, and bulk approvals. The owner can use **Filters → Settled** to find it again and **Restore to list** to return it. The app stores this choice by request ID across windows, browsers, and restarts. The underlying decision and any waiting caller keep their existing state. A new request with its own ID enters the queue normally.

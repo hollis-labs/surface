@@ -1,11 +1,14 @@
 /** Where cards show: docked in the agent's panel, popped up over the desk, in the middle
  * of the screen when their sender is waiting, and all together in the Cards window. */
+
 import { type CSSProperties, useCallback, useEffect, useRef, useState } from "react"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "@/components/ui/empty"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
+import { showObjectActionToast } from "../desk/ObjectActionsMenu"
+import { setSettled, useSettledSubjects } from "../desk/settlement"
 import { desk, useDeskState } from "../desk/store"
 import { Icon, useEvent, useSetting, type ViewProps } from "../sdk"
 import { call, setSetting } from "../sdk/runtime"
@@ -45,6 +48,14 @@ export function useCardWindowMode(): boolean {
     .split(",")
     .map((s) => s.trim())
     .some((s) => s === "*" || (s !== "" && s.toLowerCase() === mod.toLowerCase()))
+}
+
+async function settleCard(id: string) {
+  try {
+    await setSettled(`card:${id}`, true)
+  } catch {
+    showObjectActionToast("Could not settle this card. Try again.")
+  }
 }
 
 /** The agent's open cards, above its composer, and its questions it stopped waiting for,
@@ -101,6 +112,9 @@ export function CardDock() {
         <div key={s.card.id} className="flex flex-col gap-1">
           {isOpen(s.card) && ANSWERABLE.includes(s.card.kind) && (
             <div className="flex items-center justify-end">
+              <Button variant="ghost" size="xs" onClick={() => void settleCard(s.card.id)}>
+                Settle
+              </Button>
               <Button
                 variant="ghost"
                 size="xs"
@@ -205,7 +219,14 @@ export function CardHost() {
             <DialogTitle>Waiting on your answer</DialogTitle>
             <DialogDescription>Closing keeps it waiting; it stays in Requests.</DialogDescription>
           </DialogHeader>
-          {front && <CardView card={front.card} />}
+          {front && (
+            <>
+              <CardView card={front.card} />
+              <Button size="xs" variant="ghost" onClick={() => void settleCard(front.card.id)}>
+                Settle
+              </Button>
+            </>
+          )}
         </DialogContent>
       </Dialog>
     </>
@@ -215,6 +236,9 @@ export function CardHost() {
 /** The Cards window: every open card, paginated wizard-style N at a time, and the recent ones that are closed. */
 export function CardsWindow({ win }: ViewProps) {
   useEffect(startCards, [])
+  const settled = useSettledSubjects()
+  const [settledOnly, setSettledOnly] = useState(false)
+  const [settleError, setSettleError] = useState("")
   const [all, setAll] = useState<ServerCard[]>([])
   const [page, setPage] = useState(0)
   const [submittingAll, setSubmittingAll] = useState(false)
@@ -242,25 +266,25 @@ export function CardsWindow({ win }: ViewProps) {
   // Newest first, so what an agent just added is at the top. Only open cards by default: the
   // answered and dismissed ones are a click away.
   const newestFirst = (a: ServerCard, b: ServerCard) => (b.created ?? "").localeCompare(a.created ?? "")
-  const open = all.filter((c) => isLive(c) && !isClaimed(c)).sort(newestFirst)
-  const closed = all.filter((c) => !isLive(c)).sort(newestFirst)
+  const open = all.filter((c) => isLive(c) && !isClaimed(c) && !settled.has(`card:${c.id}`)).sort(newestFirst)
+  const closed = all.filter((c) => !isLive(c) && !settled.has(`card:${c.id}`)).sort(newestFirst)
 
   // When Cards was opened automatically while in chat (or via "Hold & open in Cards" from chat),
   // submitting the last remaining question automatically closes the Cards window and returns focus.
   useEffect(() => {
-    if (hadOpenOnMount && open.length === 0 && isAutoFromChat) {
+    if (!settledOnly && hadOpenOnMount && open.length === 0 && isAutoFromChat) {
       setOpenedFromChat(false)
       const timer = window.setTimeout(() => {
         void desk.close(win.id)
       }, 180)
       return () => window.clearTimeout(timer)
     }
-  }, [hadOpenOnMount, open.length, isAutoFromChat, win.id])
+  }, [settledOnly, hadOpenOnMount, open.length, isAutoFromChat, win.id])
 
   // Also ensure that when new held cards arrive from the agent, Cards window takes focus.
   useEvent<ServerCard>("cards.changed", (ev) => {
     const c = ev.data
-    if (c && c.source === "agent" && ANSWERABLE.includes(c.kind) && lateOpen(c)) {
+    if (c && !settled.has(`card:${c.id}`) && c.source === "agent" && ANSWERABLE.includes(c.kind) && lateOpen(c)) {
       if (isUserInChat()) setOpenedFromChat(true)
       // Not while the owner is typing elsewhere: the question waits in this window.
       if (!win.focused && !isOwnerTyping()) {
@@ -317,6 +341,19 @@ export function CardsWindow({ win }: ViewProps) {
     }
   }
 
+  const renderCard = (card: ServerCard) => (
+    <Sourced
+      key={card.id}
+      card={card}
+      settled={settledOnly}
+      onToggle={() => {
+        setSettleError("")
+        void setSettled(`card:${card.id}`, !settledOnly).catch(() =>
+          setSettleError("Could not update this card. Try again."),
+        )
+      }}
+    />
+  )
   return (
     <div className="flex flex-col gap-3 p-4">
       <div className="flex flex-wrap items-center justify-between gap-2 border-b pb-3">
@@ -353,96 +390,109 @@ export function CardsWindow({ win }: ViewProps) {
         </div>
       </div>
 
-      {all.length === 0 && (
-        <Empty>
-          <EmptyHeader>
-            <EmptyTitle>No cards yet</EmptyTitle>
-            <EmptyDescription>The agent and the app's modules show them as they need you.</EmptyDescription>
-          </EmptyHeader>
-        </Empty>
-      )}
+      <Button size="xs" variant="ghost" aria-pressed={settledOnly} onClick={() => setSettledOnly(!settledOnly)}>
+        Settled
+      </Button>
+      {settleError && <p role="alert">{settleError}</p>}
+      {settledOnly ? (
+        <>
+          {all.filter((c) => settled.has(`card:${c.id}`)).map(renderCard)}
+          {!all.some((c) => settled.has(`card:${c.id}`)) && <p>No settled cards</p>}
+        </>
+      ) : (
+        <>
+          {all.length === 0 && (
+            <Empty>
+              <EmptyHeader>
+                <EmptyTitle>No cards yet</EmptyTitle>
+                <EmptyDescription>The agent and the app's modules show them as they need you.</EmptyDescription>
+              </EmptyHeader>
+            </Empty>
+          )}
 
-      {open.length > 0 && (
-        <div className="flex flex-wrap items-center justify-between gap-2 rounded-md border bg-muted/30 px-3 py-2 text-xs">
-          <div className="flex items-center gap-2">
-            <Badge variant="secondary">{open.length} open</Badge>
-            {totalPages > 1 && (
-              <span className="text-muted-foreground">
-                Step {currentPage + 1} of {totalPages} (showing {currentPage * pageSize + 1}–
-                {Math.min((currentPage + 1) * pageSize, open.length)})
-              </span>
-            )}
-          </div>
-          <div className="flex items-center gap-1.5">
-            {totalPages > 1 && (
-              <>
-                <Button
-                  variant="outline"
-                  size="xs"
-                  disabled={currentPage === 0}
-                  onClick={() => setPage((p) => Math.max(0, p - 1))}
-                >
-                  Previous
-                </Button>
-                <Button
-                  variant="outline"
-                  size="xs"
-                  disabled={currentPage >= totalPages - 1}
-                  onClick={() => setPage((p) => Math.min(totalPages - 1, p + 1))}
-                >
-                  Next
-                </Button>
-              </>
-            )}
-            {confirmClear ? (
-              <>
-                <Button size="xs" variant="destructive" disabled={clearing} onClick={() => void clearAll()}>
-                  Dismiss all {open.length}
-                </Button>
-                <Button size="xs" variant="ghost" disabled={clearing} onClick={() => setConfirmClear(false)}>
-                  Keep
-                </Button>
-              </>
-            ) : (
-              <Button
-                size="xs"
-                variant="ghost"
-                title="Dismiss every open card; an agent's questions close as declined"
-                onClick={() => setConfirmClear(true)}
-              >
-                Clear all
+          {open.length > 0 && (
+            <div className="flex flex-wrap items-center justify-between gap-2 rounded-md border bg-muted/30 px-3 py-2 text-xs">
+              <div className="flex items-center gap-2">
+                <Badge variant="secondary">{open.length} open</Badge>
+                {totalPages > 1 && (
+                  <span className="text-muted-foreground">
+                    Step {currentPage + 1} of {totalPages} (showing {currentPage * pageSize + 1}–
+                    {Math.min((currentPage + 1) * pageSize, open.length)})
+                  </span>
+                )}
+              </div>
+              <div className="flex items-center gap-1.5">
+                {totalPages > 1 && (
+                  <>
+                    <Button
+                      variant="outline"
+                      size="xs"
+                      disabled={currentPage === 0}
+                      onClick={() => setPage((p) => Math.max(0, p - 1))}
+                    >
+                      Previous
+                    </Button>
+                    <Button
+                      variant="outline"
+                      size="xs"
+                      disabled={currentPage >= totalPages - 1}
+                      onClick={() => setPage((p) => Math.min(totalPages - 1, p + 1))}
+                    >
+                      Next
+                    </Button>
+                  </>
+                )}
+                {confirmClear ? (
+                  <>
+                    <Button size="xs" variant="destructive" disabled={clearing} onClick={() => void clearAll()}>
+                      Dismiss all {open.length}
+                    </Button>
+                    <Button size="xs" variant="ghost" disabled={clearing} onClick={() => setConfirmClear(false)}>
+                      Keep
+                    </Button>
+                  </>
+                ) : (
+                  <Button
+                    size="xs"
+                    variant="ghost"
+                    title="Dismiss every open card; an agent's questions close as declined"
+                    onClick={() => setConfirmClear(true)}
+                  >
+                    Clear all
+                  </Button>
+                )}
+                {open.length > 1 && (
+                  <Button
+                    size="xs"
+                    disabled={readyOutcomes.length === 0 || submittingAll}
+                    title="Submit all cards you have filled in across every step"
+                    onClick={() => void submitBatch()}
+                  >
+                    Submit filled ({readyOutcomes.length}/{open.length})
+                  </Button>
+                )}
+              </div>
+            </div>
+          )}
+
+          {visibleOpen.map(renderCard)}
+
+          {open.length === 0 && all.length > 0 && (
+            <p className="text-muted-foreground text-xs">Nothing waiting for you.</p>
+          )}
+          {closed.length > 0 && (
+            <div className="flex items-center justify-between pt-2">
+              <h3 className="font-medium text-muted-foreground text-xs uppercase tracking-wider">
+                Answered and dismissed ({closed.length})
+              </h3>
+              <Button size="xs" variant="ghost" onClick={() => setShowClosed((v) => !v)}>
+                {showClosed ? "Hide" : "Show"}
               </Button>
-            )}
-            {open.length > 1 && (
-              <Button
-                size="xs"
-                disabled={readyOutcomes.length === 0 || submittingAll}
-                title="Submit all cards you have filled in across every step"
-                onClick={() => void submitBatch()}
-              >
-                Submit filled ({readyOutcomes.length}/{open.length})
-              </Button>
-            )}
-          </div>
-        </div>
+            </div>
+          )}
+          {showClosed && closed.map(renderCard)}
+        </>
       )}
-
-      {visibleOpen.map((c) => (
-        <Sourced key={c.id} card={c} />
-      ))}
-
-      {open.length === 0 && all.length > 0 && <p className="text-muted-foreground text-xs">Nothing waiting for you.</p>}
-      {closed.length > 0 && (
-        <div className="flex items-center justify-between pt-2">
-          <h3 className="font-medium text-muted-foreground text-xs uppercase tracking-wider">
-            Answered and dismissed ({closed.length})
-          </h3>
-          <Button size="xs" variant="ghost" onClick={() => setShowClosed((v) => !v)}>
-            {showClosed ? "Hide" : "Show"}
-          </Button>
-        </div>
-      )}
-      {showClosed && closed.map((c) => <Sourced key={c.id} card={c} />)}
     </div>
   )
 }
@@ -458,7 +508,7 @@ function arrived(created?: string): string {
     : `${d.toLocaleDateString([], { month: "short", day: "numeric" })} ${time}`
 }
 
-function Sourced({ card }: { card: ServerCard }) {
+function Sourced({ card, settled, onToggle }: { card: ServerCard; settled: boolean; onToggle: () => void }) {
   // Who asked: the seat by name when an outside agent asked, else the app's own agent or module.
   const from = card.agent || card.source || "app"
   return (
@@ -467,6 +517,9 @@ function Sourced({ card }: { card: ServerCard }) {
         <Icon name={card.source === "agent" ? "bot" : "puzzle"} size={12} />
         <span className="font-medium text-foreground/80">{from}</span>
         {arrived(card.created) && <span>· {arrived(card.created)}</span>}
+        <Button className="ml-auto" size="xs" variant="ghost" onClick={onToggle}>
+          {settled ? "Restore to list" : "Settle"}
+        </Button>
       </span>
       <CardView card={card} />
     </div>

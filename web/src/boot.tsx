@@ -19,6 +19,7 @@ import { moduleApi } from "./desk/moduleApi"
 import { setAppMeta } from "./desk/navGroups"
 import { followLinkHistory, openFromLocation } from "./desk/openLink"
 import { RequestSourcesContext } from "./desk/request-sources"
+import { useSettlement } from "./desk/settlement"
 import { app, desk, loadManifest } from "./desk/store"
 import { UpdateNotice } from "./desk/UpdateNotice"
 import { installMetadata, selectedModules } from "./metadata.ts"
@@ -55,6 +56,7 @@ export function Page({ modules, core, meta }: PageProps) {
     setAppMeta(meta)
   }
   const [composition, setComposition] = useState<Record<string, ModuleWeb>>({})
+  const settlement = useSettlement()
   const [ready, setReady] = useState(false)
   const [requestSources, setRequestSources] = useState<BoundRequestSource[]>([])
   const [error, setError] = useState("")
@@ -112,7 +114,7 @@ export function Page({ modules, core, meta }: PageProps) {
         <UpdateNotice />
         {Object.entries(composition).map(([id, m]) => {
           const Overlay = m.overlay
-          return Overlay ? <Overlay key={id} api={moduleApi(id)} /> : null
+          return Overlay ? <Overlay key={id} api={moduleApi(id)} settlement={settlement} /> : null
         })}
         <CiteDrawer />
         <CiteFloat />

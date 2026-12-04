@@ -58,6 +58,7 @@ import {
 } from "./request-contract"
 import { createRequestLoader } from "./request-loader"
 import { useRequestSources } from "./request-sources"
+import { setSettled, useSettlement } from "./settlement"
 import { desk } from "./store"
 import { WindowPaneHeader } from "./WindowPane"
 
@@ -103,6 +104,8 @@ function writeHeldIds(ids: Set<string>) {
 
 export function RequestsWindow({ win }: ViewProps) {
   useEffect(startCards, [])
+  const { subjects: settled, ready: settlementReady } = useSettlement()
+  const [settledOnly, setSettledOnly] = useState(false)
   const requestSources = useRequestSources()
   const [cards, setCards] = useState<ServerCard[]>([])
   const [contributed, setContributed] = useState<Record<string, UnifiedRequestItem[]>>({})
@@ -168,8 +171,7 @@ export function RequestsWindow({ win }: ViewProps) {
         name: "Cards",
         load: async (signal: AbortSignal) => {
           const result = await call<ServerCard[]>("GET", "/api/cards?all=1", undefined, { signal })
-          if (!signal.aborted && live)
-            setCards((result ?? []).filter((card) => isRequestCard(card) && !isClaimed(card)))
+          if (!signal.aborted && live) setCards((result ?? []).filter((card) => isRequestCard(card)))
         },
       },
       ...contributions.map(({ source, session }) => ({
@@ -328,8 +330,12 @@ export function RequestsWindow({ win }: ViewProps) {
     })
   }, [contributed, cards, heldIds])
 
-  const waitingItems = useMemo(() => items.filter((i) => !i.done), [items])
-  const doneItems = useMemo(() => items.filter((i) => i.done), [items])
+  const available = useMemo(
+    () => (!settlementReady ? [] : items.filter((i) => !settled.has(i.id) && !(i.card && isClaimed(i.card)))),
+    [items, settled, settlementReady],
+  )
+  const waitingItems = useMemo(() => available.filter((i) => !i.done), [available])
+  const doneItems = useMemo(() => available.filter((i) => i.done), [available])
 
   // DR-024: hold newly arriving requests behind ArrivalMarker so the active list never jumps
   // and the selected row is never pushed down while the owner is working.
@@ -355,14 +361,14 @@ export function RequestsWindow({ win }: ViewProps) {
   }, [waitingItems.length])
 
   useEffect(() => {
-    if (hadOpenOnMount && waitingItems.length === 0 && isAutoFromChat) {
+    if (!settledOnly && hadOpenOnMount && waitingItems.length === 0 && isAutoFromChat) {
       setOpenedFromChat(false)
       const timer = window.setTimeout(() => {
         void desk.close(win.id)
       }, 180)
       return () => window.clearTimeout(timer)
     }
-  }, [hadOpenOnMount, waitingItems.length, isAutoFromChat, win.id])
+  }, [settledOnly, hadOpenOnMount, waitingItems.length, isAutoFromChat, win.id])
 
   // Gatecrasher approvals: their tiers, sources and kinds, for the filters (shown only when any exist).
   const gateOptions = useMemo(() => gateFacets(items.map((i) => i.card)), [items])
@@ -377,8 +383,13 @@ export function RequestsWindow({ win }: ViewProps) {
   const filteredWaiting = useMemo(() => visibleWaitingItems.filter(passes), [visibleWaitingItems, passes])
   const filteredDone = useMemo(() => doneItems.filter(passes), [doneItems, passes])
   const visibleRows = useMemo(
-    () => (showDone ? [...filteredWaiting, ...filteredDone] : filteredWaiting),
-    [showDone, filteredWaiting, filteredDone],
+    () =>
+      settledOnly
+        ? items.filter((i) => settled.has(i.id) && passes(i))
+        : showDone
+          ? [...filteredWaiting, ...filteredDone]
+          : filteredWaiting,
+    [settledOnly, items, settled, passes, showDone, filteredWaiting, filteredDone],
   )
 
   const previousOrder = useRef<string[]>([])
@@ -396,7 +407,7 @@ export function RequestsWindow({ win }: ViewProps) {
 
   const activeRows = workThrough ? filteredWaiting : visibleRows
   const activeItem = activeRows.find((row) => row.id === selectedId) ?? activeRows[0]
-  const heldArrivals = waitingItems.filter((row) => arrivalState.heldIds.has(row.id) && passes(row))
+  const heldArrivals = settledOnly ? [] : waitingItems.filter((row) => arrivalState.heldIds.has(row.id) && passes(row))
   const [detailsOpen, setDetailsOpen] = useState(false)
   const [narrow, setNarrow] = useState(false)
   const detailRef = useRef<HTMLElement>(null)
@@ -437,6 +448,7 @@ export function RequestsWindow({ win }: ViewProps) {
       const idx = currentItem ? rows.indexOf(currentItem) : -1
       if (e.key === "w" && waitingItems.length > 0) {
         e.preventDefault()
+        setSettledOnly(false)
         setWorkThrough((v) => !v)
       } else if (e.key === "v" && !workThrough) {
         e.preventDefault()
@@ -477,7 +489,10 @@ export function RequestsWindow({ win }: ViewProps) {
   // Approve all: the approvals shown (filter applied), waiting and not held for later, never a
   // high-risk or dangerous one, a review batch or a critical Gatecrasher approval (those ask
   // every time, one by one), after the owner confirms.
-  const bulkApprovable = useMemo(() => filteredWaiting.filter((item) => bulkApprovalAction(item)), [filteredWaiting])
+  const bulkApprovable = useMemo(
+    () => (settledOnly ? [] : filteredWaiting.filter((item) => bulkApprovalAction(item))),
+    [settledOnly, filteredWaiting],
+  )
   const bulkApproveAllApprovals = async () => {
     const items = bulkApprovable
     if (items.length === 0) return
@@ -619,6 +634,17 @@ export function RequestsWindow({ win }: ViewProps) {
       </CardFooter>
     )
   }
+
+  const settleAction = (item: UnifiedRequestItem) => (
+    <Button
+      size="xs"
+      variant="ghost"
+      disabled={Boolean(busyId)}
+      onClick={() => void runAction(item.id, () => setSettled(item.id, !settled.has(item.id)))}
+    >
+      {settled.has(item.id) ? "Restore to list" : "Settle"}
+    </Button>
+  )
 
   const menuFor = (item: UnifiedRequestItem) => (
     <ObjectActionsMenu
@@ -782,7 +808,11 @@ export function RequestsWindow({ win }: ViewProps) {
       ["For", item.ref?.title || item.card?.subject],
       ["Kind", kindLabel(item)],
       ["Asked", item.created && clock(item.created)],
-      ["Status", item.outcomeText || (item.held ? "Held for later" : item.done ? item.status : "Waiting")],
+      [
+        "Status",
+        (settled.has(item.id) ? "Settled" : item.outcomeText) ||
+          (item.held ? "Held for later" : item.done ? item.status : "Waiting"),
+      ],
     ].filter((fact): fact is [string, string] => Boolean(fact[1]))
     const trail = [
       [
@@ -837,7 +867,7 @@ export function RequestsWindow({ win }: ViewProps) {
     )
   }
 
-  const filtersActive = filterKind !== "all" || Object.values(gateFilter).some(Boolean)
+  const filtersActive = settledOnly || filterKind !== "all" || Object.values(gateFilter).some(Boolean)
   const actionDock = (
     <fieldset
       ref={setFooterTarget}
@@ -880,6 +910,7 @@ export function RequestsWindow({ win }: ViewProps) {
           </Button>
         )}
         <div className="ml-auto flex gap-1">
+          {settleAction(activeItem)}
           {workThrough && activeRows.length > 1 && (
             <Button variant="ghost" size="xs" onClick={() => setSelectedId((next ?? activeRows[0] ?? activeItem).id)}>
               Skip for now <Kbd size="xs">s</Kbd>
@@ -931,7 +962,11 @@ export function RequestsWindow({ win }: ViewProps) {
     <Empty>
       <EmptyHeader>
         <EmptyTitle>
-          {items.length && filterKind !== "all" ? "No matching requests" : "Nothing is waiting on you"}
+          {settledOnly
+            ? "No settled requests match"
+            : items.length && filterKind !== "all"
+              ? "No matching requests"
+              : "Nothing is waiting on you"}
         </EmptyTitle>
         <EmptyDescription>Questions, approvals and proposals from every agent land here.</EmptyDescription>
       </EmptyHeader>
@@ -943,8 +978,11 @@ export function RequestsWindow({ win }: ViewProps) {
     <Button
       size="sm"
       variant="outline"
-      disabled={!activeRows.length && !workThrough}
-      onClick={() => setWorkThrough((w) => !w)}
+      disabled={!filteredWaiting.length && !workThrough}
+      onClick={() => {
+        setSettledOnly(false)
+        setWorkThrough((w) => !w)
+      }}
     >
       {workThrough ? (viewMode === "agent" ? "Back to By agent" : "Back to Queue") : "Work through"}
     </Button>
@@ -958,13 +996,15 @@ export function RequestsWindow({ win }: ViewProps) {
         title="Requests"
         summary={
           <>
-            {waitingItems.length
-              ? `${visibleWaitingItems.length} waiting`
-              : loading
-                ? "Loading"
-                : error
-                  ? "Unavailable"
-                  : "All clear"}{" "}
+            {settledOnly
+              ? `${visibleRows.length} settled`
+              : waitingItems.length
+                ? `${visibleWaitingItems.length} waiting`
+                : loading
+                  ? "Loading"
+                  : error
+                    ? "Unavailable"
+                    : "All clear"}{" "}
             {heldArrivals.length > 0 && (
               <Button size="xs" variant="ghost" onClick={revealArrivals}>
                 {heldArrivals.length} new
@@ -1039,6 +1079,17 @@ export function RequestsWindow({ win }: ViewProps) {
           aria-label="Request filters"
           className="flex max-h-40 shrink-0 flex-wrap items-center gap-2 overflow-y-auto border-b border-border px-3 py-1.5"
         >
+          <Button
+            size="sm"
+            variant={settledOnly ? "secondary" : "ghost"}
+            aria-pressed={settledOnly}
+            onClick={() => {
+              setWorkThrough(false)
+              setSettledOnly(!settledOnly)
+            }}
+          >
+            Settled
+          </Button>
           <DropdownMenu>
             <DropdownMenuTrigger
               render={
@@ -1056,7 +1107,11 @@ export function RequestsWindow({ win }: ViewProps) {
                     <DropdownMenuRadioItem key={k.id} value={k.id}>
                       {k.label}
                       <Text variant="label" tone="muted" className="ml-auto">
-                        {waitingItems.filter((r) => k.id === "all" || r.category === k.id).length}
+                        {
+                          (settledOnly ? items.filter((r) => settled.has(r.id)) : waitingItems).filter(
+                            (r) => k.id === "all" || r.category === k.id,
+                          ).length
+                        }
                       </Text>
                     </DropdownMenuRadioItem>
                   ))}
@@ -1126,7 +1181,11 @@ export function RequestsWindow({ win }: ViewProps) {
                       )
                     }
                   >
-                    {agent} · {visibleRows.filter((r) => r.agent === agent && !r.done).length} waiting
+                    {agent} ·{" "}
+                    {settledOnly
+                      ? visibleRows.filter((r) => r.agent === agent).length
+                      : visibleRows.filter((r) => r.agent === agent && !r.done).length}{" "}
+                    {settledOnly ? "settled" : "waiting"}
                   </SectionLabel>
                   {visibleRows
                     .filter((r) => r.agent === agent)
@@ -1142,7 +1201,10 @@ export function RequestsWindow({ win }: ViewProps) {
                               .filter(Boolean)
                               .join(" · ")}
                           </Text>
-                          {menuFor(item)}
+                          <div className="flex gap-1">
+                            {settleAction(item)}
+                            {menuFor(item)}
+                          </div>
                         </div>
                         <CardFooterTarget.Provider value="sticky">{decision(item)}</CardFooterTarget.Provider>
                       </div>

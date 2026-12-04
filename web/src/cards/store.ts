@@ -13,7 +13,8 @@ import {
   createDraftStore,
   type Surface,
 } from "@hollis-labs/surface-cards"
-import { useSyncExternalStore } from "react"
+import { useMemo, useSyncExternalStore } from "react"
+import { useSettlement } from "../desk/settlement"
 import { ApiError, call, onEvent } from "../sdk/runtime"
 
 /** A card as the server sends it. */
@@ -298,7 +299,12 @@ function shown(surface: Surface): Shown[] {
 
 /** The cards on one surface, in the order they arrived. */
 export function useCards(surface: Surface): Shown[] {
-  return useSyncExternalStore(subscribe, () => shown(surface))
+  const { ready, subjects: settled } = useSettlement()
+  const list = useSyncExternalStore(subscribe, () => shown(surface))
+  return useMemo(
+    () => (ready ? list.filter(({ card }) => !settled.has(`card:${card.id}`)) : []),
+    [list, settled, ready],
+  )
 }
 
 /** One card by id, following its changes. */

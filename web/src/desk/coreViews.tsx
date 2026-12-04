@@ -914,7 +914,11 @@ function Settings({ win, desk }: ViewProps) {
                                     ))}
                                   </TabsList>
                                   {sections.map((name) => (
-                                    <TabsContent key={name} value={name} className="@container/settings">
+                                    <TabsContent
+                                      key={name}
+                                      value={name}
+                                      className="@container/settings [&>[data-modified-setting]+[data-modified-setting]]:mt-3"
+                                    >
                                       {list
                                         .filter((e) => settingSection(e) === name)
                                         .map((e) => (

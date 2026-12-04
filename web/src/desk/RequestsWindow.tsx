@@ -1,5 +1,6 @@
 /** Requests owns queue state and navigation; module contributions own their domain requests. */
-import { useCallback, useEffect, useMemo, useRef, useState } from "react"
+import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from "react"
+import { createPortal } from "react-dom"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardFooter, CardFooterTarget, CardHeader, CardLead, CardTitle } from "@/components/ui/card"
 import {
@@ -30,7 +31,9 @@ import {
   holdCard,
   isClaimed,
   isLive,
+  lateOpen,
   loadDraft,
+  respond,
   type ServerCard,
   setOpenedFromChat,
   startCards,
@@ -100,6 +103,34 @@ function writeHeldIds(ids: Set<string>) {
   } catch {
     // ignore storage errors
   }
+}
+
+// A queue has one fixed footer. By-agent cards each keep their own sticky footer.
+function RequestDecision({
+  children,
+  actions,
+  dock,
+}: {
+  children: ReactNode
+  actions: ReactNode
+  dock?: HTMLElement | null
+}) {
+  const [target, setTarget] = useState<HTMLDivElement | null>(null)
+  const footer = (
+    <div className="sticky bottom-0 z-10 flex flex-wrap items-center justify-end gap-2 border-t border-border bg-card px-3 py-2">
+      {actions}
+      <div
+        ref={setTarget}
+        className="min-w-0 max-w-full empty:hidden [&>[data-slot=card-footer]]:border-0 [&>[data-slot=card-footer]]:p-0"
+      />
+    </div>
+  )
+  return (
+    <CardFooterTarget.Provider value={target}>
+      {children}
+      {dock ? createPortal(footer, dock) : footer}
+    </CardFooterTarget.Provider>
+  )
 }
 
 export function RequestsWindow({ win }: ViewProps) {
@@ -572,7 +603,7 @@ export function RequestsWindow({ win }: ViewProps) {
 
   const renderRequestBody = (item: UnifiedRequestItem) => {
     if (item.card) {
-      return <CardView card={item.card} />
+      return <CardView card={item.card} dismissInFooter />
     }
     if (item.contribution) {
       const Renderer = item.contribution.session.Renderer
@@ -686,6 +717,38 @@ export function RequestsWindow({ win }: ViewProps) {
         {renderDecisionBar(item)}
       </Card>
     )
+
+  const requestDecision = (item: UnifiedRequestItem, dock?: HTMLElement | null) => {
+    const card = item.card
+    return (
+      <RequestDecision
+        key={item.id}
+        dock={dock}
+        actions={
+          <>
+            {settleAction(item)}
+            {card && !item.done && !item.held && (
+              <Button size="xs" variant="ghost" disabled={Boolean(busyId)} onClick={() => void markHeld(item)}>
+                Later
+              </Button>
+            )}
+            {card && lateOpen(card) && (
+              <Button
+                size="xs"
+                variant="ghost"
+                disabled={Boolean(busyId)}
+                onClick={() => void runAction(item.id, () => respond(card.id, { status: "canceled" }))}
+              >
+                Dismiss
+              </Button>
+            )}
+          </>
+        }
+      >
+        {decision(item)}
+      </RequestDecision>
+    )
+  }
 
   const selectRow = (item: UnifiedRequestItem) => {
     if (arrivalState.heldIds.has(item.id)) revealArrivals()
@@ -825,20 +888,7 @@ export function RequestsWindow({ win }: ViewProps) {
     return (
       <section aria-label="About this request" className="flex min-w-0 flex-col gap-5">
         <div>
-          <SectionLabel
-            trailing={
-              <div className="flex items-center gap-1">
-                {item.card && !item.done && !item.held && (
-                  <Button size="xs" variant="ghost" disabled={Boolean(busyId)} onClick={() => void markHeld(item)}>
-                    Later
-                  </Button>
-                )}
-                {menuFor(item)}
-              </div>
-            }
-          >
-            Request
-          </SectionLabel>
+          <SectionLabel trailing={<div className="flex items-center gap-1">{menuFor(item)}</div>}>Request</SectionLabel>
           <dl className="mt-1 grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-1">
             {facts.map(([term, value]) => (
               <div key={term} className="contents">
@@ -910,7 +960,6 @@ export function RequestsWindow({ win }: ViewProps) {
           </Button>
         )}
         <div className="ml-auto flex gap-1">
-          {settleAction(activeItem)}
           {workThrough && activeRows.length > 1 && (
             <Button variant="ghost" size="xs" onClick={() => setSelectedId((next ?? activeRows[0] ?? activeItem).id)}>
               Skip for now <Kbd size="xs">s</Kbd>
@@ -934,9 +983,7 @@ export function RequestsWindow({ win }: ViewProps) {
       </div>
       <div className="grid min-w-0 gap-6 @2xl/request:grid-cols-[minmax(0,1fr)_minmax(11rem,24%)]">
         <div className="min-w-0">
-          <CardFooterTarget.Provider value={footerTarget}>
-            <div key={activeItem.id}>{decision(activeItem)}</div>
-          </CardFooterTarget.Provider>
+          {requestDecision(activeItem, footerTarget)}
           {next && (
             <Item as="button" size="xs" className="mt-2" onClick={() => setSelectedId(next.id)}>
               <Text tone="muted" variant="label">
@@ -1201,12 +1248,9 @@ export function RequestsWindow({ win }: ViewProps) {
                               .filter(Boolean)
                               .join(" · ")}
                           </Text>
-                          <div className="flex gap-1">
-                            {settleAction(item)}
-                            {menuFor(item)}
-                          </div>
+                          <div className="flex gap-1">{menuFor(item)}</div>
                         </div>
-                        <CardFooterTarget.Provider value="sticky">{decision(item)}</CardFooterTarget.Provider>
+                        {requestDecision(item)}
                       </div>
                     ))}
                 </section>

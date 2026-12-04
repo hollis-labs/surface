@@ -165,19 +165,23 @@ function SettingControl({
   onChange,
   onReset,
   compact = false,
+  inDialog = false,
 }: {
   entry: SettingEntry
   onChange: (entry: SettingEntry, value: unknown) => void
   onReset: (entry: SettingEntry) => void
   compact?: boolean
+  inDialog?: boolean
 }) {
   const isShortEnum = entry.type === "enum" && (entry.options?.length ?? 0) > 0 && (entry.options?.length ?? 0) <= 3
+  const frame =
+    entry.set && inDialog
+      ? "rounded-md border border-border-raised border-l-2 border-l-primary bg-secondary px-3"
+      : `border-b border-border last:border-b-0 ${entry.set ? "rounded-md border-l-2 border-l-primary bg-muted/40 px-3 [[data-modified-setting]+&]:mt-1.5" : ""}`
   return (
     <div
       data-modified-setting={entry.set || undefined}
-      className={`flex flex-col items-stretch justify-between gap-2.5 border-b border-border py-3 last:border-b-0 ${
-        entry.set ? "rounded-md border-l-2 border-l-primary bg-muted/40 px-3 [[data-modified-setting]+&]:mt-1.5" : ""
-      } ${compact ? "" : "@2xl/settings:flex-row @2xl/settings:items-center"}`}
+      className={`flex flex-col items-stretch justify-between gap-2.5 py-3 ${frame} ${compact ? "" : "@2xl/settings:flex-row @2xl/settings:items-center"}`}
     >
       <div className="flex min-w-0 flex-1 flex-col gap-0.5">
         <div className="flex items-center gap-1.5">
@@ -923,6 +927,7 @@ function Settings({ win, desk }: ViewProps) {
                                         .filter((e) => settingSection(e) === name)
                                         .map((e) => (
                                           <SettingControl
+                                            inDialog
                                             key={e.full_key}
                                             entry={e}
                                             onChange={change}

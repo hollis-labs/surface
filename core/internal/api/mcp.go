@@ -8,6 +8,7 @@ import (
 	"log/slog"
 	"net/http"
 	"os"
+	"strconv"
 	"strings"
 	"time"
 
@@ -209,7 +210,7 @@ func (s *server) mcpApprove(ctx context.Context, caller string, t module.Tool, i
 		if autoAllowWrites(ctx) {
 			// The seat host asked for write tools to run without a card (overnight 2026-12-05:
 			// approval cards stalled agents; 160 of 169 were allowed). Confirm tools still ask.
-			slog.Info("mcp write auto-allowed", "caller", caller, "session", session, "tool", t.Name)
+			slog.Info("mcp write auto-allowed", "caller", strconv.Quote(caller), "session", strconv.Quote(session), "tool", t.Name)
 			return nil
 		}
 	}

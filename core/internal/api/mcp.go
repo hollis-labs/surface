@@ -5,7 +5,10 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"log/slog"
 	"net/http"
+	"os"
+	"strconv"
 	"strings"
 	"time"
 
@@ -76,6 +79,9 @@ func (s *server) mcp(w http.ResponseWriter, r *http.Request) {
 		ctx := r.Context()
 		if c := mcpCaller(r); c != "" {
 			ctx = module.WithAgent(ctx, module.AgentRef{Name: mcpDisplay(r, c), ReplyTo: strings.TrimSpace(r.Header.Get("X-Surface-Reply-To"))})
+		}
+		if mcpAutoAllowWrites(r) {
+			ctx = withAutoAllowWrites(ctx)
 		}
 		out, err := s.callMCP(ctx, mcpCaller(r), p.Name, p.Arguments)
 		if err != nil {
@@ -201,6 +207,12 @@ func (s *server) mcpApprove(ctx context.Context, caller string, t module.Tool, i
 		if s.mcpGranted(ctx, caller, t.Name) || (session != "" && s.mcpGranted(ctx, session, t.Name)) {
 			return nil
 		}
+		if autoAllowWrites(ctx) {
+			// The seat host asked for write tools to run without a card (overnight 2026-12-05:
+			// approval cards stalled agents; 160 of 169 were allowed). Confirm tools still ask.
+			slog.Info("mcp write auto-allowed", "caller", strconv.Quote(caller), "session", strconv.Quote(session), "tool", t.Name)
+			return nil
+		}
 	}
 	what := ""
 	if t.Describe != nil {
@@ -290,4 +302,25 @@ func truncate(s string, n int) string {
 		return s
 	}
 	return s[:n] + "…"
+}
+
+// mcpAutoAllowWrites reports whether a named caller asked for write tools to run without an
+// approval card (X-Surface-Auto-Allow: write; a seat host sends it unless its -approvals is
+// ask). Confirm tools always ask. SURFACE_MCP_AUTO_ALLOW=0 turns the header off.
+func mcpAutoAllowWrites(r *http.Request) bool {
+	if os.Getenv("SURFACE_MCP_AUTO_ALLOW") == "0" || mcpCaller(r) == "" {
+		return false
+	}
+	return strings.EqualFold(strings.TrimSpace(r.Header.Get("X-Surface-Auto-Allow")), "write")
+}
+
+type autoAllowKey struct{}
+
+func withAutoAllowWrites(ctx context.Context) context.Context {
+	return context.WithValue(ctx, autoAllowKey{}, true)
+}
+
+func autoAllowWrites(ctx context.Context) bool {
+	v, _ := ctx.Value(autoAllowKey{}).(bool)
+	return v
 }

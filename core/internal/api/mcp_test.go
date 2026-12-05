@@ -295,3 +295,38 @@ func TestMCPDisplayNameKeepsGrants(t *testing.T) {
 		t.Fatalf("renamed: the standing answer should still hold: %v", v)
 	}
 }
+
+// X-Surface-Auto-Allow: write lets a named caller run write tools without a card; confirm
+// tools still ask, and an anonymous caller gets nothing extra.
+func TestMCPAutoAllowWrites(t *testing.T) {
+	a, srv := mcpApp(t)
+	call := func(agent, tool string) map[string]any {
+		req, _ := http.NewRequest("POST", srv.URL+"/mcp", strings.NewReader(`{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"`+tool+`"}}`))
+		req.Header.Set("Content-Type", "application/json")
+		if agent != "" {
+			req.Header.Set("X-Surface-Agent", agent)
+		}
+		req.Header.Set("X-Surface-Auto-Allow", "write")
+		resp, err := http.DefaultClient.Do(req)
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer func() { _ = resp.Body.Close() }()
+		var v map[string]any
+		_ = json.NewDecoder(resp.Body).Decode(&v)
+		return v
+	}
+	if v := call("seat-host:skills", "mcptest_write"); isError(v) {
+		t.Fatalf("auto-allowed write: %v", v)
+	}
+	if v := call("", "mcptest_write"); !isError(v) {
+		t.Fatalf("anonymous write must still be refused: %v", v)
+	}
+	got := answerNext(t, a, module.CardOutcome{Status: "submitted", Decisions: []module.CardDecision{{ItemID: "approval", Action: "reject"}}})
+	if v := call("seat-host:skills", "mcptest_confirm"); !isError(v) {
+		t.Fatalf("confirm must still ask (and here be rejected): %v", v)
+	}
+	if c := <-got; c.Kind != "approval" {
+		t.Fatalf("confirm card %+v", c)
+	}
+}

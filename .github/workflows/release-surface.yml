@@ -32,7 +32,7 @@ jobs:
   # unset means nobody. Both the actor and whoever re-ran the job must be on it.
   gate:
     name: release gate
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted, build]
     permissions:
       contents: read
     outputs:
@@ -74,7 +74,7 @@ jobs:
     if: ${{ inputs.dry_run }}
     name: verify surface release tarballs
     needs: gate
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted, build]
     permissions:
       contents: read
     env:
@@ -122,7 +122,7 @@ jobs:
     if: ${{ !inputs.dry_run }}
     name: publish surface packages
     needs: gate
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted, build]
     environment: npm-release
     permissions:
       contents: read

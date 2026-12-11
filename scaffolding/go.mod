@@ -1,6 +1,6 @@
 module github.com/hollis-labs/surface/scaffolding
 
-go 1.26.11
+go 1.26.12
 
 require (
 	github.com/hollis-labs/substrate/folio v0.0.0-20261123005837-e7a9f8a12d2f

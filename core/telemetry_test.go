@@ -144,3 +144,27 @@ func TestNoTelemetryDeclaresNoSettings(t *testing.T) {
 		}
 	}
 }
+
+func TestTelemetryBootOrderStartsExportersOnce(t *testing.T) {
+	keys := func(kvs []telemetryKV) string {
+		var ks []string
+		for _, kv := range kvs {
+			ks = append(ks, kv.key)
+		}
+		return strings.Join(ks, ",")
+	}
+	for _, tc := range []struct {
+		name   string
+		stored map[string]any
+		want   string
+	}{
+		{"enable last", map[string]any{"enabled": true, "endpoint": "c:4318", "environment": "prod", "runtime_metrics": true}, "endpoint,environment,runtime_metrics,enabled"},
+		{"disable first", map[string]any{"enabled": false, "endpoint": "c:4318"}, "enabled,endpoint"},
+		{"no enabled", map[string]any{"runtime_metrics": false, "endpoint": "c:4318"}, "endpoint,runtime_metrics"},
+		{"nothing stored", map[string]any{}, ""},
+	} {
+		if got := keys(telemetryBootOrder(tc.stored)); got != tc.want {
+			t.Errorf("%s: order %q, want %q", tc.name, got, tc.want)
+		}
+	}
+}

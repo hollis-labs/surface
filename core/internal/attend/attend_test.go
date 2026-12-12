@@ -213,3 +213,43 @@ func TestClosingWhileEventsArriveIsSafe(t *testing.T) {
 		wg.Wait()
 	}
 }
+
+func TestSettledApprovalSurvivesRestartAndRestoresCurrentState(t *testing.T) {
+	ctx := context.Background()
+	wins := []module.Window{}
+	path := filepath.Join(t.TempDir(), "a.db")
+	s, _ := open(t, path, &wins)
+	approval := ev("cards.changed", module.Card{ID: "a", Kind: "approval", Title: "Deploy?"})
+	s.on(ctx, approval)
+	if err := s.setSettled(ctx, "card:a", true); err != nil {
+		t.Fatal(err)
+	}
+	s.on(ctx, approval)
+	if len(s.List()) != 0 || s.Counts()[NeedsYou] != 0 {
+		t.Fatal("settled approval still asks for attention")
+	}
+	s, _ = open(t, path, &wins)
+	if len(s.List()) != 0 || len(s.settledSubjects()) != 1 {
+		t.Fatal("lost settlement across restart")
+	}
+	s.on(ctx, ev("cards.changed", module.Card{ID: "b", Kind: "approval", Title: "Deploy?"}))
+	if states(s)["card:b"] != NeedsYou {
+		t.Fatal("settlement hid a new approval with the same title")
+	}
+	if err := s.setSettled(ctx, "card:a", false); err != nil {
+		t.Fatal(err)
+	}
+	if states(s)["card:a"] != NeedsYou {
+		t.Fatal("restoring should reveal the original pending approval")
+	}
+	if err := s.setSettled(ctx, "card:a", true); err != nil {
+		t.Fatal(err)
+	}
+	s.on(ctx, ev("cards.changed", module.Card{ID: "a", Kind: "approval", Status: "submitted"}))
+	if err := s.setSettled(ctx, "card:a", false); err != nil {
+		t.Fatal(err)
+	}
+	if _, ok := states(s)["card:a"]; ok {
+		t.Fatal("restoring reopened an approval answered elsewhere")
+	}
+}

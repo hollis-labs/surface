@@ -108,6 +108,7 @@ export function connect() {
 
 // Settings, as last heard.
 export interface SettingEntry {
+  section?: string
   scope: string
   key: string
   full_key: string

@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"net/http"
+	"strings"
 
 	"github.com/hollis-labs/surface/core/internal/kernel"
 	"github.com/hollis-labs/surface/module"
@@ -16,6 +17,28 @@ import (
 func (s *Service) Mount(mux *http.ServeMux) {
 	mux.HandleFunc("GET /api/attend", func(w http.ResponseWriter, _ *http.Request) {
 		reply(w, 200, map[string]any{"items": s.List(), "counts": s.Counts()})
+	})
+	mux.HandleFunc("GET /api/attend/settled", func(w http.ResponseWriter, _ *http.Request) {
+		reply(w, 200, s.settledSubjects())
+	})
+	mux.HandleFunc("PUT /api/attend/settled", func(w http.ResponseWriter, r *http.Request) {
+		if module.ActorOf(r.Context()).Delegate() {
+			reply(w, 403, map[string]string{"error": "only the owner can settle requests"})
+			return
+		}
+		var in struct {
+			Subject string
+			Settled *bool
+		}
+		if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, 8192)).Decode(&in); err != nil || strings.TrimSpace(in.Subject) == "" || in.Settled == nil {
+			reply(w, 400, map[string]string{"error": "subject and settled are required"})
+			return
+		}
+		if err := s.setSettled(r.Context(), in.Subject, *in.Settled); err != nil {
+			reply(w, 500, map[string]string{"error": "could not save settlement"})
+			return
+		}
+		reply(w, 200, map[string]bool{"settled": *in.Settled})
 	})
 	mux.HandleFunc("POST /api/attend/seen", func(w http.ResponseWriter, r *http.Request) {
 		var in struct {

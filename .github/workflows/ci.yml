@@ -1,7 +1,7 @@
 name: ci
 on:
   push:
-    branches: [main]
+    branches: [main, "maint/**"]
     paths-ignore: ["scaffolding/**", ".github/workflows/scaffolding.yml"]
   pull_request:
     paths-ignore: ["scaffolding/**", ".github/workflows/scaffolding.yml"]
@@ -17,7 +17,7 @@ jobs:
   test:
     env:
       STYLE_BASE_REF: ${{ github.event.pull_request.base.sha || github.event.before }}
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted, build]
     steps:
       - uses: actions/checkout@v5
         with:
@@ -29,6 +29,7 @@ jobs:
       - uses: actions/setup-go@v6
         with:
           go-version-file: go.mod
+          cache: false   # self-hosted: the module cache persists on the builder
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
@@ -118,7 +119,7 @@ jobs:
           version: v2.11.4
 
   rendered-audit:
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted, build]
     env:
       STYLE_BASE_REF: ${{ github.event.pull_request.base.sha || github.event.before }}
       CHROME_NO_SANDBOX: '1' # disposable fixture browser on the isolated hosted runner

@@ -46,7 +46,7 @@ export function desktopTransport() {
       await event("desk.changed",state)
       return send(win?{window:win}:{})
     }
-    if (["/api/cards","/api/cards/rules","/api/layouts","/api/m/align/proposals","/api/m/trackers/trackers"].includes(path)) return send([])
+    if (["/api/attend/settled","/api/cards","/api/cards/rules","/api/layouts","/api/m/align/proposals","/api/m/trackers/trackers"].includes(path)) return send([])
     if (path === "/api/ade") return send({attention:null,guide:null,report:null})
     if (path === "/api/attend") return send({items:[]})
     if (path === "/api/attend/seen") return send({})

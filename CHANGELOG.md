@@ -3,6 +3,10 @@
 One version for the whole of Surface: the registry at the tag, the Go module and the
 `@hollis-labs/surface-*` npm packages (`docs/releasing.md`).
 
+## [0.32.0] - 2026-12-12
+
+- The Substrate pin moves to `70c58ddc26e8`, which adds Substrate's `telemetry` module (hollis-labs/substrate#108): OpenTelemetry traces and metrics over OTLP HTTP. It is off by default; turn it on with `telemetry.enabled` in the app's config, or with the existing `HOLLIS_OTEL_ENABLED` / `<APP>_OTEL_ENABLED` switches. With it on, httphost gives every request one server span and one `hollis.http.request` metric point. Its settings are not yet in Surface's Settings window.
+
 ## [0.31.0] - 2026-12-12
 
 - Requests: the owner can **Settle** a request so it leaves the waiting queue, the attention count and bulk approvals, find it again under **Filters → Settled**, and **Restore to list**. Stored by request ID across windows, browsers and restarts (`GET`/`PUT /api/attend/settled`, owner only; migration `attend 0002`). The underlying decision and any waiting caller are unchanged. Selected-request actions are grouped in the sticky footer, with primary proposal actions anchored right (#164).

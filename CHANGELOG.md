@@ -3,9 +3,11 @@
 One version for the whole of Surface: the registry at the tag, the Go module and the
 `@hollis-labs/surface-*` npm packages (`docs/releasing.md`).
 
-## [Unreleased]
+## [0.30.1] - 2026-12-12
 
-- Pull request and commit previews pick a read-only GitHub token by the repository's owner from the new owner-only `surface.github_token_dir` (one file per user or organization, named as it is), so private repositories in several organizations preview at once. An owner with no file there uses `surface.github_token_file`, as before. A rate limit on one token no longer pauses previews that use another. `surface.github_token_file` is now owner-only too: an agent's `settings_set` refuses both.
+- Pull request and commit previews pick a read-only GitHub token by the repository's owner from the new owner-only `surface.github_token_dir` (one file per user or organization, named as it is), so private repositories in several organizations preview at once. An owner with no file there uses `surface.github_token_file`, as before. A rate limit on one token no longer pauses previews that use another. `surface.github_token_file` is now owner-only too: an agent's `settings_set` refuses both (#159).
+- MCP: a seat host may send `X-Surface-Auto-Allow: write` for a named caller, and write-level tools then run without an approval card and are logged (`mcp write auto-allowed`). Confirm-level tools still ask every time, and anonymous callers are unchanged. `SURFACE_MCP_AUTO_ALLOW=0` turns it off (#157).
+- CI runs on the project's self-hosted runners, and the Substrate pin moves to `df3801dfba6e` (#158).
 
 ## [0.30.0] - 2026-12-03
 

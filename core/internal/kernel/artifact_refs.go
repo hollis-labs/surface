@@ -28,8 +28,10 @@ var (
 	artifactIDRe = regexp.MustCompile(`^(?:seat|project)/[a-z0-9][a-z0-9-]{0,63}/\d{4}-\d{2}-\d{2}-[a-z0-9][a-z0-9-]{0,79}(?:/(?:v[1-9][0-9]{0,6}|latest)(?:/[^\x00\n]*)?)?$|^shared/\d{4}-\d{2}-\d{2}-[a-z0-9][a-z0-9-]{0,79}(?:/(?:v[1-9][0-9]{0,6}|latest)(?:/[^\x00\n]*)?)?$`)
 	// seatTokenRe is an artifacts seat token; the seat is its middle part.
 	seatTokenRe = regexp.MustCompile(`^art1_([a-z0-9][a-z0-9-]{0,63})_[A-Za-z0-9_-]{43}$`)
-	// previewNameRe is a live preview's name, the first label of its address.
-	previewNameRe = regexp.MustCompile(`^[a-z0-9](?:[a-z0-9-]{0,38}[a-z0-9])?$`)
+	// previewRefRe is a live preview reference: its name (the first label of its address), then
+	// the page cited on it, if any: path, query and fragment as the page writes them
+	// (myapp/folio/?a=1#b). The bare name is the preview's root.
+	previewRefRe = regexp.MustCompile(`^[a-z0-9](?:[a-z0-9-]{0,38}[a-z0-9])?(?:/[\x21-\x7e]{0,1000})?$`)
 )
 
 type artifactsClient struct {
@@ -247,7 +249,7 @@ func artifactRefs(a *App) []module.RefKind {
 		{
 			// A live preview, by name: only its address and whether the service has it live
 			// now. Nothing is fetched from the dev server.
-			Kind: "artifact.preview", Label: "Live preview", ID: previewNameRe,
+			Kind: "artifact.preview", Label: "Live preview", ID: previewRefRe,
 			Ready: func(ctx context.Context, h module.Host) bool {
 				return ready(ctx, h) && c.app.CiteConfig().PreviewDomain != ""
 			},
@@ -267,11 +269,23 @@ func artifactRefs(a *App) []module.RefKind {
 				domain := c.app.CiteConfig().PreviewDomain
 				out := map[string]module.RefEntity{}
 				for _, id := range ids {
-					p, ok := byName[id]
+					// Live or expired is the preview's, by name; the address opened is the page cited.
+					name, rest := id, ""
+					if i := strings.IndexByte(id, '/'); i >= 0 {
+						name, rest = id[:i], id[i:]
+					}
+					p, ok := byName[name]
 					if !ok {
 						continue
 					}
-					e := module.RefEntity{Title: id + "." + domain, ChipLabel: id + "." + domain, URL: p.URL,
+					label, url := name+"."+domain, p.URL
+					if rest != "" {
+						url = strings.TrimRight(p.URL, "/") + rest
+						if path, _, _ := strings.Cut(strings.SplitN(rest, "#", 2)[0], "?"); path != "/" {
+							label += path
+						}
+					}
+					e := module.RefEntity{Title: label, ChipLabel: label, URL: url,
 						Subtitle: "Live preview of a dev server, registered by " + p.Seat, Description: p.Note,
 						Fields: []module.RefField{{Label: "Serves", Value: fmt.Sprintf("%s:%d", p.Host, p.Port), Mono: true}}}
 					if p.Expired || !p.Expires.After(time.Now()) {

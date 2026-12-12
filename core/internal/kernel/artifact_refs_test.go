@@ -101,6 +101,30 @@ func TestArtifactRefsResolveThroughTheService(t *testing.T) {
 	if pv["never"] != nil {
 		t.Fatal("an unregistered preview resolved")
 	}
+
+	// The page cited on a preview opens there; live or expired is still the preview's, by name,
+	// and two pages of one preview are two references.
+	pages, err := a.ResolveRefs(ctx, "artifact.preview", []string{"myapp/folio/?a=1#b", "myapp/docs/x.html", "old/folio/", "never/folio/"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if e := pages["myapp/folio/?a=1#b"]; e == nil || e.Status.Label != "live" || e.URL != "https://myapp.previews.example/folio/?a=1#b" || e.ChipLabel != "myapp.previews.example/folio/" {
+		t.Fatalf("cited page: %+v", e)
+	}
+	if e := pages["myapp/docs/x.html"]; e == nil || e.URL != "https://myapp.previews.example/docs/x.html" {
+		t.Fatalf("second page of one preview: %+v", e)
+	}
+	if e := pages["old/folio/"]; e == nil || e.Status.Label != "expired" || e.URL != "https://old.previews.example/folio/" {
+		t.Fatalf("page of an expired preview: %+v", e)
+	}
+	if pages["never/folio/"] != nil {
+		t.Fatal("a page of an unregistered preview resolved")
+	}
+	for _, bad := range []string{"myapp/a b", "myapp\\x", "My-App/x", "myapp/" + strings.Repeat("a", 1001)} {
+		if previewRefRe.MatchString(bad) {
+			t.Errorf("previewRefRe accepted %q", bad)
+		}
+	}
 }
 
 // Publishing sends the bytes with the seat token from the token file and where they came from.

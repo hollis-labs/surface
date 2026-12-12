@@ -2,7 +2,8 @@
 # The source is the public hollis-labs/surface repository at a release tag; this workflow lives
 # here beside its source; npm-release restricts main, and the org secret supplies the credential.
 # The gate job decides who may publish (vars.RELEASE_ACTORS); NPM_TOKEN is read from a secret reference only.
-# Surface has one version line: the tag vX.Y.Z is the version of every package.
+# The tag vX.Y.Z is the version of every package. A tag on a maintenance branch release/X.Y
+# (not on main) publishes under npm dist-tag legacy-X.Y, so latest never moves back.
 # Packages publish in dependency order; a version already on npm is skipped.
 # Provenance can be enabled separately after publication credentials are migrated.
 name: release-surface
@@ -37,6 +38,7 @@ jobs:
       contents: read
     outputs:
       source_sha: ${{ steps.source.outputs.sha }}
+      dist_tag: ${{ steps.source.outputs.dist_tag }}
     steps:
       - name: dispatcher is allowed to release
         env:
@@ -51,8 +53,9 @@ jobs:
             case " $ALLOWED " in *" $who "*) ;; *) echo "$who may not release (RELEASE_ACTORS)"; exit 1 ;; esac
           done
           echo "released by $ACTOR"
-      # The tag must name a commit on Surface's main that passed Surface's CI.
-      - name: the tag is on surface main and its CI passed
+      # The tag must name a commit that passed Surface's CI, on main or, for a patch to an older
+      # line, on its maintenance branch release/X.Y; that publishes under npm's legacy-X.Y tag.
+      - name: the tag is on surface main (or its maintenance line) and its CI passed
         id: source
         env:
           GH_TOKEN: ${{ github.token }}
@@ -61,14 +64,24 @@ jobs:
           set -euo pipefail
           [[ "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.]+)?$ ]] || { echo "not a release tag: $TAG"; exit 1; }
           sha=$(gh api "repos/hollis-labs/surface/commits/refs/tags/$TAG" --jq .sha)
-          status=$(gh api "repos/hollis-labs/surface/compare/$sha...main" --jq .status)
-          case "$status" in identical|ahead) ;; *) echo "$TAG ($sha) is not on surface main ($status)"; exit 1 ;; esac
+          on() { case "$(gh api "repos/hollis-labs/surface/compare/$sha...$1" --jq .status 2>/dev/null)" in identical|ahead) return 0 ;; *) return 1 ;; esac; }
+          dist_tag=""
+          if on main; then
+            where=main
+          else
+            line=$(sed -E 's/^v([0-9]+\.[0-9]+)\..*/\1/' <<<"$TAG")
+            [[ "$TAG" != *-* ]] || { echo "$TAG is not on main; a prerelease is only released from main"; exit 1; }
+            on "release/$line" || { echo "$TAG ($sha) is on neither surface main nor release/$line"; exit 1; }
+            where="release/$line"
+            dist_tag="legacy-$line"
+          fi
           # Filter by conclusion here, not with the API's status=success: that filter has left out a
           # successful ci run the unfiltered list shows (v0.28.9).
           ok=$(gh api "repos/hollis-labs/surface/actions/runs?head_sha=$sha&per_page=100" --jq '[.workflow_runs[] | select(.name=="ci" and .conclusion=="success")] | length')
           [ "$ok" -gt 0 ] || { echo "no successful ci run on $sha"; exit 1; }
           echo "sha=$sha" >> "$GITHUB_OUTPUT"
-          echo "$TAG = $sha, on main, ci passed"
+          echo "dist_tag=$dist_tag" >> "$GITHUB_OUTPUT"
+          echo "$TAG = $sha, on $where, ci passed${dist_tag:+, npm dist-tag $dist_tag}"
 
   dry-run:
     if: ${{ inputs.dry_run }}
@@ -113,9 +126,14 @@ jobs:
       - name: build and check the tarballs
         run: npm run pack-check
 
+      - name: a maintenance tag's publisher keeps latest
+        if: ${{ needs.gate.outputs.dist_tag != '' }}
+        run: grep -q NPM_DIST_TAG scripts/publish-packages.sh || { echo "this tag's publish-packages.sh ignores NPM_DIST_TAG and would move latest"; exit 1; }
+
       - name: publish in dependency order
         env:
           DRY_RUN: ${{ inputs.dry_run }}
+          NPM_DIST_TAG: ${{ needs.gate.outputs.dist_tag }}
         run: bash scripts/publish-packages.sh
 
   publish:
@@ -169,8 +187,13 @@ jobs:
       - name: build and check the tarballs
         run: npm run pack-check
 
+      - name: a maintenance tag's publisher keeps latest
+        if: ${{ needs.gate.outputs.dist_tag != '' }}
+        run: grep -q NPM_DIST_TAG scripts/publish-packages.sh || { echo "this tag's publish-packages.sh ignores NPM_DIST_TAG and would move latest"; exit 1; }
+
       - name: publish in dependency order
         env:
           NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
           DRY_RUN: ${{ inputs.dry_run }}
+          NPM_DIST_TAG: ${{ needs.gate.outputs.dist_tag }}
         run: bash scripts/publish-packages.sh

@@ -105,8 +105,8 @@ github.com/hollis-labs/manifold-modules v0.1.0 h1:zzf8JjE/tKKrM8uQIA7qj7mDWzNAN8
 github.com/hollis-labs/manifold-modules v0.1.0/go.mod h1:gFtdRoeOTRYhZ87mPrKQbBWGEdlmxm+r6XVwN2IlWdo=
 github.com/hollis-labs/nanite v0.21.0 h1:6+iVFquSLkcoSsjQ+L/rmjQaQrbXYFMEAdPjRjMBvBE=
 github.com/hollis-labs/nanite v0.21.0/go.mod h1:058OtBd8C2g39yprCONlI3UO0pCpEhOXbdHW3CO2PwM=
-github.com/hollis-labs/substrate v0.1.1-0.20261212004249-df3801dfba6e h1:orpBdMxd+UUl+zJpn1iKE1fGqbOshU4IzMH6KKDMGRM=
-github.com/hollis-labs/substrate v0.1.1-0.20261212004249-df3801dfba6e/go.mod h1:uYGyQZSqg0lBO6ISL6CPOEHdF125vw2zXeG0A7NkYT0=
+github.com/hollis-labs/substrate v0.1.1-0.20261212151533-b928e1e174d4 h1:W/wRVAXjjhP2A1yXowq4hsFziUCLzdSgrXT5saavoZI=
+github.com/hollis-labs/substrate v0.1.1-0.20261212151533-b928e1e174d4/go.mod h1:uYGyQZSqg0lBO6ISL6CPOEHdF125vw2zXeG0A7NkYT0=
 github.com/hollis-labs/surface v0.29.0 h1:Mu7HsV0DF0UNG5tGBt4EjlODHOyl3ThBOiZfJ0F+vF4=
 github.com/hollis-labs/surface v0.29.0/go.mod h1:NHYOTNfcK5gtkphyNS5pnL5oI8InEmOEqy/L8Lkzp3A=
 github.com/inconshreveable/mousetrap v1.1.0 h1:wN+x4NVGpMsO7ErUn/mUI3vEoE6Jt13X2s0bqwp9tc8=

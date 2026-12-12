@@ -8,8 +8,8 @@ github.com/hollis-labs/go-materialize v0.0.0-20260918203624-4190b433a343 h1:A5oI
 github.com/hollis-labs/go-materialize v0.0.0-20260918203624-4190b433a343/go.mod h1:kruujE9juXWTgF3NnDTVw48K5KdikmPCOcaJRF+7n60=
 github.com/hollis-labs/libs/security/redact v0.2.0 h1:yaKmfWRMwlaAH1uur2yyS+DJjdhoM1XEdOdsafOhzjI=
 github.com/hollis-labs/libs/security/redact v0.2.0/go.mod h1:l6JdQCIwWPy686ZQ5li4clrcN6TtjFueotBzMxUbvbk=
-github.com/hollis-labs/substrate v0.1.1-0.20261212004249-df3801dfba6e h1:orpBdMxd+UUl+zJpn1iKE1fGqbOshU4IzMH6KKDMGRM=
-github.com/hollis-labs/substrate v0.1.1-0.20261212004249-df3801dfba6e/go.mod h1:uYGyQZSqg0lBO6ISL6CPOEHdF125vw2zXeG0A7NkYT0=
+github.com/hollis-labs/substrate v0.1.1-0.20261212151533-b928e1e174d4 h1:W/wRVAXjjhP2A1yXowq4hsFziUCLzdSgrXT5saavoZI=
+github.com/hollis-labs/substrate v0.1.1-0.20261212151533-b928e1e174d4/go.mod h1:uYGyQZSqg0lBO6ISL6CPOEHdF125vw2zXeG0A7NkYT0=
 github.com/hollis-labs/substrate/folio v0.0.0-20261123005837-e7a9f8a12d2f h1:WZ0voasmcw5GK4BPbd7VB1OkCSnJC+vBjZfgruf3Guo=
 github.com/hollis-labs/substrate/folio v0.0.0-20261123005837-e7a9f8a12d2f/go.mod h1:2tkKjB6zq8ucDhDc0XkfyejCJ+OlIUiFQw5gx88sCWQ=
 github.com/modelcontextprotocol/go-sdk v1.8.0 h1:KIvahhYqwtbeniWVPs3TcXEA7b8jEtwfBpOTAI+Urx4=

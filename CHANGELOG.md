@@ -3,6 +3,13 @@
 One version for the whole of Surface: the registry at the tag, the Go module and the
 `@hollis-labs/surface-*` npm packages (`docs/releasing.md`).
 
+## [0.31.0] - 2026-12-12
+
+- Requests: the owner can **Settle** a request so it leaves the waiting queue, the attention count and bulk approvals, find it again under **Filters → Settled**, and **Restore to list**. Stored by request ID across windows, browsers and restarts (`GET`/`PUT /api/attend/settled`, owner only; migration `attend 0002`). The underlying decision and any waiting caller are unchanged. Selected-request actions are grouped in the sticky footer, with primary proposal actions anchored right (#164).
+- Settings: `module.Setting.Section` groups a module's settings into tabs. Settings with `Section: "Integrations"` also appear in **Settings → Integrations** under their module, editing the same key as Module Preferences. The GitHub token file and directory, Cite config file, this machine and artifacts seat token settings move to Integrations. Modified-setting cards get a little more spacing and a distinct surface (#164).
+- Integrations: a **Service connections** card lists configured service targets and discovers a service by URL, when the app runs Substrate's `connections` module. `/api/connections*` is forwarded to Substrate only for routes that module registered; without it the card is hidden (#164).
+- The Substrate pin moves to `b928e1e174d4`, which adds opt-in service discovery (`httphost.publish_service`) and the early `connections` module (hollis-labs/substrate#107).
+
 ## [0.30.2] - 2026-12-12
 
 - Cite: a page on a live preview opens that page. `https://<name>.<preview domain>/folio/?a=1#b` used to open the preview's root from the chip, the hover card and the record. The reference now keeps the path, query and fragment after the name (`myapp/folio/?a=1#b`); a bare root is unchanged. Live or expired status still comes from the preview's name, and two pages of one preview are two references (#161).

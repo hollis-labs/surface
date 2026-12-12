@@ -57,6 +57,26 @@ for (const [version, tag] of [["0.26.0-rc.1", "next"], ["0.26.0", "latest"]]) {
   }
 }
 
+for (const dry of ["true", "false"]) {
+  test(`a maintenance line, dry-run=${dry}: all six packages use legacy-X.Y, never latest`, () => {
+    const result = run("0.28.10", dry, { NPM_DIST_TAG: "legacy-0.28" })
+    assert.equal(result.status, 0, result.stderr)
+    const published = result.calls.filter(({ args }) => args[0] === "publish")
+    assert.equal(published.length, 6)
+    for (const { args } of published) {
+      assert.deepEqual(args, ["publish", "--access", "public", "--tag", "legacy-0.28", ...(dry === "true" ? ["--dry-run"] : [])])
+    }
+  })
+}
+
+for (const [version, tag] of [["0.28.10", "legacy-0.27"], ["0.28.10", "latest"], ["0.28.10-rc.1", "legacy-0.28"]]) {
+  test(`${version} with NPM_DIST_TAG=${tag} is refused before anything is published`, () => {
+    const result = run(version, "false", { NPM_DIST_TAG: tag })
+    assert.notEqual(result.status, 0)
+    assert.equal(result.calls.filter(({ args }) => args[0] === "publish").length, 0)
+  })
+}
+
 test("published versions are skipped without changing their dist-tags", () => {
   const result = run("0.26.0-rc.1", "false", { PUBLISH_TEST_EXISTS: "1" })
   assert.equal(result.status, 0)

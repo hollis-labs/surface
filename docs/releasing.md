@@ -33,6 +33,25 @@ npm names and versions are permanent. A mistake is fixed with a new patch versio
 
 The packages currently publish without npm provenance. Publisher relocation keeps that behavior; provenance can be enabled separately after credential migration.
 
+## Maintenance lines
+
+A fix for consumers still on an older minor version (an app not yet moved to the current line)
+is released from a maintenance branch `maint/X.Y`, started at that line's last tag. Changes
+reach it by pull request, with the same CI as main. Its CI must run on our own runners and on a
+push to `maint/**`, so the merge commit has the successful `ci` run the gate requires.
+
+1. Version and changelog in a pull request to `maint/X.Y` (`node scripts/version.mjs X.Y.Z`);
+   the branch's `scripts/publish-packages.sh` must honour `NPM_DIST_TAG` (the workflow refuses
+   otherwise).
+2. Tag the merge commit on `maint/X.Y` as on main.
+3. Dispatch `release-surface` from main with the tag, dry run first. The gate finds the tag on
+   `maint/X.Y` instead of main and publishes under npm dist-tag `legacy-X.Y`; `latest` and
+   `next` do not move. Consumers pin the exact version.
+4. Verify as for any release, and that `npm view @hollis-labs/surface-page dist-tags` still has
+   `latest` on the current line.
+
+The Go module and the registry need nothing more: the tag is the version.
+
 ## Release candidates
 
 Use an exact prerelease version (for example `0.26.0-rc.1`) across all six packages,

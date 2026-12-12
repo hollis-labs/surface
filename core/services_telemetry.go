@@ -59,13 +59,15 @@ func newTelemetrySettings(ctx context.Context, a *App) (*telemetrySettings, erro
 		return nil, err
 	}
 	// Put the stored values in force, then follow every change.
+	stored := map[string]any{}
 	for _, s := range settings {
-		v, ok := a.k.Settings().Get(TelemetryScope + "." + s.Key)
-		if !ok || v == s.Default {
-			continue
+		if v, ok := a.k.Settings().Get(TelemetryScope + "." + s.Key); ok && v != s.Default {
+			stored[s.Key] = v
 		}
-		if err := a.tel.ApplySetting(ctx, s.Key, v); err != nil {
-			a.k.Log().Warn("telemetry setting not applied", "key", s.Key, "err", err)
+	}
+	for _, kv := range telemetryBootOrder(stored) {
+		if err := a.tel.ApplySetting(ctx, kv.key, kv.value); err != nil {
+			a.k.Log().Warn("telemetry setting not applied", "key", kv.key, "err", err)
 		}
 	}
 	t := &telemetrySettings{}
@@ -78,6 +80,31 @@ func newTelemetrySettings(ctx context.Context, a *App) (*telemetrySettings, erro
 		}))
 	}
 	return t, nil
+}
+
+type telemetryKV struct {
+	key   string
+	value any
+}
+
+// telemetryBootOrder orders the stored settings so the exporters start at most once, already
+// configured: a stored enabled=false goes first (nothing restarts against settings about to be
+// turned off), the rest are applied while off, and a stored enabled=true goes last.
+func telemetryBootOrder(stored map[string]any) []telemetryKV {
+	out := make([]telemetryKV, 0, len(stored))
+	en, hasEnabled := stored["enabled"]
+	if hasEnabled && en == false {
+		out = append(out, telemetryKV{"enabled", en})
+	}
+	for _, k := range []string{"endpoint", "environment", "runtime_metrics"} {
+		if v, ok := stored[k]; ok {
+			out = append(out, telemetryKV{k, v})
+		}
+	}
+	if hasEnabled && en != false {
+		out = append(out, telemetryKV{"enabled", en})
+	}
+	return out
 }
 
 func (*telemetrySettings) Mount(*http.ServeMux) {}

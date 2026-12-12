@@ -31,6 +31,7 @@ import (
 	"github.com/hollis-labs/substrate/modules/database"
 	"github.com/hollis-labs/substrate/modules/httphost"
 	"github.com/hollis-labs/substrate/modules/identity"
+	"github.com/hollis-labs/substrate/modules/telemetry"
 
 	"github.com/hollis-labs/surface/core"
 	"github.com/hollis-labs/surface/module"
@@ -206,7 +207,7 @@ func serveApp(ctx context.Context, cfg Config, sapp *smodule.App, dataDir string
 	}
 	a, err := core.New(ctx, core.Options{
 		Name: cfg.Name, Title: cfg.Title, DataDir: dataDir, DB: st.DB(), Log: slog.Default(),
-		Modules: cfg.Modules, Assets: cfg.Assets, Keys: keys,
+		Modules: cfg.Modules, Assets: cfg.Assets, Keys: keys, Telemetry: telemetry.From(sapp),
 	})
 	if err != nil {
 		return err

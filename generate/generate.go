@@ -359,7 +359,9 @@ func substrateManifest(a App, opts Options) (string, error) {
 	if logging == nil {
 		logging = map[string]any{"level": "info", "format": "text"}
 	}
-	subModules := []string{"database", "cli"}
+	// telemetry is off until its setting (or HOLLIS_OTEL_ENABLED / <APP>_OTEL_ENABLED) turns it
+	// on; its settings are in the app's Settings, under Integrations.
+	subModules := []string{"database", "cli", "telemetry"}
 	subConfig := map[string]any{
 		"logging":  logging,
 		"httphost": map[string]any{"addr": a.Addr},

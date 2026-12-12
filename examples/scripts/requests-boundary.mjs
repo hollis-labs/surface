@@ -82,6 +82,7 @@ try {
       if (url.pathname === "/api/m/align/droppads") return send([])
       if (url.pathname === "/api/m/align/proposals/p1/decide") {proposalStatus=body.decision;return send({})}
       if (url.pathname === "/api/desk/actions") return send({window:{id:"pop-out"}})
+      if (url.pathname === "/api/attend/settled") return options.method === "PUT" ? send({settled:body?.settled}) : send([])
       if (url.pathname === "/api/cite/resolve") return send({})
       throw Error(`Unexpected fixture request: ${url.pathname}`)
     }

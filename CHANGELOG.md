@@ -3,10 +3,11 @@
 One version for the whole of Surface: the registry at the tag, the Go module and the
 `@hollis-labs/surface-*` npm packages (`docs/releasing.md`).
 
-## [Unreleased]
+## [0.30.2] - 2026-12-12
 
 - Cite: a page on a live preview opens that page. `https://<name>.<preview domain>/folio/?a=1#b` used to open the preview's root from the chip, the hover card and the record. The reference now keeps the path, query and fragment after the name (`myapp/folio/?a=1#b`); a bare root is unchanged. Live or expired status still comes from the preview's name, and two pages of one preview are two references (#161).
 - CI: `desktop-contributions` reads the desk's insets once the padding transition has ended, instead of after a fixed wait (#161).
+- Releases: a fix for an older minor line ships from a maintenance branch `maint/X.Y` and is published under npm dist-tag `legacy-X.Y`, so `latest` never moves back (`docs/releasing.md`, #162).
 
 ## [0.30.1] - 2026-12-12
 

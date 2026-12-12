@@ -80,7 +80,13 @@ createRoot(document.getElementById("root")).render(<StrictMode><Test /></StrictM
   const canvas = `document.querySelector('[data-slot="desktop-canvas"]')`
   const pad = `document.querySelector('[data-slot="droppad-region"]')`
   const bar = `document.querySelector('[data-slot="droppad-bar-button"]')`
-  const insets = async () => { await sleep(200); return ev(`(()=>{const s=getComputedStyle(${canvas}); return [s.paddingTop,s.paddingRight,s.paddingBottom,s.paddingLeft]})()`) }
+  // The canvas animates its padding (150ms): read it once no transition is running, so a slow
+  // runner does not read it mid-way (39.7px for 40px).
+  const insets = async () => {
+    await sleep(200)
+    for (let i = 0; i < 50 && (await ev(`${canvas}.getAnimations().some(a=>a.playState==='running')`)); i++) await sleep(100)
+    return ev(`(()=>{const s=getComputedStyle(${canvas}); return [s.paddingTop,s.paddingRight,s.paddingBottom,s.paddingLeft]})()`)
+  }
   const mode = async name => { await ev(`desktopTest.setMode(${JSON.stringify(name)})`); await sleep(350) }
   const key = async (key, code, modifiers=0) => {
     await page.send("Input.dispatchKeyEvent", {type:"keyDown",key,code,modifiers,windowsVirtualKeyCode:key==="Escape"?27:68})

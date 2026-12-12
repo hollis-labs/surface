@@ -5,6 +5,14 @@ One version for the whole of Surface: the registry at the tag, the Go module and
 
 ## Unreleased
 
+## [0.28.10] - 2026-12-12
+
+A maintenance release on the 0.28 line, for apps not yet on 0.30's module collection. It is published under npm dist-tag `legacy-0.28`; `latest` stays on the current line.
+
+- Cite: a page on a live preview opens that page. `https://<name>.<preview domain>/folio/?a=1#b` used to open the preview's root from the chip, the hover card and the record. The reference keeps the path, query and fragment after the name (`myapp/folio/?a=1#b`); a bare root is unchanged. Live or expired status still comes from the preview's name (main #161).
+- Pull request and commit previews pick a read-only GitHub token by the repository's owner from the new owner-only `surface.github_token_dir` (one file per user or organization, named as it is), falling back to `surface.github_token_file`. A rate limit on one token no longer pauses the others, and an agent's `settings_set` refuses both settings (main #159).
+- CI runs on the project's own runners, and the publisher honours a maintenance line's npm dist-tag (main #158, #162).
+
 ## [0.28.9] - 2026-12-01
 
 - Nanite v0.21.0 (was v0.20.0), with libs `agent/chat` v0.4.0 and Substrate at

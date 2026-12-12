@@ -130,6 +130,8 @@ async function artifactCases() {
       { label: "artifact-id", text: "artifact:seat/designer/2026-11-30-gone", chip: "not-found", card: "Not found" },
       { label: "stored", text: "store:/data/shared/work/report.md", chip: "found", card: "report.md", chipText: "store:report.md" },
       { label: "preview", text: "https://myapp.previews.example/", chip: "found", card: "myapp.previews.example" },
+      // A page on a preview is that page, not the preview's root.
+      { label: "preview-page", text: "https://myapp.previews.example/folio/?a=1#b", chip: "found", card: "myapp.previews.example/folio/" },
     ]
   const { artifacts } = await (await fetch(`${live}/api/artifacts?limit=1`)).json()
   assert(artifacts?.length, "the live service lists an artifact")
@@ -362,9 +364,33 @@ try {
         else await until(`(${vis}?.textContent??'').includes(${JSON.stringify(c.visual)})`, `${c.label} preview at ${width}`, 60)
         check(`${width}: ${c.label} card shows its preview`, true)
       }
-      if (["outside", "unreachable", "this-machine", "other-machine", "artifact-url", "stored", "preview", "range", "image"].includes(c.label))
+      if (["outside", "unreachable", "this-machine", "other-machine", "artifact-url", "stored", "preview", "preview-page", "range", "image"].includes(c.label))
         await both(`hover-${c.label}-${width}`)
     }
+    // The card of a page on a live preview opens that page: path, query and fragment.
+    const pageCase = CASES.find((c) => c.label === "preview-page")
+    if (pageCase) {
+      // Where the link goes: the app's Browser (browser.open) when it has one, else a new tab.
+      // Both are caught here, and nothing is opened.
+      await ev(`(()=>{window.__opened=[]; window.open=(u)=>{window.__opened.push(String(u)); return null}
+        if (!window.__fetch) window.__fetch=window.fetch
+        window.fetch=(input, init)=>{const u=String(input?.url ?? input)
+          if (u.includes('/api/commands/browser.open')) {window.__opened.push(JSON.parse(init?.body ?? '{}').args?.url ?? null)
+            return Promise.resolve(new Response('{"result":null}', {headers:{'Content-Type':'application/json'}}))}
+          return window.__fetch(input, init)}
+        return true})()`)
+      await hover(chipFor(pageCase.text))
+      await until(
+        `(()=>{const c=${visibleCard}; if (c?.querySelector('.font-semibold')?.textContent!==${JSON.stringify(pageCase.card)}) return false
+          const b=[...c.querySelectorAll('button')].find(b=>b.textContent.trim()==='myapp.previews.example'); if (!b) return false; b.click(); return true})()`,
+        `preview-page card opens its address at ${width}`,
+        60,
+      )
+      await until(`window.__opened.length>0`, `preview-page link opens at ${width}`, 30)
+      const opened = await ev(`(window.fetch=window.__fetch, window.__opened[0] ?? null)`)
+      check(`${width}: a preview page's card opens the page cited (${opened})`, opened === pageCase.text)
+    }
+
     // Missing is never confused with the rest: only the missing file says "not found".
     const notFound = await ev(`${chips}.filter(c=>c.dataset.state==='not-found').length`)
     const wantNotFound = CASES.filter((c) => c.chip === "not-found").length

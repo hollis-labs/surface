@@ -2,7 +2,7 @@
 # The source is the public hollis-labs/surface repository at a release tag; this workflow lives
 # here beside its source; npm-release restricts main, and the org secret supplies the credential.
 # The gate job decides who may publish (vars.RELEASE_ACTORS); NPM_TOKEN is read from a secret reference only.
-# The tag vX.Y.Z is the version of every package. A tag on a maintenance branch release/X.Y
+# The tag vX.Y.Z is the version of every package. A tag on a maintenance branch maint/X.Y
 # (not on main) publishes under npm dist-tag legacy-X.Y, so latest never moves back.
 # Packages publish in dependency order; a version already on npm is skipped.
 # Provenance can be enabled separately after publication credentials are migrated.
@@ -54,7 +54,7 @@ jobs:
           done
           echo "released by $ACTOR"
       # The tag must name a commit that passed Surface's CI, on main or, for a patch to an older
-      # line, on its maintenance branch release/X.Y; that publishes under npm's legacy-X.Y tag.
+      # line, on its maintenance branch maint/X.Y; that publishes under npm's legacy-X.Y tag.
       - name: the tag is on surface main (or its maintenance line) and its CI passed
         id: source
         env:
@@ -71,8 +71,8 @@ jobs:
           else
             line=$(sed -E 's/^v([0-9]+\.[0-9]+)\..*/\1/' <<<"$TAG")
             [[ "$TAG" != *-* ]] || { echo "$TAG is not on main; a prerelease is only released from main"; exit 1; }
-            on "release/$line" || { echo "$TAG ($sha) is on neither surface main nor release/$line"; exit 1; }
-            where="release/$line"
+            on "maint/$line" || { echo "$TAG ($sha) is on neither surface main nor maint/$line"; exit 1; }
+            where="maint/$line"
             dist_tag="legacy-$line"
           fi
           # Filter by conclusion here, not with the API's status=success: that filter has left out a

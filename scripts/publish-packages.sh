@@ -16,7 +16,7 @@ for p in ${PACKAGES:-chat cards genui theme page ui}; do
   }
   dist_tag=latest
   if [[ "$version" == *-* ]]; then dist_tag=next; fi
-  # A maintenance line (a tag on release/X.Y, not on main) publishes under legacy-X.Y, so an
+  # A maintenance line (a tag on maint/X.Y, not on main) publishes under legacy-X.Y, so an
   # older line never moves latest. The release workflow sets it; it must name this version's line.
   if [ -n "${NPM_DIST_TAG:-}" ]; then
     line="legacy-$(cut -d. -f1,2 <<<"$version")"

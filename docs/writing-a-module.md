@@ -351,6 +351,14 @@ It is read again when the setting or the file changes, with no restart, and the 
 read as empty. Per app there are only `surface.this_machine` (which machine of the file's this app
 runs on) and the token files (`surface.artifacts_token_file`, `surface.github_token_file`).
 
+Pull request and commit previews read GitHub with a read-only token picked by the repository's
+owner. `surface.github_token_dir` is a directory with one token file per user or organization,
+named as it is (`<dir>/example-org`): GitHub App and fine-grained tokens each reach one
+organization, so one file cannot cover several. An owner with no file there, or with a file that
+is not a single token, uses `surface.github_token_file`; with neither, previews are of public
+repositories only. Both are owner-only settings (an agent's `settings_set` refuses them), and the
+files are read on each preview, so a rotated token needs no restart.
+
 A file reference may name its machine: `<machine>:/absolute/path`, with an optional `:line`,
 `:line:col` or `:start-end`, and, inside backticks, spaces. `module.MachinesOf(h)` gives the file's
 machines with `surface.this_machine`, read at the moment of use: `This()` and `Lookup(name)`, which

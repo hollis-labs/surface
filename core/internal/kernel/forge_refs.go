@@ -8,6 +8,7 @@ import (
 	"net/http"
 	"net/url"
 	"os"
+	"path/filepath"
 	"regexp"
 	"strconv"
 	"strings"
@@ -148,8 +149,10 @@ type forgeResolver struct {
 	client *http.Client
 	app    *App
 
-	mu    sync.Mutex
-	quiet time.Time
+	mu sync.Mutex
+	// quiet holds, per token source ("dir:<owner>", "file", "none"), when GitHub may be asked
+	// again after a rate limit: one org's exhausted token does not stall the others.
+	quiet map[string]time.Time
 }
 
 func newForgeResolver(a *App) *forgeResolver {
@@ -157,30 +160,62 @@ func newForgeResolver(a *App) *forgeResolver {
 		api:    "https://api.github.com",
 		client: &http.Client{Timeout: 10 * time.Second},
 		app:    a,
+		quiet:  map[string]time.Time{},
 	}
 }
 
-func (f *forgeResolver) token() string {
-	for _, key := range []string{"surface.github_token_file", "design.github_token_file"} {
-		v, ok := f.app.cfg.Get(key)
-		if !ok {
-			continue
+// githubOwnerRe is a GitHub user or organization name: what may name a file in the token directory.
+var githubOwnerRe = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9-]{0,38}$`)
+
+// githubTokenRe is one token: printable, no spaces, nothing that could split a header.
+var githubTokenRe = regexp.MustCompile(`^[\x21-\x7e]+$`)
+
+// settingPath reads a path setting, trimmed; "" when unset.
+func (f *forgeResolver) settingPath(key string) string {
+	v, ok := f.app.cfg.Get(key)
+	if !ok {
+		return ""
+	}
+	path, _ := v.(string)
+	return strings.TrimSpace(path)
+}
+
+// token picks the read-only token for a repository's owner, and names where it came from (the
+// key its rate limit is kept under). First surface.github_token_dir/<owner> (one token per
+// org, since GitHub App and fine-grained tokens each reach one org), tried as written and in
+// lower case; then the single surface.github_token_file (or the older design.github_token_file);
+// then none.
+func (f *forgeResolver) token(owner string) (tok, source string) {
+	if dir := f.settingPath("surface.github_token_dir"); dir != "" && githubOwnerRe.MatchString(owner) {
+		names := []string{owner}
+		if lower := strings.ToLower(owner); lower != owner {
+			names = append(names, lower)
 		}
-		path, _ := v.(string)
-		path = strings.TrimSpace(path)
+		for _, name := range names {
+			raw, err := os.ReadFile(filepath.Join(dir, name)) //nolint:gosec // the owner's token directory; name is checked above
+			if err != nil {
+				continue
+			}
+			if t := strings.TrimSpace(string(raw)); githubTokenRe.MatchString(t) {
+				return t, "dir:" + strings.ToLower(owner)
+			}
+		}
+	}
+	for _, key := range []string{"surface.github_token_file", "design.github_token_file"} {
+		path := f.settingPath(key)
 		if path == "" {
 			continue
 		}
 		if raw, rerr := os.ReadFile(path); rerr == nil { //nolint:gosec // token file path configured by the owner in live settings
-			if tok := strings.TrimSpace(string(raw)); tok != "" {
-				return tok
+			if t := strings.TrimSpace(string(raw)); t != "" {
+				return t, "file"
 			}
 		}
 	}
 	// No ambient GITHUB_TOKEN/GH_TOKEN: the server's environment token may reach far more than
 	// a read-only preview should, and anyone with the UI (agents too) could read private repos
-	// through it. Without a token file, previews are of public repos only.
-	return ""
+	// through it. Without a token, previews are of public repos only.
+	return "", "none"
 }
 
 var (
@@ -188,9 +223,11 @@ var (
 	errForgeRefused  = errors.New("forge: GitHub rate limited or refused")
 )
 
-func (f *forgeResolver) getJSON(ctx context.Context, path string, out any) error {
+// getJSON reads one GitHub API path for a repository of owner, with owner's token.
+func (f *forgeResolver) getJSON(ctx context.Context, owner, path string, out any) error {
+	tok, source := f.token(owner)
 	f.mu.Lock()
-	if time.Now().Before(f.quiet) {
+	if time.Now().Before(f.quiet[source]) {
 		f.mu.Unlock()
 		return errForgeRefused
 	}
@@ -202,7 +239,6 @@ func (f *forgeResolver) getJSON(ctx context.Context, path string, out any) error
 	}
 	req.Header.Set("Accept", "application/vnd.github+json")
 	req.Header.Set("X-GitHub-Api-Version", "2022-11-28")
-	tok := f.token()
 	if tok != "" {
 		req.Header.Set("Authorization", "Bearer "+tok)
 	}
@@ -227,7 +263,10 @@ func (f *forgeResolver) getJSON(ctx context.Context, path string, out any) error
 		(res.StatusCode == http.StatusForbidden && res.Header.Get("X-RateLimit-Remaining") == "0"):
 		// Rate limited: wait it out. A plain 403 (SSO, no access to this repo) is this ref only.
 		f.mu.Lock()
-		f.quiet = time.Now().Add(2 * time.Minute)
+		if f.quiet == nil {
+			f.quiet = map[string]time.Time{}
+		}
+		f.quiet[source] = time.Now().Add(2 * time.Minute)
 		f.mu.Unlock()
 		return errForgeRefused
 	case res.StatusCode == http.StatusForbidden || res.StatusCode == http.StatusUnauthorized:
@@ -313,11 +352,11 @@ func clipPreviewText(s string, limit int) string {
 
 func (f *forgeResolver) resolvePROne(ctx context.Context, owner, repo string, num int) (module.RefEntity, bool, error) {
 	var pr ghPullPreview
-	err := f.getJSON(ctx, fmt.Sprintf("/repos/%s/%s/pulls/%d", url.PathEscape(owner), url.PathEscape(repo), num), &pr)
+	err := f.getJSON(ctx, owner, fmt.Sprintf("/repos/%s/%s/pulls/%d", url.PathEscape(owner), url.PathEscape(repo), num), &pr)
 	if errors.Is(err, errForgeNotFound) {
 		// owner/repo#N may be an issue rather than a pull request: fall back to issues/N so it still links cleanly.
 		var iss ghIssuePreview
-		ierr := f.getJSON(ctx, fmt.Sprintf("/repos/%s/%s/issues/%d", url.PathEscape(owner), url.PathEscape(repo), num), &iss)
+		ierr := f.getJSON(ctx, owner, fmt.Sprintf("/repos/%s/%s/issues/%d", url.PathEscape(owner), url.PathEscape(repo), num), &iss)
 		if errors.Is(ierr, errForgeNotFound) {
 			return module.RefEntity{}, false, nil
 		}
@@ -404,7 +443,7 @@ func (f *forgeResolver) resolvePROne(ctx context.Context, owner, repo string, nu
 
 func (f *forgeResolver) resolveCommitOne(ctx context.Context, owner, repo, sha string) (module.RefEntity, bool, error) {
 	var co ghCommitPreview
-	err := f.getJSON(ctx, fmt.Sprintf("/repos/%s/%s/commits/%s", url.PathEscape(owner), url.PathEscape(repo), url.PathEscape(sha)), &co)
+	err := f.getJSON(ctx, owner, fmt.Sprintf("/repos/%s/%s/commits/%s", url.PathEscape(owner), url.PathEscape(repo), url.PathEscape(sha)), &co)
 	if errors.Is(err, errForgeNotFound) {
 		return module.RefEntity{}, false, nil
 	}

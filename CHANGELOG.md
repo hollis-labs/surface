@@ -3,6 +3,10 @@
 One version for the whole of Surface: the registry at the tag, the Go module and the
 `@hollis-labs/surface-*` npm packages (`docs/releasing.md`).
 
+## [Unreleased]
+
+- Pull request and commit previews pick a read-only GitHub token by the repository's owner from the new owner-only `surface.github_token_dir` (one file per user or organization, named as it is), so private repositories in several organizations preview at once. An owner with no file there uses `surface.github_token_file`, as before. A rate limit on one token no longer pauses previews that use another. `surface.github_token_file` is now owner-only too: an agent's `settings_set` refuses both.
+
 ## [0.30.0] - 2026-12-03
 
 - The desk ships Surface Dark and Surface Light, bundled Inter, shared type roles and a compact shell. Window controls appear in the full-frame corner and desk tabs keep stable module labels.

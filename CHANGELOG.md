@@ -3,6 +3,11 @@
 One version for the whole of Surface: the registry at the tag, the Go module and the
 `@hollis-labs/surface-*` npm packages (`docs/releasing.md`).
 
+## [Unreleased]
+
+- Cite: a page on a live preview opens that page. `https://<name>.<preview domain>/folio/?a=1#b` used to open the preview's root from the chip, the hover card and the record. The reference now keeps the path, query and fragment after the name (`myapp/folio/?a=1#b`); a bare root is unchanged. Live or expired status still comes from the preview's name, and two pages of one preview are two references (#161).
+- CI: `desktop-contributions` reads the desk's insets once the padding transition has ended, instead of after a fixed wait (#161).
+
 ## [0.30.1] - 2026-12-12
 
 - Pull request and commit previews pick a read-only GitHub token by the repository's owner from the new owner-only `surface.github_token_dir` (one file per user or organization, named as it is), so private repositories in several organizations preview at once. An owner with no file there uses `surface.github_token_file`, as before. A rate limit on one token no longer pauses previews that use another. `surface.github_token_file` is now owner-only too: an agent's `settings_set` refuses both (#159).

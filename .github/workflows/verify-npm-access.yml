@@ -8,7 +8,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
   gate:
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted, build]
     steps:
       - name: authorize operator on main
         env:
@@ -24,7 +24,7 @@ jobs:
           done
   verify:
     needs: gate
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted, build]
     environment: npm-release
     steps:
       - uses: actions/setup-node@v4

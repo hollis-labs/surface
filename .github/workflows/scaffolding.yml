@@ -19,7 +19,7 @@ defaults:
     working-directory: scaffolding
 jobs:
   test:
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted, build]
     steps:
       - uses: actions/checkout@v5
         with:
@@ -28,6 +28,7 @@ jobs:
         with:
           go-version-file: scaffolding/go.mod
           cache-dependency-path: scaffolding/go.sum
+          cache: false   # self-hosted: the module cache persists on the builder
       - run: go vet ./...
       - run: go test -race ./...
       - uses: golangci/golangci-lint-action@v7

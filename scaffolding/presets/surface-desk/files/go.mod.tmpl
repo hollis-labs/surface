@@ -1,10 +1,10 @@
 module {{ .computed.module_path }}
 
-go 1.26.11
+go 1.26.12
 
 require github.com/hollis-labs/surface v{{ .inputs.surface_version }}
 
-require github.com/hollis-labs/substrate v0.1.1-0.20261201061028-6f985c952f12
+require github.com/hollis-labs/substrate v0.1.1-0.20261212004249-df3801dfba6e
 
 // `go tool surface generate` writes the app's wiring from cmd/{{ .inputs.repo_name }}/surface.yaml, and runs
 // Substrate's generator for its part.

@@ -668,7 +668,11 @@ function Settings({ win, desk }: ViewProps) {
   }, [visibleEntries, q])
 
   const scopeTitle = (scope: string) =>
-    scope === "surface" ? "Desk" : (app().modules.find((m) => m.id === scope)?.title ?? scope)
+    scope === "surface"
+      ? "Desk"
+      : scope === "telemetry"
+        ? "Telemetry"
+        : (app().modules.find((m) => m.id === scope)?.title ?? scope)
 
   const appearanceEntries = visibleEntries.filter((e) => APPEARANCE_KEYS.has(e.full_key))
   const workspaceEntries = visibleEntries.filter((e) => WORKSPACE_KEYS.has(e.full_key))

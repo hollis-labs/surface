@@ -30,6 +30,13 @@ type Mounter interface {
 
 // Handler serves the API, the modules' routes and, for everything else, the built page.
 func Handler(a *kernel.App, assets fs.FS, services ...Mounter) http.Handler {
+	h, _ := HandlerWithRoutes(a, assets, services...)
+	return h
+}
+
+// HandlerWithRoutes is Handler plus the route label of a request, for telemetry: the
+// ServeMux pattern that serves it (a module's own pattern under /api/m/), never the raw path.
+func HandlerWithRoutes(a *kernel.App, assets fs.FS, services ...Mounter) (http.Handler, func(*http.Request) string) {
 	mux := http.NewServeMux()
 	s := &server{a: a}
 	window, err := parseMCPWriteWindow(os.Getenv("SURFACE_MCP_WRITE_WINDOW"))
@@ -87,7 +94,8 @@ func Handler(a *kernel.App, assets fs.FS, services ...Mounter) http.Handler {
 	mux.HandleFunc("POST /api/tools/{name}", s.callTool)
 	mux.HandleFunc("POST /mcp", s.mcp)
 
-	mux.Handle("/api/m/", a.ModuleRoutes())
+	moduleRoutes := a.ModuleRoutes()
+	mux.Handle("/api/m/", moduleRoutes)
 	for _, svc := range services {
 		svc.Mount(mux)
 	}
@@ -95,7 +103,16 @@ func Handler(a *kernel.App, assets fs.FS, services ...Mounter) http.Handler {
 		fail(w, http.StatusNotFound, fmt.Errorf("no route %s %s", r.Method, r.URL.Path))
 	})
 	mux.Handle("/", spa(assets))
-	return guard(mux, a)
+	route := func(r *http.Request) string {
+		if mm, ok := moduleRoutes.(*http.ServeMux); ok && strings.HasPrefix(r.URL.Path, "/api/m/") {
+			if _, p := mm.Handler(r); p != "" {
+				return p
+			}
+		}
+		_, p := mux.Handler(r)
+		return p
+	}
+	return guard(mux, a), route
 }
 
 // publicHosts are host names modules added (module.PublicHosts), answered for public module

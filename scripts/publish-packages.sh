@@ -16,6 +16,15 @@ for p in ${PACKAGES:-chat cards genui theme page ui}; do
   }
   dist_tag=latest
   if [[ "$version" == *-* ]]; then dist_tag=next; fi
+  # A maintenance line (a tag on maint/X.Y, not on main) publishes under legacy-X.Y, so an
+  # older line never moves latest. The release workflow sets it; it must name this version's line.
+  if [ -n "${NPM_DIST_TAG:-}" ]; then
+    line="legacy-$(cut -d. -f1,2 <<<"$version")"
+    if [[ "$version" == *-* || "$NPM_DIST_TAG" != "$line" ]]; then
+      echo "NPM_DIST_TAG=$NPM_DIST_TAG does not name $version's maintenance line ($line)" >&2; exit 1
+    fi
+    dist_tag=$NPM_DIST_TAG
+  fi
   if [ "$DRY_RUN" = "false" ] && npm view "$name@$version" version >/dev/null 2>&1; then
     echo "skip $name@$version (already on npm)"
     continue

@@ -4,7 +4,8 @@ import type { RefHit, RefKind } from "../types.ts"
 // The artifacts service's references, from the Cite config file's artifacts_url and
 // preview_domain (read at each scan): an artifact by id (`artifact:seat/<seat>/<date>-<slug>`,
 // with an optional /vN or /latest and a file), a URL of the service's own (/a/… and /fs/…), and a
-// live preview's address (`https://<name>.<preview domain>/`). Nothing here names a host.
+// live preview's address (`https://<name>.<preview domain>/`, with the page cited). Nothing here
+// names a host.
 
 export const ARTIFACT_KIND = "artifact"
 export const ARTIFACT_PREVIEW_KIND = "artifact.preview"
@@ -41,6 +42,18 @@ function urlHits(text: string, keep: (u: URL, raw: string) => RefHit | null): Re
     if (hit) out.push({ ...hit, start: m.index, end })
   }
   return out
+}
+
+/** What a live preview's address adds to its root: path, query and fragment; "" for the bare root. */
+function previewRest(u: URL): string {
+  if ((u.pathname === "/" || u.pathname === "") && !u.search && !u.hash) return ""
+  return (u.pathname || "/") + u.search + u.hash
+}
+
+/** A live preview reference's name, and the cited path after it ("" for the root). */
+export function splitPreview(canonical: string): { name: string; rest: string } {
+  const i = canonical.indexOf("/")
+  return i < 0 ? { name: canonical, rest: "" } : { name: canonical.slice(0, i), rest: canonical.slice(i) }
 }
 
 /** A short name for an artifact reference: its file, or its slug without the date. */
@@ -107,13 +120,24 @@ export function createArtifactKinds(settings: () => ArtifactSettings = () => ({}
           const host = u.hostname.toLowerCase()
           if (!host.endsWith(`.${domain}`)) return null
           const name = host.slice(0, -domain.length - 1)
-          return PREVIEW_NAME.test(name) ? { start: 0, end: 0, canonical: name, meta: { host } } : null
+          if (!PREVIEW_NAME.test(name)) return null
+          // The page cited, not only the preview: its path, query and fragment ride in the id
+          // after the name (myapp/folio/?a=1#b), so each cited page opens where it was cited.
+          // A bare root keeps the name alone, as before.
+          const rest = previewRest(u)
+          return { start: 0, end: 0, canonical: name + rest, meta: { host, path: rest } }
         })
       },
-      chipLabel: (ref) => String(ref.meta?.host ?? ref.canonical),
+      chipLabel: (ref) => {
+        const { name, rest } = splitPreview(ref.canonical)
+        const host = String(ref.meta?.host ?? name)
+        const path = rest.replace(/[?#].*$/, "")
+        return path && path !== "/" ? host + path : host
+      },
       open(ref) {
         const domain = (settings().previewDomain ?? "").trim()
-        return domain ? { type: "external", href: `https://${ref.canonical}.${domain}/` } : { type: "none" }
+        const { name, rest } = splitPreview(ref.canonical)
+        return domain ? { type: "external", href: `https://${name}.${domain}${rest || "/"}` } : { type: "none" }
       },
     },
   ]

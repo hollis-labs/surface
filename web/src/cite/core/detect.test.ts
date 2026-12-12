@@ -103,6 +103,40 @@ describe("artifacts", () => {
       ["url", "https://myapp.previews.example/"],
     ])
   })
+  it("keeps the page cited on a live preview: chip, open and id", () => {
+    const r = createDefaultRefRegistry({
+      artifacts: () => ({ url: "https://artifacts.example", previewDomain: "previews.example" }),
+    })
+    const kind = r.get("artifact.preview")
+    assert.ok(kind)
+    const hits = detectRefs(
+      "https://myapp.previews.example/folio/?a=1#b, https://myapp.previews.example/ and https://myapp.previews.example/docs/x.html",
+      r,
+    )
+    eq(
+      hits.map((h) => [h.kind, h.canonical]),
+      [
+        ["artifact.preview", "myapp/folio/?a=1#b"],
+        ["artifact.preview", "myapp"],
+        ["artifact.preview", "myapp/docs/x.html"],
+      ],
+    )
+    const ref = (h: (typeof hits)[number]) => ({ kind: h.kind, canonical: h.canonical, meta: h.meta })
+    eq(
+      hits.map((h) => kind.open?.(ref(h))),
+      [
+        { type: "external", href: "https://myapp.previews.example/folio/?a=1#b" },
+        { type: "external", href: "https://myapp.previews.example/" },
+        { type: "external", href: "https://myapp.previews.example/docs/x.html" },
+      ],
+    )
+    eq(
+      hits.map((h) => kind.chipLabel?.(ref(h))),
+      ["myapp.previews.example/folio/", "myapp.previews.example", "myapp.previews.example/docs/x.html"],
+    )
+    // Query or fragment alone on the root are kept too.
+    eq(detectRefs("https://myapp.previews.example/?x=1", r)[0].canonical, "myapp/?x=1")
+  })
   it("labels an artifact by its file, or its slug without the date", () => {
     eq(
       [

@@ -101,7 +101,7 @@ func New(ctx context.Context, db *sql.DB, bus module.Events, windows func(contex
 			s.items[it.Subject] = it
 		}
 	}
-	if err := rows.Close(); err != nil {
+	if err = rows.Close(); err != nil {
 		return nil, err
 	}
 	s.settled = make(map[string]bool)
@@ -111,8 +111,8 @@ func New(ctx context.Context, db *sql.DB, bus module.Events, windows func(contex
 	}
 	for saved.Next() {
 		var id string
-		if err := saved.Scan(&id); err != nil {
-			saved.Close()
+		if err = saved.Scan(&id); err != nil {
+			_ = saved.Close()
 			return nil, err
 		}
 		s.settled[id] = true

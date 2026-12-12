@@ -4,7 +4,7 @@ go 1.26.12
 
 require (
 	github.com/hollis-labs/manifold-modules v0.1.0
-	github.com/hollis-labs/substrate v0.1.1-0.20261201061028-6f985c952f12
+	github.com/hollis-labs/substrate v0.1.1-0.20261212004249-df3801dfba6e
 	github.com/hollis-labs/surface v0.29.0
 )
 

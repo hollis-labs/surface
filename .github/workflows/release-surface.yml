@@ -34,6 +34,7 @@ jobs:
   gate:
     name: release gate
     runs-on: [self-hosted, build]
+    timeout-minutes: 10   # a hung step (e.g. a cache save) must not hold a runner for hours
     permissions:
       contents: read
     outputs:
@@ -88,6 +89,7 @@ jobs:
     name: verify surface release tarballs
     needs: gate
     runs-on: [self-hosted, build]
+    timeout-minutes: 45   # a hung step (e.g. a cache save) must not hold a runner for hours
     permissions:
       contents: read
     env:
@@ -141,6 +143,7 @@ jobs:
     name: publish surface packages
     needs: gate
     runs-on: [self-hosted, build]
+    timeout-minutes: 45   # a hung step (e.g. a cache save) must not hold a runner for hours
     environment: npm-release
     permissions:
       contents: read

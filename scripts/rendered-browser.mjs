@@ -1,5 +1,5 @@
 // Shared CDP helpers. No hidden-scrollbar browser flag: the audit must see those defects.
-import { rmSync } from "node:fs"
+import { readdirSync, readFileSync, rmSync } from "node:fs"
 import { createServer } from "node:net"
 export const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms))
 export const freePort = () =>
@@ -21,8 +21,11 @@ export const CHROME_START_MS = 60000
  * main process and keep writing its profile, so removing the directory after a fixed sleep, or
  * even once the main process had exited, failed now and then (ENOTEMPTY) and turned a passing
  * check red. Start Chrome with `detached: true` so it leads its own process group, and the
- * whole group is stopped. A directory that still cannot be removed is reported, not thrown:
- * cleanup is not what a check checks.
+ * whole group is stopped. Anything still running that names the check's own temporary directory
+ * on its command line (a Chrome process that left the group, as one did on a CI runner for
+ * hours) is then killed too: the directory is unique to this run, so nothing else matches. A
+ * directory that still cannot be removed is reported, not thrown: cleanup is not what a check
+ * checks.
  */
 export async function stopAndRemove(procs, dir, { grace = 2000 } = {}) {
   const signal = (proc, sig) => {
@@ -51,11 +54,38 @@ export async function stopAndRemove(procs, dir, { grace = 2000 } = {}) {
     }),
   )
   if (!dir) return
+  killNaming(dir)
   try {
     rmSync(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 })
   } catch (err) {
     console.warn(`cleanup: could not remove ${dir}: ${err.code ?? err}`)
   }
+}
+/** SIGKILL every other process whose command line contains dir (Linux /proc; elsewhere a no-op). */
+export function killNaming(dir) {
+  if (!dir || dir.length < 8) return []
+  let pids
+  try {
+    pids = readdirSync("/proc").filter((e) => /^\d+$/.test(e) && Number(e) !== process.pid)
+  } catch {
+    return []
+  }
+  const killed = []
+  for (const pid of pids) {
+    let cmd
+    try {
+      cmd = readFileSync(`/proc/${pid}/cmdline`, "utf8")
+    } catch {
+      continue
+    }
+    if (!cmd.includes(dir)) continue
+    try {
+      process.kill(Number(pid), "SIGKILL")
+      killed.push(Number(pid))
+    } catch {}
+  }
+  if (killed.length) console.warn(`cleanup: killed ${killed.length} leftover process(es) naming ${dir}`)
+  return killed
 }
 export async function waitFor(url, { timeout = 10000, interval = 100, ready = () => true } = {}) {
   const deadline = Date.now() + timeout

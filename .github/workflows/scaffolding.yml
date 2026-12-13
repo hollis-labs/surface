@@ -20,6 +20,7 @@ defaults:
 jobs:
   test:
     runs-on: [self-hosted, build]
+    timeout-minutes: 30   # a hung step (e.g. a cache save) must not hold a runner for hours
     steps:
       - uses: actions/checkout@v5
         with:

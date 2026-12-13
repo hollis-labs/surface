@@ -15,6 +15,7 @@ modules:
     add:
         - database
         - cli
+        - telemetry
 profiles:
     - minimal
 variant: app-host

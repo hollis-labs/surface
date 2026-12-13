@@ -324,16 +324,27 @@ parent credential:
 | `warden.scopes` | Optional: narrows the tokens. Empty asks for what the grant allows. |
 
 Parent credentials are rotate-on-use, and presenting one twice revokes the whole family. So
-(`core/internal/wardentoken`):
+(`core/internal/wardentoken`, which follows Warden's mint-retry contract, `docs/mint-retry-contract.md` in the
+warden repository):
 - every mint holds an exclusive lock on `<credential_file>.lock`, so apps sharing one file never present the same
   parent;
 - the next parent is saved (temp file, fsync, rename) before the token is used;
-- `<credential_file>.inflight` is written before a parent is sent and removed once the outcome is known. When the
-  answer is lost (a timeout, a 5xx, a cut connection), the parent may be spent, so the marker stays and every later
-  mint refuses, with an error in the log. To recover, re-enroll, store the new parent, then delete the marker;
+- `<credential_file>.inflight` is written before a parent is sent, naming a fingerprint of the parent and a fresh
+  random mint id that goes with the refresh. It is removed once the outcome is known;
+- when the answer is lost (a 5xx such as a proxy's 502 while Warden restarts, a timeout, a cut connection, a failed
+  save), the marker stays and a later mint retries the same rotation with the same parent and mint id. Retries are
+  paced (5 seconds, doubling to 5 minutes) and are sent only after Warden's discovery document answers and
+  advertises `mint_retry_window_seconds` greater than 0. Warden answers such a retry without revoking the family,
+  so the app recovers by itself once Warden is reachable. Do not delete a marker that carries a mint id: it holds
+  the retry key;
+- against a Warden that does not advertise a retry window, a lost answer is never retried, and minting stops until
+  an operator re-enrolls. So does a marker without a mint id (written by Surface before 0.33.1, or by another
+  tool). Re-enroll and store the new parent: the marker then names another parent and is cleared;
+- when Warden refuses the parent itself (`invalid_grant`), the marker is marked dead and minting stops until a new
+  parent is installed;
 - a token is renewed at two thirds of its life; when a renewal fails, the current token is used until it expires.
 
-Neither the parent nor a token is ever logged.
+Neither the parent, the mint id nor a token is ever logged.
 
 ### Assembly
 

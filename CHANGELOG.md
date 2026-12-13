@@ -3,6 +3,16 @@
 One version for the whole of Surface: the registry at the tag, the Go module and the
 `@hollis-labs/surface-*` npm packages (`docs/releasing.md`).
 
+## [0.33.1] - 2026-12-13
+
+- Warden tokens recover from a lost answer by themselves. `core/internal/wardentoken` adopts Warden's mint-retry contract: each refresh carries a fresh random `mint_id`, kept in the `.inflight` marker (now Warden's JSON format, mode 0600) and never logged. When an answer is lost (a proxy 502 while Warden restarts, a cut connection, a timeout, a failed save), a later mint retries the same rotation with the same parent and mint id: paced from 5 seconds doubling to 5 minutes, and only after Warden's discovery document advertises `mint_retry_window_seconds` > 0. Before this, a lost answer stopped minting until an operator re-enrolled. Against a Warden without a retry window, markers without a mint id (from earlier Surface releases), and parents Warden refused (`invalid_grant`, now recorded as a dead marker), minting still stops as before. Redirects are never followed on the token call, only Warden's own OAuth refusals clear a marker, and waiting for the parent file's lock ends with the caller's context (#172).
+
+## [0.33.0] - 2026-12-12
+
+- Settings: Substrate's `telemetry` module is in **Settings → Integrations → Telemetry** (and Module Preferences): `enabled`, `endpoint`, `environment` and `runtime_metrics`. `enabled` and `endpoint` are owner-only, and `endpoint` must be `host:port` without a scheme. Stored values apply at start, with the exporters starting at most once and already configured, and every change applies at once, with no restart. Apps without the module show no telemetry settings (#168, #170).
+- Telemetry traces the whole Surface API, not only `/healthz`: `core.App.Handler` is wrapped with the module's middleware, and spans and metrics are labelled by route pattern (a module's own pattern under `/api/m/`) (#168).
+- `surface generate` adds `telemetry` to every app's `substrate.yaml`. It stays off until the setting, `HOLLIS_OTEL_ENABLED` or `<APP>_OTEL_ENABLED` turns it on; regenerate to pick it up (#168).
+
 ## [0.32.0] - 2026-12-12
 
 - The Substrate pin moves to `70c58ddc26e8`, which adds Substrate's `telemetry` module (hollis-labs/substrate#108): OpenTelemetry traces and metrics over OTLP HTTP. It is off by default; turn it on with `telemetry.enabled` in the app's config, or with the existing `HOLLIS_OTEL_ENABLED` / `<APP>_OTEL_ENABLED` switches. With it on, httphost gives every request one server span and one `hollis.http.request` metric point. Its settings are not yet in Surface's Settings window.

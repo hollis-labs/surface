@@ -21,6 +21,8 @@ import (
 	"log/slog"
 	"net/http"
 
+	"github.com/hollis-labs/substrate/modules/telemetry"
+
 	"github.com/hollis-labs/surface/core/internal/api"
 	"github.com/hollis-labs/surface/core/internal/kernel"
 )
@@ -43,12 +45,17 @@ type Options struct {
 	Assets fs.FS
 	// Keys mints identity API keys for modules (module.KeysOf); nil without sign-in.
 	Keys module.Keys
+	// Telemetry is Substrate's telemetry controller (telemetry.From), nil when that module is
+	// not started. With it, its settings are in Settings (Integrations, scope "telemetry") and
+	// change live, and Handler traces and counts every request by route pattern.
+	Telemetry *telemetry.Controller
 }
 
 // App is a running Surface app.
 type App struct {
 	k        *kernel.App
 	assets   fs.FS
+	tel      *telemetry.Controller
 	services []service
 }
 
@@ -64,7 +71,7 @@ func New(ctx context.Context, o Options) (*App, error) {
 	if err != nil {
 		return nil, err
 	}
-	a := &App{k: k, assets: o.Assets}
+	a := &App{k: k, assets: o.Assets, tel: o.Telemetry}
 	if err := a.addServices(ctx); err != nil {
 		_ = k.Stop(ctx)
 		return nil, err
@@ -84,7 +91,11 @@ func (a *App) Handler() http.Handler {
 	for _, s := range a.services {
 		ms = append(ms, s)
 	}
-	return api.Handler(a.k, a.assets, ms...)
+	h, route := api.HandlerWithRoutes(a.k, a.assets, ms...)
+	if a.tel != nil {
+		h = a.tel.Middleware(h, route)
+	}
+	return h
 }
 
 // PublicRoute reports whether r is for a module route marked module.Public, which an app

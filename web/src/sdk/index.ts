@@ -34,6 +34,7 @@ export { citeTerminalLinks } from "../cite/terminal.tsx"
 export { iconFor as citeIcon } from "../cite/ui"
 export { CiteRef, CiteText, citeMarkdownExtensions, remarkCite } from "../cite/ui.tsx"
 export { useDesktopContribution } from "../desk/desktop-availability"
+export { EvidencePanel } from "../desk/EvidencePanel"
 export { type ItemLink, itemPath, itemTarget, parseItemPath } from "../desk/links"
 export { moduleApi } from "../desk/moduleApi"
 export {
@@ -67,6 +68,22 @@ export {
   type WindowStageProps,
 } from "../desk/WindowPane"
 export { useAnchor } from "./anchors"
+export {
+  clock as formatObservedAt,
+  type Detail as EvidenceDetail,
+  type EvidenceHost,
+  type EvidenceRef,
+  explainGap,
+  type Observation as EvidenceObservation,
+  type Reading as EvidenceReading,
+  type Receipt as EvidenceReceipt,
+} from "./evidence"
+export {
+  type EvidenceEntryInfo,
+  type EvidenceSession,
+  useEvidence,
+  useStageAction as useEvidenceStageAction,
+} from "./evidenceSession"
 export { useEvent, useMarks, useSetting } from "./hooks"
 export { Icon } from "./icon"
 export { addMark, replyMark, resolveMark } from "./marks"

@@ -629,6 +629,33 @@
       ]
     },
     {
+      "name": "evidence-tray",
+      "type": "registry:ui",
+      "title": "Evidence Tray",
+      "description": "A panel for the observations a person keeps for a draft, beside the rows they came from: staged entries with the fields they chose and, apart from them, what else the recipient will see; a newer reading shown beside the one kept; wording; and a review dialog. A source that cannot be read is drawn from its name and reason alone. Draws what it is given; the model and session are the page SDK's (EvidencePanel).",
+      "dependencies": [
+        "lucide-react@1.74.0"
+      ],
+      "registryDependencies": [
+        "@surface/badge",
+        "@surface/button",
+        "@surface/dialog",
+        "@surface/item",
+        "@surface/key-value-strip",
+        "@surface/label",
+        "@surface/message",
+        "@surface/section-label",
+        "@surface/sidebar",
+        "@surface/textarea"
+      ],
+      "files": [
+        {
+          "path": "registry/ui/evidence-tray.tsx",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
       "name": "field",
       "type": "registry:ui",
       "title": "Field",

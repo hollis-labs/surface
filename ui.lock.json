@@ -175,6 +175,11 @@
         "web/src/components/ui/empty.tsx": "011955d8f57d465003111529a62488a5866e3622b31b6f506e84ed6fd059c362"
       }
     },
+    "evidence-tray": {
+      "files": {
+        "web/src/components/ui/evidence-tray.tsx": "be14834fd795cc86559fdd6b742312f4596e0e8390682c574ae0ad17d6f4baf9"
+      }
+    },
     "field": {
       "files": {
         "web/src/components/ui/field.tsx": "8e54d2838051eeb741f6925863b690c98928b25bbb26f3cd26a5b75121d06acb"

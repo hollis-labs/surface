@@ -11,6 +11,8 @@
   "view-kit/response-rejected-other",
   "view-kit/window-scope-stacked",
   "view-kit/window-scope-siblings",
+  "view-kit/evidence-tray-states",
+  "view-kit/evidence-tray-live",
   "cards/handoff-card",
   "cards/handoff-card-checklist",
   "cards/handoff-card-review",

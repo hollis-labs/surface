@@ -87,6 +87,13 @@ export const SPECIMENS: readonly SpecimenEntry[] = [
     item: "window-scope",
   }),
   entry("view-kit/window-scope-siblings", "Two independent window owners", { item: "window-scope" }),
+  entry("view-kit/evidence-tray-states", "Staged evidence tray: empty, newer reading, blocked source", {
+    item: "evidence-tray",
+  }),
+  entry("view-kit/evidence-tray-live", "Staged evidence tray: stage, compare, review, simulated receipt", {
+    item: "evidence-tray",
+    state: "interactive",
+  }),
 
   // Cards
   entry("cards/handoff-card", "Handoff card: two agents, a wave between them, references and actions", {

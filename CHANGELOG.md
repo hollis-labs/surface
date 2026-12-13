@@ -3,6 +3,10 @@
 One version for the whole of Surface: the registry at the tag, the Go module and the
 `@hollis-labs/surface-*` npm packages (`docs/releasing.md`).
 
+## [Unreleased]
+
+- Warden tokens recover from a lost answer by themselves. `core/internal/wardentoken` adopts Warden's mint-retry contract: each refresh carries a fresh random `mint_id`, kept in the `.inflight` marker (now Warden's JSON format, mode 0600) and never logged. When an answer is lost (a proxy 502 while Warden restarts, a cut connection, a timeout, a failed save), a later mint retries the same rotation with the same parent and mint id: paced from 5 seconds doubling to 5 minutes, and only after Warden's discovery document advertises `mint_retry_window_seconds` > 0. Before this, a lost answer stopped minting until an operator re-enrolled. Against a Warden without a retry window, markers without a mint id (from earlier Surface releases), and parents Warden refused (`invalid_grant`, now recorded as a dead marker), minting still stops as before. Redirects are never followed on the token call, only Warden's own OAuth refusals clear a marker, and waiting for the parent file's lock ends with the caller's context.
+
 ## [0.33.0] - 2026-12-12
 
 - Settings: Substrate's `telemetry` module is in **Settings → Integrations → Telemetry** (and Module Preferences): `enabled`, `endpoint`, `environment` and `runtime_metrics`. `enabled` and `endpoint` are owner-only, and `endpoint` must be `host:port` without a scheme. Stored values apply at start, with the exporters starting at most once and already configured, and every change applies at once, with no restart. Apps without the module show no telemetry settings (#168, #170).

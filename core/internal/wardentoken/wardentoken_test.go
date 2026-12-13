@@ -20,58 +20,106 @@ import (
 	"time"
 )
 
-// fakeWarden is a rotate-on-use token endpoint: each parent may be presented once; a second
-// presentation revokes the family, as Warden does.
+// fakeWarden is a rotate-on-use token endpoint with Warden's mint-retry rules: each parent
+// may be presented once; presenting a spent parent revokes the family, unless it is a retry
+// with the same mint id, within the window, of a rotation whose successor was never used. Its
+// discovery document advertises the window (window < 0: a Warden from before mint ids).
 type fakeWarden struct {
-	mu      sync.Mutex
-	current string
-	seen    map[string]bool
-	revoked bool
-	n       int
-	calls   atomic.Int32
-	ttl     time.Duration
-	mode    atomic.Value // "", "5xx", "4xx", "cut", "hang"
-	now     func() time.Time
+	mu         sync.Mutex
+	current    string
+	rotations  map[string]*rotation // spent parent -> the rotation that spent it
+	issuedBy   map[string]string    // successor -> the parent whose rotation issued it
+	superseded map[string]bool
+	revoked    bool
+	n          int
+	retries    int
+	mintIDs    []string // mint_id of every token request, in order
+	calls      atomic.Int32
+	discovery  atomic.Int32
+	busy       sync.WaitGroup // handlers running; settle waits for them
+	window     int64
+	ttl        time.Duration
+	mode       atomic.Value // "", "5xx", "4xx", "proxy4xx", "cut", "hang"
+	now        func() time.Time
+}
+
+type rotation struct {
+	mintID, successor string
+	at                time.Time
 }
 
 func newFake(t *testing.T, first string) (*fakeWarden, *httptest.Server) {
-	f := &fakeWarden{current: first, seen: map[string]bool{}, ttl: time.Hour, now: time.Now}
+	f := &fakeWarden{current: first, rotations: map[string]*rotation{}, issuedBy: map[string]string{}, superseded: map[string]bool{},
+		window: 259200, ttl: time.Hour, now: time.Now}
 	f.mode.Store("")
 	srv := httptest.NewServer(http.HandlerFunc(f.serve))
 	t.Cleanup(srv.Close)
 	return f, srv
 }
 
+func oauthErr(w http.ResponseWriter, status int, code string) {
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(status)
+	_, _ = fmt.Fprintf(w, `{"error":%q}`, code)
+}
+
 func (f *fakeWarden) serve(w http.ResponseWriter, r *http.Request) {
+	f.busy.Add(1)
+	defer f.busy.Done()
+	if r.URL.Path == "/.well-known/oauth-authorization-server" {
+		f.discovery.Add(1)
+		md := map[string]any{"issuer": "warden", "token_endpoint": "/v1/token"}
+		if f.window >= 0 {
+			md["mint_retry_window_seconds"] = f.window
+		}
+		_ = json.NewEncoder(w).Encode(md)
+		return
+	}
 	f.calls.Add(1)
 	r.Body = http.MaxBytesReader(w, r.Body, 1<<16)
 	if r.URL.Path != "/v1/token" || r.ParseForm() != nil || r.Form.Get("grant_type") != "refresh_token" || r.Form.Get("audience") != "llm-gateway" {
-		http.Error(w, `{"code":"bad_request"}`, http.StatusBadRequest)
+		oauthErr(w, http.StatusBadRequest, "invalid_request")
 		return
 	}
+	mintID := r.Form.Get("mint_id")
 	switch f.mode.Load().(string) {
 	case "4xx":
+		oauthErr(w, http.StatusBadRequest, "invalid_scope")
+		return
+	case "proxy4xx":
 		w.WriteHeader(http.StatusTooManyRequests)
-		_, _ = w.Write([]byte(`{"code":"slow_down"}`))
 		return
 	case "hang":
 		time.Sleep(300 * time.Millisecond)
 	}
 	parent := r.Form.Get("refresh_token")
 	f.mu.Lock()
-	if f.seen[parent] {
-		f.revoked = true
+	f.mintIDs = append(f.mintIDs, mintID)
+	rot := f.rotations[parent]
+	switch {
+	case f.revoked:
+	case parent == f.current:
+		delete(f.issuedBy, parent) // presenting a successor uses it: its rotation can no longer be retried
+		rot = &rotation{mintID: mintID, at: f.now()}
+		f.rotations[parent] = rot
+	case rot != nil && mintID != "" && mintID == rot.mintID && f.window > 0 &&
+		f.now().Before(rot.at.Add(time.Duration(f.window)*time.Second)) && rot.successor == f.current && f.issuedBy[f.current] == parent:
+		f.superseded[rot.successor] = true // the lost successor is spent
+		delete(f.issuedBy, rot.successor)
+		f.retries++
+	default:
+		f.revoked = true // reuse, a superseded successor, or a retry that does not qualify
 	}
-	f.seen[parent] = true
-	if f.revoked || parent != f.current {
+	if f.revoked {
 		f.mu.Unlock()
-		w.WriteHeader(http.StatusBadRequest)
-		_, _ = w.Write([]byte(`{"code":"invalid_grant"}`))
+		oauthErr(w, http.StatusBadRequest, "invalid_grant")
 		return
 	}
 	f.n++
 	next := fmt.Sprintf("parent-%d-SECRETPARENT", f.n)
 	tok := fmt.Sprintf("token-%d-SECRETTOKEN", f.n)
+	rot.successor = next
+	f.issuedBy[next] = parent
 	f.current = next
 	f.mu.Unlock()
 	switch f.mode.Load().(string) {
@@ -89,6 +137,17 @@ func (f *fakeWarden) serve(w http.ResponseWriter, r *http.Request) {
 	_ = json.NewEncoder(w).Encode(map[string]any{"access_token": tok, "expires_at": f.now().Add(f.ttl), "refresh_token": next})
 }
 
+// settled waits, after each round trip, until the fake's handlers have returned, so a test
+// reading the fake's state or moving the clock never races a handler that is still finishing
+// (one that cut the connection, or whose answer a proxy dropped).
+type settled struct{ f *fakeWarden }
+
+func (st settled) RoundTrip(r *http.Request) (*http.Response, error) {
+	res, err := http.DefaultTransport.RoundTrip(r)
+	st.f.busy.Wait()
+	return res, err
+}
+
 func setup(t *testing.T) (*fakeWarden, *Source, *bytes.Buffer, *time.Time) {
 	t.Helper()
 	dir := t.TempDir()
@@ -100,16 +159,42 @@ func setup(t *testing.T) (*fakeWarden, *Source, *bytes.Buffer, *time.Time) {
 	now := time.Date(2026, 11, 19, 12, 0, 0, 0, time.UTC)
 	f.now = func() time.Time { return now }
 	var buf bytes.Buffer
-	s := &Source{URL: srv.URL, CredentialFile: file, Audience: "llm-gateway", Log: slog.New(slog.NewTextHandler(&buf, &slog.HandlerOptions{Level: slog.LevelDebug}))}
+	s := &Source{URL: srv.URL, CredentialFile: file, Audience: "llm-gateway", Log: slog.New(slog.NewTextHandler(&buf, &slog.HandlerOptions{Level: slog.LevelDebug})),
+		HTTP: &http.Client{Timeout: 30 * time.Second, Transport: settled{f}}}
 	s.now = func() time.Time { return now }
 	return f, s, &buf, &now
 }
 
-func noSecrets(t *testing.T, buf *bytes.Buffer) {
+// noSecrets fails when a parent, a token or a mint id (the fake's, or the one in the marker)
+// reached the log.
+func noSecrets(t *testing.T, buf *bytes.Buffer, s *Source, ids ...string) {
 	t.Helper()
-	if strings.Contains(buf.String(), "SECRET") {
+	if raw, err := os.ReadFile(s.CredentialFile + ".inflight"); err == nil {
+		var mk marker
+		_ = json.Unmarshal(raw, &mk)
+		ids = append(ids, mk.MintID)
+	}
+	if strings.Contains(buf.String(), "SECRET") || strings.Contains(buf.String(), mintIDPrefix) {
 		t.Fatalf("a secret reached the log:\n%s", buf.String())
 	}
+	for _, id := range ids {
+		if id != "" && strings.Contains(buf.String(), id) {
+			t.Fatalf("a mint id reached the log:\n%s", buf.String())
+		}
+	}
+}
+
+func readMarker(t *testing.T, s *Source) marker {
+	t.Helper()
+	raw, err := os.ReadFile(s.CredentialFile + ".inflight")
+	if err != nil {
+		t.Fatalf("marker: %v", err)
+	}
+	var mk marker
+	if err := json.Unmarshal(raw, &mk); err != nil {
+		t.Fatalf("marker %q: %v", raw, err)
+	}
+	return mk
 }
 
 func TestRotationSavedBeforeUse(t *testing.T) {
@@ -129,7 +214,7 @@ func TestRotationSavedBeforeUse(t *testing.T) {
 	if _, err := os.Stat(s.CredentialFile + ".inflight"); !errors.Is(err, os.ErrNotExist) {
 		t.Fatalf("marker left behind: %v", err)
 	}
-	noSecrets(t, buf)
+	noSecrets(t, buf, s)
 }
 
 func TestRenewsAtTwoThirds(t *testing.T) {
@@ -145,7 +230,7 @@ func TestRenewsAtTwoThirds(t *testing.T) {
 	if tok, _ := s.Token(t.Context()); tok != "token-2-SECRETTOKEN" || f.calls.Load() != 2 {
 		t.Fatalf("not renewed at 2/3: %q after %d calls", tok, f.calls.Load())
 	}
-	noSecrets(t, buf)
+	noSecrets(t, buf, s)
 }
 
 func TestConcurrentCallersShareOneMint(t *testing.T) {
@@ -166,27 +251,37 @@ func TestConcurrentCallersShareOneMint(t *testing.T) {
 	}
 }
 
-func TestUncertainOutcomeNeverReplays(t *testing.T) {
-	for _, mode := range []string{"5xx", "cut"} {
-		t.Run(mode, func(t *testing.T) {
-			f, s, buf, now := setup(t)
-			f.mode.Store(mode)
-			if _, err := s.Token(t.Context()); err == nil {
-				t.Fatal("no error")
-			}
-			if _, err := os.Stat(s.CredentialFile + ".inflight"); err != nil {
-				t.Fatalf("marker missing: %v", err)
-			}
-			f.mode.Store("")
-			*now = now.Add(2 * retryAfter)
-			if _, err := s.Token(t.Context()); !errors.Is(err, ErrUncertain) {
-				t.Fatalf("want ErrUncertain, got %v", err)
-			}
-			if f.calls.Load() != 1 || f.revoked {
-				t.Fatalf("replayed: %d calls, revoked %v", f.calls.Load(), f.revoked)
-			}
-			noSecrets(t, buf)
-		})
+// Against a Warden that does not answer retries (it predates mint ids, or turned them off), a
+// lost answer is never replayed: the retry probes discovery and sends nothing.
+func TestOldWardenNeverReplays(t *testing.T) {
+	for _, window := range []int64{-1, 0} {
+		for _, mode := range []string{"5xx", "cut"} {
+			t.Run(fmt.Sprintf("window=%d/%s", window, mode), func(t *testing.T) {
+				f, s, buf, now := setup(t)
+				f.window = window
+				f.mode.Store(mode)
+				if _, err := s.Token(t.Context()); !errors.Is(err, ErrUncertain) {
+					t.Fatalf("want ErrUncertain, got %v", err)
+				}
+				if _, err := os.Stat(s.CredentialFile + ".inflight"); err != nil {
+					t.Fatalf("marker missing: %v", err)
+				}
+				f.mode.Store("")
+				*now = now.Add(2 * retryAfter)
+				_, err := s.Token(t.Context())
+				var ue *UncertainError
+				if !errors.As(err, &ue) || ue.Retrying {
+					t.Fatalf("want a non-retrying UncertainError, got %v", err)
+				}
+				if f.calls.Load() != 1 || f.revoked || f.discovery.Load() != 1 {
+					t.Fatalf("replayed: %d token calls, %d probes, revoked %v", f.calls.Load(), f.discovery.Load(), f.revoked)
+				}
+				if mk := readMarker(t, s); mk.Attempts != 2 {
+					t.Fatalf("the probe was not counted: %+v", mk)
+				}
+				noSecrets(t, buf, s)
+			})
+		}
 	}
 }
 
@@ -225,7 +320,19 @@ func TestRefusalIsCertainAndCurrentTokenKept(t *testing.T) {
 	if tok, err := s.Token(t.Context()); err != nil || tok != "token-2-SECRETTOKEN" {
 		t.Fatalf("no recovery: %q %v", tok, err)
 	}
-	noSecrets(t, buf)
+	noSecrets(t, buf, s)
+}
+
+// A 4xx without Warden's OAuth error body (a proxy's) proves nothing: the marker stays.
+func TestForeign4xxIsUncertain(t *testing.T) {
+	f, s, _, _ := setup(t)
+	f.mode.Store("proxy4xx")
+	if _, err := s.Token(t.Context()); !errors.Is(err, ErrUncertain) {
+		t.Fatalf("want ErrUncertain, got %v", err)
+	}
+	if mk := readMarker(t, s); mk.MintID == "" {
+		t.Fatalf("marker without a retry key: %+v", mk)
+	}
 }
 
 func TestDialFailureIsCertain(t *testing.T) {

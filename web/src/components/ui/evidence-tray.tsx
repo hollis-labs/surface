@@ -323,6 +323,13 @@ function EvidenceReviewDialog({
   footnote,
   actions,
 }: EvidenceReviewDialogProps) {
+  // A failed submission disables the focused action. Keep keyboard users in the dialog,
+  // at the reason they could not proceed, without moving focus again on unrelated renders.
+  const notice = React.useRef<HTMLParagraphElement>(null)
+  const blocked = open && !!alert
+  React.useEffect(() => {
+    if (blocked) notice.current?.focus()
+  }, [blocked])
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent width="md">
@@ -330,9 +337,9 @@ function EvidenceReviewDialog({
           <DialogTitle>{title}</DialogTitle>
           <DialogDescription>{description}</DialogDescription>
         </DialogHeader>
-        <div className="flex flex-col gap-2.5">
+        <div className="flex min-w-0 flex-col gap-2.5 wrap-anywhere">
           {alert && (
-            <MessageNotice tone="error" role="alert">
+            <MessageNotice ref={notice} tabIndex={-1} tone="error" role="alert">
               {alert}
             </MessageNotice>
           )}

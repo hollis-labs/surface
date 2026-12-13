@@ -177,7 +177,7 @@
     },
     "evidence-tray": {
       "files": {
-        "web/src/components/ui/evidence-tray.tsx": "be14834fd795cc86559fdd6b742312f4596e0e8390682c574ae0ad17d6f4baf9"
+        "web/src/components/ui/evidence-tray.tsx": "5810179132d5d0bb71b79ef594f5a50e49838fdb1c77b3d28955694248b3124b"
       }
     },
     "field": {

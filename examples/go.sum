@@ -101,8 +101,8 @@ github.com/hollis-labs/libs/security/secrets v0.1.0 h1:/wrYAM5viUnYMpDhvbQmPlTMe
 github.com/hollis-labs/libs/security/secrets v0.1.0/go.mod h1:Krd1kgmisOVmeN1G/ltaLMva58tIBki9xShsySqd86Y=
 github.com/hollis-labs/libs/ui/ui-go v0.5.0 h1:A5xGebZ5zlel/Y04gbMO3iYYAgVhuE0Ex+bCJaKV20w=
 github.com/hollis-labs/libs/ui/ui-go v0.5.0/go.mod h1:MBO41Mrbgo6YfRbm8MI50qQXjDfwhkvA/WxRdtOiL38=
-github.com/hollis-labs/manifold-modules v0.3.0 h1:uP/nwzV3pOTFfjPvGiZqU+XMRwsk4h7LobkXDPeCcVk=
-github.com/hollis-labs/manifold-modules v0.3.0/go.mod h1:/Uhbj/p8m20WC8SLSF2W4dz2Hlde9Ml7EZtPR/EOgQA=
+github.com/hollis-labs/manifold-modules v0.3.2 h1:oEYWaKR4L+pMl2ZOVaJz5LEO1zebMg1Kxc2IFHIKjo4=
+github.com/hollis-labs/manifold-modules v0.3.2/go.mod h1:XiXANNPzh/Ivmkz564idLPQY0NFH95cHKVRx+xt8n8I=
 github.com/hollis-labs/nanite v0.21.0 h1:6+iVFquSLkcoSsjQ+L/rmjQaQrbXYFMEAdPjRjMBvBE=
 github.com/hollis-labs/nanite v0.21.0/go.mod h1:058OtBd8C2g39yprCONlI3UO0pCpEhOXbdHW3CO2PwM=
 github.com/hollis-labs/substrate v0.1.1-0.20261212175403-70c58ddc26e8 h1:Orn9Rrlo8krFTH7XDL+8OaVRuwwD9GU9F8e/5uRDh2Q=

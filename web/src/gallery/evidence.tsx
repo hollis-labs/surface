@@ -111,8 +111,8 @@ function LiveEvidence() {
           </Button>
         </div>
         <p className="type-label text-muted-foreground">
-          Simulated data and actions. Revoke access after opening the review, then record the receipt: the source is
-          read again, nothing is recorded, and nothing of the reading is shown.
+          Stage the source, then revoke access before opening the review. Try to record a simulated receipt. The access
+          check hides the reading and blocks the receipt.
         </p>
       </div>
       <div className="w-96 max-w-full border border-border">

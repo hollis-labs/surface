@@ -36,7 +36,9 @@ type fakeWarden struct {
 	mintIDs    []string // mint_id of every token request, in order
 	calls      atomic.Int32
 	discovery  atomic.Int32
-	busy       sync.WaitGroup // handlers running; settle waits for them
+	busyMu     sync.Mutex
+	busyCond   *sync.Cond
+	busyN      int // handlers running; settled waits for them
 	window     int64
 	ttl        time.Duration
 	mode       atomic.Value // "", "5xx", "4xx", "proxy4xx", "cut", "hang"
@@ -51,6 +53,7 @@ type rotation struct {
 func newFake(t *testing.T, first string) (*fakeWarden, *httptest.Server) {
 	f := &fakeWarden{current: first, rotations: map[string]*rotation{}, issuedBy: map[string]string{}, superseded: map[string]bool{},
 		window: 259200, ttl: time.Hour, now: time.Now}
+	f.busyCond = sync.NewCond(&f.busyMu)
 	f.mode.Store("")
 	srv := httptest.NewServer(http.HandlerFunc(f.serve))
 	t.Cleanup(srv.Close)
@@ -64,8 +67,15 @@ func oauthErr(w http.ResponseWriter, status int, code string) {
 }
 
 func (f *fakeWarden) serve(w http.ResponseWriter, r *http.Request) {
-	f.busy.Add(1)
-	defer f.busy.Done()
+	f.busyMu.Lock()
+	f.busyN++
+	f.busyMu.Unlock()
+	defer func() {
+		f.busyMu.Lock()
+		f.busyN--
+		f.busyCond.Broadcast()
+		f.busyMu.Unlock()
+	}()
 	if r.URL.Path == "/.well-known/oauth-authorization-server" {
 		f.discovery.Add(1)
 		md := map[string]any{"issuer": "warden", "token_endpoint": "/v1/token"}
@@ -139,12 +149,18 @@ func (f *fakeWarden) serve(w http.ResponseWriter, r *http.Request) {
 
 // settled waits, after each round trip, until the fake's handlers have returned, so a test
 // reading the fake's state or moving the clock never races a handler that is still finishing
-// (one that cut the connection, or whose answer a proxy dropped).
+// (one that cut the connection, or whose answer a proxy dropped). A mutex, not a WaitGroup: the
+// next request reaches the handler over TCP, which the race detector cannot see, so a reused
+// WaitGroup's Wait and the next Add look concurrent.
 type settled struct{ f *fakeWarden }
 
 func (st settled) RoundTrip(r *http.Request) (*http.Response, error) {
 	res, err := http.DefaultTransport.RoundTrip(r)
-	st.f.busy.Wait()
+	st.f.busyMu.Lock()
+	for st.f.busyN > 0 {
+		st.f.busyCond.Wait()
+	}
+	st.f.busyMu.Unlock()
 	return res, err
 }
 

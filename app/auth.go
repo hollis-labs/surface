@@ -9,6 +9,7 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"time"
 
 	smodule "github.com/hollis-labs/substrate/module"
 	"github.com/hollis-labs/substrate/modules/auth"
@@ -91,6 +92,18 @@ func (g *gate) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		need = g.name + ".read"
 	}
 	if !p.HasScope(need) {
+		// An exact chat grant never acquires general read or use permission.
+		if len(p.Scopes) == 1 && strings.HasPrefix(p.Scopes[0], g.name+".chat.") && strings.HasPrefix(p.ID, "key:") {
+			if r.Method == http.MethodGet && strings.HasSuffix(path, "/events") {
+				ctx, cancel := context.WithCancel(r.Context())
+				defer cancel()
+				r = r.WithContext(ctx)
+				go g.watchChatKey(ctx, cancel, strings.TrimSpace(token), p.ID, p.Scopes[0])
+			}
+			if g.core.ServeScopedChat(w, r, p.Scopes[0]) {
+				return
+			}
+		}
 		authFail(w, http.StatusForbidden, "scope_required", "this needs "+need)
 		return
 	}
@@ -200,4 +213,23 @@ func (k identityKeys) Verify(ctx context.Context, token string) (module.Caller, 
 		kind = "service"
 	}
 	return module.Caller{ID: p.ID, Kind: kind, Name: p.Display, Scopes: p.Scopes, For: p.Parent}, nil
+}
+
+// Normal requests authenticate on each use. Also end a long-lived event
+// stream promptly after expiry or revocation.
+func (g *gate) watchChatKey(ctx context.Context, cancel context.CancelFunc, token, id, scope string) {
+	ticker := time.NewTicker(5 * time.Second)
+	defer ticker.Stop()
+	for {
+		select {
+		case <-ctx.Done():
+			return
+		case <-ticker.C:
+			p, err := auth.Verify(ctx, g.sapp, token)
+			if err != nil || !p.Verified || p.ID != id || len(p.Scopes) != 1 || p.Scopes[0] != scope {
+				cancel()
+				return
+			}
+		}
+	}
 }

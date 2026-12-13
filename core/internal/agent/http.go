@@ -31,6 +31,7 @@ import (
 //
 // The app is loopback-only and single-user: every request is the owner's.
 func (s *Service) Mount(mux *http.ServeMux) {
+	mux.HandleFunc("GET "+Prefix+"/chat-access", s.chatOptions)
 	if s.cfg.Tether.URL != "" && s.cfgErr == nil {
 		s.mountTether(mux)
 	}
@@ -62,7 +63,7 @@ func (s *Service) Mount(mux *http.ServeMux) {
 				model = s.cfg.Model
 			}
 			reply(w, 200, map[string]any{"ready": true, "model": model, "runner": s.wire.runner, "config_path": ConfigPath(s.k.AppName()),
-				"wire": "conversation", "stop_all": true, "agent": s.wire.agent, "auto_approve": s.wire.nanite != nil && s.cfg.AutoApprove, "context_limit_bytes": s.contextLimit()})
+				"wire": "conversation", "quick_model": s.wire.quickModel, "stop_all": true, "agent": s.wire.agent, "auto_approve": s.wire.nanite != nil && s.cfg.AutoApprove, "context_limit_bytes": s.contextLimit()})
 			return
 		}
 		reason := s.SetupProblem()

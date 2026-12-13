@@ -20,6 +20,7 @@ import (
 	"github.com/hollis-labs/libs/agent/chat"
 	libreflex "github.com/hollis-labs/libs/agent/core/reflexes"
 	"github.com/hollis-labs/libs/agent/steer"
+	"github.com/hollis-labs/libs/llm/core/llmcontracts"
 	nanite "github.com/hollis-labs/nanite/agent"
 	"github.com/hollis-labs/nanite/chatrunner"
 )
@@ -216,11 +217,19 @@ func (s *Service) openNanite(ctx context.Context, w *wire) (*chatrunner.Runner, 
 	if err != nil {
 		return nil, err
 	}
+	var normal llmcontracts.Provider
+	if fast, problem := configuredQuickChat(providersRaw); problem != nil {
+		s.log.Warn("quick chat disabled: check local provider settings")
+	} else if fast != nil && c.FrontDesk == nil && c.GatewayURL == "" {
+		normal = fast
+		w.quickModel = fast.model
+	}
 	db := s.k.DB()
 	r, err := chatrunner.Open(ctx, chatrunner.Options{
 		Mailbox: mailbox,
 		Agent: nanite.Options{
-			Dir: open,
+			Provider: normal,
+			Dir:      open,
 			// Keep runtime state and tool approvals outside the authored/staged directory.
 			DataDir:         filepath.Join(s.k.DataDir(), "agents", w.agent),
 			GlobalSkillsDir: "-",

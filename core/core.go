@@ -98,3 +98,16 @@ func (a *App) Stop(ctx context.Context) error {
 	}
 	return a.k.Stop(ctx)
 }
+
+// ServeScopedChat routes a verified, single-agent grant directly to the native
+// agent service. A false result requires denial at the identity gate.
+func (a *App) ServeScopedChat(w http.ResponseWriter, r *http.Request, scope string) bool {
+	for _, s := range a.services {
+		if handler, ok := s.(interface {
+			ServeScopedChat(http.ResponseWriter, *http.Request, string) bool
+		}); ok {
+			return handler.ServeScopedChat(w, r, scope)
+		}
+	}
+	return false
+}

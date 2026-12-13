@@ -57,6 +57,9 @@ export function accessPresets(app: string): { id: string; label: string; scopes:
 
 /** What a key's scopes amount to, in words. */
 export function accessLabel(app: string, scopes: string[]): string {
+  if (scopes.length === 1 && scopes[0] === `${app}.chat.assistant`) return "Chat with app assistant"
+  const prefix = `${app}.chat.agent.`
+  if (scopes.length === 1 && scopes[0].startsWith(prefix)) return `Chat with ${scopes[0].slice(prefix.length)}`
   if (scopes.includes("*")) return "everything"
   if (scopes.includes(`${app}.admin`)) return "admin"
   if (scopes.includes(`${app}.use`)) return "use"

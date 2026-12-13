@@ -40,6 +40,9 @@ func (s *Service) turnTools(enforced func() bool) func(context.Context, chat.Tur
 	return func(ctx context.Context, turn chat.Turn) (*nanite.ToolPolicy, error) {
 		conversation := originalChatID(turn.ConversationID)
 		pin, policy, err := s.toolPolicy(ctx, conversation)
+		if err == nil && quickTurn(turn.Meta) {
+			policy = nanite.ToolPolicy{ID: quickPolicy, Restricted: true}
+		}
 		if err == nil && policy.Restricted && !enforced() {
 			err = errNotEnforced
 		}

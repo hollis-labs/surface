@@ -40,12 +40,13 @@ const RunnerScripted = "scripted"
 
 // wire is the conversation wire, when it is on.
 type wire struct {
-	control  *controlledRunner
-	svc      *chat.Service
-	store    *sqlitestore.Store
-	handler  http.Handler
-	scripted *chattest.Scripted
-	nanite   *chatrunner.Runner
+	quickModel string
+	control    *controlledRunner
+	svc        *chat.Service
+	store      *sqlitestore.Store
+	handler    http.Handler
+	scripted   *chattest.Scripted
+	nanite     *chatrunner.Runner
 	// asks is the tool a routing rule marked ask-first, for the turn in progress.
 	asks asks
 	// agent is the embedded agent's name on the wire (the app's name).
@@ -251,6 +252,13 @@ func (s *Service) intercept(ctx context.Context, turn *chat.Turn) chat.Outcome {
 		Auto any `json:"auto"`
 	}
 	_ = json.Unmarshal(turn.Meta, &meta)
+	quick := quickTurn(turn.Meta)
+	if quick && len(turn.Text) > quickLimit {
+		return chat.Reject("quick_too_long", "Choose Full tools for messages larger than 8,000 bytes.")
+	}
+	if quick && (s.wire == nil || s.wire.quickModel == "" || s.wire.agentOf(ctx, turn.ConversationID) != s.wire.agent || meta.Auto != nil || errandOf(turn.Meta) != "") {
+		return chat.Reject("quick_unavailable", "Quick chat is unavailable here. Choose Full tools or retry after reconnecting.")
+	}
 	auto := meta.Auto != nil && meta.Auto != false && meta.Auto != ""
 
 	if s.wire != nil && s.wire.scripted != nil {
@@ -270,7 +278,7 @@ func (s *Service) intercept(ctx context.Context, turn *chat.Turn) chat.Outcome {
 	extra := s.extra(ctx, sit)
 	var routed *router.Route
 	askFirst := ""
-	if !auto {
+	if !auto && !quick {
 		f := router.Fields{Text: text, Mode: sit.Mode, Layout: sit.Layout, Slot: sel.Primary().Name}
 		if sit.Focused != nil {
 			f.View, f.Module = sit.Focused.View, sit.Focused.Module
@@ -371,6 +379,9 @@ func (s *Service) intercept(ctx context.Context, turn *chat.Turn) chat.Outcome {
 	// putSystemText) when the runner is Nanite, and the scripted runner takes none. The panel reads the assembly from the app's
 	// own events, not from the turn.
 	block := asm.Block
+	if quick {
+		block = ""
+	}
 	if seatTurn {
 		if st := s.wire.seats[s.wire.agentOf(ctx, turn.ConversationID)]; st != nil && st.displayName() != "" {
 			block = "In this app the owner calls you " + st.displayName() + ".\n\n" + block

@@ -22,6 +22,8 @@ import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group"
 import { ViewHeader } from "@/components/ui/view-header"
 import { ActivityTimelineWindow } from "../agent/ActivityTimeline"
 import { AgentBindings } from "../agent/AgentBindings"
+import { useAccount } from "../auth/gate"
+import { KeysDialog } from "../auth/KeysDialog"
 import { CardsWindow } from "../cards/views"
 import { CiteRecordView } from "../cite/record.tsx"
 import { openCiteDrawer } from "../cite/store.ts"
@@ -91,7 +93,7 @@ const SETTINGS_SECTIONS: { id: SettingsSectionId; label: string; icon: string; s
     id: "connections",
     label: "Integrations",
     icon: "cable",
-    subtitle: "Shared Tether MCP transport, hub endpoints, and workspace integrations.",
+    subtitle: "Personal API keys, service connections and workspace integrations.",
   },
   {
     id: "modules",
@@ -655,7 +657,10 @@ function Settings({ win, desk }: ViewProps) {
     [entries],
   )
 
+  const { account, app: accountApp } = useAccount()
+  const [keysOpen, setKeysOpen] = useState(false)
   const q = search.trim().toLowerCase()
+  const keyMatch = !!account && !!q && "api keys personal access tokens integrations".includes(q)
   const filteredEntries = useMemo(() => {
     if (!q) return []
     return visibleEntries.filter(
@@ -886,6 +891,23 @@ function Settings({ win, desk }: ViewProps) {
                   </div>
                 )}
 
+                {integrationsOnly && account && (
+                  <Card size="sm">
+                    <CardContent className="flex flex-wrap items-center justify-between gap-3">
+                      <div className="min-w-0 flex-1">
+                        <CardTitle>API keys</CardTitle>
+                        <CardDescription>
+                          Give an integration access through your account. Choose what each key can do and when it
+                          expires.
+                        </CardDescription>
+                      </div>
+                      <Button size="sm" variant="outline" onClick={() => setKeysOpen(true)}>
+                        <Icon name="key-square" size={14} /> Manage API keys
+                      </Button>
+                    </CardContent>
+                  </Card>
+                )}
+                {account && <KeysDialog me={account} app={accountApp} open={keysOpen} onOpenChange={setKeysOpen} />}
                 {integrationsOnly && <ServiceConnections />}
                 {directory && (
                   <div className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,15rem),1fr))] gap-3">
@@ -992,7 +1014,7 @@ function Settings({ win, desk }: ViewProps) {
               >
                 <div className="flex shrink-0 items-center justify-between gap-2 px-4 pt-3 pb-2">
                   <span className="type-label text-muted-foreground tabular-nums">
-                    <span className="type-eyebrow">Matches</span> · {filteredEntries.length}
+                    <span className="type-eyebrow">Matches</span> · {filteredEntries.length + Number(keyMatch)}
                   </span>
                   <Button variant="ghost" size="xs" onClick={() => setSearch("")}>
                     Clear
@@ -1002,7 +1024,20 @@ function Settings({ win, desk }: ViewProps) {
                   <p className="pb-2 type-label text-muted-foreground">
                     Every category, by name, key and description. Change a value here; it applies at once.
                   </p>
-                  {filteredEntries.length === 0 ? (
+                  {keyMatch && (
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={() => {
+                        setSection("connections")
+                        setSearch("")
+                        setKeysOpen(true)
+                      }}
+                    >
+                      <Icon name="key-square" size={14} /> API keys · Integrations
+                    </Button>
+                  )}
+                  {!keyMatch && filteredEntries.length === 0 ? (
                     <p className="py-6 type-label text-muted-foreground">No matching settings.</p>
                   ) : (
                     <div className="flex flex-col">

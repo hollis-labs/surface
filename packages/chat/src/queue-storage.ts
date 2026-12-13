@@ -11,6 +11,7 @@
 
 /** A queued message. The id lasts across tabs and reloads. */
 export interface QueuedMessage {
+  quick?: boolean
   id: string
   text: string
 }

@@ -79,12 +79,26 @@ export function KeysDialog({
   onOpenChange: (o: boolean) => void
 }) {
   const admin = isAdmin(me)
-  const presets = accessPresets(app)
+  const [agents, setAgents] = useState<ReturnType<typeof accessPresets>>([])
+  const presets = [...agents, ...accessPresets(app)]
   const [mine, setMine] = useState<ApiKey[]>([])
   const [others, setOthers] = useState<ApiKey[]>([])
   const [names, setNames] = useState<Record<string, string>>({})
   const [name, setName] = useState("")
-  const [preset, setPreset] = useState(presets[0].id)
+  const [preset, setPreset] = useState("use")
+  useEffect(() => {
+    if (!open || me.role !== "owner") return
+    const controller = new AbortController()
+    setAgents([])
+    setPreset("use")
+    void fetch("/api/agent/chat-access", { signal: controller.signal })
+      .then(async (response) => (response.ok ? (await response.json()).agents : []))
+      .then((rows) => {
+        if (!controller.signal.aborted && Array.isArray(rows)) setAgents(rows)
+      })
+      .catch(() => {})
+    return () => controller.abort()
+  }, [open, me.role])
   const [expiry, setExpiry] = useState(EXPIRY[1].id)
   const [secret, setSecret] = useState("")
   const [copied, setCopied] = useState(false)
@@ -126,7 +140,11 @@ export function KeysDialog({
   }
   const create = () =>
     run(async () => {
-      const scopes = presets.find((p) => p.id === preset)?.scopes ?? presets[0].scopes
+      const scopes = presets.find((p) => p.id === preset)?.scopes
+      if (!scopes) {
+        setError("Choose the access for this key again.")
+        return
+      }
       const hours = EXPIRY.find((e) => e.id === expiry)?.hours ?? 720
       const made = await createMyKey(name.trim(), scopes, hours)
       setSecret(made.key)
@@ -154,7 +172,7 @@ export function KeysDialog({
                 onChange={(e) => setName(e.target.value)}
               />
               <Select value={preset} onValueChange={(v) => v && setPreset(String(v))}>
-                <SelectTrigger size="sm" className="w-40">
+                <SelectTrigger size="sm" aria-label="Key access" className="w-64 max-w-full">
                   <SelectValue>{presets.find((p) => p.id === preset)?.label}</SelectValue>
                 </SelectTrigger>
                 <SelectContent>
@@ -181,6 +199,13 @@ export function KeysDialog({
                 <Icon name="plus" /> Create
               </Button>
             </div>
+            {agents.some((a) => a.id === preset) && (
+              <p className="type-chrome text-muted-foreground">
+                {presets.find((p) => p.id === preset)?.label}. This key can read its history and send chat turns. The
+                agent keeps its own tools and permissions. Approval decisions, other agents and app settings are
+                excluded.
+              </p>
+            )}
             {secret && (
               <div className="flex flex-col gap-1 rounded-md bg-muted p-2">
                 <span className="text-muted-foreground text-xs">

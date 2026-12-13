@@ -753,6 +753,12 @@ chat ID and transcript. The first model turn says earlier messages remain in tha
 to the slot notes and standing instructions. The saved runner reference preserves the new history across
 restarts. No old model history, `agenthost_*` tables, or `chat.db` transcript records are deleted.
 
+### Optional local Quick chat
+
+An operator can set `SURFACE_AGENT_QUICK_PROVIDERS_FILE` to a second providers file for the local embedded Assistant. The default stays off. Both provider files must specify one chat use, one model and one unauthenticated `openai-chat` endpoint on a loopback IP with an explicit port and `/v1` path. Load the pair at startup. Gateway and front desk configurations do not opt in. Missing or incompatible settings leave the standard provider in place.
+
+The conversation setup response includes `quick_model` when configured. The chat client requests a text turn with `meta.surface_quick`. Each queued draft keeps its own choice. Quick chat skips tool routes, applies a restricted empty tool policy and uses the second provider for that turn only. It keeps standing instructions and up to twelve recent text messages within 8,000 bytes and caps output at 768 tokens. Prior user text may include context attached to earlier turns. Tool calls, tool results and separate thinking blocks are omitted. The ordinary conversation, tool approvals, full provider and history are shared across modes. No automatic escalation occurs on a model error. Remove the setting and restart to disable this option.
+
 ### Optional front desk
 
 The agent config can opt into Nanite's intake planner and paced background deliveries:

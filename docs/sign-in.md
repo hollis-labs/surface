@@ -42,6 +42,14 @@ does the same with no browser.
   operator key it makes on first use and keeps (0600) in the data directory as `operator.key`; whoever can run
   the binary against the data controls the app anyway.
 
+## Keys for one agent
+
+On an identity-enabled app hosting native agents, an owner can use **Settings → Integrations → Manage API keys → Key access** to choose **Chat with** a specific agent or the app assistant. Give the key an expiry and use a separate key for each agent. Existing keys retain their scopes.
+
+The app accepts a verified API key carrying exactly one grant, `<app>.chat.assistant` or `<app>.chat.agent.<id>`, at a dedicated native chat handler. The handler filters discovery to that target and checks conversation ownership before serving history, search, events, attachments, input leases, turns and cancellation. Anyone holding this key can read that agent's conversation and ask it to use the tools it already has. Treat keys for privileged agents accordingly.
+
+The grant excludes other agents, app data, settings, MCP, approval decisions, forced takeover and reset. A proxied assistant needs its own service credentials. Revocation or expiry blocks the next request. Open event streams recheck the key every five seconds.
+
 ## In a module
 
 `module.UserOf(ctx)` is the signed-in caller (`ID`, `Kind` user or service, `Username`, `DisplayName`, `Role`,

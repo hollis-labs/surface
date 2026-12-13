@@ -377,7 +377,7 @@ export function createConversationStore(opts: ConversationStoreOptions) {
    */
   async function trySend(
     text: string,
-    how: { auto?: string; queued?: boolean; now?: boolean } = {},
+    how: { auto?: string; queued?: boolean; now?: boolean; quick?: boolean } = {},
   ): Promise<SendOutcome> {
     if (!text.trim()) return { ok: false, reason: "empty", message: "" }
     if (sending || (state.run && !how.now)) return { ok: false, reason: "running", message: "" }
@@ -409,7 +409,7 @@ export function createConversationStore(opts: ConversationStoreOptions) {
         attachment,
         text,
         request_id: request,
-        ...(how.auto ? { meta: { auto: how.auto } } : {}),
+        ...(how.auto ? { meta: { auto: how.auto } } : how.quick ? { meta: { surface_quick: true } } : {}),
         ...(how.now ? { delivery: "now" as const } : {}),
       })
     try {

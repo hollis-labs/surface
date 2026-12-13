@@ -1,0 +1,22 @@
+name: harness-basalisk-build
+# Builds the Surface design-line Basalisk (examples/basalisk, page embedded) on the build runner and
+# publishes the workflow artifact fleet-install deploys (deploy.yaml rides in the tarball).
+# Manual runs only: this repository is public, and pull requests must never run on the build runner.
+# examples/basalisk/check-pin.sh refuses a tree whose SDK sources are not the pinned Surface release.
+on:
+  workflow_dispatch:
+permissions: { contents: read }
+jobs:
+  build:
+    uses: hollis-labs/substrate/.github/workflows/go-app-build.yml@926e845e3229b38497d782a5cbc50d12bee9cf69
+    with:
+      app: basalisk
+      working_directory: examples
+      main_pkg: ./basalisk
+      binary: basalisk
+      node_version: "22"
+      ui_cmd: "bash basalisk/check-pin.sh && (cd .. && npm ci) && GOWORK=off go mod download github.com/hollis-labs/manifold-modules && GOWORK=off SURFACE_APP=basalisk SURFACE_OUT=$PWD/basalisk/webui/dist npx vite build --config web/vite.config.ts"
+      test_cmd: "bash basalisk/check-pin.sh && GOWORK=off go vet ./basalisk/..."
+      targets: '["linux/amd64"]'
+      extra_files: basalisk/deploy.yaml
+      ldflags_var: ""

@@ -2,9 +2,12 @@
 
 package wardentoken
 
-import "errors"
+import (
+	"context"
+	"errors"
+)
 
 // lockFile is unix-only: without a cross-process lock two processes could replay a parent.
-func lockFile(string) (func(), error) {
+func lockFile(context.Context, string) (func(), error) {
 	return nil, errors.New("wardentoken: parent credential locking needs a unix system")
 }

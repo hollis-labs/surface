@@ -53,6 +53,31 @@ test("stopAndRemove stops a detached process's whole group, so nothing writes in
   assert.equal(existsSync(dir), false, "the directory is gone and nothing wrote it back")
 })
 
+test("stopAndRemove also kills a process that left the group but names the check's directory", { skip: process.platform !== "linux" }, async () => {
+  const { mkdtempSync, existsSync } = await import("node:fs")
+  const { spawn } = await import("node:child_process")
+  const { tmpdir } = await import("node:os")
+  const { join } = await import("node:path")
+  const { stopAndRemove, sleep } = await import("./rendered-browser.mjs")
+  const dir = mkdtempSync(join(tmpdir(), "surface-escape-"))
+  // Like a Chrome process that moved to its own session: the group kill cannot reach it. Not
+  // started detached, so setsid execs in place (a group leader would fork) and c.pid is it.
+  const main = `const {spawn}=require("child_process");const c=spawn("setsid",[process.execPath,"-e","setInterval(()=>{},1000)",${JSON.stringify(join(dir, "profile"))}],{stdio:"ignore"});c.unref();console.log(c.pid);setInterval(()=>{},1000)`
+  const browser = spawn(process.execPath, ["-e", main], { stdio: ["ignore", "pipe", "ignore"], detached: true })
+  const escaped = Number(String(await new Promise((r) => browser.stdout.once("data", r))).trim())
+  await sleep(200)
+  await stopAndRemove([browser], dir)
+  await sleep(200)
+  let alive = true
+  try {
+    process.kill(escaped, 0)
+  } catch {
+    alive = false
+  }
+  assert.equal(alive, false, "the process that left the group is gone")
+  assert.equal(existsSync(dir), false, "the directory is gone")
+})
+
 test("navigate waits for the page to load, and returns at once for a fragment change", async (t) => {
   const { existsSync, mkdtempSync } = await import("node:fs")
   const { spawn } = await import("node:child_process")

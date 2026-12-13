@@ -18,6 +18,7 @@ jobs:
     env:
       STYLE_BASE_REF: ${{ github.event.pull_request.base.sha || github.event.before }}
     runs-on: [self-hosted, build]
+    timeout-minutes: 30   # a hung step (e.g. a cache save) must not hold a runner for hours
     steps:
       - uses: actions/checkout@v5
         with:
@@ -61,6 +62,7 @@ jobs:
 
   integration:
     runs-on: [self-hosted, build]
+    timeout-minutes: 45   # a hung step (e.g. a cache save) must not hold a runner for hours
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-go@v6
@@ -159,6 +161,7 @@ jobs:
 
   rendered-audit:
     runs-on: [self-hosted, build]
+    timeout-minutes: 30   # a hung step (e.g. a cache save) must not hold a runner for hours
     env:
       STYLE_BASE_REF: ${{ github.event.pull_request.base.sha || github.event.before }}
       CHROME_NO_SANDBOX: '1' # disposable fixture browser on the isolated hosted runner

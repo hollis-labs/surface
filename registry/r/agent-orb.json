@@ -1,0 +1,22 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+  "name": "agent-orb",
+  "title": "Agent Orb",
+  "description": "An agent's identity: a small orb of woven rings in the agent's colour (the theme's --sd-agent-1 and --sd-agent-2). Decorative unless it is given a label; always draw the agent's name beside it.",
+  "dependencies": [
+    "cn@0.5.2"
+  ],
+  "files": [
+    {
+      "path": "registry/ui/agent-orb.tsx",
+      "content": "import * as React from \"react\"\nimport { cn } from \"cn\"\nimport \"./agent-orb.css\"\n\n/**\n * An agent's identity: a small orb of woven rings in the agent's colour. `agent` picks the identity colour\n * (1 or 2: --sd-agent-1, --sd-agent-2), so two agents in one view are told apart by colour and never by\n * colour alone; always draw the agent's name beside it. Decorative: hidden from assistive technology\n * unless `label` gives it a name.\n */\nfunction AgentOrb({\n  agent = 1,\n  size = 56,\n  glow = false,\n  label,\n  className,\n  ...props\n}: Omit<React.ComponentProps<\"svg\">, \"children\"> & {\n  agent?: 1 | 2\n  /** Width and height in pixels. */\n  size?: number\n  /** A halo in the agent's colour around the orb, for a hero use. */\n  glow?: boolean\n  label?: string\n}) {\n  const slot = agent === 1 ? 0 : 1\n  return (\n    <svg\n      data-slot=\"agent-orb\"\n      data-agent={agent}\n      data-glow={glow ? \"true\" : undefined}\n      role={label ? \"img\" : undefined}\n      aria-label={label}\n      aria-hidden={label ? undefined : true}\n      width={size}\n      height={size}\n      viewBox=\"-18 -18 36 36\"\n      className={cn(\"shrink-0 rounded-full bg-desk\", className)}\n      {...props}\n    >\n      <circle className=\"orb-halo\" r=\"16\" />\n      <circle className=\"orb-body\" r=\"13.6\" />\n      {[0, 1, 2, 3, 4, 5, 6, 7].map((j) => (\n        <ellipse\n          key={j}\n          className=\"orb-ring\"\n          data-bright={j % 3 === 0 ? \"true\" : undefined}\n          rx=\"13.4\"\n          ry={4 + 2 * Math.sin(j + 2 * slot)}\n          transform={`rotate(${j * 22.5 + slot * 17})`}\n        />\n      ))}\n      <circle className=\"orb-spark\" cx=\"-5\" cy=\"-5\" r=\"2\" opacity=\".75\" />\n    </svg>\n  )\n}\n\nexport { AgentOrb }\n",
+      "type": "registry:ui"
+    },
+    {
+      "path": "registry/ui/agent-orb.css",
+      "content": "/* An agent's identity orb. The colour is the theme's --sd-agent-1 / --sd-agent-2, which follow the palette\n   accent when a palette states none. The halo is opt-in (data-glow). */\n[data-slot=\"agent-orb\"][data-agent=\"1\"] {\n  --orb: var(--sd-agent-1);\n}\n[data-slot=\"agent-orb\"][data-agent=\"2\"] {\n  --orb: var(--sd-agent-2);\n}\n[data-slot=\"agent-orb\"][data-glow] {\n  box-shadow: 0 0 1.5rem color-mix(in srgb, var(--orb) 33%, transparent);\n}\n[data-slot=\"agent-orb\"] .orb-halo {\n  fill: var(--orb);\n  fill-opacity: 0.13;\n}\n[data-slot=\"agent-orb\"] .orb-body {\n  fill: var(--orb);\n  fill-opacity: 0.22;\n  stroke: var(--orb);\n  stroke-width: 0.9;\n}\n[data-slot=\"agent-orb\"] .orb-ring {\n  fill: none;\n  stroke: var(--orb);\n  stroke-opacity: 0.72;\n  stroke-width: 0.85;\n}\n[data-slot=\"agent-orb\"] .orb-ring[data-bright] {\n  stroke: var(--foreground);\n  stroke-opacity: 0.85;\n}\n[data-slot=\"agent-orb\"] .orb-spark {\n  fill: var(--sd-spark);\n}\n",
+      "type": "registry:ui"
+    }
+  ],
+  "type": "registry:ui"
+}

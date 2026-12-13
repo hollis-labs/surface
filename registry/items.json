@@ -63,11 +63,27 @@
   },
   "cite-chip": {
     "title": "Cite Chip",
-    "description": "A reference inline in text (a task id, a path, a link): an icon and a short label, drawn in the state it is given (loading, found, not found, error)."
+    "description": "A reference (a task id, a path, a link): an icon and a short label, drawn in the state it is given (loading, found, not found, error). Set inline in text by default, or at the label type role (size=label) when it stands alone in a row of references."
   },
   "cite-card": {
     "title": "Cite Card",
     "description": "What a reference stands for: its kind, title, status, a short preview, a few fields and actions. One card for every kind of reference (the hover card of a cite chip), and the head of a record read whole (CiteRecordHeader)."
+  },
+  "agent-orb": {
+    "title": "Agent Orb",
+    "description": "An agent's identity: a small orb of woven rings in the agent's colour (the theme's --sd-agent-1 and --sd-agent-2). Decorative unless it is given a label; always draw the agent's name beside it."
+  },
+  "handoff-card": {
+    "title": "Handoff Card",
+    "description": "One agent passing a task to another: a compact header with the task id, the two agents' orbs joined by a wave of strands over a dotted two-colour surface, a title and description, linked references, a primary action, a quiet one, an overflow menu and an optional denser detail. Built from its parts; the visual scales with the card and respects reduced motion."
+  },
+  "permission-card": {
+    "title": "Permission Card",
+    "description": "A compact request for permission drawn in place, with no overlay: the sender (orb, name, what it asks), project, task and machine, a scope strip with an expiry, an optional message for either decision, clear Decline and Allow, and an explicit outcome that says it happened in this preview only. A presentation that grants nothing; the caller records the outcome."
+  },
+  "grouped-request": {
+    "title": "Grouped Request",
+    "description": "One request from one agent that asks three or four related questions together, drawn in place with no overlay: each question is a radio group of two or three choices with a recommended default (its mark stays when another is chosen) and a short reason that opens beside it, a source and scope strip, a progress line, one optional message and one send. Reviewing, sending and the receipt reuse the permission card's footer and outcome. A single simple question is not a card; it stays a plain message. A presentation that sends nothing; the caller holds the draft and records the send."
   },
   "diff-view": {
     "title": "Diff View",

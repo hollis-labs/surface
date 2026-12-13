@@ -89,6 +89,77 @@ export const SPECIMENS: readonly SpecimenEntry[] = [
   entry("view-kit/window-scope-siblings", "Two independent window owners", { item: "window-scope" }),
 
   // Cards
+  entry("cards/handoff-card", "Handoff card: two agents, a wave between them, references and actions", {
+    item: "handoff-card",
+  }),
+  entry("cards/handoff-card-checklist", "Handoff card with the checklist shown", {
+    item: "handoff-card",
+    state: "detail",
+  }),
+  entry("cards/handoff-card-review", "Handoff card with the review open and a draft message", {
+    item: "handoff-card",
+    state: "review",
+  }),
+  entry("cards/handoff-card-notes", "Handoff card with the note picker open", {
+    item: "handoff-card",
+    state: "picker",
+  }),
+  entry("cards/handoff-card-narrow", "Handoff card in a phone-width column", {
+    item: "handoff-card",
+    variant: "narrow",
+  }),
+  entry("cards/handoff-card-animated", "Handoff card with the animated halo", {
+    item: "handoff-card",
+    variant: "animated",
+  }),
+  entry("cards/permission-card", "Permission card: sender, scope, expiry, message and decision", {
+    item: "permission-card",
+  }),
+  entry("cards/permission-card-expired", "Permission card, expired", { item: "permission-card", state: "expired" }),
+  entry("cards/permission-card-allowed", "Permission card, allowed once with a message", {
+    item: "permission-card",
+    state: "allowed",
+  }),
+  entry("cards/permission-card-declined", "Permission card, declined with a message", {
+    item: "permission-card",
+    state: "declined",
+  }),
+  entry("cards/permission-card-narrow", "Permission card in a phone-width column", {
+    item: "permission-card",
+    variant: "narrow",
+  }),
+  entry("cards/grouped-request", "Grouped request: three questions with recommended answers, one message, one send", {
+    item: "grouped-request",
+  }),
+  entry("cards/grouped-request-four", "Grouped request: four questions, one changed, with a message", {
+    item: "grouped-request",
+    variant: "four",
+  }),
+  entry("cards/grouped-request-review", "Grouped request: reviewing what will be sent", {
+    item: "grouped-request",
+    state: "review",
+  }),
+  entry("cards/grouped-request-sent", "Grouped request: sent, the receipt", { item: "grouped-request", state: "sent" }),
+  entry("cards/grouped-request-folded", "Grouped request: folded, the draft kept", {
+    item: "grouped-request",
+    state: "folded",
+  }),
+  entry("cards/grouped-request-stale", "Grouped request: the source changed, Send waits, the draft kept", {
+    item: "grouped-request",
+    state: "stale",
+  }),
+  entry("cards/grouped-request-narrow", "Grouped request in a phone-width column", {
+    item: "grouped-request",
+    variant: "narrow",
+  }),
+  entry("cards/grouped-request-plain", "One simple question stays a plain message", {
+    item: "grouped-request",
+    variant: "plain",
+  }),
+  entry("cards/opt-in-cards-zoomed", "The three opt-in cards at 200% zoom with long words", {
+    item: "permission-card",
+    variant: "zoomed",
+  }),
   entry("cards/entity-workstream", "Entity card: an Ops workstream", { item: "card-frame", variant: "ops.workstream" }),
   entry("cards/entity-agent", "Entity card: an agent session", { item: "card-frame", variant: "ops.agent" }),
   entry("cards/entity-host", "Entity card: a fleet host", { item: "card-frame", variant: "ops.host" }),
@@ -160,6 +231,18 @@ export const SPECIMENS: readonly SpecimenEntry[] = [
   entry("theme/contrast", "How the palette reads (WCAG contrast)", { item: "theme" }),
   entry("theme/sample", "A piece of interface in the palette", { item: "theme" }),
   ...PALETTE_IDS.map((id) => entry(`theme/palette-${id}`, `The ${id} palette`, { item: "theme", variant: id })),
+  entry("theme/foundation-notes-handoff", "Foundation preview (draft): Notes passage and handoff card", {
+    item: "theme",
+    variant: "foundation",
+  }),
+  entry("theme/foundation-matrix", "Foundation variants beside graphite (draft)", {
+    item: "theme",
+    variant: "foundation-matrix",
+  }),
+  entry("theme/foundation-nested", "Foundation nested previews: graphite and a second look inside Mint (draft)", {
+    item: "theme",
+    variant: "foundation-nested",
+  }),
   entry("theme/type-mixed", "Type: mono chrome, sans body", { item: "theme", variant: "mixed" }),
   entry("theme/type-mono", "Type: mono everywhere", { item: "theme", variant: "mono" }),
   entry("theme/import-file", "Reading a theme file: the file", { item: "theme" }),
@@ -255,6 +338,7 @@ export const SPECIMENS: readonly SpecimenEntry[] = [
 
   // Cite
   entry("cite/chip-states", "Cite chip in every state", { item: "cite-chip" }),
+  entry("cite/chip-label", "Cite chip at the label size, standing alone", { item: "cite-chip", variant: "label" }),
   entry("cite/card-ready", "Cite card, ready", { item: "cite-card", state: "ready" }),
   entry("cite/card-states", "Cite card: loading, not found, error", { item: "cite-card" }),
   entry("cite/record-header", "Cite record header", { item: "cite-card", variant: "record-header" }),

@@ -3,12 +3,15 @@ import { cva, type VariantProps } from "class-variance-authority"
 import { cn } from "cn"
 
 /**
- * A reference inline in text: an icon and a short label, set like a word in the sentence.
+ * A reference: an icon and a short label. By default it is set inline in text like a word in the
+ * sentence (`size="inline"`, 0.86 of the surrounding text). Standing alone in a row of references,
+ * `size="label"` sets it at the label type role instead, so it follows the theme's type scale.
+ * `appearance="reference"` is the linked source in a row of references (a card's attachments).
  * What it says and what happens on hover or click are the caller's (Surface's page core,
  * web/src/cite); the chip only draws the state it is given. Pass it as a hover card's trigger.
  */
 const citeChipVariants = cva(
-  "mx-px inline-flex w-fit max-w-full translate-y-[-0.5px] cursor-pointer items-center gap-1 rounded-sm border border-border bg-accent px-1 py-0 align-baseline font-mono text-[0.86em] leading-snug font-normal whitespace-nowrap text-foreground transition-colors outline-none hover:border-primary focus-visible:border-primary [&>svg]:size-3 [&>svg]:shrink-0 [&>svg]:text-primary data-[kind=path]:bg-transparent data-[kind=path]:text-foreground/85 data-[kind=url]:border-transparent data-[kind=url]:bg-transparent data-[kind=url]:p-0 data-[kind=url]:font-sans data-[kind=url]:whitespace-normal data-[kind=url]:break-all data-[kind=url]:text-primary data-[kind=url]:hover:underline data-[kind=url]:[&>svg]:hidden",
+  "mx-px inline-flex w-fit max-w-full translate-y-[-0.5px] cursor-pointer items-center gap-1 rounded-sm border border-border bg-accent px-1 py-0 align-baseline font-mono font-normal whitespace-nowrap text-foreground transition-colors outline-none hover:border-primary focus-visible:border-primary [&>svg]:size-3 [&>svg]:shrink-0 [&>svg]:text-primary data-[kind=path]:bg-transparent data-[kind=path]:text-foreground/85 data-[kind=url]:border-transparent data-[kind=url]:bg-transparent data-[kind=url]:p-0 data-[kind=url]:font-sans data-[kind=url]:whitespace-normal data-[kind=url]:break-all data-[kind=url]:text-primary data-[kind=url]:hover:underline data-[kind=url]:[&>svg]:hidden",
   {
     variants: {
       state: {
@@ -20,11 +23,29 @@ const citeChipVariants = cva(
         unsupported: "border-border bg-transparent text-foreground/85 hover:border-primary",
       },
       mono: {
-        true: "font-mono text-[0.86em]",
-        false: "font-mono text-[0.86em]",
+        true: "font-mono",
+        false: "font-mono",
+      },
+      size: {
+        inline: "text-[0.86em]",
+        label: "text-(length:--type-label-size) leading-(--type-label-leading)",
+      },
+      /** `reference`: a linked source in a row of references (a card's attachments): the interface face at the
+       * chrome role in the link colour, with the source's icon at full size. `chip` is the mono chip. */
+      appearance: {
+        chip: "",
+        reference:
+          "mx-0 min-h-7 translate-y-0 gap-1.5 rounded-md px-2 py-1 font-sans whitespace-normal wrap-anywhere [&>span]:overflow-visible [&>span]:text-clip [&>span]:whitespace-normal text-(length:--type-chrome-size) leading-(--type-chrome-leading) font-medium [&>svg]:size-4",
       },
     },
-    defaultVariants: { state: "idle", mono: true },
+    compoundVariants: [
+      {
+        appearance: "reference",
+        state: ["idle", "found"],
+        className: "border-link/20 bg-link/10 text-link hover:border-link/45 [&>svg]:text-current",
+      },
+    ],
+    defaultVariants: { state: "idle", mono: true, size: "inline", appearance: "chip" },
   }
 )
 
@@ -34,6 +55,8 @@ function CiteChip({
   className,
   state = "idle",
   mono = false,
+  size = "inline",
+  appearance = "chip",
   icon,
   label,
   ...props
@@ -48,7 +71,9 @@ function CiteChip({
       type="button"
       data-slot="cite-chip"
       data-state={state}
-      className={cn(citeChipVariants({ state, mono }), className)}
+      data-size={size}
+      data-appearance={appearance === "chip" ? undefined : appearance}
+      className={cn(citeChipVariants({ state, mono, size, appearance }), className)}
       {...props}
     >
       {icon}

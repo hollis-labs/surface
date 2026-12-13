@@ -177,6 +177,35 @@ export function measure(rootSelector) {
     faces = new Set(),
     issues = []
   let texts = 0
+  // The opt-in Foundation preview (data-foundation, set beside data-palette on its boundary) draws its own
+  // type scale. Text is judged by the NEAREST effective palette boundary: under a Foundation boundary its
+  // sizes are checked against that boundary's own role tokens, resolved here so text scaling and the root
+  // size are honoured; under any other palette boundary, including a shipped palette nested inside a
+  // Foundation preview, they go to `sizes` and meet the shipped contract exactly as before.
+  const ROLES = ["meta", "label", "chrome", "body", "title", "heading", "reading"]
+  const foundationSizes = new Set(),
+    unexpectedFoundation = new Set()
+  let foundationTexts = 0
+  const roleCache = new Map()
+  const rolePx = (boundary) => {
+    if (!roleCache.has(boundary)) {
+      const px = new Set()
+      for (const role of ROLES) {
+        const probe = document.createElement("span")
+        probe.style.cssText = `position:absolute;visibility:hidden;font-size:var(--type-${role}-size)`
+        boundary.appendChild(probe)
+        px.add(getComputedStyle(probe).fontSize)
+        probe.remove()
+      }
+      roleCache.set(boundary, px)
+    }
+    return roleCache.get(boundary)
+  }
+  const foundationBoundary = (el) => {
+    const boundary = el.closest("[data-palette]")
+    return boundary?.hasAttribute("data-foundation") ? boundary : null
+  }
+  const foundationSizeOk = (boundary, size) => rolePx(boundary).has(size)
   const visible = (el) => {
     const s = getComputedStyle(el),
       r = el.getBoundingClientRect()
@@ -205,7 +234,12 @@ export function measure(rootSelector) {
     const directText = [...el.childNodes].filter((n) => n.nodeType === Node.TEXT_NODE && n.textContent.trim())
     if (directText.length) {
       texts++
-      sizes.add(css.fontSize)
+      const foundation = foundationBoundary(el)
+      if (foundation) {
+        foundationTexts++
+        foundationSizes.add(css.fontSize)
+        if (!foundationSizeOk(foundation, css.fontSize)) unexpectedFoundation.add(css.fontSize)
+      } else sizes.add(css.fontSize)
       faces.add(css.fontFamily)
       const intended = css.textOverflow === "ellipsis" || (css.webkitLineClamp && css.webkitLineClamp !== "none")
       if (!intended)
@@ -266,6 +300,7 @@ export function measure(rootSelector) {
     texts,
     sizes: [...sizes].sort(),
     faces: [...faces].sort(),
+    foundation: { texts: foundationTexts, sizes: [...foundationSizes].sort(), unexpected: [...unexpectedFoundation].sort() },
     issues: issues.reduce((out, x) => ((out[x] = (out[x] || 0) + 1), out), {}),
     box: { width: rootBox.width, height: rootBox.height },
   }

@@ -3,9 +3,9 @@ module github.com/hollis-labs/surface/integration-harness
 go 1.26.12
 
 require (
-	github.com/hollis-labs/manifold-modules v0.3.0
+	github.com/hollis-labs/manifold-modules v0.1.0
 	github.com/hollis-labs/substrate v0.1.1-0.20261212175403-70c58ddc26e8
-	github.com/hollis-labs/surface v0.33.1
+	github.com/hollis-labs/surface v0.29.0
 )
 
 require (

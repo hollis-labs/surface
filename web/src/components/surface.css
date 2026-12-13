@@ -286,8 +286,8 @@
  * preview with its own palette are untouched (a nested data-palette without data-foundation derives
  * as before). Remove this block and the --radius-md fallback above to revert.
  *
- * Roles stated here: the quiet text colour the palette supplies (--p-muted), the focus line and
- * ring in the primary hue, the label on a solid primary, the raised edge, the softer body ink, the
+ * Roles stated here: the quiet text colour the palette supplies (--p-muted), the accent focus
+ * border for controls, the label on a solid primary, the raised edge, the softer body ink, the
  * semantic type scale (rem, so text scaling still applies) and density. Names beginning --sd- are
  * proposed additions that no registry component reads yet (docs/gui.md, Changing the theme).
  */
@@ -334,16 +334,31 @@
     --type-heading-tracking: -0.035em;
     --type-reading-tracking: -0.013em;
 }
+/* Study 37. Keep control edges distinct from structural dividers. */
 [data-foundation][data-palette].dark {
+    --input: color-mix(in srgb, var(--foreground) 40%, var(--card));
+    --control: var(--well);
     --border-raised: color-mix(in srgb, var(--p-fg) 8%, var(--border));
     --sd-body-ink: color-mix(in srgb, var(--p-fg) 88%, var(--p-bg));
     --shadow-surface-popover: 0 8px 28px #0005;
 }
 [data-foundation][data-palette].light {
+    --input: color-mix(in srgb, var(--foreground) 52%, var(--card));
+    --control: var(--background);
     --border-raised: color-mix(in srgb, var(--p-fg) 9%, var(--border));
     --sd-body-ink: color-mix(in srgb, var(--p-fg) 90%, var(--p-bg));
     --shadow-surface-popover: 0 8px 28px #1c294620;
 }
+/* Replace utility rings only on controls with their own focus edge.
+   Leave borderless targets and nested shipped palettes alone. */
+[data-foundation][data-palette] :is(
+    [data-slot="button"], [data-slot="select-trigger"], [data-slot="checkbox"],
+    [data-slot="switch"], [data-slot="toggle"][data-variant="outline"]
+):focus-visible:not([data-foundation] [data-palette]:not([data-foundation]) *) {
+    border-color: var(--focus-line);
+    box-shadow: none;
+}
+
 /* A shipped palette nested inside a Foundation preview returns to the shipped scale, radius and corners
    (inherited custom properties would otherwise carry the draft ones into it). Restates the values in
    :root above, and applies only inside a data-foundation subtree. */

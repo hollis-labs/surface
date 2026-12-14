@@ -6,10 +6,308 @@
     390
   ],
   "palettes": [
+    "surface-dark",
+    "surface-light",
     "blade-runner",
     "matte-black"
   ],
   "runs": {
+    "1280/surface-dark/view-kit": {
+      "sizes": [
+        "12px",
+        "13px",
+        "14px",
+        "16px",
+        "17px",
+        "24px"
+      ],
+      "faces": [
+        "\"CaskaydiaMono Nerd Font\", \"JetBrainsMono Nerd Font\", \"JetBrains Mono\", \"Cascadia Code\", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace",
+        "\"Inter Variable\", Inter, ui-sans-serif, system-ui, -apple-system, \"Segoe UI\", sans-serif"
+      ],
+      "issues": {}
+    },
+    "1280/surface-dark/cards": {
+      "sizes": [
+        "12px",
+        "13px",
+        "14px",
+        "17px"
+      ],
+      "faces": [
+        "\"CaskaydiaMono Nerd Font\", \"JetBrainsMono Nerd Font\", \"JetBrains Mono\", \"Cascadia Code\", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace",
+        "\"Inter Variable\", Inter, ui-sans-serif, system-ui, -apple-system, \"Segoe UI\", sans-serif"
+      ],
+      "issues": {}
+    },
+    "1280/surface-dark/theme": {
+      "sizes": [
+        "12px",
+        "13px",
+        "14px",
+        "16px",
+        "17px",
+        "24px"
+      ],
+      "faces": [
+        "\"CaskaydiaMono Nerd Font\", \"JetBrainsMono Nerd Font\", \"JetBrains Mono\", \"Cascadia Code\", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace",
+        "\"Inter Variable\", Inter, ui-sans-serif, system-ui, -apple-system, \"Segoe UI\", sans-serif"
+      ],
+      "issues": {}
+    },
+    "1280/surface-dark/controls": {
+      "sizes": [
+        "12px",
+        "13px",
+        "14px",
+        "17px"
+      ],
+      "faces": [
+        "\"Inter Variable\", Inter, ui-sans-serif, system-ui, -apple-system, \"Segoe UI\", sans-serif"
+      ],
+      "issues": {}
+    },
+    "1280/surface-dark/display": {
+      "sizes": [
+        "12px",
+        "13px",
+        "14px",
+        "17px",
+        "24px"
+      ],
+      "faces": [
+        "\"CaskaydiaMono Nerd Font\", \"JetBrainsMono Nerd Font\", \"JetBrains Mono\", \"Cascadia Code\", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace",
+        "\"Inter Variable\", Inter, ui-sans-serif, system-ui, -apple-system, \"Segoe UI\", sans-serif"
+      ],
+      "issues": {}
+    },
+    "1280/surface-dark/overlays": {
+      "sizes": [
+        "12px",
+        "13px",
+        "14px",
+        "17px"
+      ],
+      "faces": [
+        "\"CaskaydiaMono Nerd Font\", \"JetBrainsMono Nerd Font\", \"JetBrains Mono\", \"Cascadia Code\", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace",
+        "\"Inter Variable\", Inter, ui-sans-serif, system-ui, -apple-system, \"Segoe UI\", sans-serif"
+      ],
+      "issues": {}
+    },
+    "1280/surface-dark/chat": {
+      "sizes": [
+        "12px",
+        "13px",
+        "14px",
+        "16px",
+        "17px",
+        "24px"
+      ],
+      "faces": [
+        "\"CaskaydiaMono Nerd Font\", \"JetBrainsMono Nerd Font\", \"JetBrains Mono\", \"Cascadia Code\", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace",
+        "\"Inter Variable\", Inter, ui-sans-serif, system-ui, -apple-system, \"Segoe UI\", sans-serif"
+      ],
+      "issues": {}
+    },
+    "1280/surface-dark/cite": {
+      "sizes": [
+        "12px",
+        "13px",
+        "14px",
+        "17px"
+      ],
+      "faces": [
+        "\"CaskaydiaMono Nerd Font\", \"JetBrainsMono Nerd Font\", \"JetBrains Mono\", \"Cascadia Code\", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace",
+        "\"Inter Variable\", Inter, ui-sans-serif, system-ui, -apple-system, \"Segoe UI\", sans-serif"
+      ],
+      "issues": {}
+    },
+    "1280/surface-dark/genui": {
+      "sizes": [
+        "12px",
+        "13px",
+        "14px",
+        "17px"
+      ],
+      "faces": [
+        "\"CaskaydiaMono Nerd Font\", \"JetBrainsMono Nerd Font\", \"JetBrains Mono\", \"Cascadia Code\", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace",
+        "\"Inter Variable\", Inter, ui-sans-serif, system-ui, -apple-system, \"Segoe UI\", sans-serif"
+      ],
+      "issues": {}
+    },
+    "1280/surface-dark/ade": {
+      "sizes": [
+        "12px",
+        "13px",
+        "14px",
+        "17px"
+      ],
+      "faces": [
+        "\"Inter Variable\", Inter, ui-sans-serif, system-ui, -apple-system, \"Segoe UI\", sans-serif"
+      ],
+      "issues": {}
+    },
+    "1280/surface-dark/windows": {
+      "sizes": [
+        "12px",
+        "13px",
+        "14px",
+        "16px",
+        "17px"
+      ],
+      "faces": [
+        "\"Inter Variable\", Inter, ui-sans-serif, system-ui, -apple-system, \"Segoe UI\", sans-serif"
+      ],
+      "issues": {}
+    },
+    "1280/surface-light/view-kit": {
+      "sizes": [
+        "12px",
+        "13px",
+        "14px",
+        "16px",
+        "17px",
+        "24px"
+      ],
+      "faces": [
+        "\"CaskaydiaMono Nerd Font\", \"JetBrainsMono Nerd Font\", \"JetBrains Mono\", \"Cascadia Code\", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace",
+        "\"Inter Variable\", Inter, ui-sans-serif, system-ui, -apple-system, \"Segoe UI\", sans-serif"
+      ],
+      "issues": {}
+    },
+    "1280/surface-light/cards": {
+      "sizes": [
+        "12px",
+        "13px",
+        "14px",
+        "17px"
+      ],
+      "faces": [
+        "\"CaskaydiaMono Nerd Font\", \"JetBrainsMono Nerd Font\", \"JetBrains Mono\", \"Cascadia Code\", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace",
+        "\"Inter Variable\", Inter, ui-sans-serif, system-ui, -apple-system, \"Segoe UI\", sans-serif"
+      ],
+      "issues": {}
+    },
+    "1280/surface-light/theme": {
+      "sizes": [
+        "12px",
+        "13px",
+        "14px",
+        "16px",
+        "17px",
+        "24px"
+      ],
+      "faces": [
+        "\"CaskaydiaMono Nerd Font\", \"JetBrainsMono Nerd Font\", \"JetBrains Mono\", \"Cascadia Code\", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace",
+        "\"Inter Variable\", Inter, ui-sans-serif, system-ui, -apple-system, \"Segoe UI\", sans-serif"
+      ],
+      "issues": {}
+    },
+    "1280/surface-light/controls": {
+      "sizes": [
+        "12px",
+        "13px",
+        "14px",
+        "17px"
+      ],
+      "faces": [
+        "\"Inter Variable\", Inter, ui-sans-serif, system-ui, -apple-system, \"Segoe UI\", sans-serif"
+      ],
+      "issues": {}
+    },
+    "1280/surface-light/display": {
+      "sizes": [
+        "12px",
+        "13px",
+        "14px",
+        "17px",
+        "24px"
+      ],
+      "faces": [
+        "\"CaskaydiaMono Nerd Font\", \"JetBrainsMono Nerd Font\", \"JetBrains Mono\", \"Cascadia Code\", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace",
+        "\"Inter Variable\", Inter, ui-sans-serif, system-ui, -apple-system, \"Segoe UI\", sans-serif"
+      ],
+      "issues": {}
+    },
+    "1280/surface-light/overlays": {
+      "sizes": [
+        "12px",
+        "13px",
+        "14px",
+        "17px"
+      ],
+      "faces": [
+        "\"CaskaydiaMono Nerd Font\", \"JetBrainsMono Nerd Font\", \"JetBrains Mono\", \"Cascadia Code\", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace",
+        "\"Inter Variable\", Inter, ui-sans-serif, system-ui, -apple-system, \"Segoe UI\", sans-serif"
+      ],
+      "issues": {}
+    },
+    "1280/surface-light/chat": {
+      "sizes": [
+        "12px",
+        "13px",
+        "14px",
+        "16px",
+        "17px",
+        "24px"
+      ],
+      "faces": [
+        "\"CaskaydiaMono Nerd Font\", \"JetBrainsMono Nerd Font\", \"JetBrains Mono\", \"Cascadia Code\", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace",
+        "\"Inter Variable\", Inter, ui-sans-serif, system-ui, -apple-system, \"Segoe UI\", sans-serif"
+      ],
+      "issues": {}
+    },
+    "1280/surface-light/cite": {
+      "sizes": [
+        "12px",
+        "13px",
+        "14px",
+        "17px"
+      ],
+      "faces": [
+        "\"CaskaydiaMono Nerd Font\", \"JetBrainsMono Nerd Font\", \"JetBrains Mono\", \"Cascadia Code\", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace",
+        "\"Inter Variable\", Inter, ui-sans-serif, system-ui, -apple-system, \"Segoe UI\", sans-serif"
+      ],
+      "issues": {}
+    },
+    "1280/surface-light/genui": {
+      "sizes": [
+        "12px",
+        "13px",
+        "14px",
+        "17px"
+      ],
+      "faces": [
+        "\"CaskaydiaMono Nerd Font\", \"JetBrainsMono Nerd Font\", \"JetBrains Mono\", \"Cascadia Code\", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace",
+        "\"Inter Variable\", Inter, ui-sans-serif, system-ui, -apple-system, \"Segoe UI\", sans-serif"
+      ],
+      "issues": {}
+    },
+    "1280/surface-light/ade": {
+      "sizes": [
+        "12px",
+        "13px",
+        "14px",
+        "17px"
+      ],
+      "faces": [
+        "\"Inter Variable\", Inter, ui-sans-serif, system-ui, -apple-system, \"Segoe UI\", sans-serif"
+      ],
+      "issues": {}
+    },
+    "1280/surface-light/windows": {
+      "sizes": [
+        "12px",
+        "13px",
+        "14px",
+        "16px",
+        "17px"
+      ],
+      "faces": [
+        "\"Inter Variable\", Inter, ui-sans-serif, system-ui, -apple-system, \"Segoe UI\", sans-serif"
+      ],
+      "issues": {}
+    },
     "1280/blade-runner/view-kit": {
       "sizes": [
         "12px",
@@ -36,13 +334,10 @@
         "\"CaskaydiaMono Nerd Font\", \"JetBrainsMono Nerd Font\", \"JetBrains Mono\", \"Cascadia Code\", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace",
         "\"Inter Variable\", Inter, ui-sans-serif, system-ui, -apple-system, \"Segoe UI\", sans-serif"
       ],
-      "issues": {
-        "clipped-text:span": 2
-      }
+      "issues": {}
     },
     "1280/blade-runner/theme": {
       "sizes": [
-        "10px",
         "12px",
         "13px",
         "14px",
@@ -80,9 +375,7 @@
         "\"CaskaydiaMono Nerd Font\", \"JetBrainsMono Nerd Font\", \"JetBrains Mono\", \"Cascadia Code\", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace",
         "\"Inter Variable\", Inter, ui-sans-serif, system-ui, -apple-system, \"Segoe UI\", sans-serif"
       ],
-      "issues": {
-        "third-party-scrollbar:div[data-slot=scroll-area-scrollbar]": 1
-      }
+      "issues": {}
     },
     "1280/blade-runner/overlays": {
       "sizes": [
@@ -99,7 +392,6 @@
     },
     "1280/blade-runner/chat": {
       "sizes": [
-        "10.5px",
         "12px",
         "13px",
         "14px",
@@ -115,7 +407,6 @@
     },
     "1280/blade-runner/cite": {
       "sizes": [
-        "12.04px",
         "12px",
         "13px",
         "14px",
@@ -161,8 +452,7 @@
         "17px"
       ],
       "faces": [
-        "\"Inter Variable\", Inter, ui-sans-serif, system-ui, -apple-system, \"Segoe UI\", sans-serif",
-        "ui-sans-serif, system-ui, -apple-system, Arial, sans-serif"
+        "\"Inter Variable\", Inter, ui-sans-serif, system-ui, -apple-system, \"Segoe UI\", sans-serif"
       ],
       "issues": {}
     },
@@ -192,13 +482,10 @@
         "\"CaskaydiaMono Nerd Font\", \"JetBrainsMono Nerd Font\", \"JetBrains Mono\", \"Cascadia Code\", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace",
         "\"Inter Variable\", Inter, ui-sans-serif, system-ui, -apple-system, \"Segoe UI\", sans-serif"
       ],
-      "issues": {
-        "clipped-text:span": 2
-      }
+      "issues": {}
     },
     "1280/matte-black/theme": {
       "sizes": [
-        "10px",
         "12px",
         "13px",
         "14px",
@@ -236,9 +523,7 @@
         "\"CaskaydiaMono Nerd Font\", \"JetBrainsMono Nerd Font\", \"JetBrains Mono\", \"Cascadia Code\", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace",
         "\"Inter Variable\", Inter, ui-sans-serif, system-ui, -apple-system, \"Segoe UI\", sans-serif"
       ],
-      "issues": {
-        "third-party-scrollbar:div[data-slot=scroll-area-scrollbar]": 1
-      }
+      "issues": {}
     },
     "1280/matte-black/overlays": {
       "sizes": [
@@ -255,7 +540,6 @@
     },
     "1280/matte-black/chat": {
       "sizes": [
-        "10.5px",
         "12px",
         "13px",
         "14px",
@@ -271,7 +555,6 @@
     },
     "1280/matte-black/cite": {
       "sizes": [
-        "12.04px",
         "12px",
         "13px",
         "14px",
@@ -317,8 +600,303 @@
         "17px"
       ],
       "faces": [
-        "\"Inter Variable\", Inter, ui-sans-serif, system-ui, -apple-system, \"Segoe UI\", sans-serif",
-        "ui-sans-serif, system-ui, -apple-system, Arial, sans-serif"
+        "\"Inter Variable\", Inter, ui-sans-serif, system-ui, -apple-system, \"Segoe UI\", sans-serif"
+      ],
+      "issues": {}
+    },
+    "390/surface-dark/view-kit": {
+      "sizes": [
+        "12px",
+        "13px",
+        "14px",
+        "16px",
+        "17px",
+        "24px"
+      ],
+      "faces": [
+        "\"CaskaydiaMono Nerd Font\", \"JetBrainsMono Nerd Font\", \"JetBrains Mono\", \"Cascadia Code\", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace",
+        "\"Inter Variable\", Inter, ui-sans-serif, system-ui, -apple-system, \"Segoe UI\", sans-serif"
+      ],
+      "issues": {}
+    },
+    "390/surface-dark/cards": {
+      "sizes": [
+        "12px",
+        "13px",
+        "14px",
+        "17px"
+      ],
+      "faces": [
+        "\"CaskaydiaMono Nerd Font\", \"JetBrainsMono Nerd Font\", \"JetBrains Mono\", \"Cascadia Code\", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace",
+        "\"Inter Variable\", Inter, ui-sans-serif, system-ui, -apple-system, \"Segoe UI\", sans-serif"
+      ],
+      "issues": {}
+    },
+    "390/surface-dark/theme": {
+      "sizes": [
+        "12px",
+        "13px",
+        "14px",
+        "16px",
+        "17px",
+        "24px"
+      ],
+      "faces": [
+        "\"CaskaydiaMono Nerd Font\", \"JetBrainsMono Nerd Font\", \"JetBrains Mono\", \"Cascadia Code\", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace",
+        "\"Inter Variable\", Inter, ui-sans-serif, system-ui, -apple-system, \"Segoe UI\", sans-serif"
+      ],
+      "issues": {}
+    },
+    "390/surface-dark/controls": {
+      "sizes": [
+        "12px",
+        "13px",
+        "14px",
+        "17px"
+      ],
+      "faces": [
+        "\"Inter Variable\", Inter, ui-sans-serif, system-ui, -apple-system, \"Segoe UI\", sans-serif"
+      ],
+      "issues": {}
+    },
+    "390/surface-dark/display": {
+      "sizes": [
+        "12px",
+        "13px",
+        "14px",
+        "17px",
+        "24px"
+      ],
+      "faces": [
+        "\"CaskaydiaMono Nerd Font\", \"JetBrainsMono Nerd Font\", \"JetBrains Mono\", \"Cascadia Code\", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace",
+        "\"Inter Variable\", Inter, ui-sans-serif, system-ui, -apple-system, \"Segoe UI\", sans-serif"
+      ],
+      "issues": {}
+    },
+    "390/surface-dark/overlays": {
+      "sizes": [
+        "12px",
+        "13px",
+        "14px",
+        "17px"
+      ],
+      "faces": [
+        "\"CaskaydiaMono Nerd Font\", \"JetBrainsMono Nerd Font\", \"JetBrains Mono\", \"Cascadia Code\", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace",
+        "\"Inter Variable\", Inter, ui-sans-serif, system-ui, -apple-system, \"Segoe UI\", sans-serif"
+      ],
+      "issues": {}
+    },
+    "390/surface-dark/chat": {
+      "sizes": [
+        "12px",
+        "13px",
+        "14px",
+        "16px",
+        "17px",
+        "24px"
+      ],
+      "faces": [
+        "\"CaskaydiaMono Nerd Font\", \"JetBrainsMono Nerd Font\", \"JetBrains Mono\", \"Cascadia Code\", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace",
+        "\"Inter Variable\", Inter, ui-sans-serif, system-ui, -apple-system, \"Segoe UI\", sans-serif"
+      ],
+      "issues": {}
+    },
+    "390/surface-dark/cite": {
+      "sizes": [
+        "12px",
+        "13px",
+        "14px",
+        "17px"
+      ],
+      "faces": [
+        "\"CaskaydiaMono Nerd Font\", \"JetBrainsMono Nerd Font\", \"JetBrains Mono\", \"Cascadia Code\", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace",
+        "\"Inter Variable\", Inter, ui-sans-serif, system-ui, -apple-system, \"Segoe UI\", sans-serif"
+      ],
+      "issues": {}
+    },
+    "390/surface-dark/genui": {
+      "sizes": [
+        "12px",
+        "13px",
+        "14px",
+        "17px"
+      ],
+      "faces": [
+        "\"CaskaydiaMono Nerd Font\", \"JetBrainsMono Nerd Font\", \"JetBrains Mono\", \"Cascadia Code\", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace",
+        "\"Inter Variable\", Inter, ui-sans-serif, system-ui, -apple-system, \"Segoe UI\", sans-serif"
+      ],
+      "issues": {}
+    },
+    "390/surface-dark/ade": {
+      "sizes": [
+        "12px",
+        "13px",
+        "14px",
+        "17px"
+      ],
+      "faces": [
+        "\"Inter Variable\", Inter, ui-sans-serif, system-ui, -apple-system, \"Segoe UI\", sans-serif"
+      ],
+      "issues": {}
+    },
+    "390/surface-dark/windows": {
+      "sizes": [
+        "12px",
+        "13px",
+        "14px",
+        "16px",
+        "17px"
+      ],
+      "faces": [
+        "\"Inter Variable\", Inter, ui-sans-serif, system-ui, -apple-system, \"Segoe UI\", sans-serif"
+      ],
+      "issues": {}
+    },
+    "390/surface-light/view-kit": {
+      "sizes": [
+        "12px",
+        "13px",
+        "14px",
+        "16px",
+        "17px",
+        "24px"
+      ],
+      "faces": [
+        "\"CaskaydiaMono Nerd Font\", \"JetBrainsMono Nerd Font\", \"JetBrains Mono\", \"Cascadia Code\", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace",
+        "\"Inter Variable\", Inter, ui-sans-serif, system-ui, -apple-system, \"Segoe UI\", sans-serif"
+      ],
+      "issues": {}
+    },
+    "390/surface-light/cards": {
+      "sizes": [
+        "12px",
+        "13px",
+        "14px",
+        "17px"
+      ],
+      "faces": [
+        "\"CaskaydiaMono Nerd Font\", \"JetBrainsMono Nerd Font\", \"JetBrains Mono\", \"Cascadia Code\", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace",
+        "\"Inter Variable\", Inter, ui-sans-serif, system-ui, -apple-system, \"Segoe UI\", sans-serif"
+      ],
+      "issues": {}
+    },
+    "390/surface-light/theme": {
+      "sizes": [
+        "12px",
+        "13px",
+        "14px",
+        "16px",
+        "17px",
+        "24px"
+      ],
+      "faces": [
+        "\"CaskaydiaMono Nerd Font\", \"JetBrainsMono Nerd Font\", \"JetBrains Mono\", \"Cascadia Code\", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace",
+        "\"Inter Variable\", Inter, ui-sans-serif, system-ui, -apple-system, \"Segoe UI\", sans-serif"
+      ],
+      "issues": {}
+    },
+    "390/surface-light/controls": {
+      "sizes": [
+        "12px",
+        "13px",
+        "14px",
+        "17px"
+      ],
+      "faces": [
+        "\"Inter Variable\", Inter, ui-sans-serif, system-ui, -apple-system, \"Segoe UI\", sans-serif"
+      ],
+      "issues": {}
+    },
+    "390/surface-light/display": {
+      "sizes": [
+        "12px",
+        "13px",
+        "14px",
+        "17px",
+        "24px"
+      ],
+      "faces": [
+        "\"CaskaydiaMono Nerd Font\", \"JetBrainsMono Nerd Font\", \"JetBrains Mono\", \"Cascadia Code\", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace",
+        "\"Inter Variable\", Inter, ui-sans-serif, system-ui, -apple-system, \"Segoe UI\", sans-serif"
+      ],
+      "issues": {}
+    },
+    "390/surface-light/overlays": {
+      "sizes": [
+        "12px",
+        "13px",
+        "14px",
+        "17px"
+      ],
+      "faces": [
+        "\"CaskaydiaMono Nerd Font\", \"JetBrainsMono Nerd Font\", \"JetBrains Mono\", \"Cascadia Code\", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace",
+        "\"Inter Variable\", Inter, ui-sans-serif, system-ui, -apple-system, \"Segoe UI\", sans-serif"
+      ],
+      "issues": {}
+    },
+    "390/surface-light/chat": {
+      "sizes": [
+        "12px",
+        "13px",
+        "14px",
+        "16px",
+        "17px",
+        "24px"
+      ],
+      "faces": [
+        "\"CaskaydiaMono Nerd Font\", \"JetBrainsMono Nerd Font\", \"JetBrains Mono\", \"Cascadia Code\", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace",
+        "\"Inter Variable\", Inter, ui-sans-serif, system-ui, -apple-system, \"Segoe UI\", sans-serif"
+      ],
+      "issues": {}
+    },
+    "390/surface-light/cite": {
+      "sizes": [
+        "12px",
+        "13px",
+        "14px",
+        "17px"
+      ],
+      "faces": [
+        "\"CaskaydiaMono Nerd Font\", \"JetBrainsMono Nerd Font\", \"JetBrains Mono\", \"Cascadia Code\", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace",
+        "\"Inter Variable\", Inter, ui-sans-serif, system-ui, -apple-system, \"Segoe UI\", sans-serif"
+      ],
+      "issues": {}
+    },
+    "390/surface-light/genui": {
+      "sizes": [
+        "12px",
+        "13px",
+        "14px",
+        "17px"
+      ],
+      "faces": [
+        "\"CaskaydiaMono Nerd Font\", \"JetBrainsMono Nerd Font\", \"JetBrains Mono\", \"Cascadia Code\", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace",
+        "\"Inter Variable\", Inter, ui-sans-serif, system-ui, -apple-system, \"Segoe UI\", sans-serif"
+      ],
+      "issues": {}
+    },
+    "390/surface-light/ade": {
+      "sizes": [
+        "12px",
+        "13px",
+        "14px",
+        "17px"
+      ],
+      "faces": [
+        "\"Inter Variable\", Inter, ui-sans-serif, system-ui, -apple-system, \"Segoe UI\", sans-serif"
+      ],
+      "issues": {}
+    },
+    "390/surface-light/windows": {
+      "sizes": [
+        "12px",
+        "13px",
+        "14px",
+        "16px",
+        "17px"
+      ],
+      "faces": [
+        "\"Inter Variable\", Inter, ui-sans-serif, system-ui, -apple-system, \"Segoe UI\", sans-serif"
       ],
       "issues": {}
     },
@@ -348,14 +926,10 @@
         "\"CaskaydiaMono Nerd Font\", \"JetBrainsMono Nerd Font\", \"JetBrains Mono\", \"Cascadia Code\", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace",
         "\"Inter Variable\", Inter, ui-sans-serif, system-ui, -apple-system, \"Segoe UI\", sans-serif"
       ],
-      "issues": {
-        "clipped-text:span": 2,
-        "clipped-text:div": 1
-      }
+      "issues": {}
     },
     "390/blade-runner/theme": {
       "sizes": [
-        "10px",
         "12px",
         "13px",
         "14px",
@@ -393,9 +967,7 @@
         "\"CaskaydiaMono Nerd Font\", \"JetBrainsMono Nerd Font\", \"JetBrains Mono\", \"Cascadia Code\", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace",
         "\"Inter Variable\", Inter, ui-sans-serif, system-ui, -apple-system, \"Segoe UI\", sans-serif"
       ],
-      "issues": {
-        "third-party-scrollbar:div[data-slot=scroll-area-scrollbar]": 1
-      }
+      "issues": {}
     },
     "390/blade-runner/overlays": {
       "sizes": [
@@ -412,7 +984,6 @@
     },
     "390/blade-runner/chat": {
       "sizes": [
-        "10.5px",
         "12px",
         "13px",
         "14px",
@@ -428,7 +999,6 @@
     },
     "390/blade-runner/cite": {
       "sizes": [
-        "12.04px",
         "12px",
         "13px",
         "14px",
@@ -474,8 +1044,7 @@
         "17px"
       ],
       "faces": [
-        "\"Inter Variable\", Inter, ui-sans-serif, system-ui, -apple-system, \"Segoe UI\", sans-serif",
-        "ui-sans-serif, system-ui, -apple-system, Arial, sans-serif"
+        "\"Inter Variable\", Inter, ui-sans-serif, system-ui, -apple-system, \"Segoe UI\", sans-serif"
       ],
       "issues": {}
     },
@@ -505,14 +1074,10 @@
         "\"CaskaydiaMono Nerd Font\", \"JetBrainsMono Nerd Font\", \"JetBrains Mono\", \"Cascadia Code\", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace",
         "\"Inter Variable\", Inter, ui-sans-serif, system-ui, -apple-system, \"Segoe UI\", sans-serif"
       ],
-      "issues": {
-        "clipped-text:span": 2,
-        "clipped-text:div": 1
-      }
+      "issues": {}
     },
     "390/matte-black/theme": {
       "sizes": [
-        "10px",
         "12px",
         "13px",
         "14px",
@@ -550,9 +1115,7 @@
         "\"CaskaydiaMono Nerd Font\", \"JetBrainsMono Nerd Font\", \"JetBrains Mono\", \"Cascadia Code\", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace",
         "\"Inter Variable\", Inter, ui-sans-serif, system-ui, -apple-system, \"Segoe UI\", sans-serif"
       ],
-      "issues": {
-        "third-party-scrollbar:div[data-slot=scroll-area-scrollbar]": 1
-      }
+      "issues": {}
     },
     "390/matte-black/overlays": {
       "sizes": [
@@ -569,7 +1132,6 @@
     },
     "390/matte-black/chat": {
       "sizes": [
-        "10.5px",
         "12px",
         "13px",
         "14px",
@@ -585,7 +1147,6 @@
     },
     "390/matte-black/cite": {
       "sizes": [
-        "12.04px",
         "12px",
         "13px",
         "14px",
@@ -631,8 +1192,7 @@
         "17px"
       ],
       "faces": [
-        "\"Inter Variable\", Inter, ui-sans-serif, system-ui, -apple-system, \"Segoe UI\", sans-serif",
-        "ui-sans-serif, system-ui, -apple-system, Arial, sans-serif"
+        "\"Inter Variable\", Inter, ui-sans-serif, system-ui, -apple-system, \"Segoe UI\", sans-serif"
       ],
       "issues": {}
     }

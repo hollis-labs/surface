@@ -1,5 +1,6 @@
 #!/usr/bin/env node
-/** Audit real, populated gallery fixtures in two viewports and two palettes.
+/** Audit real, populated gallery fixtures in two viewports and four palettes: the default look (Surface Dark
+ * and Surface Light) and two earlier palettes.
  * Coverage is gallery specimens only; module states need their own populated fixtures.
  * --record bootstraps a reviewed baseline; --update only shrinks an existing baseline.
  * Every ordinary run fails on new sizes, faces, clipping, names or visible scrollbars.
@@ -28,7 +29,7 @@ const sections = [
   .map((m) => m[1])
   .filter((x) => x !== "draft")
 const widths = [1280, 390],
-  palettes = ["blade-runner", "matte-black"]
+  palettes = ["surface-dark", "surface-light", "blade-runner", "matte-black"]
 const dir = mkdtempSync(join(tmpdir(), "surface-rendered-"))
 const chrome =
   process.env.CHROME || ["/usr/bin/google-chrome", "/usr/bin/chromium", "/usr/bin/chromium-browser"].find(existsSync)

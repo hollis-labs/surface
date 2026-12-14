@@ -6,7 +6,7 @@ Rules for how a view is built (the registry, type roles, tokens, checks) are in 
 
 ## Status
 
-This is the direction set on 30 November 2026. It replaces the earlier "Linux rice / Evolved Blade Runner" guide. The theme foundation (Surface Dark and Surface Light with graphite accent, Dark/Light/Match system picker, sans chrome, 8/6/5 corners, thin focus line on text fields, quiet neutral window frames, and the `--well`, `--placeholder`, and `--border-raised` roles), core registry primitives (`OverlayPanel`, `OverlayRegion`, `Sidebar`, `FootLine`, `ArrivalMarker`, `Widget`, `WindowControls`, `InlineEdit`, `RecordHeader`, `Timeline`, and full-frame single-tiled windows), and the core Start board are landed; the following remain to be built:
+This is the direction set on 30 November 2026. It replaces the earlier "Linux rice / Evolved Blade Runner" guide. The theme foundation (Surface Dark and Surface Light, since December 2026 in the Mint look rather than the original graphite accent, Dark/Light/Match system picker, sans chrome, 8/6/5 corners, thin focus line on text fields, quiet neutral window frames, and the `--well`, `--placeholder`, and `--border-raised` roles), core registry primitives (`OverlayPanel`, `OverlayRegion`, `Sidebar`, `FootLine`, `ArrivalMarker`, `Widget`, `WindowControls`, `InlineEdit`, `RecordHeader`, `Timeline`, and full-frame single-tiled windows), and the core Start board are landed; the following remain to be built:
 
 - section 12, content not forms: the views that manage things were built as forms and have not been redone.
 
@@ -37,7 +37,7 @@ It has to fit every app built on it, not one: a personal desk that mounts every 
 
 ## 3. Theme
 
-- Two themes: **Surface Dark** and **Surface Light**. The picker is Dark, Light or Match system. The older palettes stay in the theme package and are not offered in the picker.
+- Two themes: **Surface Dark** and **Surface Light**, drawn in the Mint look (Signal, purple, is the second look; Graphite is the previous default). The picker is Dark, Light or Match system. The other palettes stay in the theme package by id and are not offered in the picker.
 - Light is designed, not inverted: it has its own surface steps, borders and shadows.
 - Surfaces are neutral greys. Light is a soft grey desk with white raised surfaces. Dark is a neutral near-black with slightly lighter raised surfaces.
 - A palette states its surface steps (desk, window, card, popover, well, hairline) and its mode. Light is stated, never inferred from the absence of dark.

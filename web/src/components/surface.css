@@ -371,6 +371,25 @@
     }
 }
 
+/* In forced colors the track and thumb otherwise share the canvas color.
+   Keep focus visible in both positions, with a gap around the thumb. */
+[data-foundation][data-palette] [data-slot="switch"][data-unchecked]:focus-visible:not(
+    [data-foundation] [data-palette]:not([data-foundation]) *
+) {
+    @media (forced-colors: active) {
+        outline: 1px solid CanvasText;
+        outline-offset: -3px;
+    }
+}
+[data-foundation][data-palette] [data-slot="switch"]:not(
+    [data-foundation] [data-palette]:not([data-foundation]) *
+) > [data-slot="switch-thumb"] {
+    @media (forced-colors: active) {
+        background-color: CanvasText;
+        border: 2px solid Canvas;
+    }
+}
+
 /* A shipped palette nested inside a Foundation preview returns to the shipped scale, radius and corners
    (inherited custom properties would otherwise carry the draft ones into it). Restates the values in
    :root above, and applies only inside a data-foundation subtree. */

@@ -63,7 +63,7 @@ function AppFrame({
             "flex h-desk-bar shrink-0 items-center justify-between gap-2 bg-desk px-2 py-0 type-chrome text-muted-foreground select-none",
             !barFloating && "mb-1",
             barFloating &&
-              "absolute inset-x-0 top-0 z-40 bg-desk shadow-md transition-transform duration-150 ease-out data-[shown=false]:-translate-y-full data-[shown=false]:shadow-none motion-reduce:transition-none",
+              "absolute inset-x-0 top-0 z-40 bg-desk shadow-surface-popover transition-transform duration-150 ease-out data-[shown=false]:-translate-y-full data-[shown=false]:shadow-none motion-reduce:transition-none",
           )}
         >
           {bar}

@@ -10,12 +10,12 @@
     },
     "alert-dialog": {
       "files": {
-        "web/src/components/ui/alert-dialog.tsx": "32fbc0044e3ca93e57a6d61778c54375a23f5fee399894d4733f743c9a004324"
+        "web/src/components/ui/alert-dialog.tsx": "bf3d77c80281d11a5745bf20470fe49639c0f5342bd42dcbfc3f5803f888dca9"
       }
     },
     "app-frame": {
       "files": {
-        "web/src/components/ui/app-frame.tsx": "a7b7b20758a925875bacb5d267d2621334c5a05cdb76206f8acb19c126d2c3a2"
+        "web/src/components/ui/app-frame.tsx": "df21d0c26c21b78eb37dd927800d0c36f9c33148156c7122c462558bb00ad68e"
       }
     },
     "attention-layer": {

@@ -413,7 +413,7 @@
     }
     :is([data-slot="item"], [data-slot="navigation-row"]):is([aria-pressed="true"], [aria-current]:not([aria-current="false"])),
     [data-slot="card"][data-selected="true"],
-    [class~="group/button"][aria-checked="true"] {
+    [class~="group/button"]:is([aria-checked="true"], [aria-pressed="true"]) {
         border: 2px solid Highlight;
     }
     /* Rows, lane tabs, timeline toggles and scrollable panels draw focus as a border colour, a ring or nothing, all

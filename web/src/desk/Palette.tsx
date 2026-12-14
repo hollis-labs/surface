@@ -240,11 +240,6 @@ export function Palette({ open, onOpenChange, commands }: PaletteProps) {
             size="xs"
             tabIndex={-1}
             aria-pressed={mode === "tabs"}
-            className={`   ${
-              mode === "tabs"
-                ? "border-primary/50 bg-accent text-primary"
-                : "border-border bg-card text-muted-foreground hover:text-foreground"
-            }`}
             onClick={() => switchMode("tabs")}
           >
             Tabs
@@ -254,11 +249,6 @@ export function Palette({ open, onOpenChange, commands }: PaletteProps) {
             size="xs"
             tabIndex={-1}
             aria-pressed={mode === "commands"}
-            className={`   ${
-              mode === "commands"
-                ? "border-primary/50 bg-accent text-primary"
-                : "border-border bg-card text-muted-foreground hover:text-foreground"
-            }`}
             onClick={() => switchMode("commands")}
           >
             Commands

@@ -350,6 +350,16 @@
     }
 }
 
+/* A checked choice tile's border is already the accent, the focus colour: set a thin ring off it by a gap. */
+[class~="group/button"][data-variant="choice"][aria-checked="true"]:focus-visible {
+    outline: 1px solid var(--focus-line);
+    outline-offset: 2px;
+
+    @media (forced-colors: active) {
+        outline: 2px solid CanvasText;
+    }
+}
+
 /* In forced colors the track and thumb otherwise share the canvas color.
    Keep focus visible in both positions, with a gap around the thumb. */
 [data-slot="switch"][data-unchecked]:focus-visible {

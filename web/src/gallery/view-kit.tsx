@@ -232,6 +232,14 @@ export function ViewKit() {
                 <Progress className="flex-1" value={60} tone={tone} density="compact" />
               </div>
             ))}
+            <div className="flex items-center gap-2">
+              <Badge size="xs" tone="primary" dot>
+                primary
+              </Badge>
+              <Badge variant="outline" size="xs" tone="primary">
+                proposed
+              </Badge>
+            </div>
           </div>
         </Specimen>
         <Specimen id="view-kit/card-confirm-inline" label="Inline answerable card">

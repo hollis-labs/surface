@@ -115,7 +115,7 @@
     },
     "cite-chip": {
       "files": {
-        "web/src/components/ui/cite-chip.tsx": "e238216411aa3d3c8b36a62ca7d3987166936f1d1317f5f634fc9075946c242d"
+        "web/src/components/ui/cite-chip.tsx": "d487ab6f92f85bc1167d76975e6265b17a0e4f6f7f5ece1b4383cbac47f439ef"
       }
     },
     "code-output": {
@@ -407,7 +407,7 @@
     },
     "theme": {
       "files": {
-        "web/src/components/surface.css": "2bf308952e284c4223c5c9ad206d82e9cbba95c39d277823dced5e848c9fcfe1"
+        "web/src/components/surface.css": "ba056362f0bcad5b9455e912a30097f3034b90cd59d01800a9ea827602185e1d"
       }
     },
     "timeline": {
@@ -458,7 +458,7 @@
     "window-manager": {
       "files": {
         "web/src/components/ui/window-manager.tsx": "c22b3e7d8e9c0c1792b0a3b1a3ad86c66f812b668b722ee1a11a15059f900a54",
-        "web/src/components/ui/window-manager.css": "f89af5517f02c192ad2acc6717bb1293282999e9603f2dfa4a17619b94f4f8f3"
+        "web/src/components/ui/window-manager.css": "600fd8ae257ba65ae2aee328af651bddfa1910591ea63e1c62bb0621df8bd3ce"
       }
     },
     "window-scope": {

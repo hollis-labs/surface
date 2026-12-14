@@ -11,7 +11,7 @@
 .light,
 [data-palette],
 [data-slot="window-manager"] {
-  --flexlayout-font-family: inherit;
+  --flexlayout-font-family: var(--type-ui);
   --flexlayout-font-size: inherit;
   --flexlayout-font-weight: inherit;
   --flexlayout-color-text: var(--foreground);

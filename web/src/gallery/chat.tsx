@@ -159,7 +159,7 @@ export function Chat() {
           <div className="grid w-full grid-cols-1 gap-4 md:grid-cols-2">
             {(["card", "flat"] as const).map((variant) => (
               <div key={variant} className="flex flex-col gap-2 rounded-md border border-border bg-background p-3">
-                <span className="font-mono text-[10.5px] tracking-[0.08em] text-muted-foreground uppercase">
+                <span className="type-meta type-identifier type-eyebrow text-muted-foreground">
                   {variant}
                 </span>
                 <ItemView item={{ kind: "user", id: `${variant}-u`, text: "Where did we leave the header work?" }} />

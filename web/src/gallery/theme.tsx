@@ -84,7 +84,7 @@ function Swatch({ color, label, detail }: { color: string; label: string; detail
       <span className="size-7 shrink-0 rounded-md border" style={{ background: color }} />
       <span className="flex min-w-0 flex-col">
         <span className="truncate text-xs">{label}</span>
-        {detail && <span className="truncate font-mono text-[10px] text-muted-foreground">{detail}</span>}
+        {detail && <span className="truncate type-meta type-identifier text-muted-foreground">{detail}</span>}
       </span>
     </div>
   )

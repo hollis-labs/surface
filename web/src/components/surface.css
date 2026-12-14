@@ -530,6 +530,7 @@
   }
   [data-slot="scroll-area-scrollbar"] {
     display: none;
+    opacity: 0;
   }
   /* The page itself never scrolls or rubber-bands: the app fills the viewport and every scroll
      happens inside a window or a panel. Without this a trackpad gesture over anything that has

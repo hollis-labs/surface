@@ -45,7 +45,7 @@
     },
     "button": {
       "files": {
-        "web/src/components/ui/button.tsx": "4282584eec62d542358462ddc1ace59002098826ab233cee07e2fb127bd65de5"
+        "web/src/components/ui/button.tsx": "2e75274daf1b9319b3c40a1ad814f3dba44053431efec165008e0427f6400186"
       }
     },
     "card": {

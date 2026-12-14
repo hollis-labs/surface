@@ -74,7 +74,6 @@
     },
     "1280/blade-runner/display": {
       "sizes": [
-        "10.5px",
         "12px",
         "13px",
         "14px",
@@ -239,7 +238,6 @@
     },
     "1280/matte-black/display": {
       "sizes": [
-        "10.5px",
         "12px",
         "13px",
         "14px",
@@ -405,7 +403,6 @@
     },
     "390/blade-runner/display": {
       "sizes": [
-        "10.5px",
         "12px",
         "13px",
         "14px",
@@ -571,7 +568,6 @@
     },
     "390/matte-black/display": {
       "sizes": [
-        "10.5px",
         "12px",
         "13px",
         "14px",

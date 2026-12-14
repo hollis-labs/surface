@@ -221,11 +221,6 @@
         "Button:icon": 1
       }
     },
-    "registry/ui/table.tsx": {
-      "arbitrary-type": {
-        "text-[10.5px]": 1
-      }
-    },
     "registry/ui/toggle-group.tsx": {
       "raw-variable": {
         "gap-[--spacing(var(--gap))]": 1

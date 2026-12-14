@@ -141,7 +141,7 @@ function AttentionLayer({
           return (
             <div
               key={`${m.id}:note`}
-              className="pointer-events-auto absolute flex max-w-72 items-start gap-1 rounded-md bg-popover py-2 pr-1 pl-3 text-xs text-popover-foreground shadow-md ring-1 ring-info"
+              className="pointer-events-auto absolute flex max-w-72 items-start gap-1 rounded-md border border-info bg-popover py-2 pr-1 pl-3 type-meta text-popover-foreground shadow-surface-popover"
               style={{
                 left: Math.max(8, Math.min(w - 296, r.x)),
                 top: below ? r.y + r.h + 10 : Math.max(8, r.y - 48),

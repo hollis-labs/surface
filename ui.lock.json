@@ -208,7 +208,7 @@
     "handoff-card": {
       "files": {
         "web/src/components/ui/handoff-card.tsx": "1ae78047058f9b83ce533e7a99932e24dd2d062d6f03c057b621daeb49d08504",
-        "web/src/components/ui/handoff-card.css": "acfe028a412b422713c860d603d3f6377643079b594439affb8b9014a9efc3d5"
+        "web/src/components/ui/handoff-card.css": "6c2e719109b1ad9084df9e32c0da361cf6fa3ce51fda319c831bbc10a991cc26"
       }
     },
     "hover-card": {
@@ -407,7 +407,7 @@
     },
     "theme": {
       "files": {
-        "web/src/components/surface.css": "b928d7a3ad7078777bac64bc48a9cf533c41228626fce834c9a5f857e41fdf94"
+        "web/src/components/surface.css": "d18dc7d75f0a9a8846222cfcf7eed74acd4b0a5e6b9ce70dda169f0288271544"
       }
     },
     "timeline": {

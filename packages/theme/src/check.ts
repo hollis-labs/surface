@@ -21,7 +21,7 @@ export function derived(p: Palette) {
     background: p.background,
     card,
     muted: mix(p.background, p.foreground, p.mode === "light" ? 0.045 : 0.075),
-    mutedForeground: mix(p.foreground, p.background, mutedRatio),
+    mutedForeground: p.mutedForeground ?? mix(p.foreground, p.background, mutedRatio),
     primary: p.primaryFill ?? p.accent,
     primaryForeground: p.primaryFillForeground ?? p.background,
   }

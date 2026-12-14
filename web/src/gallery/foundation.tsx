@@ -1,18 +1,19 @@
 /**
- * Theme: the Foundation preview (Study 15, draft, opt-in). A Notes reading passage and a handoff card,
- * composed only from installed registry components, drawn in the draft Mint and Signal looks (each
- * with its own dark and light mode) beside the shipped graphite palette for comparison.
+ * Theme: the looks. A Notes reading passage and a handoff card, composed only from installed registry
+ * components, drawn in the Mint and Signal looks (each with its own dark and light mode) beside Graphite,
+ * the previous default, for comparison.
  *
- * All content here is simulated for review. Nothing in this file is read by the app: the draft
- * palettes come from `@hollis-labs/surface-theme` (never in the picker), and the draft roles in
- * `registry/theme/surface.css` apply only under `data-foundation`, which only this preview sets.
+ * All content here is simulated for review. Nothing in this file is read by the app: the looks are the
+ * palettes in `@hollis-labs/surface-theme`, and the roles they share are values in the base theme
+ * (`registry/theme/surface.css`).
  */
 import {
   applyPalette,
-  FOUNDATION_PALETTES,
-  type FoundationLook,
-  foundationPalette,
+  GRAPHITE_DARK,
+  GRAPHITE_LIGHT,
   type Palette,
+  SIGNAL_DARK,
+  SIGNAL_LIGHT,
   SURFACE_DARK,
   SURFACE_LIGHT,
   type TypeStyle,
@@ -38,20 +39,21 @@ import { ThemeChoice } from "./theme"
 
 const BoundaryElement = createContext<HTMLElement | null>(null)
 
+export type FoundationLook = "mint" | "signal"
 export type FoundationChoice = FoundationLook | "graphite"
 export type FoundationMode = "dark" | "light"
 export type FoundationDensity = "compact" | "regular" | "roomy"
 
-/** The palette a look and mode draw: a Foundation draft, or the shipped graphite one for comparison. */
+/** The palette a look and mode draw: Mint (the default), Signal, or Graphite (the previous default). */
 export function foundationChoicePalette(look: FoundationChoice, mode: FoundationMode): Palette {
-  if (look === "graphite") return mode === "dark" ? SURFACE_DARK : SURFACE_LIGHT
-  return foundationPalette(look, mode)
+  if (look === "graphite") return mode === "dark" ? GRAPHITE_DARK : GRAPHITE_LIGHT
+  if (look === "signal") return mode === "dark" ? SIGNAL_DARK : SIGNAL_LIGHT
+  return mode === "dark" ? SURFACE_DARK : SURFACE_LIGHT
 }
 
 /**
- * The preview boundary: draws its children in one palette, chosen here and nowhere else. A Foundation
- * look also opts into the draft roles (`data-foundation`) and a density; graphite sets neither, so it
- * renders exactly as the shipped theme does. Dark and light are stated explicitly by the palette.
+ * The preview boundary: draws its children in one palette, chosen here and nowhere else, at one density.
+ * Dark and light are stated explicitly by the palette.
  */
 export function FoundationBoundary({
   look,
@@ -76,13 +78,11 @@ export function FoundationBoundary({
     setElement(ref.current)
     return applyPalette(palette, ref.current, type)
   }, [palette, type])
-  const draft = look !== "graphite"
   return (
     <BoundaryElement.Provider value={element}>
       <div
         ref={ref}
-        data-foundation={draft ? look : undefined}
-        data-density={draft ? density : undefined}
+        data-density={density}
         data-foundation-preview={`${look}-${mode}`}
         className={`bg-desk text-foreground type-body ${className ?? ""}`}
       >
@@ -178,16 +178,15 @@ export function FoundationPair({
   density: FoundationDensity
 }) {
   const { type } = useContext(ThemeChoice)
-  const draft = look !== "graphite"
-  const gap = draft ? "gap-(--sd-gap)" : "gap-3"
-  const inset = draft ? "p-(--sd-inset)" : "p-5"
+  const gap = "gap-(--sd-gap)"
+  const inset = "p-(--sd-inset)"
   return (
     <FoundationBoundary
       look={look}
       mode={mode}
       density={density}
       type={type}
-      className={`@container flex w-full min-w-0 flex-col rounded-lg border border-border ${draft ? "p-(--sd-gap)" : "p-3"} ${gap}`}
+      className={`@container flex w-full min-w-0 flex-col rounded-lg border border-border p-(--sd-gap) ${gap}`}
     >
       <div className={`flex min-w-0 flex-col @3xl:flex-row ${gap}`}>
         <NotesPassage gap={gap} inset={inset} />
@@ -197,23 +196,26 @@ export function FoundationPair({
   )
 }
 
+const LOOK_PALETTES: { look: FoundationLook; mode: FoundationMode; name: string }[] = [
+  { look: "mint", mode: "dark", name: "Mint Dark" },
+  { look: "mint", mode: "light", name: "Mint Light" },
+  { look: "signal", mode: "dark", name: "Signal Dark" },
+  { look: "signal", mode: "light", name: "Signal Light" },
+]
+
 const LOOKS: { id: FoundationChoice; label: string }[] = [
   { id: "mint", label: "Mint" },
   { id: "signal", label: "Signal" },
-  { id: "graphite", label: "Graphite (shipped)" },
+  { id: "graphite", label: "Graphite (previous)" },
 ]
 
-/** The interactive specimen: choose a look, a mode and a density; Graphite is the shipped palette beside which to judge. */
+/** The interactive specimen: choose a look, a mode and a density; Graphite is the previous default beside which to judge. */
 export function FoundationPreview() {
   const [look, setLook] = useState<FoundationChoice>("mint")
   const [mode, setMode] = useState<FoundationMode>("dark")
   const [density, setDensity] = useState<FoundationDensity>("regular")
   return (
-    <Specimen
-      id="theme/foundation-notes-handoff"
-      label="Foundation preview (draft): Notes passage and handoff card, simulated"
-      wide
-    >
+    <Specimen id="theme/foundation-notes-handoff" label="Looks: Notes passage and handoff card, simulated" wide>
       <div className="flex w-full min-w-0 flex-col gap-3">
         <div className="flex flex-wrap items-center gap-3">
           <ToggleGroup
@@ -248,7 +250,7 @@ export function FoundationPreview() {
             onValueChange={(v: string[]) => v[0] && setDensity(v[0] as FoundationDensity)}
           >
             {(["compact", "regular", "roomy"] as const).map((d) => (
-              <ToggleGroupItem key={d} value={d} aria-label={`Density: ${d}`} disabled={look === "graphite"}>
+              <ToggleGroupItem key={d} value={d} aria-label={`Density: ${d}`}>
                 {d[0]?.toUpperCase()}
                 {d.slice(1)}
               </ToggleGroupItem>
@@ -265,28 +267,24 @@ export function FoundationPreview() {
   )
 }
 
-/** All four draft variants, each beside its graphite neighbour, at regular density. */
+/** The four Mint and Signal variants, then Graphite dark and light, at regular density. */
 export function FoundationMatrix() {
   return (
     <Specimen
       id="theme/foundation-matrix"
-      label="Foundation variants and graphite neighbours (draft, regular density)"
+      label="Looks: Mint and Signal, dark and light, beside Graphite (regular density)"
       wide
     >
       <div className="grid w-full min-w-0 grid-cols-1 gap-4 @5xl:grid-cols-2">
-        {FOUNDATION_PALETTES.flatMap((p) => {
-          const look = p.id.includes("-signal-") ? "signal" : "mint"
-          const mode = p.mode
-          return [
-            <div key={p.id} className="flex min-w-0 flex-col gap-1.5">
-              <span className="type-label text-muted-foreground">{p.name}</span>
-              <FoundationPair look={look} mode={mode} density="regular" />
-            </div>,
-          ]
-        })}
+        {LOOK_PALETTES.map(({ look, mode, name }) => (
+          <div key={`${look}-${mode}`} className="flex min-w-0 flex-col gap-1.5">
+            <span className="type-label text-muted-foreground">{name}</span>
+            <FoundationPair look={look} mode={mode} density="regular" />
+          </div>
+        ))}
         {(["dark", "light"] as const).map((mode) => (
           <div key={`graphite-${mode}`} className="flex min-w-0 flex-col gap-1.5">
-            <span className="type-label text-muted-foreground">Graphite {mode} (shipped, unchanged)</span>
+            <span className="type-label text-muted-foreground">Graphite {mode} (previous default)</span>
             <FoundationPair look="graphite" mode={mode} density="regular" />
           </div>
         ))}
@@ -314,11 +312,11 @@ function NestedSample({ name }: { name: string }) {
   )
 }
 
-/** Nested palettes: a shipped (graphite) palette and a second Foundation look inside a Foundation preview.
- * Each inner boundary must draw its own palette, type scale, radius, density and measure, not the outer ones. */
+/** Nested palettes: Graphite and a second look inside a Mint preview. Each inner boundary draws its own
+ * palette and density, not the outer ones. */
 export function FoundationNested() {
   return (
-    <Specimen id="theme/foundation-nested" label="Nested previews: graphite and a second look inside Mint (draft)" wide>
+    <Specimen id="theme/foundation-nested" label="Nested looks: Graphite and Signal inside Mint" wide>
       <FoundationBoundary
         look="mint"
         mode="dark"
@@ -328,7 +326,7 @@ export function FoundationNested() {
         <NestedSample name="Mint dark, roomy (outer)" />
         <div className="grid min-w-0 grid-cols-1 gap-4 @2xl:grid-cols-2">
           <FoundationBoundary look="graphite" mode="light" className="rounded-lg p-3">
-            <NestedSample name="Graphite light (shipped palette, nested)" />
+            <NestedSample name="Graphite light (nested)" />
           </FoundationBoundary>
           <FoundationBoundary look="signal" mode="light" density="compact" className="rounded-lg p-3">
             <NestedSample name="Signal light, compact (nested)" />

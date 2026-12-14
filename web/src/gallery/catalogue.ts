@@ -37,6 +37,10 @@ const entry = (id: string, title: string, facets: Facets = {}): SpecimenEntry =>
 const PALETTE_IDS = [
   "surface-dark",
   "surface-light",
+  "signal-dark",
+  "signal-light",
+  "graphite-dark",
+  "graphite-light",
   "blade-runner",
   "aura",
   "moodpeak",
@@ -238,15 +242,15 @@ export const SPECIMENS: readonly SpecimenEntry[] = [
   entry("theme/contrast", "How the palette reads (WCAG contrast)", { item: "theme" }),
   entry("theme/sample", "A piece of interface in the palette", { item: "theme" }),
   ...PALETTE_IDS.map((id) => entry(`theme/palette-${id}`, `The ${id} palette`, { item: "theme", variant: id })),
-  entry("theme/foundation-notes-handoff", "Foundation preview (draft): Notes passage and handoff card", {
+  entry("theme/foundation-notes-handoff", "Looks: Notes passage and handoff card", {
     item: "theme",
     variant: "foundation",
   }),
-  entry("theme/foundation-matrix", "Foundation variants beside graphite (draft)", {
+  entry("theme/foundation-matrix", "Looks: Mint and Signal beside Graphite", {
     item: "theme",
     variant: "foundation-matrix",
   }),
-  entry("theme/foundation-nested", "Foundation nested previews: graphite and a second look inside Mint (draft)", {
+  entry("theme/foundation-nested", "Looks: Graphite and Signal nested inside Mint", {
     item: "theme",
     variant: "foundation-nested",
   }),

@@ -176,7 +176,7 @@ export function CardHost() {
               key={s.card.id}
               aria-label={s.card.title || "A request"}
               data-slot="card-toast"
-              className="pointer-events-auto relative shadow-lg"
+              className="pointer-events-auto relative shadow-surface-overlay"
               onKeyDown={(e) => {
                 // Esc closes the pop-up only: the card is not answered and stays in Requests.
                 if (e.key === "Escape" && s.view.answerable && !e.defaultPrevented) {

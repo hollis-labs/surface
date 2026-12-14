@@ -66,7 +66,7 @@ function CardChoice({ title, question, body, options, multiple, allowOther = tru
       }
     >
       <CardBody>{body}</CardBody>
-      <p className="text-[13px] font-medium leading-snug text-foreground">{question}</p>
+      <p className="type-chrome text-foreground">{question}</p>
       {open && (
         <fieldset className="flex flex-col gap-1.5" aria-label={question}>
           {all.map((o, idx) => {
@@ -75,29 +75,25 @@ function CardChoice({ title, question, body, options, multiple, allowOther = tru
             return (
               <Button
                 key={o.id}
-                variant="outline"
+                variant="choice"
                 role={multiple ? "checkbox" : "radio"}
                 aria-checked={on}
                 disabled={disabled}
-                className={cn(
-                  "group/choice h-auto justify-start gap-2.5 rounded-sm border-border/80 bg-muted/25 px-3 py-2 text-left whitespace-normal transition-colors hover:border-primary/45 hover:bg-accent/35",
-                  on && "border-primary/70 bg-primary/12 text-foreground shadow-2xs hover:border-primary/80 hover:bg-primary/15",
-                )}
                 onClick={() => toggle(o.id)}
               >
                 <span
                   className={cn(
-                    "flex size-5 shrink-0 items-center justify-center rounded-full border border-border bg-background/80 font-mono text-[10px] font-semibold text-muted-foreground transition-colors group-hover/choice:border-primary/50 group-hover/choice:text-foreground",
-                    multiple && "rounded-[4px]",
+                    "flex size-5 shrink-0 items-center justify-center rounded-full border border-border bg-background type-meta type-identifier text-muted-foreground transition-colors group-hover/button:border-primary/50 group-hover/button:text-foreground",
+                    multiple && "rounded-sm",
                     on && "border-primary bg-primary text-primary-foreground",
                   )}
                 >
                   {on ? <CheckIcon className="size-3" /> : keyLetter}
                 </span>
                 <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-                  <span className="text-xs font-medium leading-snug text-foreground">{o.label}</span>
+                  <span className="type-chrome text-foreground">{o.label}</span>
                   {o.description && (
-                    <span className="text-[11px] font-normal leading-relaxed text-muted-foreground">{o.description}</span>
+                    <span className="type-meta text-muted-foreground">{o.description}</span>
                   )}
                 </span>
               </Button>

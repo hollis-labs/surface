@@ -17,7 +17,7 @@ import { Toggle } from "@/components/ui/toggle"
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group"
 import { Section, Specimen } from "./Specimen"
 
-const VARIANTS = ["default", "outline", "secondary", "ghost", "destructive", "link"] as const
+const VARIANTS = ["default", "outline", "secondary", "ghost", "destructive", "link", "choice"] as const
 const SIZES = ["xs", "sm", "default", "lg"] as const
 const ICON_SIZES = ["icon-xs", "icon-sm", "icon", "icon-lg"] as const
 const FRUIT = [

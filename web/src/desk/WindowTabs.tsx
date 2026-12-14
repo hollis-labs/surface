@@ -114,6 +114,7 @@ export function WindowTabs() {
     <nav
       aria-label="Open windows"
       ref={nav}
+      data-slot="window-tabs"
       className="ml-1 flex min-w-0 items-center gap-0.5 overflow-hidden"
       data-window-tabs={mode}
       onPointerEnter={mode === "auto" ? () => show(true, OPEN_AFTER) : undefined}

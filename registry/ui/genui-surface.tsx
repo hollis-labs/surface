@@ -128,12 +128,12 @@ function GenuiSurface({
   const footer = (
     <div className="flex flex-col gap-2">
       {view !== "ready" && view !== "empty" && (
-        <p role="status" className="text-xs text-muted-foreground">
+        <p role="status" className="type-meta text-muted-foreground">
           {VIEW[view]}
         </p>
       )}
       {phase === "confirmation" && (
-        <div role="alert" className="flex flex-col gap-2 rounded-md border border-warning/50 p-2 text-xs">
+        <div role="alert" className="flex flex-col gap-2 rounded-md border border-warning/50 p-2 type-meta">
           <span>{confirmation ?? "Confirm this to go ahead."}</span>
           <div className="flex justify-end">
             <Button size="sm" variant="destructive" disabled={!canConfirm} onClick={onConfirm}>
@@ -143,7 +143,7 @@ function GenuiSurface({
         </div>
       )}
       {(phase === "unknown" || phase === "pending" || phase === "stale") && (
-        <div role="status" className="flex items-center justify-between gap-2 text-xs text-muted-foreground">
+        <div role="status" className="flex items-center justify-between gap-2 type-meta text-muted-foreground">
           <span>{message ?? (phase === "pending" ? "The host is working on it." : phase === "stale" ? "This is out of date." : "The result is not known yet.")}</span>
           {onCheck && phase !== "stale" && (
             <Button variant="outline" size="xs" onClick={onCheck}>
@@ -202,9 +202,9 @@ function GenuiSurface({
     >
       {pattern.kind === "approval" && (
         <>
-          {pattern.summary && <p className="text-sm whitespace-pre-wrap">{pattern.summary}</p>}
+          {pattern.summary && <p className="type-body whitespace-pre-wrap">{pattern.summary}</p>}
           {pattern.changes.length > 0 && (
-            <dl className="flex flex-col gap-1.5 rounded-md border p-2 text-xs">
+            <dl className="flex flex-col gap-1.5 rounded-md border p-2 type-meta">
               {pattern.changes.map((c) => (
                 <div key={c.label} className="flex flex-col gap-0.5">
                   <dt className="text-muted-foreground">{c.label}</dt>
@@ -272,11 +272,11 @@ function GenuiSurface({
             <Button variant="ghost" size="xs" className="self-start" disabled={!onSelect} onClick={() => onSelect?.("")}>
               <ArrowLeftIcon /> All
             </Button>
-            <h4 className="text-sm font-medium">{pattern.detail.title}</h4>
-            <p className="text-sm whitespace-pre-wrap text-muted-foreground">{pattern.detail.body}</p>
+            <h4 className="type-chrome">{pattern.detail.title}</h4>
+            <p className="type-body whitespace-pre-wrap text-muted-foreground">{pattern.detail.body}</p>
           </div>
         ) : pattern.items.length === 0 ? (
-          <p className="text-sm text-muted-foreground">{VIEW.empty}</p>
+          <p className="type-body text-muted-foreground">{VIEW.empty}</p>
         ) : (
           <ul className="flex flex-col gap-1">
             {pattern.items.map((item) => (
@@ -289,7 +289,7 @@ function GenuiSurface({
                 >
                   <span className="flex min-w-0 flex-col">
                     <span>{item.title}</span>
-                    {item.summary && <span className="text-xs font-normal text-muted-foreground">{item.summary}</span>}
+                    {item.summary && <span className="type-meta text-muted-foreground">{item.summary}</span>}
                   </span>
                   <ChevronRightIcon className="size-4 shrink-0 text-muted-foreground" />
                 </Button>

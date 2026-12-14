@@ -26,14 +26,14 @@ function CardProgress({ title, label, value, max = 100, status = "running", deta
       title={title ?? label ?? "Working"}
       icon={status === "done" ? <CircleCheckIcon className="text-success" /> : status === "failed" ? <CircleXIcon className="text-destructive" /> : <Spinner />}
       tone={status === "failed" ? "danger" : "default"}
-      meta={percent !== null ? <span className="text-xs text-muted-foreground tabular-nums">{percent}%</span> : undefined}
+      meta={percent !== null ? <span className="type-meta text-muted-foreground tabular-nums">{percent}%</span> : undefined}
       className={className}
     >
-      {title && label && <p className="text-sm">{label}</p>}
+      {title && label && <p className="type-body">{label}</p>}
       {percent !== null && (
         <Progress value={percent} aria-label={label ?? title ?? "Progress"} />
       )}
-      {detail && <p className="text-xs text-muted-foreground">{detail}</p>}
+      {detail && <p className="type-meta text-muted-foreground">{detail}</p>}
     </CardFrame>
   )
 }

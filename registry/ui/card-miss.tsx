@@ -33,15 +33,15 @@ function CardMiss({ kind, version, reason, title, payload, detail, className, de
       title={title ?? kind}
       icon={<PuzzleIcon />}
       tone="warning"
-      meta={<span className="font-mono text-xs text-muted-foreground">{version ? `${kind}@${version}` : kind}</span>}
+      meta={<span className="type-meta type-identifier text-muted-foreground">{version ? `${kind}@${version}` : kind}</span>}
       className={className}
     >
-      <p className="text-sm text-muted-foreground">
+      <p className="type-body text-muted-foreground">
         {WHY[reason]}
         {detail ? ` ${detail}` : ""}
       </p>
       {payload !== undefined && (
-        <pre className="max-h-40 overflow-auto rounded-md bg-muted p-2 font-mono text-xs whitespace-pre-wrap text-muted-foreground">
+        <pre className="max-h-40 overflow-auto rounded-md bg-muted p-2 type-meta type-identifier whitespace-pre-wrap text-muted-foreground">
           {typeof payload === "string" ? payload : JSON.stringify(payload, null, 2)}
         </pre>
       )}

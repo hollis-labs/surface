@@ -17,7 +17,7 @@ import {
 import * as React from "react"
 
 import { cn } from "cn"
-import { Badge } from "@/components/ui/badge"
+import { Badge, type BadgeAccent } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import {
   type AnswerableCardProps,
@@ -104,7 +104,7 @@ const RISK: Record<
     label: string
     icon: typeof ShieldIcon
     iconClass: string
-    badge: string
+    badge: BadgeAccent | undefined
     edge: string
     tone: "default" | "warning" | "danger"
   }
@@ -113,7 +113,7 @@ const RISK: Record<
     label: "Low risk",
     icon: ShieldCheckIcon,
     iconClass: "text-muted-foreground",
-    badge: "border-border text-muted-foreground",
+    badge: undefined,
     edge: "before:bg-border",
     tone: "default",
   },
@@ -121,7 +121,7 @@ const RISK: Record<
     label: "Medium risk",
     icon: ShieldIcon,
     iconClass: "text-warning",
-    badge: "border-warning/40 bg-warning/10 text-warning",
+    badge: "warning",
     edge: "before:bg-warning",
     tone: "warning",
   },
@@ -129,7 +129,7 @@ const RISK: Record<
     label: "High risk",
     icon: ShieldAlertIcon,
     iconClass: "text-destructive",
-    badge: "border-destructive/40 bg-destructive/10 text-destructive",
+    badge: "destructive",
     edge: "before:bg-destructive",
     tone: "danger",
   },
@@ -142,7 +142,7 @@ const CALLOUT_STYLE: Record<
     border: string
     bg: string
     titleColor: string
-    badge: string
+    badge: BadgeAccent
     label: string
   }
 > = {
@@ -151,7 +151,7 @@ const CALLOUT_STYLE: Record<
     border: "border-destructive/45",
     bg: "bg-destructive/10",
     titleColor: "text-destructive",
-    badge: "border-destructive/40 bg-destructive/15 text-destructive",
+    badge: "destructive",
     label: "CONCERN",
   },
   security: {
@@ -159,7 +159,7 @@ const CALLOUT_STYLE: Record<
     border: "border-destructive/50",
     bg: "bg-destructive/10",
     titleColor: "text-destructive",
-    badge: "border-destructive/40 bg-destructive/15 text-destructive",
+    badge: "destructive",
     label: "SECURITY",
   },
   warning: {
@@ -167,7 +167,7 @@ const CALLOUT_STYLE: Record<
     border: "border-warning/45",
     bg: "bg-warning/10",
     titleColor: "text-warning",
-    badge: "border-warning/40 bg-warning/15 text-warning",
+    badge: "warning",
     label: "WARNING",
   },
   info: {
@@ -175,7 +175,7 @@ const CALLOUT_STYLE: Record<
     border: "border-primary/40",
     bg: "bg-primary/10",
     titleColor: "text-primary",
-    badge: "border-primary/40 bg-primary/15 text-primary",
+    badge: "primary",
     label: "INFO",
   },
 }
@@ -196,7 +196,7 @@ const isShort = (v?: string) => v === undefined || (v.length <= 64 && !v.include
 
 function ChangeShort({ change }: { change: CardApprovalChange }) {
   return (
-    <dd className="flex min-w-0 flex-wrap items-center gap-1.5 font-mono text-xs">
+    <dd className="flex min-w-0 flex-wrap items-center gap-1.5 type-meta type-identifier">
       {change.before !== undefined && (
         <span className="rounded bg-destructive/10 px-1.5 py-0.5 text-muted-foreground line-through decoration-destructive/60">
           {change.before}
@@ -217,13 +217,13 @@ function ChangeShort({ change }: { change: CardApprovalChange }) {
 /** A long value: before and after stacked as blocks, clipped until opened. */
 function ChangeLong({ change }: { change: CardApprovalChange }) {
   const [open, setOpen] = React.useState(false)
-  const block = "max-w-full whitespace-pre-wrap break-words rounded-sm border-l-2 px-2 py-1 font-mono text-xs"
+  const block = "max-w-full whitespace-pre-wrap break-words rounded-sm border-l-2 px-2 py-1 type-meta type-identifier"
   return (
     <dd className="flex min-w-0 flex-col gap-1">
       <div
         className={cn(
           "flex flex-col gap-1",
-          !open && "max-h-28 overflow-hidden [mask-image:linear-gradient(to_bottom,black_70%,transparent)]",
+          !open && "max-h-36 overflow-hidden [mask-image:linear-gradient(to_bottom,black_70%,transparent)]",
         )}
       >
         {change.before !== undefined && (
@@ -243,7 +243,7 @@ function ChangeLong({ change }: { change: CardApprovalChange }) {
         variant="ghost"
         size="xs"
         onClick={() => setOpen(!open)}
-        className="h-5 gap-1 self-start px-1 text-xs text-muted-foreground hover:text-foreground"
+        className="self-start"
       >
         <ChevronDownIcon className={cn("size-3 transition-transform", open && "rotate-180")} />
         {open ? "Show less" : "Show all"}
@@ -293,23 +293,20 @@ function SideBySideComparison({
       {/* Left: NOW (Current State) */}
       <div className="flex min-w-0 flex-col overflow-hidden rounded-md border border-border/80 bg-muted/20">
         <div className="flex items-center justify-between border-b border-border/70 bg-muted/40 px-2.5 py-1.5">
-          <span className="font-mono text-[10px] font-bold tracking-wider text-muted-foreground uppercase">
+          <span className="type-meta type-identifier type-eyebrow text-muted-foreground">
             Now · Current State
           </span>
-          <Badge variant="outline" className="h-4 px-1.5 font-mono text-[9px] text-muted-foreground">
+          <Badge variant="outline" size="xs">
             baseline
           </Badge>
         </div>
-        <div className="flex flex-col divide-y divide-border/50 p-2 font-mono text-xs">
+        <div className="flex flex-col divide-y divide-border/50 p-2 type-meta type-identifier">
           {rows.map((r) => (
             <div key={`now-${r.slot}`} className="flex flex-col gap-0.5 py-1.5 first:pt-0 last:pb-0">
               <div className="flex items-center justify-between gap-1">
-                <span className="truncate text-[11px] text-muted-foreground">{r.label}</span>
+                <span className="truncate type-label text-muted-foreground">{r.label}</span>
                 {r.op === "removed" && (
-                  <Badge
-                    variant="outline"
-                    className="h-4 border-destructive/40 bg-destructive/10 px-1 font-mono text-[9px] text-destructive"
-                  >
+                  <Badge variant="outline" size="xs" tone="destructive">
                     removed
                   </Badge>
                 )}
@@ -317,7 +314,7 @@ function SideBySideComparison({
               {r.before !== undefined ? (
                 <div
                   className={cn(
-                    "break-words whitespace-pre-wrap rounded px-1.5 py-0.5 text-xs",
+                    "break-words whitespace-pre-wrap rounded px-1.5 py-0.5 type-meta",
                     r.op === "removed" || r.op === "modified"
                       ? "border-l-2 border-destructive/60 bg-destructive/10 text-muted-foreground line-through decoration-destructive/50"
                       : "text-foreground",
@@ -326,7 +323,7 @@ function SideBySideComparison({
                   {r.before}
                 </div>
               ) : (
-                <span className="text-[11px] italic text-muted-foreground/60">(not set)</span>
+                <span className="type-label italic text-muted-foreground/60">(not set)</span>
               )}
             </div>
           ))}
@@ -336,40 +333,34 @@ function SideBySideComparison({
       {/* Right: AFTER (Proposed State) */}
       <div className="flex min-w-0 flex-col overflow-hidden rounded-md border border-primary/40 bg-primary/5">
         <div className="flex items-center justify-between border-b border-primary/30 bg-primary/10 px-2.5 py-1.5">
-          <span className="font-mono text-[10px] font-bold tracking-wider text-primary uppercase">
+          <span className="type-meta type-identifier type-eyebrow text-primary">
             After · Proposed Change
           </span>
-          <Badge variant="outline" className="h-4 border-primary/40 bg-primary/15 px-1.5 font-mono text-[9px] text-primary">
+          <Badge variant="outline" size="xs" tone="primary">
             proposed
           </Badge>
         </div>
-        <div className="flex flex-col divide-y divide-border/50 p-2 font-mono text-xs">
+        <div className="flex flex-col divide-y divide-border/50 p-2 type-meta type-identifier">
           {rows.map((r) => (
             <div key={`after-${r.slot}`} className="flex flex-col gap-0.5 py-1.5 first:pt-0 last:pb-0">
               <div className="flex items-center justify-between gap-1">
-                <span className="truncate text-[11px] text-foreground">{r.label}</span>
+                <span className="truncate type-label text-foreground">{r.label}</span>
                 <Badge
                   variant="outline"
-                  className={cn(
-                    "h-4 px-1 font-mono text-[9px]",
-                    r.op === "added"
-                      ? "border-success/40 bg-success/15 text-success"
-                      : r.op === "removed"
-                        ? "border-destructive/40 bg-destructive/15 text-destructive"
-                        : "border-primary/40 bg-primary/15 text-primary",
-                  )}
+                  size="xs"
+                  tone={r.op === "added" ? "success" : r.op === "removed" ? "destructive" : "primary"}
                 >
                   {r.op}
                 </Badge>
               </div>
               {r.after !== undefined ? (
-                <div className="break-words whitespace-pre-wrap rounded border-l-2 border-success/70 bg-success/10 px-1.5 py-0.5 text-xs font-medium text-foreground">
+                <div className="break-words whitespace-pre-wrap rounded border-l-2 border-success/70 bg-success/10 px-1.5 py-0.5 type-meta font-medium text-foreground">
                   {r.after}
                 </div>
               ) : (
-                <span className="text-[11px] italic text-destructive/80">(deleted)</span>
+                <span className="type-label italic text-destructive/80">(deleted)</span>
               )}
-              {r.impact && <span className="mt-0.5 font-sans text-[10.5px] text-warning">↳ Impact: {r.impact}</span>}
+              {r.impact && <span className="mt-0.5 type-meta text-warning">↳ Impact: {r.impact}</span>}
             </div>
           ))}
         </div>
@@ -395,7 +386,7 @@ function ArchitectureDiffComparison({
     <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
       <div className="flex flex-col gap-2 rounded-md border border-border/80 bg-muted/20 p-2.5">
         <div className="flex items-center justify-between border-b border-border/60 pb-1.5">
-          <span className="font-mono text-[10px] font-bold tracking-wider text-muted-foreground uppercase">
+          <span className="type-meta type-identifier type-eyebrow text-muted-foreground">
             Current Architecture ({beforeNodes.length} nodes)
           </span>
         </div>
@@ -406,7 +397,7 @@ function ArchitectureDiffComparison({
               <div
                 key={`b-node-${n.id}`}
                 className={cn(
-                  "flex items-center justify-between rounded border px-2.5 py-1.5 text-xs",
+                  "flex items-center justify-between rounded border px-2.5 py-1.5 type-meta",
                   removed
                     ? "border-dashed border-destructive/50 bg-destructive/10 text-muted-foreground line-through"
                     : "border-border/70 bg-card/60 text-foreground",
@@ -414,9 +405,9 @@ function ArchitectureDiffComparison({
               >
                 <div className="flex min-w-0 flex-col">
                   <span className="truncate font-medium">{n.label}</span>
-                  {n.subtitle && <span className="truncate font-mono text-[10px] text-muted-foreground">{n.subtitle}</span>}
+                  {n.subtitle && <span className="truncate type-meta type-identifier text-muted-foreground">{n.subtitle}</span>}
                 </div>
-                <Badge variant="outline" className="font-mono text-[9px]">
+                <Badge variant="outline" size="xs">
                   {removed ? "removing" : (n.kind ?? "node")}
                 </Badge>
               </div>
@@ -427,7 +418,7 @@ function ArchitectureDiffComparison({
 
       <div className="flex flex-col gap-2 rounded-md border border-primary/40 bg-primary/5 p-2.5">
         <div className="flex items-center justify-between border-b border-primary/30 pb-1.5">
-          <span className="font-mono text-[10px] font-bold tracking-wider text-primary uppercase">
+          <span className="type-meta type-identifier type-eyebrow text-primary">
             Proposed Architecture ({afterNodes.length} nodes)
           </span>
         </div>
@@ -439,7 +430,7 @@ function ArchitectureDiffComparison({
               <div
                 key={`a-node-${n.id}`}
                 className={cn(
-                  "flex items-center justify-between rounded border px-2.5 py-1.5 text-xs",
+                  "flex items-center justify-between rounded border px-2.5 py-1.5 type-meta",
                   added
                     ? "border-success/50 bg-success/10 text-foreground"
                     : modified
@@ -449,19 +440,9 @@ function ArchitectureDiffComparison({
               >
                 <div className="flex min-w-0 flex-col">
                   <span className="truncate font-medium">{n.label}</span>
-                  {n.subtitle && <span className="truncate font-mono text-[10px] text-muted-foreground">{n.subtitle}</span>}
+                  {n.subtitle && <span className="truncate type-meta type-identifier text-muted-foreground">{n.subtitle}</span>}
                 </div>
-                <Badge
-                  variant="outline"
-                  className={cn(
-                    "font-mono text-[9px]",
-                    added
-                      ? "border-success/40 bg-success/15 text-success"
-                      : modified
-                        ? "border-warning/40 bg-warning/15 text-warning"
-                        : "",
-                  )}
-                >
+                <Badge variant="outline" size="xs" tone={added ? "success" : modified ? "warning" : undefined}>
                   {added ? "+ added" : modified ? "~ modified" : (n.kind ?? "node")}
                 </Badge>
               </div>
@@ -563,7 +544,7 @@ function CardApproval({
       tone={open ? r.tone : "default"}
       meta={
         <>
-          <Badge variant="outline" className={cn("gap-1", r.badge)}>
+          <Badge variant="outline" tone={r.badge}>
             {r.label}
           </Badge>
           <CardStatus state={a.state} />
@@ -583,14 +564,14 @@ function CardApproval({
               role="alertdialog"
               aria-label="Confirm a high-risk approval"
             >
-              <p className="text-xs text-foreground">
+              <p className="type-meta text-foreground">
                 <span className="font-medium text-destructive">High risk.</span> This cannot be taken back from here.
                 Approve {split ? `${count} of ${changes.length} changes` : "it"}?
               </p>
               {phrase && (
-                <label className="flex flex-col gap-1 text-xs text-muted-foreground">
+                <label className="flex flex-col gap-1 type-meta text-muted-foreground">
                   <span>
-                    Type <span className="font-mono text-foreground">{phrase}</span> to confirm.
+                    Type <span className="type-identifier text-foreground">{phrase}</span> to confirm.
                   </span>
                   <Input
                     value={typed}
@@ -646,17 +627,17 @@ function CardApproval({
             return (
               <div
                 key={co.id ?? `${co.title}-${idx}`}
-                className={cn("flex items-start gap-2 rounded-md border px-2.5 py-2 text-xs", st.border, st.bg)}
+                className={cn("flex items-start gap-2 rounded-md border px-2.5 py-2 type-meta", st.border, st.bg)}
               >
                 <IconComp className={cn("mt-0.5 size-3.5 shrink-0", st.titleColor)} />
                 <div className="flex min-w-0 flex-1 flex-col gap-0.5">
                   <div className="flex flex-wrap items-center gap-1.5">
-                    <Badge variant="outline" className={cn("h-4 px-1 font-mono text-[9px]", st.badge)}>
+                    <Badge variant="outline" size="xs" tone={st.badge}>
                       {st.label}
                     </Badge>
                     <span className={cn("font-semibold", st.titleColor)}>{co.title}</span>
                     {co.target && (
-                      <Badge variant="outline" className="ml-auto h-4 px-1.5 font-mono text-[9px] text-muted-foreground">
+                      <Badge variant="outline" size="xs" className="ml-auto">
                         {co.target}
                       </Badge>
                     )}
@@ -673,14 +654,13 @@ function CardApproval({
       {hasSnapshotsOrMulti && (changes.length > 0 || beforeSnapshot || afterSnapshot) && (
         <div className="flex flex-col gap-2">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <span className="font-mono text-[10px] font-semibold tracking-wider text-muted-foreground uppercase">
+            <span className="type-meta type-identifier type-eyebrow text-muted-foreground">
               Change Comparison ({changes.length || "snapshot"})
             </span>
             <div className="flex items-center gap-1 rounded-sm border border-border/70 bg-muted/30 p-0.5">
               <Button
                 size="xs"
                 variant={activeTab === "diff" ? "secondary" : "ghost"}
-                className="h-5 gap-1 px-1.5 font-mono text-[10px]"
                 onClick={() => setActiveTab("diff")}
               >
                 <GitCompareArrowsIcon className="size-3" />
@@ -689,7 +669,6 @@ function CardApproval({
               <Button
                 size="xs"
                 variant={activeTab === "side-by-side" ? "secondary" : "ghost"}
-                className="h-5 gap-1 px-1.5 font-mono text-[10px]"
                 onClick={() => setActiveTab("side-by-side")}
               >
                 <Columns2Icon className="size-3" />
@@ -699,7 +678,6 @@ function CardApproval({
                 <Button
                   size="xs"
                   variant={activeTab === "architecture" ? "secondary" : "ghost"}
-                  className="h-5 gap-1 px-1.5 font-mono text-[10px]"
                   onClick={() => setActiveTab("architecture")}
                 >
                   <NetworkIcon className="size-3" />
@@ -721,7 +699,7 @@ function CardApproval({
               afterSnapshot={afterSnapshot}
             />
           ) : changes.length > 0 ? (
-            <dl className="flex flex-col divide-y rounded-md border text-xs">
+            <dl className="flex flex-col divide-y rounded-md border type-meta">
               {changes.map((c, i) => {
                 const op = inferOp(c)
                 return (
@@ -733,22 +711,16 @@ function CardApproval({
                       <div className="flex items-center gap-1.5">
                         <Badge
                           variant="outline"
-                          className={cn(
-                            "h-4 px-1 font-mono text-[9px]",
-                            op === "added"
-                              ? "border-success/40 bg-success/10 text-success"
-                              : op === "removed"
-                                ? "border-destructive/40 bg-destructive/10 text-destructive"
-                                : "border-primary/40 bg-primary/10 text-primary",
-                          )}
+                          size="xs"
+                          tone={op === "added" ? "success" : op === "removed" ? "destructive" : "primary"}
                         >
                           {op}
                         </Badge>
                         <span className="font-medium text-foreground">{c.label}</span>
-                        {c.path && <span className="font-mono text-[10.5px] text-muted-foreground">({c.path})</span>}
+                        {c.path && <span className="type-meta type-identifier text-muted-foreground">({c.path})</span>}
                       </div>
                       {split && open && (
-                        <label className="flex items-center gap-1.5 text-xs">
+                        <label className="flex items-center gap-1.5 type-meta">
                           <input
                             type="checkbox"
                             className="size-3.5 accent-primary"
@@ -761,7 +733,7 @@ function CardApproval({
                       )}
                     </dt>
                     {isShort(c.before) && isShort(c.after) ? <ChangeShort change={c} /> : <ChangeLong change={c} />}
-                    {c.impact && <p className="text-[11px] text-warning">↳ Impact: {c.impact}</p>}
+                    {c.impact && <p className="type-meta text-warning">↳ Impact: {c.impact}</p>}
                   </div>
                 )
               })}
@@ -776,7 +748,7 @@ function CardApproval({
         </div>
       )}
 
-      {requestedBy && <p className="text-xs text-muted-foreground">Asked by {requestedBy}</p>}
+      {requestedBy && <p className="type-meta text-muted-foreground">Asked by {requestedBy}</p>}
     </CardFrame>
   )
 }

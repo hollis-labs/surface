@@ -412,6 +412,13 @@
         outline: 2px solid CanvasText;
         outline-offset: 1px;
     }
+    /* An input group draws focus as its own border colour (the field inside has no edge), and an inline edit as a
+       ring; draw the system outline around the group and the edit trigger. */
+    [data-slot="input-group"]:focus-within,
+    [class~="group/inline-edit"]:focus-visible {
+        outline: 2px solid CanvasText;
+        outline-offset: 2px;
+    }
     /* Tailwind's outline-hidden keeps a transparent outline that forced colours draw, so every menu, select and
        command item was outlined at rest and the highlighted one could not be told apart. Only the highlighted,
        focused or selected item keeps it. */

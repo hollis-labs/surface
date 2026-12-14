@@ -44,9 +44,13 @@ import {
 } from "@/components/ui/dialog"
 import {
   DropdownMenu,
+  DropdownMenuCheckboxItem,
   DropdownMenuContent,
+  DropdownMenuGroup,
   DropdownMenuItem,
   DropdownMenuLabel,
+  DropdownMenuRadioGroup,
+  DropdownMenuRadioItem,
   DropdownMenuSeparator,
   DropdownMenuShortcut,
   DropdownMenuTrigger,
@@ -414,10 +418,24 @@ export function Overlays() {
           <DropdownMenu>
             <DropdownMenuTrigger render={<Button variant="outline">Open menu</Button>} />
             <DropdownMenuContent>
-              <DropdownMenuLabel>Draft</DropdownMenuLabel>
-              <DropdownMenuItem>
-                <Copy /> Duplicate <DropdownMenuShortcut>⌘D</DropdownMenuShortcut>
-              </DropdownMenuItem>
+              <DropdownMenuGroup>
+                <DropdownMenuLabel>Draft</DropdownMenuLabel>
+                <DropdownMenuItem>
+                  <Copy /> Duplicate <DropdownMenuShortcut>⌘D</DropdownMenuShortcut>
+                </DropdownMenuItem>
+                <DropdownMenuItem disabled>Archive</DropdownMenuItem>
+              </DropdownMenuGroup>
+              <DropdownMenuSeparator />
+              <DropdownMenuGroup>
+                <DropdownMenuLabel>View</DropdownMenuLabel>
+                <DropdownMenuCheckboxItem defaultChecked>Show comments</DropdownMenuCheckboxItem>
+                <DropdownMenuCheckboxItem>Show line numbers</DropdownMenuCheckboxItem>
+              </DropdownMenuGroup>
+              <DropdownMenuSeparator />
+              <DropdownMenuRadioGroup defaultValue="all">
+                <DropdownMenuRadioItem value="all">All changes</DropdownMenuRadioItem>
+                <DropdownMenuRadioItem value="mine">Mine</DropdownMenuRadioItem>
+              </DropdownMenuRadioGroup>
               <DropdownMenuSeparator />
               <DropdownMenuItem variant="destructive">
                 <Trash2 /> Delete

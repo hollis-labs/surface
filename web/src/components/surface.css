@@ -402,6 +402,16 @@
     [data-slot="card"][data-selected="true"] {
         border: 2px solid Highlight;
     }
+    /* Rows, lane tabs, timeline toggles and scrollable panels draw focus as a border colour, a ring or nothing, all
+       of which forced colours drop, and a selected or current row sets its own edge just above. Draw a system
+       outline just outside, after those rules, so focus shows on a selected row too. */
+    :is(
+        [data-slot="item"], [data-slot="navigation-row"], [data-slot="lane-tab"], [data-slot="timeline-toggle"],
+        [data-slot="tabs-content"], [data-slot="overlay-panel-body"]
+    ):focus-visible {
+        outline: 2px solid CanvasText;
+        outline-offset: 1px;
+    }
     /* Tailwind's outline-hidden keeps a transparent outline that forced colours draw, so every menu, select and
        command item was outlined at rest and the highlighted one could not be told apart. Only the highlighted,
        focused or selected item keeps it. */
@@ -411,6 +421,10 @@
     [class~="outline-hidden"]:is(:focus, :focus-visible, [data-highlighted], [data-selected="true"], [data-popup-open]) {
         outline: 2px solid CanvasText;
         outline-offset: -2px;
+    }
+    /* Menu and select item icons set their own grey or error colour, which stays faint on the canvas. */
+    :is([role^="menuitem"], [data-slot$="-item"], [data-slot$="-sub-trigger"]) svg {
+        color: CanvasText;
     }
     [data-slot="progress-track"],
     [data-slot="segmented-meter"] > [data-state="open"] {

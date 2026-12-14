@@ -291,9 +291,9 @@
 }
 
 /* Replace utility rings only on controls with their own focus edge.
-   Leave borderless targets alone. */
+   Leave borderless targets alone. Every Button counts, whatever slot a trigger gives it. */
 :is(
-    [data-slot="button"], [data-slot="select-trigger"], [data-slot="checkbox"],
+    [data-slot="button"], [class~="group/button"], [data-slot="select-trigger"], [data-slot="checkbox"],
     [data-slot="switch"], [data-slot="toggle"][data-variant="outline"], [data-slot="grouped-request-why"]
 ):focus-visible {
     border-color: var(--focus-line);
@@ -309,6 +309,18 @@
             outline-color: CanvasText;
             outline-offset: -3px;
         }
+    }
+}
+
+/* A filled button's focus border is the colour of its fill, so the border alone cannot be seen. Set a thin
+   ring in the focus colour off from it by a gap. */
+[class~="group/button"][data-variant="default"]:focus-visible {
+    border-color: transparent;
+    outline: 1px solid var(--focus-line);
+    outline-offset: 2px;
+
+    @media (forced-colors: active) {
+        outline: 2px solid CanvasText;
     }
 }
 
@@ -332,7 +344,7 @@
    outline in a gap outside the edge. The checked checkbox and switch rules above are more specific and keep
    their inner outline. */
 :is(
-    [data-slot="button"], [data-slot="select-trigger"], [data-slot="checkbox"], [data-slot="switch"],
+    [data-slot="button"], [class~="group/button"], [data-slot="select-trigger"], [data-slot="checkbox"], [data-slot="switch"],
     [data-slot="toggle"], [data-slot="toggle-group-item"], [data-slot="cite-chip"], [data-slot="input"],
     [data-slot="textarea"], [data-slot="dropdown-menu-trigger"], [data-slot="tabs-trigger"],
     [data-slot="grouped-request-why"], input[type="radio"]

@@ -10,22 +10,22 @@
     },
     "alert-dialog": {
       "files": {
-        "web/src/components/ui/alert-dialog.tsx": "3feeb0220c15a081baf15c5be001453f1aae3a2e2164bc061ad1330c27e93eee"
+        "web/src/components/ui/alert-dialog.tsx": "bf3d77c80281d11a5745bf20470fe49639c0f5342bd42dcbfc3f5803f888dca9"
       }
     },
     "app-frame": {
       "files": {
-        "web/src/components/ui/app-frame.tsx": "a7b7b20758a925875bacb5d267d2621334c5a05cdb76206f8acb19c126d2c3a2"
+        "web/src/components/ui/app-frame.tsx": "df21d0c26c21b78eb37dd927800d0c36f9c33148156c7122c462558bb00ad68e"
       }
     },
     "attention-layer": {
       "files": {
-        "web/src/components/ui/attention-layer.tsx": "bcd9bb78582724273e529a081e65160656ec3bf8aa6be49a3b7ac1f699aa303a"
+        "web/src/components/ui/attention-layer.tsx": "b00995aa56d9d752e9968b33d482935c9acbcba880872b62fd1c1ef4d29eef20"
       }
     },
     "avatar": {
       "files": {
-        "web/src/components/ui/avatar.tsx": "bff76087ea9af25c6aa5a5306088dc66e62204a126752c38561736acff00717f"
+        "web/src/components/ui/avatar.tsx": "f78b5d981d1665f3e9090b86626006527b6e8b56f1bb85ca155f7e91fd3b1ac6"
       }
     },
     "badge": {
@@ -105,7 +105,7 @@
     },
     "checkbox": {
       "files": {
-        "web/src/components/ui/checkbox.tsx": "2d421664dcb74e0887bd5c05733881bc2cf320c10a52465cae0fbd2abaa02103"
+        "web/src/components/ui/checkbox.tsx": "a843cc4962839b098c6fff3a1b5a655ca39dffffee399436ed7d0d9d1e34e001"
       }
     },
     "cite-card": {
@@ -135,7 +135,7 @@
     },
     "context-menu": {
       "files": {
-        "web/src/components/ui/context-menu.tsx": "e21f114b58310cb4d14e24932d228923ad2dfaea39587659236728d59a8fe548"
+        "web/src/components/ui/context-menu.tsx": "0d7373d3bda7542b998bcbef5ac0b427e69489ff116f39f85a3989bf6daa0aa7"
       }
     },
     "conversation": {
@@ -182,7 +182,7 @@
     },
     "field": {
       "files": {
-        "web/src/components/ui/field.tsx": "8e54d2838051eeb741f6925863b690c98928b25bbb26f3cd26a5b75121d06acb"
+        "web/src/components/ui/field.tsx": "d2e92fceb5281c6d82cb59e01a735da02b9078adc3f3a46a7e01a2e3fc9ef1ee"
       }
     },
     "foot-line": {
@@ -202,7 +202,7 @@
     },
     "guide-bar": {
       "files": {
-        "web/src/components/ui/guide-bar.tsx": "a4397722e725c64f143a7b55579a533144cf183b49fe271102216ac8eddf8da0"
+        "web/src/components/ui/guide-bar.tsx": "33b6e86475e5953e7b2c675fe14caa0861631b971a7c1afe4092870f02e7ce45"
       }
     },
     "handoff-card": {
@@ -375,7 +375,7 @@
     },
     "table": {
       "files": {
-        "web/src/components/ui/table.tsx": "dfeaad5695615d1a71e041fbc74c4b05426c132fcd20db7d5c01ee54ecbcb862"
+        "web/src/components/ui/table.tsx": "33002525e09495f0aa8064a32172ddd6548ef8388626146ec37a3c0bc7e478bf"
       }
     },
     "tabs": {
@@ -407,7 +407,7 @@
     },
     "theme": {
       "files": {
-        "web/src/components/surface.css": "af1d422e7331618d2afb187133e1e52b56921a54dcef2d6eb9d5d8aedb6a6e2c"
+        "web/src/components/surface.css": "dd6b24d8d7b153681abcf6624a63fb2c1653e28709b0db59506487245bcc77c5"
       }
     },
     "timeline": {

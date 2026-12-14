@@ -48,14 +48,14 @@ function GuideBar({
       data-status={status}
       aria-label="Guide"
       className={cn(
-        "flex w-full max-w-xl flex-col gap-2.5 rounded-xl bg-popover p-3.5 text-sm text-popover-foreground shadow-lg ring-1 ring-foreground/10",
+        "flex w-full max-w-xl flex-col gap-2.5 rounded-lg border border-border-raised bg-popover p-3.5 type-body text-popover-foreground shadow-surface-overlay",
         className
       )}
       {...props}
     >
       <header className="flex items-center gap-2">
         <span className="min-w-0 flex-1 truncate font-semibold">{title}</span>
-        <span className="shrink-0 text-xs text-muted-foreground">
+        <span className="shrink-0 type-meta text-muted-foreground">
           {status === "done" ? "finished" : `step ${step} of ${steps}${status === "paused" ? " · paused" : ""}`}
         </span>
       </header>
@@ -65,8 +65,8 @@ function GuideBar({
           {say}
         </p>
       )}
-      {status === "running" && waiting && <p className="text-xs text-muted-foreground">{waiting}</p>}
-      {hint && <p className="text-xs text-warning">{hint}</p>}
+      {status === "running" && waiting && <p className="type-meta text-muted-foreground">{waiting}</p>}
+      {hint && <p className="type-meta text-warning">{hint}</p>}
       <footer className="flex flex-wrap items-center gap-1.5">
         {status === "done" ? (
           <Button size="sm" className="ml-auto" onClick={onStop}>

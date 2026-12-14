@@ -3,9 +3,6 @@
     "registry/ui/alert-dialog.tsx": {
       "arbitrary-style": {
         "shadow-[0_30px_80px_rgb(0_0_0/0.6)]": 1
-      },
-      "fixed-palette": {
-        "bg-black/40": 1
       }
     },
     "registry/ui/button.tsx": {
@@ -219,11 +216,6 @@
     "registry/ui/sheet.tsx": {
       "icon-name": {
         "Button:icon": 1
-      }
-    },
-    "registry/ui/table.tsx": {
-      "arbitrary-type": {
-        "text-[10.5px]": 1
       }
     },
     "registry/ui/toggle-group.tsx": {

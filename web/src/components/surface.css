@@ -381,6 +381,95 @@
     }
 }
 
+/* Forced colours replace every colour and drop fills and shadows, so a state drawn only as a colour or a fill
+   disappears. Mark each by shape or by the system colours instead: a heavier edge for a pressed, selected or
+   current control, an underline for the selected tab, a system fill for a bar, a dot and a meter segment, and an
+   edge for a track, an avatar and a placeholder. Normal colours are untouched. */
+@media (forced-colors: active) {
+    :is([data-slot="toggle"], [data-slot="toggle-group-item"], [data-slot="bar-button"]):is(
+        [data-pressed], [aria-pressed="true"], [data-on="true"]
+    ) {
+        border: 2px solid CanvasText;
+    }
+    [data-slot="tabs-trigger"][data-active],
+    [data-slot="lane-tabs"] [data-active],
+    [data-slot="lane-tabs"] [aria-selected="true"] {
+        text-decoration: underline;
+        text-decoration-thickness: 2px;
+        text-underline-offset: 5px;
+    }
+    :is([data-slot="item"], [data-slot="navigation-row"]):is([aria-pressed="true"], [aria-current]:not([aria-current="false"])),
+    [data-slot="card"][data-selected="true"] {
+        border: 2px solid Highlight;
+    }
+    /* Rows, lane tabs, timeline toggles and scrollable panels draw focus as a border colour, a ring or nothing, all
+       of which forced colours drop, and a selected or current row sets its own edge just above. Draw a system
+       outline just outside, after those rules, so focus shows on a selected row too. */
+    :is(
+        [data-slot="item"], [data-slot="navigation-row"], [data-slot="lane-tab"], [data-slot="timeline-toggle"],
+        [data-slot="tabs-content"], [data-slot="overlay-panel-body"]
+    ):focus-visible {
+        outline: 2px solid CanvasText;
+        outline-offset: 1px;
+    }
+    /* An input group draws focus as its own border colour (the field inside has no edge), and an inline edit as a
+       ring; draw the system outline around the group and the edit trigger. */
+    [data-slot="input-group"]:focus-within,
+    [class~="group/inline-edit"]:focus-visible {
+        outline: 2px solid CanvasText;
+        outline-offset: 2px;
+    }
+    /* Tailwind's outline-hidden keeps a transparent outline that forced colours draw, so every menu, select and
+       command item was outlined at rest and the highlighted one could not be told apart. Only the highlighted,
+       focused or selected item keeps it. */
+    [class~="outline-hidden"]:not(:focus, :focus-visible, [data-highlighted], [data-selected="true"], [data-popup-open]) {
+        outline: none;
+    }
+    [class~="outline-hidden"]:is(:focus, :focus-visible, [data-highlighted], [data-selected="true"], [data-popup-open]) {
+        outline: 2px solid CanvasText;
+        outline-offset: -2px;
+    }
+    /* Menu and select item icons set their own grey or error colour, which stays faint on the canvas. */
+    :is([role^="menuitem"], [data-slot$="-item"], [data-slot$="-sub-trigger"]) svg {
+        color: CanvasText;
+    }
+    [data-slot="progress-track"],
+    [data-slot="segmented-meter"] > [data-state="open"] {
+        border: 1px solid CanvasText;
+    }
+    [data-slot="progress-indicator"],
+    [data-slot="segmented-meter"] > [data-state="done"],
+    [data-slot="badge-dot"],
+    [data-slot="badge"][data-variant="bare"] {
+        background-color: Highlight;
+    }
+    [data-slot="segmented-meter"] > [data-state="hatched"] {
+        border: 1px dashed CanvasText;
+    }
+    [data-slot="avatar"],
+    [data-slot="avatar-group-count"] {
+        border: 1px solid CanvasText;
+    }
+    [data-slot="skeleton"] {
+        outline: 1px dashed GrayText;
+        outline-offset: -1px;
+    }
+    /* A field with no edge of its own (the document editor, the command input) shows only a caret; give keyboard
+       focus an inner edge. */
+    :is([data-slot="text-editor"], [data-slot="command-input"]):focus-visible {
+        outline: 2px solid CanvasText;
+        outline-offset: -2px;
+    }
+    /* A line drawn as a fill (a separator, a resizable handle) is drawn in a system colour. */
+    :is([data-slot="separator"], [data-slot$="-separator"], [data-slot="resizable-handle"]) {
+        background-color: GrayText;
+    }
+    /* An invalid field is told from a valid one by a heavier edge, not the error colour. */
+    :is([data-slot="input"], [data-slot="textarea"], [data-slot="select-trigger"], [data-slot="checkbox"], [data-slot="switch"])[aria-invalid="true"] {
+        border-width: 2px;
+    }
+}
+
 /* Density: regular is the base; compact and roomy are stated on a boundary, and regular states the base again
    so a regular boundary nested in another density returns to it. */
 [data-density="regular"] {

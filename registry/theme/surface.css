@@ -312,6 +312,32 @@
     }
 }
 
+/* Controls with no border of their own (a toggle, a group item, a tool row) draw focus as a thin ring in the
+   focus colour just outside the edge, in place of the half-strength three-pixel halo, which reads under 3:1 on
+   a light surface. A scroll area's viewport has no room outside it, so its ring is drawn just inside. */
+:is(
+    [data-slot="toggle"]:not([data-variant="outline"]), [data-slot="toggle-group-item"], [data-slot="tool-header"]
+):focus-visible {
+    box-shadow: none;
+    outline: 1px solid var(--focus-line);
+    outline-offset: 1px;
+
+    @media (forced-colors: active) {
+        outline: 2px solid CanvasText;
+        outline-offset: 2px;
+    }
+}
+[data-slot="scroll-area-viewport"]:focus-visible {
+    box-shadow: none;
+    outline: 1px solid var(--focus-line);
+    outline-offset: -1px;
+
+    @media (forced-colors: active) {
+        outline: 2px solid CanvasText;
+        outline-offset: -2px;
+    }
+}
+
 /* A filled button's focus border is the colour of its fill, so the border alone cannot be seen. Set a thin
    ring in the focus colour off from it by a gap. */
 [class~="group/button"][data-variant="default"]:focus-visible {

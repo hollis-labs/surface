@@ -390,6 +390,22 @@
     }
 }
 
+/* Forced colors drop box shadows and replace colours, so a focus edge drawn as a border colour or a ring cannot
+   be told apart from the resting control. Draw keyboard focus on every Foundation control as a system-colour
+   outline in a gap outside the edge. The checked checkbox and switch rules above are more specific and keep
+   their inner outline. */
+[data-foundation][data-palette] :is(
+    [data-slot="button"], [data-slot="select-trigger"], [data-slot="checkbox"], [data-slot="switch"],
+    [data-slot="toggle"], [data-slot="toggle-group-item"], [data-slot="cite-chip"], [data-slot="input"],
+    [data-slot="textarea"], [data-slot="dropdown-menu-trigger"], [data-slot="tabs-trigger"],
+    input[type="radio"]
+):focus-visible:not([data-foundation] [data-palette]:not([data-foundation]) *) {
+    @media (forced-colors: active) {
+        outline: 2px solid CanvasText;
+        outline-offset: 2px;
+    }
+}
+
 /* A shipped palette nested inside a Foundation preview returns to the shipped scale, radius and corners
    (inherited custom properties would otherwise carry the draft ones into it). Restates the values in
    :root above, and applies only inside a data-foundation subtree. */

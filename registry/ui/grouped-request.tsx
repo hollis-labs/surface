@@ -139,7 +139,7 @@ function GroupedRequestQuestion({
           aria-controls={`${uid}-why`}
           aria-label={`Why ${rec?.label ?? "this"} is recommended`}
           onClick={() => setOpen((v) => !v)}
-          className="-my-0.5 inline-flex size-6 shrink-0 items-center justify-center rounded-full text-muted-foreground outline-none hover:text-foreground aria-expanded:text-foreground"
+          className="-my-0.5 inline-flex size-6 shrink-0 items-center justify-center rounded-full border border-transparent text-muted-foreground outline-none hover:text-foreground aria-expanded:text-foreground"
         >
           <HelpCircleIcon aria-hidden className="size-4" />
         </button>

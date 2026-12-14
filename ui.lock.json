@@ -197,7 +197,7 @@
     },
     "grouped-request": {
       "files": {
-        "web/src/components/ui/grouped-request.tsx": "1fa013d3d78e09cd60960d1a9eba0fc918559e4a6f612f174519d681dc0c1f02"
+        "web/src/components/ui/grouped-request.tsx": "54941b6f09b2ca64def4eccfcb74622aba437bcbe1a8e4356bbfe19b54e53eb5"
       }
     },
     "guide-bar": {
@@ -407,7 +407,7 @@
     },
     "theme": {
       "files": {
-        "web/src/components/surface.css": "ac3b30911fbd0dc6ba72278d4d1a032ff5c6d94198b1e583b825e727b327609a"
+        "web/src/components/surface.css": "b928d7a3ad7078777bac64bc48a9cf533c41228626fce834c9a5f857e41fdf94"
       }
     },
     "timeline": {

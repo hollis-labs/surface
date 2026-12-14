@@ -353,7 +353,7 @@
    Leave borderless targets and nested shipped palettes alone. */
 [data-foundation][data-palette] :is(
     [data-slot="button"], [data-slot="select-trigger"], [data-slot="checkbox"],
-    [data-slot="switch"], [data-slot="toggle"][data-variant="outline"]
+    [data-slot="switch"], [data-slot="toggle"][data-variant="outline"], [data-slot="grouped-request-why"]
 ):focus-visible:not([data-foundation] [data-palette]:not([data-foundation]) *) {
     border-color: var(--focus-line);
     box-shadow: none;
@@ -398,7 +398,7 @@
     [data-slot="button"], [data-slot="select-trigger"], [data-slot="checkbox"], [data-slot="switch"],
     [data-slot="toggle"], [data-slot="toggle-group-item"], [data-slot="cite-chip"], [data-slot="input"],
     [data-slot="textarea"], [data-slot="dropdown-menu-trigger"], [data-slot="tabs-trigger"],
-    input[type="radio"]
+    [data-slot="grouped-request-why"], input[type="radio"]
 ):focus-visible:not([data-foundation] [data-palette]:not([data-foundation]) *) {
     @media (forced-colors: active) {
         outline: 2px solid CanvasText;

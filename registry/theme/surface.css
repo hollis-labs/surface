@@ -343,6 +343,12 @@
     }
 }
 
+/* A hover-reveal action (a Button faded to nothing until its row is hovered) must not stay invisible while it has
+   keyboard focus; a disabled one keeps its dimming. */
+:is([class~="group/button"], [class~="group/toggle"]):focus-visible:not([disabled], [aria-disabled="true"], [data-disabled]) {
+    opacity: 1;
+}
+
 /* A filled button's focus border is the colour of its fill, so the border alone cannot be seen. Set a thin
    ring in the focus colour off from it by a gap. */
 [class~="group/button"][data-variant="default"]:focus-visible {

@@ -35,9 +35,19 @@ const buttonVariants = cva(
         "icon-sm":
           "size-6.5 rounded-sm in-data-[slot=button-group]:rounded-md",
         "icon-lg": "size-8",
+        /** The comfortable control height of a theme that states one (--sd-control-height); 2rem, the default
+         * height, in any theme that does not. For the actions of a card or a form row. */
+        control:
+          "h-(--sd-control-height,2rem) gap-1.5 px-2.5 has-data-[icon=inline-end]:pr-2 has-data-[icon=inline-start]:pl-2 [&_svg:not([class*='size-'])]:size-4",
+        "icon-control": "size-(--sd-control-height,2rem) [&_svg:not([class*='size-'])]:size-4",
       },
     },
     compoundVariants: [
+      {
+        variant: "default",
+        size: "control",
+        className: "px-3.5 font-[620] has-data-[icon=inline-start]:pl-3",
+      },
       {
         variant: "link",
         className: "h-auto px-0",

@@ -48,6 +48,14 @@ export function Cite() {
             <CiteChip state="found" mono icon={<FileText />} label="main.go:42" />.
           </p>
         </Specimen>
+        <Specimen id="cite/chip-label" label="label size, standing alone in a row of references">
+          <div className="flex flex-wrap gap-2">
+            <CiteChip size="label" state="found" icon={<ListChecks />} label="Task: Port Cite to Surface" />
+            <CiteChip size="label" state="loading" icon={<Brain />} label="01M7…EN4Q" />
+            <CiteChip size="label" state="not-found" icon={<ListChecks />} label="CW-20990101-0001" />
+            <CiteChip size="label" state="found" mono icon={<FileText />} label="main.go:42" />
+          </div>
+        </Specimen>
       </Section>
       <Section title="Cite card" about="What a reference stands for; one card for every kind.">
         <Specimen id="cite/card-ready" label="ready">

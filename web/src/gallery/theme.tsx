@@ -15,6 +15,7 @@ import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
 import { Textarea } from "@/components/ui/textarea"
+import { FoundationMatrix, FoundationNested, FoundationPreview } from "./foundation"
 import { Section, Specimen } from "./Specimen"
 
 const JOB = "d_97410e09"
@@ -198,6 +199,16 @@ export function Theme() {
             </Specimen>
           )
         })}
+      </Section>
+
+      <Section
+        title="Theme: Foundation preview (draft)"
+        about="Study 15 design proposal, opt-in and simulated: the draft Mint and Signal looks, each in dark and light, drawn from installed components beside the shipped graphite palette. Nothing here changes the picker or any shipped theme."
+        draft={JOB}
+      >
+        <FoundationPreview />
+        <FoundationMatrix />
+        <FoundationNested />
       </Section>
 
       <Section

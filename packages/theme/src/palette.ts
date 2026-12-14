@@ -42,6 +42,10 @@ export interface Palette {
   primaryFillForeground?: string
   /** Link text colour (quiet blue). */
   link?: string
+  /** The identity colours of the two agents drawn in a handoff (--sd-agent-1, --sd-agent-2). When a palette
+   * leaves them out both follow its accent, so a neutral palette draws neutral orbs. */
+  agent1?: string
+  agent2?: string
 }
 
 /** The CSS custom properties a palette sets (the theme's --p-* inputs), by palette field. */
@@ -78,7 +82,17 @@ export const PALETTE_VARS: Record<
 
 /** Optional stated surface and role custom properties a designed palette may set. */
 export const PALETTE_SURFACE_VARS: Record<
-  "desk" | "card" | "popover" | "well" | "border" | "hover" | "primaryFill" | "primaryFillForeground" | "link",
+  | "desk"
+  | "card"
+  | "popover"
+  | "well"
+  | "border"
+  | "hover"
+  | "primaryFill"
+  | "primaryFillForeground"
+  | "link"
+  | "agent1"
+  | "agent2",
   string
 > = {
   desk: "--p-desk",
@@ -90,6 +104,8 @@ export const PALETTE_SURFACE_VARS: Record<
   primaryFill: "--p-primary-fill",
   primaryFillForeground: "--p-primary-fill-fg",
   link: "--p-link",
+  agent1: "--p-agent-1",
+  agent2: "--p-agent-2",
 }
 
 /** The CSS a palette is: its --p-* properties, for a stylesheet or an element's style. The optional

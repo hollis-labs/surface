@@ -1,0 +1,112 @@
+/* The handoff card's visual: two agents and the wave of work passing between them, over a quiet dotted,
+   two-colour surface. It sizes with its card (a container) and takes every colour from the theme. */
+/* The reviewed design sets this card's text a little tighter than the theme's default tracking, in every theme. */
+[data-slot="handoff-card"] {
+  --type-meta-tracking: -0.013em;
+  --type-label-tracking: -0.013em;
+  --type-chrome-tracking: -0.013em;
+  --type-body-tracking: -0.013em;
+  --type-title-tracking: -0.022em;
+}
+[data-slot="handoff-card-visual"] {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: clamp(6.625rem, 22.3cqw, 9.125rem);
+  padding-inline: 8%;
+  border-block: 1px solid var(--border);
+  background:
+    radial-gradient(ellipse 34% 130% at 12% 45%, color-mix(in srgb, var(--sd-agent-1) 16%, transparent), transparent),
+    radial-gradient(ellipse 34% 130% at 88% 45%, color-mix(in srgb, var(--sd-agent-2) 19%, transparent), transparent),
+    radial-gradient(color-mix(in srgb, var(--muted-foreground) 22%, transparent) 0.75px, transparent 0.9px) center / 0.875rem 0.875rem,
+    var(--desk);
+}
+[data-slot="handoff-card-wave"] {
+  position: absolute;
+  z-index: -1;
+  top: 5%;
+  left: 12%;
+  width: 76%;
+  height: 73%;
+}
+[data-slot="handoff-card-agent"] {
+  display: grid;
+  justify-items: center;
+  gap: 0.25rem;
+}
+/* In a narrow card (a phone) the orbs and the header's padding shrink, the actions sit closer, and the visual
+   keeps more room for the wave. */
+@container (max-width: 36rem) {
+  [data-slot="handoff-card-visual"] [data-slot="agent-orb"] {
+    width: 2.75rem;
+    height: 2.75rem;
+  }
+  [data-slot="handoff-card-header"] {
+    padding-inline: 0.75rem;
+  }
+  [data-slot="handoff-card-actions"] {
+    gap: 0.5rem;
+  }
+  [data-slot="handoff-card-references"] {
+    gap: 0.5rem;
+  }
+  [data-slot="handoff-card"] [data-slot="button"][class*="bg-primary-fill"] {
+    padding-inline: 0.5625rem;
+  }
+}
+@container (max-width: 25rem) {
+  [data-slot="handoff-card-visual"] {
+    padding-inline: 6%;
+  }
+  [data-slot="handoff-card-actions"] {
+    padding-inline: 0.625rem;
+  }
+}
+/* Motion is opt-in (data-animated) and only where the person has not asked for less. */
+@media (prefers-reduced-motion: no-preference) {
+  [data-slot="handoff-card-visual"][data-animated] [data-slot="agent-orb"] {
+    animation: handoff-halo 4.2s ease-in-out infinite;
+  }
+  [data-slot="handoff-card-visual"][data-animated] [data-agent="2"] {
+    animation-delay: -2.1s;
+  }
+}
+@keyframes handoff-halo {
+  50% {
+    box-shadow: 0 0 2.25rem color-mix(in srgb, var(--orb) 48%, transparent);
+  }
+}
+
+/* The strands take the first agent's colour, then the link colour, then the second agent's. */
+[data-slot="handoff-card-wave"] .wave-from {
+  stop-color: var(--sd-agent-1);
+}
+[data-slot="handoff-card-wave"] .wave-via {
+  stop-color: var(--link);
+}
+[data-slot="handoff-card-wave"] .wave-to {
+  stop-color: var(--sd-agent-2);
+}
+[data-slot="handoff-card-wave"] .wave-dot[data-agent="1"] {
+  fill: var(--sd-agent-1);
+}
+[data-slot="handoff-card-wave"] .wave-dot[data-agent="2"] {
+  fill: var(--sd-agent-2);
+}
+
+/* A filled primary action has its fill and its focus border in one colour, so focus would not show, and the
+   theme's own ring on any button is a one-pixel half-strength line that falls under 3:1 against the card in
+   several palettes. Inside the card the focus of every button is a thin ring in the accent, set off from the
+   control by a gap. */
+[data-slot="handoff-card"] [data-slot="button"]:focus-visible {
+  outline: 1px solid var(--ring);
+  outline-offset: 2px;
+}
+
+/* The preview's note picker and checklist use the row border for keyboard focus. */
+[data-foundation] [data-slot="handoff-card"] [data-slot="item"]:focus-visible {
+  border-color: var(--ring);
+  box-shadow: none;
+}

@@ -24,6 +24,7 @@ import { Toggle } from "@/components/ui/toggle"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
 import { ViewHeader } from "@/components/ui/view-header"
 import { WindowScope } from "@/components/ui/window-scope"
+import { EvidenceSpecimens } from "./evidence"
 import { Section, Specimen } from "./Specimen"
 
 const tones = ["neutral", "success", "warning", "info", "attention", "destructive"] as const
@@ -259,6 +260,7 @@ export function ViewKit() {
           <FailureCard other />
         </Specimen>
       </Section>
+      <EvidenceSpecimens />
       <Section
         title="Window overlay boundaries"
         about="Open one window’s dialog, then use its sibling. Escape affects the active scope."

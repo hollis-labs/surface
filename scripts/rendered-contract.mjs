@@ -22,3 +22,13 @@ export function compare(actual, expected, label) {
   }
   return errors
 }
+
+// Text under the opt-in Foundation preview boundary is judged by `measure` against that boundary's own type
+// roles; `compare` above never sees it. What `measure` could not accept
+// is reported here, so an unintended size inside the preview still fails the audit. Nothing is allowed outside
+// the boundary, and shipped palettes nested inside a preview still meet `roleSizes`.
+export function foundationFailures(foundation, label) {
+  return (foundation?.unexpected ?? []).map(
+    (size) => `${label}: Foundation text size ${size} is not one of the Foundation type roles`,
+  )
+}

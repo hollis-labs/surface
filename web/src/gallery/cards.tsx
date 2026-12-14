@@ -11,7 +11,11 @@ import { CardProgress } from "@/components/ui/card-progress"
 import { CardPrompt } from "@/components/ui/card-prompt"
 import { ModuleEntityCardBody } from "../cards/EntityCard"
 import { Approval } from "./approval"
+import { Handoff } from "./handoff"
+import { Permission } from "./permission"
+import { Request } from "./request"
 import { Section, Specimen } from "./Specimen"
+import { LargeText } from "./stress"
 
 /** The states a card can be drawn in, and "stale": open, but changed under the person. */
 const STATES: { label: string; state: CardState; stale?: boolean; draft?: boolean }[] = [
@@ -291,6 +295,10 @@ export function Cards() {
           </Specimen>
         ))}
       </Section>
+      <Handoff />
+      <Permission />
+      <Request />
+      <LargeText />
     </>
   )
 }

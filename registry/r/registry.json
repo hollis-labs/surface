@@ -4,6 +4,25 @@
   "homepage": "https://github.com/hollis-labs/surface",
   "items": [
     {
+      "name": "agent-orb",
+      "type": "registry:ui",
+      "title": "Agent Orb",
+      "description": "An agent's identity: a small orb of woven rings in the agent's colour (the theme's --sd-agent-1 and --sd-agent-2). Decorative unless it is given a label; always draw the agent's name beside it.",
+      "dependencies": [
+        "cn@0.5.2"
+      ],
+      "files": [
+        {
+          "path": "registry/ui/agent-orb.tsx",
+          "type": "registry:ui"
+        },
+        {
+          "path": "registry/ui/agent-orb.css",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
       "name": "alert-dialog",
       "type": "registry:ui",
       "title": "Alert Dialog",
@@ -397,7 +416,7 @@
       "name": "cite-chip",
       "type": "registry:ui",
       "title": "Cite Chip",
-      "description": "A reference inline in text (a task id, a path, a link): an icon and a short label, drawn in the state it is given (loading, found, not found, error).",
+      "description": "A reference (a task id, a path, a link): an icon and a short label, drawn in the state it is given (loading, found, not found, error). Set inline in text by default, or at the label type role (size=label) when it stands alone in a row of references.",
       "dependencies": [
         "class-variance-authority@0.7.1",
         "cn@0.5.2"
@@ -610,6 +629,33 @@
       ]
     },
     {
+      "name": "evidence-tray",
+      "type": "registry:ui",
+      "title": "Evidence Tray",
+      "description": "A panel for the observations a person keeps for a draft, beside the rows they came from: staged entries with the fields they chose and, apart from them, what else the recipient will see; a newer reading shown beside the one kept; wording; and a review dialog. A source that cannot be read is drawn from its name and reason alone. Draws what it is given; the model and session are the page SDK's (EvidencePanel).",
+      "dependencies": [
+        "lucide-react@1.74.0"
+      ],
+      "registryDependencies": [
+        "@surface/badge",
+        "@surface/button",
+        "@surface/dialog",
+        "@surface/item",
+        "@surface/key-value-strip",
+        "@surface/label",
+        "@surface/message",
+        "@surface/section-label",
+        "@surface/sidebar",
+        "@surface/textarea"
+      ],
+      "files": [
+        {
+          "path": "registry/ui/evidence-tray.tsx",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
       "name": "field",
       "type": "registry:ui",
       "title": "Field",
@@ -672,6 +718,25 @@
       ]
     },
     {
+      "name": "grouped-request",
+      "type": "registry:ui",
+      "title": "Grouped Request",
+      "description": "One request from one agent that asks three or four related questions together, drawn in place with no overlay: each question is a radio group of two or three choices with a recommended default (its mark stays when another is chosen) and a short reason that opens beside it, a source and scope strip, a progress line, one optional message and one send. Reviewing, sending and the receipt reuse the permission card's footer and outcome. A single simple question is not a card; it stays a plain message. A presentation that sends nothing; the caller holds the draft and records the send.",
+      "dependencies": [
+        "cn@0.5.2",
+        "lucide-react@1.74.0"
+      ],
+      "registryDependencies": [
+        "@surface/permission-card"
+      ],
+      "files": [
+        {
+          "path": "registry/ui/grouped-request.tsx",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
       "name": "guide-bar",
       "type": "registry:ui",
       "title": "Guide Bar",
@@ -686,6 +751,32 @@
       "files": [
         {
           "path": "registry/ui/guide-bar.tsx",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
+      "name": "handoff-card",
+      "type": "registry:ui",
+      "title": "Handoff Card",
+      "description": "One agent passing a task to another: a compact header with the task id, the two agents' orbs joined by a wave of strands over a dotted two-colour surface, a title and description, linked references, a primary action, a quiet one, an overflow menu and an optional denser detail. Built from its parts; the visual scales with the card and respects reduced motion.",
+      "dependencies": [
+        "cn@0.5.2",
+        "lucide-react@1.74.0"
+      ],
+      "registryDependencies": [
+        "@surface/agent-orb",
+        "@surface/button",
+        "@surface/dropdown-menu",
+        "@surface/identifier"
+      ],
+      "files": [
+        {
+          "path": "registry/ui/handoff-card.tsx",
+          "type": "registry:ui"
+        },
+        {
+          "path": "registry/ui/handoff-card.css",
           "type": "registry:ui"
         }
       ]
@@ -940,6 +1031,29 @@
       "files": [
         {
           "path": "registry/ui/overlay-panel.tsx",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
+      "name": "permission-card",
+      "type": "registry:ui",
+      "title": "Permission Card",
+      "description": "A compact request for permission drawn in place, with no overlay: the sender (orb, name, what it asks), project, task and machine, a scope strip with an expiry, an optional message for either decision, clear Decline and Allow, and an explicit outcome that says it happened in this preview only. A presentation that grants nothing; the caller records the outcome.",
+      "dependencies": [
+        "cn@0.5.2",
+        "lucide-react@1.74.0"
+      ],
+      "registryDependencies": [
+        "@surface/agent-orb"
+      ],
+      "files": [
+        {
+          "path": "registry/ui/permission-card.tsx",
+          "type": "registry:ui"
+        },
+        {
+          "path": "registry/ui/permission-card.css",
           "type": "registry:ui"
         }
       ]

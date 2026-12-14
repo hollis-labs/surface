@@ -149,7 +149,7 @@
     },
     "registry/ui/cite-chip.tsx": {
       "arbitrary-type": {
-        "text-[0.86em]": 3
+        "text-[0.86em]": 1
       }
     },
     "registry/ui/conversation.tsx": {

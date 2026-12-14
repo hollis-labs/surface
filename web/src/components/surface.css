@@ -401,7 +401,7 @@
 
 @layer base {
   * {
-    @apply border-border outline-ring/50;
+    @apply border-border outline-focus-line;
   }
   /* No scrollbars, vertical or horizontal, anywhere: everything still scrolls (wheel, trackpad,
      keys, touch), the bars are just not drawn. The browser's own bars and ScrollArea's. */

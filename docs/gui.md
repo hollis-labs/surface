@@ -132,6 +132,26 @@ Each has a value under `:root` (light) and under `.dark`. Dark is the class `dar
 - The window manager's colours are mapped from these tokens in `registry/ui/window-manager.css`; a new token
   it should follow is mapped there.
 
+## States and forced colors
+
+A state is never only a colour or a fill: forced colors replace every colour and drop fills and shadows, so a
+state drawn that way disappears. The theme marks each by shape or a system colour in a `forced-colors: active`
+block, keyed on the attribute that carries the state, so a component only has to set the attribute.
+
+- **Pressed, checked, selected, current:** `aria-pressed`, `aria-checked`, `aria-current`, `data-selected`,
+  `data-pressed`, `data-active`. In forced colors a Button, Toggle, row, card or tab with one set draws a 2px
+  edge (a tab, an underline). A new component sets the attribute and adds its slot to that block.
+- **Focus:** a thin accent border on controls; a thin ring set off by a gap where the border is already the accent
+  (a filled Button, a checked choice tile); a 2px system outline in forced colors. A selected row's own edge is
+  set before the focus outline, so focus still shows on it.
+- **Match controls by what every instance carries,** not by `data-slot`: a trigger (a dialog, a tooltip) rewrites a
+  Button's or Toggle's slot, so the rules also key on the classes `group/button` and `group/toggle`.
+- **Fills drawn as backgrounds** (a progress bar, a meter segment, a badge dot, an avatar, a skeleton, a
+  separator) get a system fill or an edge in forced colors.
+
+To check a change, emulate forced colors and tab through every stop of the specimen, comparing each stop focused
+with the same stop blurred (a stop with no change has no visible focus); and compare each state with its rest state.
+
 ## Adding behaviour
 
 Logic that more than one app needs goes in a package under `packages/`, with tests that run under

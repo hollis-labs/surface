@@ -54,7 +54,7 @@ function KeyRow({
           {k.name}
           {owner ? <span className="text-muted-foreground"> · {owner}</span> : null}
         </span>
-        <span className="truncate text-muted-foreground text-xs">
+        <span className="truncate text-muted-foreground type-meta">
           {accessLabel(app, k.scopes)} · made {day(k.created_at)} ·{" "}
           {day(k.last_used_at) ? `used ${day(k.last_used_at)}` : "not used yet"} ·{" "}
           {expires ? (expired ? `expired ${expires}` : `expires ${expires}`) : "no expiry"}
@@ -161,7 +161,7 @@ export function KeysDialog({
             For your agents and scripts: a key acts as you, with the access you give it, never more than you have.
           </DialogDescription>
         </DialogHeader>
-        <div className="flex max-h-[60vh] flex-col gap-4 overflow-auto text-sm">
+        <div className="flex max-h-[60vh] flex-col gap-4 overflow-auto type-body">
           <section className="flex flex-col gap-1.5">
             <h3 className="font-medium">New key</h3>
             <div className="flex flex-wrap gap-2">
@@ -208,11 +208,11 @@ export function KeysDialog({
             )}
             {secret && (
               <div className="flex flex-col gap-1 rounded-md bg-muted p-2">
-                <span className="text-muted-foreground text-xs">
+                <span className="text-muted-foreground type-meta">
                   Copy it now: it is not shown again. Anyone with it can act as you, within its access.
                 </span>
                 <div className="flex items-center gap-2">
-                  <code className="min-w-0 flex-1 break-all font-mono text-xs">{secret}</code>
+                  <code className="min-w-0 flex-1 break-all font-mono type-meta">{secret}</code>
                   <Button
                     size="xs"
                     variant="outline"

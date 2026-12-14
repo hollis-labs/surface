@@ -81,12 +81,12 @@ export function RecoveryCodes({
     URL.revokeObjectURL(a.href)
   }
   return (
-    <div className="flex flex-col gap-3 text-sm">
+    <div className="flex flex-col gap-3 type-body">
       <p className="text-muted-foreground">
         Keep these somewhere safe, apart from your phone. Each one signs you in once if you lose your authenticator app.
         They are not shown again.
       </p>
-      <ul className="grid grid-cols-2 gap-x-4 gap-y-1 rounded-md bg-muted p-3 font-mono text-xs">
+      <ul className="grid grid-cols-2 gap-x-4 gap-y-1 rounded-md bg-muted p-3 font-mono type-meta">
         {codes.map((c) => (
           <li key={c}>{c}</li>
         ))}
@@ -133,7 +133,7 @@ export function TotpEnroll({ onDone, onCancel }: { onDone: () => void; onCancel?
   }
   if (codes) return <RecoveryCodes codes={codes} onDone={onDone} doneLabel="I saved them" />
   return (
-    <form className="flex flex-col gap-3 text-sm" onSubmit={(e) => void confirm(e)}>
+    <form className="flex flex-col gap-3 type-body" onSubmit={(e) => void confirm(e)}>
       <p className="text-muted-foreground">
         Scan this with an authenticator app (1Password, Google Authenticator, Authy, your phone's passwords app), or
         type the key into it.
@@ -146,8 +146,8 @@ export function TotpEnroll({ onDone, onCancel }: { onDone: () => void; onCancel?
             className="size-36 shrink-0 rounded-md border bg-white p-1"
           />
           <div className="flex min-w-0 flex-col gap-1">
-            <span className="text-muted-foreground text-xs">Key</span>
-            <code className="break-all font-mono text-xs">{groupSecret(enr.secret)}</code>
+            <span className="text-muted-foreground type-meta">Key</span>
+            <code className="break-all font-mono type-meta">{groupSecret(enr.secret)}</code>
           </div>
         </div>
       ) : (
@@ -241,7 +241,7 @@ export function TwoStepDialog({
         ) : typeof view === "object" ? (
           <RecoveryCodes codes={view.shown} onDone={back} doneLabel="Done" />
         ) : view === "codes" || view === "off" ? (
-          <form className="flex flex-col gap-3 text-sm" onSubmit={(e) => void withCode(e)}>
+          <form className="flex flex-col gap-3 type-body" onSubmit={(e) => void withCode(e)}>
             <p className="text-muted-foreground">
               {view === "codes"
                 ? "A new set replaces your recovery codes; the old ones stop working."
@@ -270,7 +270,7 @@ export function TwoStepDialog({
             </div>
           </form>
         ) : (
-          <div className="flex flex-col gap-3 text-sm">
+          <div className="flex flex-col gap-3 type-body">
             {!st ? (
               <p className="text-muted-foreground">…</p>
             ) : st.enabled ? (
@@ -290,7 +290,7 @@ export function TwoStepDialog({
                   </Button>
                 </div>
                 {st.required && (
-                  <p className="text-muted-foreground text-xs">
+                  <p className="text-muted-foreground type-meta">
                     Your role needs a second factor: to turn this off, add a passkey first.
                   </p>
                 )}

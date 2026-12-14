@@ -39,14 +39,14 @@ export function AgentBindings() {
   }
   return (
     <section className="flex flex-col gap-3" aria-label="Module agents">
-      <p className="text-sm text-muted-foreground">
+      <p className="type-body text-muted-foreground">
         Choose an agent folder for each module. Reset restores its built-in profile or the app’s agent.
       </p>
       {bindings.map((b) => (
         <BindingRow key={`${b.id}:${b.dir ?? ""}`} binding={b} disabled={saving} save={save} />
       ))}
       {error && (
-        <p role="alert" className="text-sm text-destructive">
+        <p role="alert" className="type-body text-destructive">
           {error}
         </p>
       )}
@@ -94,13 +94,13 @@ function BindingRow({
         )}
       </div>
       {b.dir && (
-        <p className="text-sm text-muted-foreground">
+        <p className="type-body text-muted-foreground">
           Uses the app’s model, compaction, token budget and tools.
           {b.ignored_runtime?.length ? ` Ignored host.yaml runtime keys: ${b.ignored_runtime.join(", ")}.` : ""}
         </p>
       )}
       {b.error && (
-        <p role="alert" className="text-sm text-destructive">
+        <p role="alert" className="type-body text-destructive">
           {b.error}
         </p>
       )}

@@ -78,7 +78,7 @@ function PasswordDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (
           <DialogDescription>Your other sessions are signed out; this one stays.</DialogDescription>
         </DialogHeader>
         {done ? (
-          <p className="text-sm">Your password is changed.</p>
+          <p className="type-body">Your password is changed.</p>
         ) : (
           <form id="password-form" onSubmit={(e) => void submit(e)}>
             <FieldGroup>
@@ -112,7 +112,7 @@ function PasswordDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (
                   onChange={(e) => setAgain(e.target.value)}
                 />
               </Field>
-              {error && <p className="text-destructive text-sm">{error}</p>}
+              {error && <p className="text-destructive type-body">{error}</p>}
             </FieldGroup>
           </form>
         )}
@@ -166,17 +166,17 @@ function PasskeysDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (
           </DialogDescription>
         </DialogHeader>
         {!usable ? (
-          <p className="text-muted-foreground text-sm">
+          <p className="text-muted-foreground type-body">
             Passkeys need this app on HTTPS (or localhost). Ask whoever runs it to serve it over HTTPS.
           </p>
         ) : (
-          <div className="flex flex-col gap-2 text-sm">
+          <div className="flex flex-col gap-2 type-body">
             {(st?.passkeys ?? []).length === 0 && <p className="text-muted-foreground">No passkeys yet.</p>}
             {(st?.passkeys ?? []).map((p) => (
               <div key={p.id} className="flex items-center gap-2 rounded-md border px-3 py-2">
                 <Icon name="key-round" size={14} />
                 <span className="flex-1 truncate">{p.name}</span>
-                <span className="text-muted-foreground text-xs">
+                <span className="text-muted-foreground type-meta">
                   {p.last_used_at ? `used ${new Date(p.last_used_at).toLocaleDateString()}` : "not used yet"}
                 </span>
                 <Button
@@ -193,9 +193,9 @@ function PasskeysDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (
             <Button variant="outline" disabled={busy} onClick={() => void run(() => addPasskey(deviceName()))}>
               <Icon name="plus" /> {busy ? "Waiting for your device…" : "Add a passkey"}
             </Button>
-            <p className="text-muted-foreground text-xs">{PASSKEY_SAVE_HINT}</p>
+            <p className="text-muted-foreground type-meta">{PASSKEY_SAVE_HINT}</p>
             {(st?.passkeys ?? []).length > 0 && (
-              <div className="mt-1 flex items-start gap-2 text-sm">
+              <div className="mt-1 flex items-start gap-2 type-body">
                 <Switch
                   id="passkey-only"
                   className="mt-0.5"
@@ -205,7 +205,7 @@ function PasskeysDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (
                 />
                 <label htmlFor="passkey-only">
                   Passkey-only
-                  <span className="block text-muted-foreground text-xs">
+                  <span className="block text-muted-foreground type-meta">
                     Your password stops working. Keep a second passkey (another device) in case you lose this one.
                   </span>
                 </label>
@@ -250,7 +250,7 @@ export function AccountMenu() {
           <DropdownMenuGroup>
             <DropdownMenuLabel>
               <div className="font-medium">{account.display_name || account.username}</div>
-              <div className="font-normal text-muted-foreground text-xs">
+              <div className="font-normal text-muted-foreground type-meta">
                 {account.username}
                 {account.role ? ` · ${account.role}` : ""}
               </div>

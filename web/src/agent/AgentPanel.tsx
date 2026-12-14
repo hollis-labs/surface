@@ -39,6 +39,7 @@ import {
 } from "@/components/ui/dialog"
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
 import { Item, ItemContent, ItemDescription, ItemFooter, ItemTitle } from "@/components/ui/item"
+import { Kbd } from "@/components/ui/kbd"
 import { Label } from "@/components/ui/label"
 import { MessageNotice } from "@/components/ui/message"
 import { PromptInput, PromptInputSubmit, PromptInputTextarea } from "@/components/ui/prompt-input"
@@ -859,10 +860,8 @@ const Composer = memo(function Composer({ store }: { store: ChatStore }) {
           className="mb-1.5 flex items-center justify-between gap-2 type-label text-muted-foreground"
         >
           <span className="truncate">
-            Waiting on you: <strong className="text-chart-3">{waitingPiece.label}</strong> ·{" "}
-            <kbd className="rounded-xs border border-border bg-muted px-1 py-0.5 type-label">⌥1–⌥9</kbd> /{" "}
-            <kbd className="rounded-xs border border-border bg-muted px-1 py-0.5 type-label">⌥⏎</kbd> answer without
-            leaving this box
+            Waiting on you: <strong className="text-chart-3">{waitingPiece.label}</strong> · <Kbd size="xs">⌥1–⌥9</Kbd>{" "}
+            / <Kbd size="xs">⌥⏎</Kbd> answer without leaving this box
           </span>
         </div>
       )}

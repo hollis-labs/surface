@@ -116,7 +116,7 @@ export function UsersDialog({
             Everyone here shares this app. Roles: owner and admin manage it; members use it; guests look.
           </DialogDescription>
         </DialogHeader>
-        <div className="flex max-h-[60vh] flex-col gap-4 overflow-auto text-sm">
+        <div className="flex max-h-[60vh] flex-col gap-4 overflow-auto type-body">
           <section className="flex flex-col gap-1.5">
             <h3 className="font-medium">People</h3>
             {users.map((u) => (
@@ -126,7 +126,7 @@ export function UsersDialog({
                     {u.display_name || u.username}
                     {u.id === me.id ? " (you)" : ""}
                   </span>
-                  <span className="truncate text-muted-foreground text-xs">
+                  <span className="truncate text-muted-foreground type-meta">
                     {u.username}
                     {u.totp ? " · two-step on" : ""}
                   </span>
@@ -175,9 +175,9 @@ export function UsersDialog({
             </div>
             {link && (
               <div className="flex flex-col gap-1 rounded-md bg-muted p-2">
-                <span className="text-muted-foreground text-xs">Send this link. It works once, for 7 days.</span>
+                <span className="text-muted-foreground type-meta">Send this link. It works once, for 7 days.</span>
                 <div className="flex items-center gap-2">
-                  <code className="min-w-0 flex-1 break-all font-mono text-xs">{link}</code>
+                  <code className="min-w-0 flex-1 break-all font-mono type-meta">{link}</code>
                   <Button
                     size="xs"
                     variant="outline"
@@ -190,11 +190,11 @@ export function UsersDialog({
             )}
             {invites.length > 0 && (
               <div className="flex flex-col gap-1">
-                <span className="text-muted-foreground text-xs">Pending</span>
+                <span className="text-muted-foreground type-meta">Pending</span>
                 {invites.map((i) => (
                   <div key={i.id} className="flex items-center gap-2 rounded-md border px-3 py-1.5">
                     <span className="flex-1 truncate">{i.label || "Invite"}</span>
-                    <span className="text-muted-foreground text-xs">
+                    <span className="text-muted-foreground type-meta">
                       {i.role} · until {new Date(i.expires_at).toLocaleDateString()}
                     </span>
                     <Button

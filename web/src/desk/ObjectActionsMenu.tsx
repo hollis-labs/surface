@@ -194,7 +194,7 @@ function PublishDialog() {
         </DialogHeader>
         {busy && !plan ? <Spinner /> : null}
         {plan ? (
-          <dl data-slot="publish-plan" className="grid grid-cols-[6rem_minmax(0,1fr)] gap-x-3 gap-y-1.5 text-xs">
+          <dl data-slot="publish-plan" className="grid grid-cols-[6rem_minmax(0,1fr)] gap-x-3 gap-y-1.5 type-meta">
             <dt className="text-muted-foreground">From</dt>
             <dd className="wrap-anywhere">{plan.source}</dd>
             <dt className="text-muted-foreground">Size</dt>
@@ -212,11 +212,11 @@ function PublishDialog() {
           </dl>
         ) : null}
         {done ? (
-          <div data-slot="publish-result" className="text-sm">
+          <div data-slot="publish-result" className="type-body">
             <Markdown>{done.url}</Markdown>
           </div>
         ) : null}
-        {error ? <p className="text-xs text-destructive">{error}</p> : null}
+        {error ? <p className="type-meta text-destructive">{error}</p> : null}
         <DialogFooter>
           <Button variant="ghost" size="xs" onClick={close}>
             {done ? "Close" : "Cancel"}

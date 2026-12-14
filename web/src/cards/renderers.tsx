@@ -252,7 +252,7 @@ export function CardView({ card, dismissInFooter = false }: { card: ServerCard; 
   return (
     <div data-slot="card-late" className="flex flex-col gap-1.5">
       <div className="flex items-start justify-between gap-2">
-        <p className="text-muted-foreground text-xs">
+        <p className="text-muted-foreground type-meta">
           The agent stopped waiting for this (its run ended). Answer anyway and it is sent to the agent as a message.
         </p>
         {!dismissInFooter && (

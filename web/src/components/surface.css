@@ -357,6 +357,18 @@
 ):focus-visible:not([data-foundation] [data-palette]:not([data-foundation]) *) {
     border-color: var(--focus-line);
     box-shadow: none;
+
+    /* A checked control already has an accent edge. Draw focus inside it
+       in the contrasting ink, leaving the outer border and hit area intact. */
+    &:is([data-slot="checkbox"], [data-slot="switch"])[data-checked] {
+        outline: 1px solid var(--primary-foreground);
+        outline-offset: -2px;
+
+        @media (forced-colors: active) {
+            outline-color: CanvasText;
+            outline-offset: -3px;
+        }
+    }
 }
 
 /* A shipped palette nested inside a Foundation preview returns to the shipped scale, radius and corners

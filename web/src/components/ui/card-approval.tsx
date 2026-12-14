@@ -174,7 +174,7 @@ const CALLOUT_STYLE: Record<
     icon: InfoIcon,
     border: "border-primary/40",
     bg: "bg-primary/10",
-    titleColor: "text-primary",
+    titleColor: "text-primary-ink",
     badge: "primary",
     label: "INFO",
   },
@@ -333,7 +333,7 @@ function SideBySideComparison({
       {/* Right: AFTER (Proposed State) */}
       <div className="flex min-w-0 flex-col overflow-hidden rounded-md border border-primary/40 bg-primary/5">
         <div className="flex items-center justify-between border-b border-primary/30 bg-primary/10 px-2.5 py-1.5">
-          <span className="type-meta type-identifier type-eyebrow text-primary">
+          <span className="type-meta type-identifier type-eyebrow text-primary-ink">
             After · Proposed Change
           </span>
           <Badge variant="outline" size="xs" tone="primary">
@@ -418,7 +418,7 @@ function ArchitectureDiffComparison({
 
       <div className="flex flex-col gap-2 rounded-md border border-primary/40 bg-primary/5 p-2.5">
         <div className="flex items-center justify-between border-b border-primary/30 pb-1.5">
-          <span className="type-meta type-identifier type-eyebrow text-primary">
+          <span className="type-meta type-identifier type-eyebrow text-primary-ink">
             Proposed Architecture ({afterNodes.length} nodes)
           </span>
         </div>

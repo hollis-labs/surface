@@ -46,6 +46,7 @@
     --color-link: var(--link);
     --color-primary-fill: var(--primary-fill);
     --color-primary-fill-foreground: var(--primary-fill-foreground);
+    --color-primary-ink: var(--primary-ink);
     --color-sidebar-ring: var(--sidebar-ring);
     --color-success: var(--success);
     --color-warning: var(--warning);
@@ -186,6 +187,7 @@
     --primary-foreground: var(--p-primary-fill-fg, var(--p-bg));
     --primary-fill: var(--p-primary-fill, var(--p-accent));
     --primary-fill-foreground: var(--p-primary-fill-fg, var(--p-bg));
+    --primary-ink: var(--p-accent);
     --link: var(--p-link, var(--p-blue));
     --secondary: color-mix(in oklab, var(--p-bg), var(--p-fg) 11.5%);
     --secondary-foreground: var(--p-fg);
@@ -246,6 +248,7 @@
     --primary-foreground: var(--p-primary-fill-fg, var(--p-bg));
     --primary-fill: var(--p-primary-fill, var(--p-fg));
     --primary-fill-foreground: var(--p-primary-fill-fg, #ffffff);
+    --primary-ink: color-mix(in oklab, var(--p-accent) 68%, var(--p-fg));
     --link: var(--p-link, var(--p-blue));
     --secondary: color-mix(in oklab, var(--p-bg), var(--p-fg) 8%);
     --secondary-foreground: var(--p-fg);

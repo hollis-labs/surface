@@ -9,7 +9,7 @@ export type BadgeTone = "neutral" | "success" | "warning" | "info" | "attention"
 export type BadgeAccent = BadgeTone | "primary"
 const toneClasses: Record<BadgeAccent, string> = {
   neutral: "data-[tone=neutral]:border-border-raised data-[tone=neutral]:bg-muted/60 data-[tone=neutral]:text-foreground",
-  primary: "data-[tone=primary]:border-primary/30 data-[tone=primary]:bg-primary/15 data-[tone=primary]:text-primary",
+  primary: "data-[tone=primary]:border-primary/30 data-[tone=primary]:bg-primary/15 data-[tone=primary]:text-primary-ink",
   success: "data-[tone=success]:border-success/30 data-[tone=success]:bg-success/15 data-[tone=success]:text-success",
   warning: "data-[tone=warning]:border-warning/30 data-[tone=warning]:bg-warning/15 data-[tone=warning]:text-warning",
   info: "data-[tone=info]:border-info/30 data-[tone=info]:bg-info/15 data-[tone=info]:text-info",

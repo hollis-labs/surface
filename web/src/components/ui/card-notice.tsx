@@ -45,7 +45,7 @@ function CardNotice({ title, body, tone = "info", detail, state = "open", onDism
         <>
           <CardBody className="text-foreground">{body}</CardBody>
           {detail && (
-            <pre className="max-h-40 overflow-auto rounded-md bg-muted p-2 font-mono text-xs whitespace-pre-wrap text-muted-foreground">
+            <pre className="max-h-40 overflow-auto rounded-md bg-muted p-2 type-meta type-identifier whitespace-pre-wrap text-muted-foreground">
               {detail}
             </pre>
           )}

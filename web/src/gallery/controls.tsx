@@ -17,7 +17,7 @@ import { Toggle } from "@/components/ui/toggle"
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group"
 import { Section, Specimen } from "./Specimen"
 
-const VARIANTS = ["default", "outline", "secondary", "ghost", "destructive", "link"] as const
+const VARIANTS = ["default", "outline", "secondary", "ghost", "destructive", "link", "choice"] as const
 const SIZES = ["xs", "sm", "default", "lg"] as const
 const ICON_SIZES = ["icon-xs", "icon-sm", "icon", "icon-lg"] as const
 const FRUIT = [
@@ -40,6 +40,24 @@ export function Controls() {
             <Button variant={v} disabled>
               disabled
             </Button>
+            {v === "choice" && (
+              <div role="radiogroup" aria-label="Choices" className="flex w-64 max-w-full flex-col gap-1.5">
+                <Button variant="choice" role="radio" aria-checked={false}>
+                  <span className="flex min-w-0 flex-col">
+                    <span>Left</span>
+                    <span className="type-meta text-muted-foreground">Beside the draft</span>
+                  </span>
+                </Button>
+                <Button variant="choice" role="radio" aria-checked>
+                  <span className="flex min-w-0 flex-col">
+                    <span>Open the browser below the draft, keeping the notes in view while it loads</span>
+                    <span className="type-meta text-muted-foreground">
+                      A long label that wraps, with a description under it
+                    </span>
+                  </span>
+                </Button>
+              </div>
+            )}
           </Specimen>
         ))}
         <Specimen id="controls/button-icon-sizes" label="icon sizes, with an icon and text">

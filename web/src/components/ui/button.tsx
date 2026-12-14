@@ -22,6 +22,9 @@ const buttonVariants = cva(
         destructive:
           "bg-destructive/10 text-destructive hover:bg-destructive/20 focus-visible:border-destructive/40 focus-visible:ring-destructive/20 dark:bg-destructive/20 dark:hover:bg-destructive/30 dark:focus-visible:ring-destructive/40",
         link: "text-link underline-offset-4 hover:underline",
+        /** A selectable tile: a radio or checkbox drawn as a button, filled with the primary tint when checked. */
+        choice:
+          "justify-start gap-2.5 rounded-lg border-border-raised bg-control px-3 py-2 text-left font-normal whitespace-normal text-foreground hover:border-primary/45 hover:bg-accent aria-checked:border-primary aria-checked:bg-primary/10 aria-checked:hover:bg-primary/15",
       },
       size: {
         default:
@@ -51,6 +54,11 @@ const buttonVariants = cva(
       {
         variant: "link",
         className: "h-auto px-0",
+      },
+      {
+        // A choice tile grows with its label and description at every size, so the size's fixed height must not win.
+        variant: "choice",
+        className: "h-auto",
       },
     ],
     defaultVariants: {

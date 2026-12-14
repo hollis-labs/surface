@@ -154,6 +154,7 @@
   "controls/button-ghost",
   "controls/button-destructive",
   "controls/button-link",
+  "controls/button-choice",
   "controls/button-icon-sizes",
   "controls/badge-variants",
   "controls/badge-bare-dot",

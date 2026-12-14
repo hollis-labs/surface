@@ -260,7 +260,7 @@ export const SPECIMENS: readonly SpecimenEntry[] = [
   entry("theme/import-result", "Reading a theme file: what was read", { item: "theme", state: "empty" }),
 
   // Controls
-  ...(["default", "outline", "secondary", "ghost", "destructive", "link"] as const).map((variant) =>
+  ...(["default", "outline", "secondary", "ghost", "destructive", "link", "choice"] as const).map((variant) =>
     entry(`controls/button-${variant}`, `Button, ${variant}, in every size`, { item: "button", variant }),
   ),
   entry("controls/button-icon-sizes", "Icon buttons in every size", { item: "button", variant: "icon" }),

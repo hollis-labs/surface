@@ -155,7 +155,7 @@ export function CiteSlotVisual({ visual }: { visual?: CiteVisual }): ReactNode {
               : "bg-primary"
       return (
         <div className="flex flex-col gap-1 rounded-sm border border-border/70 bg-muted/30 px-2.5 py-1.5">
-          <div className="flex items-center justify-between font-mono text-[11px]">
+          <div className="flex items-center justify-between type-meta type-identifier">
             <span className="text-foreground/90">{visual.label}</span>
             <span className="text-muted-foreground">{pct}%</span>
           </div>
@@ -167,7 +167,7 @@ export function CiteSlotVisual({ visual }: { visual?: CiteVisual }): ReactNode {
     }
     case "code":
       return (
-        <pre className="max-h-24 overflow-hidden rounded-sm border border-border/70 bg-muted/40 px-2.5 py-1.5 font-mono text-[11px] leading-snug text-foreground/90">
+        <pre className="max-h-24 overflow-hidden rounded-sm border border-border/70 bg-muted/40 px-2.5 py-1.5 type-meta type-identifier text-foreground/90">
           <code>{visual.code}</code>
         </pre>
       )
@@ -181,7 +181,7 @@ export function CiteSlotVisual({ visual }: { visual?: CiteVisual }): ReactNode {
               ? "bg-warning"
               : "bg-primary"
       return (
-        <div className="flex items-center justify-between gap-2 rounded-sm border border-border/70 bg-muted/30 px-2.5 py-1 font-mono text-[11px]">
+        <div className="flex items-center justify-between gap-2 rounded-sm border border-border/70 bg-muted/30 px-2.5 py-1 type-meta type-identifier">
           <span className="flex items-center gap-1.5 font-medium text-foreground">
             <span className={`size-2 rounded-full ${dotTone}`} />
             {visual.label}
@@ -225,7 +225,7 @@ export function CiteDetailSections({
           <TabsTrigger key={sec.id} value={sec.id}>
             {sec.title}
             {sec.rows && (
-              <Badge variant="secondary" className="ml-1 h-4 px-1 font-mono text-[9.5px]">
+              <Badge variant="secondary" size="xs" className="ml-1">
                 {sec.rows.length}
               </Badge>
             )}
@@ -243,7 +243,7 @@ export function CiteDetailSections({
               {sec.rows.map((row) => (
                 <div key={row.id} className="flex items-center justify-between gap-2 px-3 py-2 text-xs">
                   <span className="min-w-0 flex-1 truncate font-medium text-foreground">{row.label}</span>
-                  {row.meta && <span className="font-mono text-[11px] text-muted-foreground">{row.meta}</span>}
+                  {row.meta && <span className="type-meta type-identifier text-muted-foreground">{row.meta}</span>}
                   {row.status && <CiteStatus label={row.status.label} tone={row.status.tone} />}
                 </div>
               ))}

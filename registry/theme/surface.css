@@ -46,6 +46,7 @@
     --color-link: var(--link);
     --color-primary-fill: var(--primary-fill);
     --color-primary-fill-foreground: var(--primary-fill-foreground);
+    --color-primary-ink: var(--primary-ink);
     --color-sidebar-ring: var(--sidebar-ring);
     --color-success: var(--success);
     --color-warning: var(--warning);
@@ -186,6 +187,7 @@
     --primary-foreground: var(--p-primary-fill-fg, var(--p-bg));
     --primary-fill: var(--p-primary-fill, var(--p-accent));
     --primary-fill-foreground: var(--p-primary-fill-fg, var(--p-bg));
+    --primary-ink: var(--p-accent);
     --link: var(--p-link, var(--p-blue));
     --secondary: color-mix(in oklab, var(--p-bg), var(--p-fg) 11.5%);
     --secondary-foreground: var(--p-fg);
@@ -246,6 +248,7 @@
     --primary-foreground: var(--p-primary-fill-fg, var(--p-bg));
     --primary-fill: var(--p-primary-fill, var(--p-fg));
     --primary-fill-foreground: var(--p-primary-fill-fg, #ffffff);
+    --primary-ink: color-mix(in oklab, var(--p-accent) 68%, var(--p-fg));
     --link: var(--p-link, var(--p-blue));
     --secondary: color-mix(in oklab, var(--p-bg), var(--p-fg) 8%);
     --secondary-foreground: var(--p-fg);
@@ -350,6 +353,16 @@
     }
 }
 
+/* A checked choice tile's border is already the accent, the focus colour: set a thin ring off it by a gap. */
+[class~="group/button"][data-variant="choice"][aria-checked="true"]:focus-visible {
+    outline: 1px solid var(--focus-line);
+    outline-offset: 2px;
+
+    @media (forced-colors: active) {
+        outline: 2px solid CanvasText;
+    }
+}
+
 /* In forced colors the track and thumb otherwise share the canvas color.
    Keep focus visible in both positions, with a gap around the thumb. */
 [data-slot="switch"][data-unchecked]:focus-visible {
@@ -399,7 +412,8 @@
         text-underline-offset: 5px;
     }
     :is([data-slot="item"], [data-slot="navigation-row"]):is([aria-pressed="true"], [aria-current]:not([aria-current="false"])),
-    [data-slot="card"][data-selected="true"] {
+    [data-slot="card"][data-selected="true"],
+    [class~="group/button"][aria-checked="true"] {
         border: 2px solid Highlight;
     }
     /* Rows, lane tabs, timeline toggles and scrollable panels draw focus as a border colour, a ring or nothing, all

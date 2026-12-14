@@ -27,14 +27,10 @@
     },
     "1280/blade-runner/cards": {
       "sizes": [
-        "10.5px",
-        "10px",
-        "11px",
         "12px",
         "13px",
         "14px",
-        "17px",
-        "9px"
+        "17px"
       ],
       "faces": [
         "\"CaskaydiaMono Nerd Font\", \"JetBrainsMono Nerd Font\", \"JetBrains Mono\", \"Cascadia Code\", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace",
@@ -119,14 +115,10 @@
     },
     "1280/blade-runner/cite": {
       "sizes": [
-        "10.5px",
-        "11px",
         "12.04px",
-        "12.5px",
         "12px",
         "13px",
         "14px",
-        "15px",
         "17px"
       ],
       "faces": [
@@ -191,14 +183,10 @@
     },
     "1280/matte-black/cards": {
       "sizes": [
-        "10.5px",
-        "10px",
-        "11px",
         "12px",
         "13px",
         "14px",
-        "17px",
-        "9px"
+        "17px"
       ],
       "faces": [
         "\"CaskaydiaMono Nerd Font\", \"JetBrainsMono Nerd Font\", \"JetBrains Mono\", \"Cascadia Code\", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace",
@@ -283,14 +271,10 @@
     },
     "1280/matte-black/cite": {
       "sizes": [
-        "10.5px",
-        "11px",
         "12.04px",
-        "12.5px",
         "12px",
         "13px",
         "14px",
-        "15px",
         "17px"
       ],
       "faces": [
@@ -355,14 +339,10 @@
     },
     "390/blade-runner/cards": {
       "sizes": [
-        "10.5px",
-        "10px",
-        "11px",
         "12px",
         "13px",
         "14px",
-        "17px",
-        "9px"
+        "17px"
       ],
       "faces": [
         "\"CaskaydiaMono Nerd Font\", \"JetBrainsMono Nerd Font\", \"JetBrains Mono\", \"Cascadia Code\", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace",
@@ -448,14 +428,10 @@
     },
     "390/blade-runner/cite": {
       "sizes": [
-        "10.5px",
-        "11px",
         "12.04px",
-        "12.5px",
         "12px",
         "13px",
         "14px",
-        "15px",
         "17px"
       ],
       "faces": [
@@ -520,14 +496,10 @@
     },
     "390/matte-black/cards": {
       "sizes": [
-        "10.5px",
-        "10px",
-        "11px",
         "12px",
         "13px",
         "14px",
-        "17px",
-        "9px"
+        "17px"
       ],
       "faces": [
         "\"CaskaydiaMono Nerd Font\", \"JetBrainsMono Nerd Font\", \"JetBrains Mono\", \"Cascadia Code\", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace",
@@ -613,14 +585,10 @@
     },
     "390/matte-black/cite": {
       "sizes": [
-        "10.5px",
-        "11px",
         "12.04px",
-        "12.5px",
         "12px",
         "13px",
         "14px",
-        "15px",
         "17px"
       ],
       "faces": [

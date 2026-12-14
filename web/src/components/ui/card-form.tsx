@@ -92,7 +92,7 @@ function CardForm({ title, body, fields, issues = [], values: initial, validate,
     >
       <CardBody>{body}</CardBody>
       {issues.map((i) => (
-        <p key={i} role="alert" className="text-xs text-destructive">
+        <p key={i} role="alert" className="type-meta text-destructive">
           {i}
         </p>
       ))}
@@ -130,7 +130,7 @@ function CardForm({ title, body, fields, issues = [], values: initial, validate,
                     {f.options?.map((o) => {
                       const list = Array.isArray(values[f.key]) ? (values[f.key] as unknown[]) : []
                       return (
-                        <label key={String(o)} className="flex items-center gap-2 text-sm">
+                        <label key={String(o)} className="flex items-center gap-2 type-body">
                           <Checkbox
                             checked={list.includes(o)}
                             disabled={off}

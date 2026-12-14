@@ -5,8 +5,11 @@ import { cva, type VariantProps } from "class-variance-authority"
 import { cn } from "cn"
 
 export type BadgeTone = "neutral" | "success" | "warning" | "info" | "attention" | "destructive"
-const toneClasses: Record<BadgeTone, string> = {
+/** The status tones, and the accent: a badge may also draw in the primary colour (a proposed change, a selection). */
+export type BadgeAccent = BadgeTone | "primary"
+const toneClasses: Record<BadgeAccent, string> = {
   neutral: "data-[tone=neutral]:border-border-raised data-[tone=neutral]:bg-muted/60 data-[tone=neutral]:text-foreground",
+  primary: "data-[tone=primary]:border-primary/30 data-[tone=primary]:bg-primary/15 data-[tone=primary]:text-primary-ink",
   success: "data-[tone=success]:border-success/30 data-[tone=success]:bg-success/15 data-[tone=success]:text-success",
   warning: "data-[tone=warning]:border-warning/30 data-[tone=warning]:bg-warning/15 data-[tone=warning]:text-warning",
   info: "data-[tone=info]:border-info/30 data-[tone=info]:bg-info/15 data-[tone=info]:text-info",
@@ -39,8 +42,9 @@ const badgeVariants = cva(
   }
 )
 
-const bareToneClasses: Record<BadgeTone, string> = {
+const bareToneClasses: Record<BadgeAccent, string> = {
   neutral: "bg-muted-foreground",
+  primary: "bg-primary",
   success: "bg-success",
   warning: "bg-warning",
   info: "bg-info",
@@ -59,14 +63,14 @@ function Badge({
   render,
   ...props
 }: useRender.ComponentProps<"span"> & VariantProps<typeof badgeVariants> & {
-  tone?: BadgeTone
+  tone?: BadgeAccent
   dot?: boolean
   /** Render the state mark as a standalone dot (no pill border or fill). */
   bare?: boolean
   children?: ReactNode
 }) {
   if (bare) {
-    const resolvedTone: BadgeTone = tone ?? "neutral"
+    const resolvedTone: BadgeAccent = tone ?? "neutral"
     return useRender({
       defaultTagName: "span",
       props: mergeProps<"span">(

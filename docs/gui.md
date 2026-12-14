@@ -201,9 +201,9 @@ built.
 
 The standing design direction is **[`docs/taste.md`](taste.md)** (*Surface taste*). It was replaced on 30 November 2026 and much of it is not built yet; its Status section lists what is still only a direction. What ships today is the earlier baseline:
 
-1. **Evolved Blade Runner Theme (`registry/theme/surface.css`):**
-   - Dark recessed slate surfaces (`--desk: #06090b`, `--background: #0c1215`), warm amber primary (`--primary: #e5a463`), cyan secondary accent (`--chart-2: #7ecfd4`), magenta decision accent (`--chart-3: #c984b2`), and semantic status tokens (`--success`, `--warning`, `--destructive`).
-   - Tight, deliberate radii: `6px` (`--radius-lg`) for windows/cards, `5px` (`--radius-md`) for buttons/inputs/composer, and `4px` (`--radius-sm`) for chips, badges, kbd, and icon buttons.
+1. **Mint (default) and Signal (`registry/theme/surface.css`):**
+   - Surface Dark and Surface Light are the Mint look (`--p-accent: #67dfbf` dark, `#08785e` light); Signal is the purple look; Graphite (the previous neutral default) and the earlier palettes stay available by id. Every palette states its surface steps and mode; none is inferred.
+   - Shared roles are values in the theme: the type scale (`--type-*`, Inter, rem so text scaling applies), `10px` window/card corners with `7px` controls and `5px` chips (`--radius`, `--sd-control-radius`), a `36px` control height and density steps (`data-density`), a thin focus border in the accent (`--focus-line`) with a system-colour outline in forced colours, and no drawn scrollbars (everything still scrolls). Status colours are state only; there is no orange or dot-grid in the default look.
 2. **Spatial & Interaction Conventions:**
    - **Full-frame module switching by default**, with autotiling scoped within modules that declare `Tiling: "tile"` (e.g., `terminal`).
    - **Contained in-module navigation** when clicking items inside a module (modifier-click or pop-out icon opens a new window).

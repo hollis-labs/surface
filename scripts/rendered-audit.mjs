@@ -10,7 +10,7 @@ import { existsSync, mkdtempSync, mkdirSync, readFileSync, writeFileSync } from 
 import { join, resolve } from "node:path"
 import { tmpdir } from "node:os"
 import { freePort, measure, openPage, sleep, stopAndRemove, waitFor } from "./rendered-browser.mjs"
-import { compare, foundationFailures } from "./rendered-contract.mjs"
+import { compare } from "./rendered-contract.mjs"
 
 const root = resolve(import.meta.dirname, "..")
 const args = process.argv.slice(2)
@@ -104,28 +104,7 @@ try {
     !Object.keys(bad.issues).some((i) => i.startsWith("third-party-scrollbar:"))
   )
     throw new Error("Audit negative control failed")
-  // Foundation boundary controls: a role size is accepted, an unintended size is rejected, and a shipped
-  // palette nested inside a preview is held to the shipped contract rather than the preview's.
-  const tokens = ["meta:.75rem", "label:.75rem", "chrome:.8125rem", "body:.875rem", "title:1.0625rem", "heading:1.5rem", "reading:1rem"]
-    .map((t) => `--type-${t.split(":")[0]}-size:${t.split(":")[1]}`)
-    .join(";")
-  await page.evaluate(
-    `document.querySelector('#control').innerHTML='<div data-palette="a" data-foundation="mint" style="${tokens}"><span style="font-size:var(--type-reading-size)">Role</span><div data-palette="b" style="${tokens}"><span style="font-size:13px">Shipped</span></div></div>';1`,
-  )
-  const foundationOk = await page.evaluate(`(${measure.toString()})('#control')`)
-  await page.evaluate(
-    `document.querySelector('#control').innerHTML='<div data-palette="a" data-foundation="mint" style="${tokens}"><span style="font-size:37px">Unintended</span><div data-palette="b"><span style="font-size:24px">Leaked</span></div></div>';1`,
-  )
-  const foundationBad = await page.evaluate(`(${measure.toString()})('#control')`)
-  if (
-    foundationFailures(foundationOk.foundation, "control").length ||
-    foundationOk.foundation.sizes.join() !== "16px" ||
-    foundationOk.sizes.join() !== "13px" ||
-    !foundationBad.foundation.unexpected.includes("37px") ||
-    !foundationBad.sizes.includes("24px")
-  )
-    throw new Error("Audit Foundation control failed")
-  writeFileSync(join(out, "detector-controls.json"), JSON.stringify({ clean, bad, foundationOk, foundationBad }, null, 2))
+  writeFileSync(join(out, "detector-controls.json"), JSON.stringify({ clean, bad }, null, 2))
   for (const width of widths)
     for (const palette of palettes)
       for (const section of sections) {
@@ -149,7 +128,6 @@ try {
         const result = await page.evaluate(`(${measure.toString()})('[data-gallery-section="${section}"]')`)
         if (result.texts < 1 || result.box.width < 1 || result.box.height < 1) throw new Error(`${key}: blank fixture`)
         runs[key] = result
-        failures.push(...foundationFailures(result.foundation, key))
         const folder = join(out, String(width), palette)
         mkdirSync(folder, { recursive: true })
         const shot = await page.send("Page.captureScreenshot", { format: "png", captureBeyondViewport: false })

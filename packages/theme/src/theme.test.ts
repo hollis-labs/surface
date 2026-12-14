@@ -6,9 +6,8 @@ import {
   contrast,
   DEFAULT_PALETTE,
   detectFormat,
-  FOUNDATION_PALETTES,
-  foundationLook,
-  foundationPalette,
+  GRAPHITE_DARK,
+  GRAPHITE_LIGHT,
   mix,
   PALETTES,
   PICKER_PALETTES,
@@ -17,9 +16,14 @@ import {
   parseHex,
   parseTheme,
   resolveThemePalette,
+  SIGNAL_DARK,
+  SIGNAL_LIGHT,
   SURFACE_DARK,
   SURFACE_LIGHT,
 } from "./index.ts"
+
+/** The palettes drawn as designed looks: Mint (the default) and Signal, each dark and light. */
+const LOOKS = [SURFACE_DARK, SURFACE_LIGHT, SIGNAL_DARK, SIGNAL_LIGHT]
 
 const fixture = (f: string) => readFileSync(new URL(`../test/${f}`, import.meta.url), "utf8")
 
@@ -143,21 +147,29 @@ test("a palette's missing colours come from its own, never the default's", () =>
   assert.equal(Object.keys(css).length, 13)
 })
 
-test("Foundation draft palettes: four independent looks, opt-in only, never in a picker or lookup", () => {
+test("the looks: Mint is the default and the picker's pair, Signal and Graphite are kept by id", () => {
   assert.deepEqual(
-    FOUNDATION_PALETTES.map((p) => [p.id, p.mode]),
+    LOOKS.map((p) => [p.id, p.mode]),
     [
-      ["study-15-mint-dark", "dark"],
-      ["study-15-mint-light", "light"],
-      ["study-15-signal-dark", "dark"],
-      ["study-15-signal-light", "light"],
+      ["surface-dark", "dark"],
+      ["surface-light", "light"],
+      ["signal-dark", "dark"],
+      ["signal-light", "light"],
     ],
   )
-  for (const p of FOUNDATION_PALETTES) {
-    assert.ok(!PALETTES.some((x) => x.id === p.id), `${p.id} is not a shipped palette`)
-    assert.ok(!PICKER_PALETTES.some((x) => x.id === p.id), `${p.id} is not offered by the picker`)
-    assert.equal(paletteById(p.id), undefined)
-    assert.equal(resolveThemePalette(p.id, true).id, DEFAULT_PALETTE.id, `${p.id} resolves to the default, not itself`)
+  assert.equal(SURFACE_DARK.accent, "#67dfbf")
+  assert.equal(SURFACE_LIGHT.accent, "#08785e")
+  assert.equal(SIGNAL_DARK.accent, "#c1a0ff")
+  for (const p of [...LOOKS, GRAPHITE_DARK, GRAPHITE_LIGHT])
+    assert.equal(paletteById(p.id), p, `${p.id} is a shipped palette`)
+  // The previous default stays reachable by id; nothing else about the picker changed.
+  assert.deepEqual([GRAPHITE_DARK.id, GRAPHITE_LIGHT.id], ["graphite-dark", "graphite-light"])
+  assert.equal(GRAPHITE_DARK.background, "#111214")
+  assert.deepEqual(
+    PICKER_PALETTES.map((p) => p.id),
+    ["surface-dark", "surface-light"],
+  )
+  for (const p of LOOKS) {
     // Every colour field is a hex value; the stated surface and role steps are all present.
     for (const k of [
       "desk",
@@ -169,18 +181,35 @@ test("Foundation draft palettes: four independent looks, opt-in only, never in a
       "primaryFill",
       "primaryFillForeground",
       "link",
+      "mutedForeground",
     ] as const) {
       assert.match(p[k] ?? "", /^#[0-9a-f]{6}$/, `${p.id}.${k}`)
     }
   }
-  assert.equal(foundationLook(FOUNDATION_PALETTES[0] as never), "mint")
-  assert.equal(foundationLook(FOUNDATION_PALETTES[3] as never), "signal")
-  assert.equal(foundationLook(SURFACE_DARK), undefined)
-  assert.equal(foundationPalette("signal", "dark").primaryFill, "#c1a0ff")
 })
 
-test("Foundation palettes pass the theme's own contrast pairs and keep the separate roles apart", () => {
-  for (const p of FOUNDATION_PALETTES) {
+test("stored preferences keep resolving: every id the picker, the setting default and earlier releases wrote", () => {
+  // The settings default and the picker's values.
+  assert.equal(resolveThemePalette(undefined, true).id, "surface-dark")
+  assert.equal(resolveThemePalette(undefined, false).id, "surface-light")
+  assert.equal(resolveThemePalette("surface-dark", false).id, "surface-dark")
+  assert.equal(resolveThemePalette("surface-light", true).id, "surface-light")
+  assert.equal(resolveThemePalette("system", true).id, "surface-dark")
+  assert.equal(resolveThemePalette("system", false).id, "surface-light")
+  // The short theme values.
+  assert.equal(resolveThemePalette("dark", false).id, "surface-dark")
+  assert.equal(resolveThemePalette("light", true).id, "surface-light")
+  // Looks chosen by id, the previous default, and every earlier palette.
+  assert.equal(resolveThemePalette("signal-light", true).id, "signal-light")
+  assert.equal(resolveThemePalette("graphite-dark", false).id, "graphite-dark")
+  for (const p of PALETTES) assert.equal(resolveThemePalette(p.id, true).id, p.id, `${p.id} resolves to itself`)
+  // An id nobody ships falls back to the default rather than failing.
+  assert.equal(resolveThemePalette("study-15-mint-dark", false).id, DEFAULT_PALETTE.id)
+  assert.equal(resolveThemePalette("no-such-palette", false).id, DEFAULT_PALETTE.id)
+})
+
+test("the looks pass the theme's own contrast pairs and keep the separate roles apart", () => {
+  for (const p of LOOKS) {
     const fails = checkPalette(p).filter((r) => !r.ok)
     assert.deepEqual(fails, [], `${p.id}: ${fails.map((f) => `${f.pair} ${f.ratio}`).join(", ")}`)
     // Primary (accent) and link are different hues; hover, selection and the primary fill are different colours.
@@ -190,8 +219,8 @@ test("Foundation palettes pass the theme's own contrast pairs and keep the separ
     // Text roles read on the final surfaces (WCAG 4.5:1): link, muted and primary label.
     assert.ok(contrast(p.link as string, p.background) >= 4.5, `${p.id}: link on background`)
     assert.ok(contrast(p.link as string, p.card as string) >= 4.5, `${p.id}: link on card`)
-    assert.ok(contrast(p.muted as string, p.background) >= 4.5, `${p.id}: stated muted on background`)
-    assert.ok(contrast(p.muted as string, p.card as string) >= 4.5, `${p.id}: stated muted on card`)
+    assert.ok(contrast(p.mutedForeground as string, p.background) >= 4.5, `${p.id}: muted on background`)
+    assert.ok(contrast(p.mutedForeground as string, p.card as string) >= 4.5, `${p.id}: muted on card`)
     assert.ok(contrast(p.primaryFillForeground as string, p.primaryFill as string) >= 4.5, `${p.id}: label on primary`)
     // The focus line (the accent) reads as a mark on every surface it sits on (3:1).
     for (const surface of [p.background, p.card, p.well] as string[]) {
@@ -200,63 +229,77 @@ test("Foundation palettes pass the theme's own contrast pairs and keep the separ
   }
 })
 
-test("Foundation palettes emit the same --p-* custom properties as any stated palette", () => {
-  const css = paletteCSS(foundationPalette("mint", "dark"))
+test("the looks emit the stated --p-* properties; palettes that state none emit none, so they derive their own", () => {
+  const css = paletteCSS(SURFACE_DARK)
   assert.equal(css["--p-accent"], "#67dfbf")
   assert.equal(css["--p-primary-fill"], "#67dfbf")
   assert.equal(css["--p-primary-fill-fg"], "#072d25")
   assert.equal(css["--p-link"], "#88b7ff")
   assert.equal(css["--p-muted"], "#a0a7b7")
+  assert.equal(css["--p-muted-fg"], "#a0a7b7")
   assert.equal(css["--p-hover"], "#292e38")
   assert.equal(css["--p-agent-1"], "#5ef3cd")
   assert.equal(css["--p-agent-2"], "#b78aff")
-  // A palette that does not state them emits none: the theme then follows that palette's own accent.
-  assert.equal(paletteCSS(SURFACE_DARK)["--p-agent-1"], undefined)
+  for (const p of [GRAPHITE_DARK, GRAPHITE_LIGHT, ...PALETTES.slice(6)]) {
+    assert.equal(paletteCSS(p)["--p-agent-1"], undefined, `${p.id}: no agent colour`)
+    assert.equal(paletteCSS(p)["--p-muted-fg"], undefined, `${p.id}: no stated muted text`)
+  }
 })
 
-test("Foundation roles in the theme are opt-in: every draft rule is scoped under data-foundation", () => {
-  const css = readFileSync(new URL("../../../registry/theme/surface.css", import.meta.url), "utf8")
-  const start = css.indexOf("[data-foundation][data-palette] {")
-  const end = css.indexOf("@layer base {\n  * {")
-  assert.ok(start > 0 && end > start, "the Foundation block is present")
-  const block = css.slice(start, end).replace(/\/\*[\s\S]*?\*\//g, "")
-  const selectors = [...block.matchAll(/(^|\})\s*([^{}]+)\{/g)].map((m) => (m[2] ?? "").trim()).filter(Boolean)
-  assert.ok(selectors.length >= 5)
-  for (const sel of selectors) assert.match(sel, /^\[data-foundation\]/, `unscoped selector: ${sel}`)
-  // The one rule outside the block keeps the shipped corner when no preview sets the role.
-  assert.match(css, /--radius-md: var\(--sd-control-radius, 6px\);/)
-  // No shipped palette or picker entry carries the Foundation roles.
-  assert.ok(!PALETTES.some((p) => p.id.startsWith("study-15")))
-})
-
-test("Foundation roles are isolated: a nested shipped palette resets every inherited non-colour role", () => {
-  const css = readFileSync(new URL("../../../registry/theme/surface.css", import.meta.url), "utf8")
-  const rules = [...css.replace(/\/\*[\s\S]*?\*\//g, "").matchAll(/([^{}@]+)\{([^{}]*)\}/g)].map((m) => ({
-    sel: (m[1] ?? "").trim(),
-    props: [...(m[2] ?? "").matchAll(/(--[a-z0-9-]+)\s*:/g)].map((x) => x[1] as string),
-  }))
-  // Everything a Foundation boundary sets (palette-derived colour rules and the density rules included).
-  const set = new Set(
-    rules
-      .filter((r) => r.sel.startsWith("[data-foundation]") && !r.sel.includes("[data-palette]:not("))
-      .flatMap((r) => r.props),
+test("the base theme states the default look: :root is Surface Dark, bare and in its roles", () => {
+  const css = readFileSync(new URL("../../../registry/theme/surface.css", import.meta.url), "utf8").replace(
+    /\/\*[\s\S]*?\*\//g,
+    "",
   )
-  const guard = rules.find((r) => r.sel === "[data-foundation] [data-palette]:not([data-foundation])")
-  assert.ok(guard, "the nested-palette guard exists")
-  // Roles every palette boundary already re-derives itself (the .dark / .light token blocks).
-  const derived = new Set(
-    rules
-      .filter(
-        (r) =>
-          !r.sel.includes("[data-foundation]") && /(^|,\s*)\.(dark|light)\b|\[data-palette\]\.(dark|light)/.test(r.sel),
-      )
-      .flatMap((r) => r.props),
-  )
-  const leaks = [...set].filter((p) => !guard.props.includes(p) && !derived.has(p))
-  assert.deepEqual(leaks, [], `inherited into a nested shipped palette: ${leaks.join(", ")}`)
+  const block = (sel: string) => {
+    const at = css.indexOf(`${sel} {`)
+    assert.ok(at >= 0, `${sel} block`)
+    return css.slice(at, css.indexOf("\n}", at))
+  }
+  const root = block(":root")
+  for (const [name, value] of [
+    ["--p-bg", SURFACE_DARK.background],
+    ["--p-fg", SURFACE_DARK.foreground],
+    ["--p-muted", SURFACE_DARK.muted],
+    ["--p-accent", SURFACE_DARK.accent],
+    ["--p-accent-2", SURFACE_DARK.accent2],
+    ["--p-selection", SURFACE_DARK.selection],
+    ["--p-red", SURFACE_DARK.red],
+    ["--p-green", SURFACE_DARK.green],
+    ["--p-yellow", SURFACE_DARK.yellow],
+    ["--p-blue", SURFACE_DARK.blue],
+    ["--p-magenta", SURFACE_DARK.magenta],
+    ["--p-cyan", SURFACE_DARK.cyan],
+  ] as const)
+    assert.match(root, new RegExp(`${name}: ${value};`), `${name} in :root is the default palette's`)
+  const bare = block(":root:not([data-palette])")
+  for (const [name, value] of [
+    ["--p-desk", SURFACE_DARK.desk],
+    ["--p-card", SURFACE_DARK.card],
+    ["--p-popover", SURFACE_DARK.popover],
+    ["--p-well", SURFACE_DARK.well],
+    ["--p-border", SURFACE_DARK.border],
+    ["--p-hover", SURFACE_DARK.hover],
+    ["--p-primary-fill", SURFACE_DARK.primaryFill],
+    ["--p-primary-fill-fg", SURFACE_DARK.primaryFillForeground],
+    ["--p-link", SURFACE_DARK.link],
+    ["--p-muted-fg", SURFACE_DARK.mutedForeground],
+    ["--p-agent-1", SURFACE_DARK.agent1],
+    ["--p-agent-2", SURFACE_DARK.agent2],
+  ] as const)
+    assert.match(bare, new RegExp(`${name}: ${value};`), `${name} before applyPalette is the default look's`)
+  // The roles every palette shares are base values, not an opt-in boundary.
+  assert.ok(!css.includes("data-foundation"), "no opt-in Foundation boundary is left")
+  assert.match(css, /--radius: 10px;/)
+  assert.match(css, /--sd-control-radius: 7px;/)
+  assert.match(css, /--type-body-size: 0\.875rem;/)
+  assert.match(css, /--type-heading-size: 1\.5rem;/)
+  // A palette that states no muted text keeps the derived one (the 13 earlier palettes read as they did).
+  assert.match(css, /--muted-foreground: var\(--p-muted-fg, color-mix\(in oklab, var\(--p-fg\) 70%, var\(--p-bg\)\)\);/)
+  assert.match(css, /--muted-foreground: var\(--p-muted-fg, color-mix\(in oklab, var\(--p-fg\) 66%, var\(--p-bg\)\)\);/)
 })
 
-test("Foundation status text reads at 4.5:1 on its own 15% tint on every surface it can sit on, selected row included", () => {
+test("status text reads at 4.5:1 on its own 15% tint on every surface it can sit on, selected row included", () => {
   const blend = (top: string, bottom: string, a: number) => {
     const t = parseHex(top) as number[]
     const b = parseHex(bottom) as number[]
@@ -268,7 +311,7 @@ test("Foundation status text reads at 4.5:1 on its own 15% tint on every surface
       )
       .join("")}`
   }
-  for (const p of FOUNDATION_PALETTES) {
+  for (const p of LOOKS) {
     const surfaces = [p.background, p.card, p.popover, p.well, p.desk, p.hover] as string[]
     for (const k of ["green", "yellow", "red", "blue", "magenta"] as const) {
       const colour = p[k]
@@ -278,10 +321,10 @@ test("Foundation status text reads at 4.5:1 on its own 15% tint on every surface
       }
     }
   }
-  // Only the two light palettes' five status colours differ from the study; dark palettes and every other field are the study's.
-  assert.equal(foundationPalette("mint", "dark").green, "#7fd499")
-  assert.equal(foundationPalette("signal", "dark").red, "#ff8e89")
-  assert.equal(foundationPalette("mint", "light").primaryFill, "#08785e")
-  assert.equal(foundationPalette("mint", "light").link, "#2862b7")
-  assert.equal(foundationPalette("signal", "light").link, "#236298")
+  // Only the two light looks' five status colours differ from the study; dark looks and every other field are the study's.
+  assert.equal(SURFACE_DARK.green, "#7fd499")
+  assert.equal(SIGNAL_DARK.red, "#ff8e89")
+  assert.equal(SURFACE_LIGHT.primaryFill, "#08785e")
+  assert.equal(SURFACE_LIGHT.link, "#2862b7")
+  assert.equal(SIGNAL_LIGHT.link, "#236298")
 })

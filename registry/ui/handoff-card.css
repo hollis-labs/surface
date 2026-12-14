@@ -1,13 +1,5 @@
-/* The handoff card's visual: two agents and the wave of work passing between them, over a quiet dotted,
-   two-colour surface. It sizes with its card (a container) and takes every colour from the theme. */
-/* The reviewed design sets this card's text a little tighter than the theme's default tracking, in every theme. */
-[data-slot="handoff-card"] {
-  --type-meta-tracking: -0.013em;
-  --type-label-tracking: -0.013em;
-  --type-chrome-tracking: -0.013em;
-  --type-body-tracking: -0.013em;
-  --type-title-tracking: -0.022em;
-}
+/* The handoff card's visual: two agents and the wave of work passing between them, over a quiet two-colour
+   surface. It sizes with its card (a container) and takes every colour from the theme. */
 [data-slot="handoff-card-visual"] {
   position: relative;
   isolation: isolate;
@@ -20,7 +12,6 @@
   background:
     radial-gradient(ellipse 34% 130% at 12% 45%, color-mix(in srgb, var(--sd-agent-1) 16%, transparent), transparent),
     radial-gradient(ellipse 34% 130% at 88% 45%, color-mix(in srgb, var(--sd-agent-2) 19%, transparent), transparent),
-    radial-gradient(color-mix(in srgb, var(--muted-foreground) 22%, transparent) 0.75px, transparent 0.9px) center / 0.875rem 0.875rem,
     var(--desk);
 }
 [data-slot="handoff-card-wave"] {
@@ -106,7 +97,7 @@
 }
 
 /* The preview's note picker and checklist use the row border for keyboard focus. */
-[data-foundation] [data-slot="handoff-card"] [data-slot="item"]:focus-visible {
+[data-slot="handoff-card"] [data-slot="item"]:focus-visible {
   border-color: var(--ring);
   box-shadow: none;
 }

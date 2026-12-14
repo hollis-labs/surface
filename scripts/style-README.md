@@ -53,13 +53,6 @@ The initial reviewed capture uses `--record`; it refuses to replace a baseline.
 `--update` can remove observations only. CI also compares a proposed baseline with
 the base revision so changing the JSON cannot bless a new failure.
 
-**The opt-in Foundation preview** (`data-foundation` beside `data-palette` on its boundary) draws its own
-type scale. Text is judged by its nearest palette boundary: under a Foundation boundary its sizes must be one
-of that boundary's own type roles (read from `--type-<role>-size`, so text scaling and the root size apply);
-anything else fails as `Foundation text size`. A standalone Cite chip uses `size="label"` for that reason. Under any other palette boundary,
-including a shipped palette nested inside a preview, the sizes go to the shipped contract and the baseline
-exactly as before. Foundation sizes are never written to the baseline.
-
 **Coverage is gallery specimens, not all module states.** Open popovers/dialogs,
 real xterm sessions and the populated ops/desk/usage/registry/chat states need
 additional fixtures and acceptance runs. The table and screenshots do not claim

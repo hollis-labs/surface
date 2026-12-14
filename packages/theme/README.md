@@ -13,8 +13,12 @@ applyPalette(parseTheme(text, "Mine"), el, "mono")   // an Omarchy colors.toml, 
 checkPalette(p)                                      // WCAG contrast of the pairs the theme draws with
 ```
 
-- **Shipped:** Blade Runner (the default), Aura, Moodpeak and Cyberphunk (Basalisk's), and Omarchy's
-  Tokyo Night, Catppuccin, Gruvbox, Nord, Kanagawa, Everforest, Matte Black, Hackerman and Retro 82.
+- **Shipped:** Surface Dark and Surface Light (the Mint look, the default and the picker's pair), Signal Dark
+  and Signal Light (purple), Graphite Dark and Graphite Light (the previous default), Blade Runner, Aura,
+  Moodpeak and Cyberphunk (Basalisk's), and Omarchy's Tokyo Night, Catppuccin, Gruvbox, Nord, Kanagawa,
+  Everforest, Matte Black, Hackerman and Retro 82. A stored `surface.palette` value ("surface-dark",
+  "surface-light", "dark", "light", "system" or any id above) keeps resolving; an unknown id falls back to the
+  default. The type scale, radius, control size and focus edge are values in the theme, shared by every palette.
 - **Read:** Omarchy `colors.toml` (named keys or `color0`..`color15`), base16 / tinted-theming schemes
   (`base00`..`base0F`), pywal / wallust `colors.json`.
 - **Type:** `applyPalette(p, el, "mono")` sets everything in the mono font; `"mixed"` keeps mono chrome over

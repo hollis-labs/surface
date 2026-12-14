@@ -40,6 +40,8 @@ export interface Palette {
   /** Inverse primary button fill and label when primary is a neutral foreground step. */
   primaryFill?: string
   primaryFillForeground?: string
+  /** The quiet text colour, stated. Without it the theme derives one from the foreground and background. */
+  mutedForeground?: string
   /** Link text colour (quiet blue). */
   link?: string
   /** The identity colours of the two agents drawn in a handoff (--sd-agent-1, --sd-agent-2). When a palette
@@ -91,6 +93,7 @@ export const PALETTE_SURFACE_VARS: Record<
   | "primaryFill"
   | "primaryFillForeground"
   | "link"
+  | "mutedForeground"
   | "agent1"
   | "agent2",
   string
@@ -104,6 +107,7 @@ export const PALETTE_SURFACE_VARS: Record<
   primaryFill: "--p-primary-fill",
   primaryFillForeground: "--p-primary-fill-fg",
   link: "--p-link",
+  mutedForeground: "--p-muted-fg",
   agent1: "--p-agent-1",
   agent2: "--p-agent-2",
 }

@@ -202,8 +202,8 @@ export function Theme() {
       </Section>
 
       <Section
-        title="Theme: Foundation preview (draft)"
-        about="Study 15 design proposal, opt-in and simulated: the draft Mint and Signal looks, each in dark and light, drawn from installed components beside the shipped graphite palette. Nothing here changes the picker or any shipped theme."
+        title="Theme: looks"
+        about="The Mint and Signal looks, each in dark and light, drawn from installed components beside Graphite, the previous default. Simulated content."
         draft={JOB}
       >
         <FoundationPreview />

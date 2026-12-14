@@ -1,13 +1,13 @@
-/** The palettes Surface ships. Surface Dark and Surface Light are the two themes offered in the
- * picker (neutral surfaces, no accent hue; colour is for state only). The 13 earlier Linux/Omarchy
- * palettes stay available here by id for apps or users that explicitly choose them. */
+/** The palettes Surface ships. Surface Dark and Surface Light (the Mint look) are the two themes offered in
+ * the picker and the default. Signal (purple) and Graphite (the previous neutral default) are kept by id, and
+ * so are the 13 earlier Linux/Omarchy palettes, for apps or users that explicitly choose them. */
 import type { Palette } from "./palette.ts"
 
-export const SURFACE_DARK: Palette = {
-  id: "surface-dark",
-  name: "Surface Dark",
+export const GRAPHITE_DARK: Palette = {
+  id: "graphite-dark",
+  name: "Graphite Dark",
   mode: "dark",
-  source: "Surface Default (neutral dark, graphite accent)",
+  source: "Surface graphite (the previous default: neutral dark, graphite accent)",
   background: "#111214",
   foreground: "#e8e8ea",
   muted: "#a8a9ad",
@@ -31,11 +31,11 @@ export const SURFACE_DARK: Palette = {
   link: "#7ba9d8",
 }
 
-export const SURFACE_LIGHT: Palette = {
-  id: "surface-light",
-  name: "Surface Light",
+export const GRAPHITE_LIGHT: Palette = {
+  id: "graphite-light",
+  name: "Graphite Light",
   mode: "light",
-  source: "Surface Light (designed light, graphite accent)",
+  source: "Surface graphite (the previous light: designed light, graphite accent)",
   background: "#f7f7f8",
   foreground: "#1b1c1f",
   muted: "#63646a",
@@ -59,12 +59,144 @@ export const SURFACE_LIGHT: Palette = {
   link: "#2e61a0",
 }
 
+/** Mint and Signal: the designed looks. Values come from the design study, except the five status colours of
+ * the two light palettes, which are darkened in OKLab lightness only (same hue and chroma) so status text reads
+ * at 4.5:1 on its own 15% tint on every light surface, the selected row included. Each states its muted text
+ * (`mutedForeground`) and agent identity colours; the 13 earlier palettes leave them out and derive them. */
+export const SURFACE_DARK: Palette = {
+  id: "surface-dark",
+  name: "Surface Dark",
+  mode: "dark",
+  source: "Surface default: Mint, dark",
+  background: "#13161c",
+  foreground: "#eef0f5",
+  muted: "#a0a7b7",
+  accent: "#67dfbf",
+  accent2: "#bc9afa",
+  selection: "#1e3031",
+  red: "#ff8b82",
+  green: "#7fd499",
+  yellow: "#f8be72",
+  blue: "#88b7ff",
+  magenta: "#f398b9",
+  cyan: "#5ef3cd",
+  desk: "#0f1116",
+  card: "#191c22",
+  popover: "#1e222a",
+  well: "#14171d",
+  border: "#2c3039",
+  hover: "#292e38",
+  primaryFill: "#67dfbf",
+  primaryFillForeground: "#072d25",
+  mutedForeground: "#a0a7b7",
+  link: "#88b7ff",
+  agent1: "#5ef3cd",
+  agent2: "#b78aff",
+}
+
+export const SURFACE_LIGHT: Palette = {
+  id: "surface-light",
+  name: "Surface Light",
+  mode: "light",
+  source: "Surface default: Mint, light",
+  background: "#ffffff",
+  foreground: "#1c222e",
+  muted: "#525e71",
+  accent: "#08785e",
+  accent2: "#7846bc",
+  selection: "#dfedea",
+  red: "#aa2822",
+  green: "#166938",
+  yellow: "#8c4b00",
+  blue: "#1f5aae",
+  magenta: "#a22c64",
+  cyan: "#009769",
+  desk: "#edf0f4",
+  card: "#f6f7f9",
+  popover: "#ffffff",
+  well: "#ffffff",
+  border: "#dfe4eb",
+  hover: "#e9edf2",
+  primaryFill: "#08785e",
+  primaryFillForeground: "#ffffff",
+  mutedForeground: "#525e71",
+  link: "#2862b7",
+  agent1: "#009769",
+  agent2: "#834be6",
+}
+
+export const SIGNAL_DARK: Palette = {
+  id: "signal-dark",
+  name: "Signal Dark",
+  mode: "dark",
+  source: "Surface Signal (purple), dark",
+  background: "#141417",
+  foreground: "#f7f6f8",
+  muted: "#b5b3be",
+  accent: "#c1a0ff",
+  accent2: "#c4a0ff",
+  selection: "#2a2635",
+  red: "#ff8e89",
+  green: "#72d9b6",
+  yellow: "#f2c16c",
+  blue: "#90c9fa",
+  magenta: "#f49ac3",
+  cyan: "#62e3c1",
+  desk: "#101013",
+  card: "#19191d",
+  popover: "#202025",
+  well: "#16161a",
+  border: "#303036",
+  hover: "#2c2c32",
+  primaryFill: "#c1a0ff",
+  primaryFillForeground: "#121316",
+  mutedForeground: "#b5b3be",
+  link: "#90c9fa",
+  agent1: "#62e3c1",
+  agent2: "#c1a0ff",
+}
+
+export const SIGNAL_LIGHT: Palette = {
+  id: "signal-light",
+  name: "Signal Light",
+  mode: "light",
+  source: "Surface Signal (purple), light",
+  background: "#fcfbfa",
+  foreground: "#231f21",
+  muted: "#645f67",
+  accent: "#7147b5",
+  accent2: "#6e44b8",
+  selection: "#eae4f1",
+  red: "#a91e26",
+  green: "#00654e",
+  yellow: "#874800",
+  blue: "#1c5c91",
+  magenta: "#9f2562",
+  cyan: "#008c78",
+  desk: "#f9f8f7",
+  card: "#f6f4f2",
+  popover: "#ffffff",
+  well: "#fbfaf9",
+  border: "#e5e2e0",
+  hover: "#eae7e5",
+  primaryFill: "#7147b5",
+  primaryFillForeground: "#ffffff",
+  mutedForeground: "#645f67",
+  link: "#236298",
+  agent1: "#008c78",
+  agent2: "#7147b5",
+}
+
 /** The two themes offered by the theme picker (Dark and Light; "system" resolves between them). */
 export const PICKER_PALETTES: readonly Palette[] = [SURFACE_DARK, SURFACE_LIGHT]
 
 export const PALETTES: Palette[] = [
   SURFACE_DARK,
   SURFACE_LIGHT,
+  SIGNAL_DARK,
+  SIGNAL_LIGHT,
+  GRAPHITE_DARK,
+  GRAPHITE_LIGHT,
   {
     id: "blade-runner",
     name: "Blade Runner",

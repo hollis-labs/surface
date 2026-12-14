@@ -98,14 +98,14 @@ export function CardDock() {
           key={`toast-${s.card.id}`}
           role="status"
           data-slot="card-submit-toast"
-          className="flex items-center justify-between gap-2 rounded-sm border border-success/40 bg-success/10 px-2.5 py-1 font-mono text-[11px] text-success shadow-2xs"
+          className="flex items-center justify-between gap-2 rounded-sm border border-success/40 bg-success/10 px-2.5 py-1 type-meta type-identifier text-success shadow-2xs"
         >
           <span className="flex min-w-0 items-center gap-1.5 truncate">
             <Icon name="circle-check" size={12} className="shrink-0 text-success" />
             <span className="font-semibold">Answer submitted</span>
             {s.card.title && <span className="truncate text-foreground/80">· {s.card.title}</span>}
           </span>
-          <span className="shrink-0 text-[10px] text-success/80">Sent to agent</span>
+          <span className="shrink-0 type-meta text-success/80">Sent to agent</span>
         </div>
       ))}
       {open.map((s) => (

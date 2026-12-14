@@ -88,21 +88,16 @@ function AskedCard({ item }: { item: ToolItem }) {
     return (
       <div
         data-slot="chat-card-status"
-        className="my-1 flex items-center justify-between gap-2 rounded-sm border border-primary/35 bg-primary/8 px-2.5 py-1.5 text-xs"
+        className="my-1 flex items-center justify-between gap-2 rounded-sm border border-primary/35 bg-primary/8 px-2.5 py-1.5 type-meta"
       >
         <div className="flex min-w-0 items-center gap-2">
           <Spinner className="size-3.5 shrink-0 text-primary" />
-          <span className="font-mono text-[11px] font-semibold text-primary">
+          <span className="type-meta type-identifier text-primary">
             {waitingCount > 1 ? `${waitingCount} questions waiting` : "Waiting for answer"}
           </span>
           <span className="truncate text-foreground/85">{primaryTitle}</span>
         </div>
-        <Button
-          variant="outline"
-          size="xs"
-          className="h-5.5 shrink-0 gap-1 border-primary/35 bg-background/80 px-2 font-mono text-[10.5px] text-primary hover:bg-primary/15"
-          onClick={openInRequestsWindow}
-        >
+        <Button variant="outline" size="xs" className="shrink-0" onClick={openInRequestsWindow}>
           <ExternalLinkIcon className="size-3" />
           Open in Requests
         </Button>
@@ -182,14 +177,14 @@ function GeneratedSurface({ item }: { item: ToolItem }) {
   }
   if (live) {
     return (
-      <div className="my-1 flex items-center justify-between gap-2 rounded-sm border border-border/70 bg-muted/30 px-2.5 py-1.5 text-xs">
+      <div className="my-1 flex items-center justify-between gap-2 rounded-sm border border-border/70 bg-muted/30 px-2.5 py-1.5 type-meta">
         <span className="truncate text-muted-foreground">
           Showed you{title ? `: ${title}` : " a generated surface"}
         </span>
         <Button
           variant="ghost"
           size="xs"
-          className="h-5 shrink-0 px-1.5 font-mono text-[10.5px]"
+          className="shrink-0"
           onClick={() => void desk.open("surface.cards", { args: { manual: true } })}
         >
           View

@@ -229,7 +229,7 @@ function EntityCardShell({ card, respond: send }: CardRendererProps) {
       title={card.title || entities[0]?.title || "Module Card"}
       meta={
         <>
-          <Badge variant="outline" className="font-mono text-[10px]">
+          <Badge variant="outline" size="xs">
             {entities[0]?.entity_kind ?? "entity"}
           </Badge>
           <CardStatus state={state} />
@@ -279,7 +279,7 @@ function EntityCardShell({ card, respond: send }: CardRendererProps) {
                     value={otherText}
                     onChange={(e) => setOtherText(e.target.value)}
                     placeholder="Other: tell the agent in your own words…"
-                    className="h-7 text-xs"
+                    controlSize="xs"
                   />
                   <Button
                     size="xs"

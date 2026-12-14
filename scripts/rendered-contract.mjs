@@ -1,6 +1,7 @@
-// The approved role sizes are supported values, not legacy debt. New fixtures must
+// The approved role sizes are supported values, not legacy debt: the type roles of the theme at the root
+// size (meta and label 12, chrome 13, body 14, reading 16, title 17, heading 24). New fixtures must
 // use only this contract and have zero defects. Existing non-role values can only shrink.
-export const roleSizes = new Set(["10px", "11px", "12px", "13px", "15px", "20px"])
+export const roleSizes = new Set(["12px", "13px", "14px", "16px", "17px", "24px"])
 export const roleFaces = new Set([
   '"CaskaydiaMono Nerd Font", "JetBrainsMono Nerd Font", "JetBrains Mono", "Cascadia Code", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace',
   '"Inter Variable", Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif',

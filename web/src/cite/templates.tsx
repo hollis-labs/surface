@@ -241,7 +241,7 @@ export function CiteDetailSections({
           {sec.rows ? (
             <div className="flex flex-col divide-y divide-border/60 rounded-md border border-border/80 bg-card/40">
               {sec.rows.map((row) => (
-                <div key={row.id} className="flex items-center justify-between gap-2 px-3 py-2 text-xs">
+                <div key={row.id} className="flex items-center justify-between gap-2 px-3 py-2 type-meta">
                   <span className="min-w-0 flex-1 truncate font-medium text-foreground">{row.label}</span>
                   {row.meta && <span className="type-meta type-identifier text-muted-foreground">{row.meta}</span>}
                   {row.status && <CiteStatus label={row.status.label} tone={row.status.tone} />}

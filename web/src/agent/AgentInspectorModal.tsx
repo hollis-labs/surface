@@ -209,7 +209,7 @@ export function AgentInspectorModal({ open, onOpenChange, asm, setup, slots, pro
 
             <div className="flex flex-col gap-1">
               <span className="font-medium">Assembled &lt;context&gt; block</span>
-              <pre className="m-0 max-h-64 overflow-auto rounded-md border bg-muted/40 p-2.5 font-mono text-xs break-words whitespace-pre-wrap">
+              <pre className="m-0 max-h-64 overflow-auto rounded-md border bg-muted/40 p-2.5 font-mono type-meta break-words whitespace-pre-wrap">
                 {asm?.block || "(empty)"}
               </pre>
             </div>
@@ -219,19 +219,19 @@ export function AgentInspectorModal({ open, onOpenChange, asm, setup, slots, pro
             <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
               <div className="rounded-lg border p-2.5">
                 <div className="text-muted-foreground">Total Input (recent)</div>
-                <div className="font-mono text-sm font-semibold">{totalInput.toLocaleString()}</div>
+                <div className="font-mono type-body font-semibold">{totalInput.toLocaleString()}</div>
               </div>
               <div className="rounded-lg border p-2.5">
                 <div className="text-muted-foreground">Cache Hit Ratio</div>
-                <div className="font-mono text-sm font-semibold">{cacheHitPct}%</div>
+                <div className="font-mono type-body font-semibold">{cacheHitPct}%</div>
               </div>
               <div className="rounded-lg border p-2.5">
                 <div className="text-muted-foreground">Total Output</div>
-                <div className="font-mono text-sm font-semibold">{totals.output.toLocaleString()}</div>
+                <div className="font-mono type-body font-semibold">{totals.output.toLocaleString()}</div>
               </div>
               <div className="rounded-lg border p-2.5">
                 <div className="text-muted-foreground">Tool Calls</div>
-                <div className="font-mono text-sm font-semibold">{totals.tools}</div>
+                <div className="font-mono type-body font-semibold">{totals.tools}</div>
               </div>
             </div>
 

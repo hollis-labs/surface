@@ -174,7 +174,7 @@ export function AuthGate({ name, title, children }: { name: string; title: strin
     case "error":
       return (
         <Screen title={title} heading="Unable to start">
-          <p className="text-destructive text-sm">The app's server did not answer: {state.message}</p>
+          <p className="text-destructive type-body">The app's server did not answer: {state.message}</p>
           <Button variant="outline" onClick={() => void check()}>
             Try again
           </Button>
@@ -223,7 +223,7 @@ export function AuthGate({ name, title, children }: { name: string; title: strin
     case "invite-invalid":
       return (
         <Screen title={title} heading="This invite does not work">
-          <p className="text-muted-foreground text-sm">{state.message}</p>
+          <p className="text-muted-foreground type-body">{state.message}</p>
           <Button variant="outline" onClick={() => void check()}>
             Go to sign in
           </Button>
@@ -234,7 +234,7 @@ export function AuthGate({ name, title, children }: { name: string; title: strin
     case "recover-invalid":
       return (
         <Screen title={title} heading="This recovery link does not work">
-          <p className="text-muted-foreground text-sm">{state.message}</p>
+          <p className="text-muted-foreground type-body">{state.message}</p>
           <Button variant="outline" onClick={() => void check()}>
             Go to sign in
           </Button>
@@ -261,9 +261,9 @@ function Screen({ title, heading, children }: { title: string; heading: string; 
   return (
     <div className="grid h-full place-items-center bg-background p-4">
       <div className="w-full max-w-sm">
-        <div className="mb-4 text-center text-muted-foreground text-sm">{title}</div>
-        <div className="flex flex-col gap-4 rounded-xl border bg-card p-6 text-card-foreground shadow-sm">
-          <h1 className="font-semibold text-lg">{heading}</h1>
+        <div className="mb-4 text-center text-muted-foreground type-body">{title}</div>
+        <div className="flex flex-col gap-4 rounded-lg border border-border-raised bg-card p-6 text-card-foreground shadow-surface-popover">
+          <h1 className="type-title">{heading}</h1>
           {children}
         </div>
       </div>
@@ -293,7 +293,7 @@ function ErrorBox({ text }: { text: string }) {
       ref={ref}
       tabIndex={-1}
       role="alert"
-      className="rounded-md bg-destructive/10 px-3 py-2 text-destructive text-sm"
+      className="rounded-md bg-destructive/10 px-3 py-2 text-destructive type-body"
     >
       {text}
     </div>
@@ -356,7 +356,7 @@ function SignInScreen({
   if (needCode) {
     return (
       <Screen title={title} heading="Two-step sign-in">
-        <p className="text-muted-foreground text-sm">
+        <p className="text-muted-foreground type-body">
           Enter the 6-digit code from your authenticator app. Lost it? Use one of your recovery codes instead.
         </p>
         <form onSubmit={(e) => void submit(e)}>
@@ -398,14 +398,14 @@ function SignInScreen({
   }
   return (
     <Screen title={title} heading="Sign in">
-      {expired && <p className="text-muted-foreground text-sm">Your session ended. Sign in again.</p>}
-      {notice && <p className="text-muted-foreground text-sm">{notice}</p>}
+      {expired && <p className="text-muted-foreground type-body">Your session ended. Sign in again.</p>}
+      {notice && <p className="text-muted-foreground type-body">{notice}</p>}
       {passkeys && (
         <>
           <Button variant="outline" disabled={busy} onClick={() => void withPasskey()}>
             <KeyRound /> Sign in with a passkey
           </Button>
-          <div className="flex items-center gap-2 text-muted-foreground text-xs">
+          <div className="flex items-center gap-2 text-muted-foreground type-meta">
             <span className="h-px flex-1 bg-border" /> or with a password <span className="h-px flex-1 bg-border" />
           </div>
         </>
@@ -477,7 +477,7 @@ function SecondFactorScreen({
   }
   return (
     <Screen title={title} heading="Set up two-step sign-in">
-      <p className="text-muted-foreground text-sm">
+      <p className="text-muted-foreground type-body">
         As {ROLE_TEXT[account.role ?? ""] ?? account.role} of {title}, your account needs a second way to prove it is
         you{passkeys ? ": a passkey, or an authenticator app" : ": an authenticator app"}.
       </p>
@@ -486,9 +486,9 @@ function SecondFactorScreen({
           <Button variant="outline" disabled={busy} onClick={() => void withPasskey()}>
             <KeyRound /> {busy ? "Waiting for your device…" : "Add a passkey"}
           </Button>
-          <p className="text-muted-foreground text-xs">{PASSKEY_SAVE_HINT}</p>
+          <p className="text-muted-foreground type-meta">{PASSKEY_SAVE_HINT}</p>
           <ErrorBox text={error} />
-          <div className="flex items-center gap-2 text-muted-foreground text-xs">
+          <div className="flex items-center gap-2 text-muted-foreground type-meta">
             <span className="h-px flex-1 bg-border" /> or an authenticator app{" "}
             <span className="h-px flex-1 bg-border" />
           </div>
@@ -555,7 +555,7 @@ function RecoverScreen({
   }
   return (
     <Screen title={title} heading={`Recover ${info.display_name || info.username}`}>
-      <p className="text-muted-foreground text-sm">
+      <p className="text-muted-foreground type-body">
         This link signs you in as <span className="font-medium text-foreground">{info.username}</span> once. Reset what
         no longer works. Your other sessions are signed out.
       </p>
@@ -591,7 +591,7 @@ function RecoverScreen({
               </Field>
             )}
             {info.passkeys > 0 && (
-              <div className="flex items-start gap-2 text-sm">
+              <div className="flex items-start gap-2 type-body">
                 <Checkbox
                   id="rec-passkeys"
                   className="mt-0.5"
@@ -600,14 +600,14 @@ function RecoverScreen({
                 />
                 <label htmlFor="rec-passkeys">
                   Remove my {info.passkeys} passkey{info.passkeys === 1 ? "" : "s"}
-                  <span className="block text-muted-foreground text-xs">
+                  <span className="block text-muted-foreground type-meta">
                     Add {info.passkeys === 1 ? "it" : "them"} again afterwards from the account menu.
                   </span>
                 </label>
               </div>
             )}
             {info.totp && (
-              <div className="flex items-start gap-2 text-sm">
+              <div className="flex items-start gap-2 type-body">
                 <Checkbox
                   id="rec-totp"
                   className="mt-0.5"
@@ -616,7 +616,7 @@ function RecoverScreen({
                 />
                 <label htmlFor="rec-totp">
                   Turn off two-step sign-in
-                  <span className="block text-muted-foreground text-xs">
+                  <span className="block text-muted-foreground type-meta">
                     Your authenticator app and recovery codes stop working. Set it up again afterwards.
                   </span>
                 </label>
@@ -635,7 +635,7 @@ function RecoverScreen({
             {busy ? "Saving…" : "Reset and sign in"}
           </Button>
           {needsPassword && password === "" && (
-            <p className="text-muted-foreground text-xs">
+            <p className="text-muted-foreground type-meta">
               Your account is passkey-only: set a password to remove its passkeys.
             </p>
           )}
@@ -663,11 +663,11 @@ function OfferPasskeyScreen({ title, done }: { title: string; done: () => void }
   }
   return (
     <Screen title={title} heading="Add a passkey">
-      <p className="text-muted-foreground text-sm">
+      <p className="text-muted-foreground type-body">
         Sign in next time with this device's fingerprint, face or screen lock instead of your password. You can add more
         passkeys, or make your account passkey-only, from the account menu.
       </p>
-      <p className="text-muted-foreground text-xs">{PASSKEY_SAVE_HINT}</p>
+      <p className="text-muted-foreground type-meta">{PASSKEY_SAVE_HINT}</p>
       <ErrorBox text={error} />
       <Button disabled={busy} onClick={() => void add()}>
         <KeyRound /> {busy ? "Waiting for your device…" : "Add a passkey"}
@@ -722,7 +722,7 @@ function InviteScreen({
   }
   return (
     <Screen title={title} heading={`Join ${title}`}>
-      <p className="text-muted-foreground text-sm">
+      <p className="text-muted-foreground type-body">
         You were invited as {ROLE_TEXT[info.role] ?? info.role}. Choose how you will sign in. The invite works once.
       </p>
       <form onSubmit={(e) => void submit(e)}>
@@ -829,7 +829,7 @@ function SetupScreen({
   }
   return (
     <Screen title={title} heading="Create the owner account">
-      <p className="text-muted-foreground text-sm">
+      <p className="text-muted-foreground type-body">
         This is the first account, with full control of {title}. You can invite others once you are in.
       </p>
       <form onSubmit={(e) => void submit(e)}>
@@ -895,12 +895,12 @@ function SetupOfflineScreen({ name, title }: { name: string; title: string }) {
   const cmd = `${name} identity setup-link --url ${window.location.origin}`
   return (
     <Screen title={title} heading="Set up the owner on the host">
-      <p className="text-muted-foreground text-sm">
+      <p className="text-muted-foreground type-body">
         This app has no owner yet. For safety the first account cannot be created from an open page. On the machine that
         runs it, make a one-time setup link and open it here:
       </p>
-      <pre className="whitespace-pre-wrap break-all rounded-md bg-muted p-3 font-mono text-xs">{cmd}</pre>
-      <p className="text-muted-foreground text-xs">The link works once and expires after 30 minutes.</p>
+      <pre className="whitespace-pre-wrap break-all rounded-md bg-muted p-3 font-mono type-meta">{cmd}</pre>
+      <p className="text-muted-foreground type-meta">The link works once and expires after 30 minutes.</p>
     </Screen>
   )
 }

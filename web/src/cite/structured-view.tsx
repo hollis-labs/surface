@@ -21,7 +21,7 @@ function Scalar({ node }: { node: Extract<DocNode, { type: "scalar" }> }) {
     )
   if (node.empty) return <span className="text-muted-foreground italic">{node.text}</span>
   return (
-    <span className={node.mono ? "font-mono text-xs break-all" : "break-words"}>
+    <span className={node.mono ? "font-mono type-meta break-all" : "break-words"}>
       <CiteText text={node.text} />
     </span>
   )
@@ -45,7 +45,7 @@ function Text({ node }: { node: Extract<DocNode, { type: "text" }> }) {
   return node.markdown ? (
     <Markdown>{node.text}</Markdown>
   ) : (
-    <p className="text-sm leading-relaxed break-words whitespace-pre-wrap">
+    <p className="type-body leading-relaxed break-words whitespace-pre-wrap">
       <CiteText text={node.text} />
     </p>
   )
@@ -58,7 +58,7 @@ export function DocFields({ fields }: { fields: DocField[] }) {
   return (
     <div className="flex min-w-0 flex-col gap-4">
       {inline.length > 0 ? (
-        <dl className="grid grid-cols-[minmax(5.5rem,max-content)_minmax(0,1fr)] gap-x-4 gap-y-1 text-sm">
+        <dl className="grid grid-cols-[minmax(5.5rem,max-content)_minmax(0,1fr)] gap-x-4 gap-y-1 type-body">
           {inline.map((f) => (
             <div key={f.key} className="contents">
               <dt className="text-muted-foreground">{f.label}</dt>
@@ -71,7 +71,7 @@ export function DocFields({ fields }: { fields: DocField[] }) {
       ) : null}
       {blocks.map((f) => (
         <section key={f.key} className="flex min-w-0 flex-col gap-2">
-          <h3 className="flex items-center gap-2 text-xs font-medium tracking-wider text-muted-foreground uppercase">
+          <h3 className="flex items-center gap-2 type-label tracking-wider text-muted-foreground uppercase">
             {f.label}
             {f.node.type === "list" ? <Badge variant="secondary">{f.node.items.length}</Badge> : null}
           </h3>
@@ -119,7 +119,7 @@ function DocList({ items }: { items: DocItem[] }) {
             <CardTitle>{item.title}</CardTitle>
             {item.subtitle ? (
               <CardDescription>
-                <code className="font-mono text-xs break-all">{item.subtitle}</code>
+                <code className="font-mono type-meta break-all">{item.subtitle}</code>
               </CardDescription>
             ) : null}
           </CardHeader>

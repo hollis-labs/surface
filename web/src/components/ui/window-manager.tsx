@@ -608,9 +608,8 @@ function WindowManager({
             values.buttons.push(
               <Button
                 key="close"
-                variant="ghost"
+                variant="close"
                 size="icon-xs"
-                className="size-5 rounded-sm text-muted-foreground hover:bg-destructive/20 hover:text-destructive"
                 aria-label={`Close ${w?.title ?? ""}`}
                 onPointerDown={(e) => e.stopPropagation()}
                 onClick={(e) => {
@@ -641,9 +640,8 @@ function WindowManager({
           values.buttons.push(
             <Button
               key="float-toggle"
-              variant="ghost"
+              variant="chrome-icon"
               size="icon-xs"
-              className="size-5 rounded-sm text-muted-foreground hover:bg-muted hover:text-foreground"
               title={isFloating ? "Pop back into tiled layout" : "Float window"}
               aria-label={isFloating ? `Dock ${w?.title ?? ""}` : `Float ${w?.title ?? ""}`}
               onPointerDown={(e) => e.stopPropagation()}
@@ -673,9 +671,8 @@ function WindowManager({
             values.buttons.push(
               <Button
                 key="maximize-toggle"
-                variant="ghost"
+                variant="chrome-icon"
                 size="icon-xs"
-                className="size-5 rounded-sm text-muted-foreground hover:bg-muted hover:text-foreground"
                 title={isMaximized ? "Restore window size" : "Maximize window"}
                 aria-label={isMaximized ? `Restore ${w?.title ?? ""}` : `Maximize ${w?.title ?? ""}`}
                 onPointerDown={(e) => e.stopPropagation()}
@@ -693,9 +690,8 @@ function WindowManager({
           values.buttons.push(
             <Button
               key="close"
-              variant="ghost"
+              variant="close"
               size="icon-xs"
-              className="size-5 rounded-sm text-muted-foreground hover:bg-destructive/20 hover:text-destructive"
               title={`Close ${w?.title ?? ""}`}
               aria-label={`Close ${w?.title ?? ""}`}
               onPointerDown={(e) => e.stopPropagation()}

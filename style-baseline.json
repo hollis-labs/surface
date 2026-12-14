@@ -140,17 +140,6 @@
         "border-radius:0": 2
       }
     },
-    "registry/ui/window-manager.tsx": {
-      "component-restyle": {
-        "Button:hover:bg-destructive/20": 2,
-        "Button:hover:bg-muted": 2,
-        "Button:hover:text-destructive": 2,
-        "Button:hover:text-foreground": 2,
-        "Button:rounded-sm": 4,
-        "Button:size-5": 4,
-        "Button:text-muted-foreground": 4
-      }
-    },
     "web/src/agent/AgentInspectorModal.tsx": {
       "component-restyle": {
         "Badge:font-mono": 9,
@@ -170,9 +159,6 @@
         "Button:text-muted-foreground": 1,
         "CardContent:text-muted-foreground": 1,
         "ItemDescription:text-destructive": 1
-      },
-      "raw-kbd": {
-        "kbd": 2
       }
     },
     "web/src/agent/items.tsx": {
@@ -303,15 +289,6 @@
     "web/src/desk/Palette.tsx": {
       "browser-storage": {
         "localStorage": 2
-      },
-      "component-restyle": {
-        "Button:bg-accent": 2,
-        "Button:bg-card": 2,
-        "Button:border-border": 2,
-        "Button:border-primary/50": 2,
-        "Button:hover:text-foreground": 2,
-        "Button:text-muted-foreground": 2,
-        "Button:text-primary": 2
       }
     },
     "web/src/desk/RequestsWindow.tsx": {

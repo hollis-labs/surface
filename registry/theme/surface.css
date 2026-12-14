@@ -297,7 +297,8 @@
    Leave borderless targets alone. Every Button counts, whatever slot a trigger gives it. */
 :is(
     [data-slot="button"], [class~="group/button"], [data-slot="select-trigger"], [data-slot="checkbox"],
-    [data-slot="switch"], [data-slot="toggle"][data-variant="outline"], [data-slot="grouped-request-why"]
+    [data-slot="switch"], [data-slot="toggle"][data-variant="outline"], [class~="group/toggle"][data-variant="outline"],
+    [data-slot="grouped-request-why"]
 ):focus-visible {
     border-color: var(--focus-line);
     box-shadow: none;
@@ -319,7 +320,8 @@
    focus colour just outside the edge, in place of the half-strength three-pixel halo, which reads under 3:1 on
    a light surface. A scroll area's viewport has no room outside it, so its ring is drawn just inside. */
 :is(
-    [data-slot="toggle"]:not([data-variant="outline"]), [data-slot="toggle-group-item"], [data-slot="tool-header"]
+    [data-slot="toggle"]:not([data-variant="outline"]), [class~="group/toggle"]:not([data-variant="outline"]),
+    [data-slot="toggle-group-item"], [data-slot="tool-header"]
 ):focus-visible {
     box-shadow: none;
     outline: 1px solid var(--focus-line);
@@ -339,6 +341,12 @@
         outline: 2px solid CanvasText;
         outline-offset: -2px;
     }
+}
+
+/* A hover-reveal action (a Button faded to nothing until its row is hovered) must not stay invisible while it has
+   keyboard focus; a disabled one keeps its dimming. */
+:is([class~="group/button"], [class~="group/toggle"]):focus-visible:not([disabled], [aria-disabled="true"], [data-disabled]) {
+    opacity: 1;
 }
 
 /* A filled button's focus border is the colour of its fill, so the border alone cannot be seen. Set a thin
@@ -384,7 +392,7 @@
    their inner outline. */
 :is(
     [data-slot="button"], [class~="group/button"], [data-slot="select-trigger"], [data-slot="checkbox"], [data-slot="switch"],
-    [data-slot="toggle"], [data-slot="toggle-group-item"], [data-slot="cite-chip"], [data-slot="input"],
+    [data-slot="toggle"], [class~="group/toggle"], [data-slot="toggle-group-item"], [data-slot="cite-chip"], [data-slot="input"],
     [data-slot="textarea"], [data-slot="dropdown-menu-trigger"], [data-slot="tabs-trigger"],
     [data-slot="grouped-request-why"], input[type="radio"]
 ):focus-visible {
@@ -399,7 +407,7 @@
    current control, an underline for the selected tab, a system fill for a bar, a dot and a meter segment, and an
    edge for a track, an avatar and a placeholder. Normal colours are untouched. */
 @media (forced-colors: active) {
-    :is([data-slot="toggle"], [data-slot="toggle-group-item"], [data-slot="bar-button"]):is(
+    :is([data-slot="toggle"], [class~="group/toggle"], [data-slot="toggle-group-item"], [data-slot="bar-button"]):is(
         [data-pressed], [aria-pressed="true"], [data-on="true"]
     ) {
         border: 2px solid CanvasText;
@@ -413,7 +421,7 @@
     }
     :is([data-slot="item"], [data-slot="navigation-row"]):is([aria-pressed="true"], [aria-current]:not([aria-current="false"])),
     [data-slot="card"][data-selected="true"],
-    [class~="group/button"][aria-checked="true"] {
+    [class~="group/button"]:is([aria-checked="true"], [aria-pressed="true"]) {
         border: 2px solid Highlight;
     }
     /* Rows, lane tabs, timeline toggles and scrollable panels draw focus as a border colour, a ring or nothing, all
@@ -432,6 +440,10 @@
     [class~="group/inline-edit"]:focus-visible {
         outline: 2px solid CanvasText;
         outline-offset: 2px;
+    }
+    /* The window tab strip clips anything drawn outside its buttons, so its focus outline is drawn inside. */
+    [data-slot="window-tabs"] [class~="group/button"]:focus-visible {
+        outline-offset: -2px;
     }
     /* Tailwind's outline-hidden keeps a transparent outline that forced colours draw, so every menu, select and
        command item was outlined at rest and the highlighted one could not be told apart. Only the highlighted,

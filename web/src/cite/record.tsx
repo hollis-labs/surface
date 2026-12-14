@@ -51,10 +51,10 @@ export function RecordBody({ body }: { body: string }) {
     return (
       <div className="flex min-w-0 flex-col gap-3">
         {head}
-        <p className="text-xs text-muted-foreground">
+        <p className="type-meta text-muted-foreground">
           This JSON document is too large to lay out; it is shown as it is.
         </p>
-        <pre className="font-mono text-xs break-all whitespace-pre-wrap">{json}</pre>
+        <pre className="font-mono type-meta break-all whitespace-pre-wrap">{json}</pre>
       </div>
     )
   if (!node)
@@ -422,7 +422,7 @@ export function CiteDrawerBody({ active, onClose }: { active: CiteDrawerEntry; o
                   <Markdown>{description}</Markdown>
                 </div>
               ) : (
-                <p className="text-muted-foreground text-xs">
+                <p className="text-muted-foreground type-meta">
                   {kind === "url"
                     ? "External web address. Use Source or the actions menu above to share, bookmark, or add to context."
                     : "No additional body content for this reference."}

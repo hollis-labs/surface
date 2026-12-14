@@ -176,7 +176,7 @@ export function CardHost() {
               key={s.card.id}
               aria-label={s.card.title || "A request"}
               data-slot="card-toast"
-              className="pointer-events-auto relative shadow-lg"
+              className="pointer-events-auto relative shadow-surface-overlay"
               onKeyDown={(e) => {
                 // Esc closes the pop-up only: the card is not answered and stays in Requests.
                 if (e.key === "Escape" && s.view.answerable && !e.defaultPrevented) {
@@ -357,10 +357,10 @@ export function CardsWindow({ win }: ViewProps) {
   return (
     <div className="flex flex-col gap-3 p-4">
       <div className="flex flex-wrap items-center justify-between gap-2 border-b pb-3">
-        <p className="text-xs text-muted-foreground">
+        <p className="type-meta text-muted-foreground">
           Questions here stay open while you chat with the agent or inspect other windows.
         </p>
-        <div className="flex items-center gap-2 text-xs">
+        <div className="flex items-center gap-2 type-meta">
           <span className="text-muted-foreground">Default display</span>
           <Select value={displayMode} onValueChange={(v) => v && void setSetting("surface.card_display", v)}>
             <SelectTrigger size="sm" aria-label="Default card display">
@@ -411,7 +411,7 @@ export function CardsWindow({ win }: ViewProps) {
           )}
 
           {open.length > 0 && (
-            <div className="flex flex-wrap items-center justify-between gap-2 rounded-md border bg-muted/30 px-3 py-2 text-xs">
+            <div className="flex flex-wrap items-center justify-between gap-2 rounded-md border bg-muted/30 px-3 py-2 type-meta">
               <div className="flex items-center gap-2">
                 <Badge variant="secondary">{open.length} open</Badge>
                 {totalPages > 1 && (
@@ -478,11 +478,11 @@ export function CardsWindow({ win }: ViewProps) {
           {visibleOpen.map(renderCard)}
 
           {open.length === 0 && all.length > 0 && (
-            <p className="text-muted-foreground text-xs">Nothing waiting for you.</p>
+            <p className="text-muted-foreground type-meta">Nothing waiting for you.</p>
           )}
           {closed.length > 0 && (
             <div className="flex items-center justify-between pt-2">
-              <h3 className="font-medium text-muted-foreground text-xs uppercase tracking-wider">
+              <h3 className="font-medium text-muted-foreground type-meta uppercase tracking-wider">
                 Answered and dismissed ({closed.length})
               </h3>
               <Button size="xs" variant="ghost" onClick={() => setShowClosed((v) => !v)}>
@@ -513,7 +513,7 @@ function Sourced({ card, settled, onToggle }: { card: ServerCard; settled: boole
   const from = card.agent || card.source || "app"
   return (
     <div className="flex flex-col gap-1">
-      <span className="flex items-center gap-1.5 text-muted-foreground text-xs">
+      <span className="flex items-center gap-1.5 text-muted-foreground type-meta">
         <Icon name={card.source === "agent" ? "bot" : "puzzle"} size={12} />
         <span className="font-medium text-foreground/80">{from}</span>
         {arrived(card.created) && <span>· {arrived(card.created)}</span>}

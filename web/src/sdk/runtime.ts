@@ -90,7 +90,12 @@ export function connect() {
   // Local HTTP/1 pages share a small connection pool. Hidden tabs should
   // leave room for the next tab to load. Reconnect with the original
   // account so the server checks it before sending the fresh snapshot.
-  if (location.protocol === "http:" && ["localhost", "127.0.0.1", "[::1]"].includes(location.hostname)) {
+  if (
+    typeof document !== "undefined" &&
+    typeof location !== "undefined" &&
+    location.protocol === "http:" &&
+    ["localhost", "127.0.0.1", "[::1]"].includes(location.hostname)
+  ) {
     const resume = () => {
       if (!document.hidden && !source) openStream(account)
     }
@@ -101,7 +106,7 @@ export function connect() {
       connected = false
       for (const fn of connectionListeners) fn(false)
     }
-    document.addEventListener("visibilitychange", () => document.hidden ? pause() : resume())
+    document.addEventListener("visibilitychange", () => (document.hidden ? pause() : resume()))
     window.addEventListener("pagehide", pause)
     window.addEventListener("pageshow", resume)
     resume()

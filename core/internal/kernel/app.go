@@ -21,6 +21,7 @@ import (
 	"github.com/hollis-labs/surface/core/internal/desk"
 	"github.com/hollis-labs/surface/core/internal/events"
 	"github.com/hollis-labs/surface/core/internal/marks"
+	"github.com/hollis-labs/surface/core/internal/places"
 	"github.com/hollis-labs/surface/core/internal/storage"
 	"github.com/hollis-labs/surface/module"
 )
@@ -57,8 +58,9 @@ type App struct {
 	bus   *events.Bus
 	cfg   *config.Store
 	desk  *desk.Desk
-	marks *marks.Store
-	cards *cards.Store
+	marks  *marks.Store
+	cards  *cards.Store
+	places *places.Store
 
 	mods         []*host
 	byModule     map[string]*host
@@ -145,6 +147,7 @@ func New(ctx context.Context, o Options) (*App, error) {
 		return nil, a.fail(err)
 	}
 	a.marks = marks.New(a.db, a.bus)
+	a.places = places.New(a.db, a.bus)
 
 	ids := o.Modules
 	if ids == nil {
@@ -449,6 +452,9 @@ func (a *App) Marks() module.Marks { return a.marks }
 // Cards are what the app shows the user outside a window.
 func (a *App) Cards() module.Cards { return a.cards }
 
+// Places are the shared local and SSH remote folders available across modules.
+func (a *App) Places() module.Places { return a.places }
+
 // Config is one scope's live settings.
 func (a *App) Config(scope string) module.Config { return a.cfg.Scoped(scope) }
 
@@ -620,6 +626,7 @@ func (h *host) Machines() module.Machines {
 func (h *host) Events() module.Events { return h.app.bus }
 func (h *host) Marks() module.Marks   { return h.app.marks }
 func (h *host) Cards() module.Cards   { return h.app.cards }
+func (h *host) Places() module.Places { return h.app.places }
 func (h *host) Agent() module.Agent {
 	return moduleAgent{app: h.app, id: h.id, declared: h.man.Gateway}
 }

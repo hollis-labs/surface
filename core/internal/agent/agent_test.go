@@ -96,6 +96,7 @@ func (k *fakeKernel) Desk() module.Desk     { return k.desk }
 func (k *fakeKernel) Events() module.Events { return k.bus }
 func (k *fakeKernel) Marks() module.Marks   { return nil }
 func (k *fakeKernel) Cards() module.Cards   { return nil }
+func (k *fakeKernel) Places() module.Places { return nil }
 func (k *fakeKernel) Config(string) module.Config {
 	if k.cfg == nil {
 		return nil

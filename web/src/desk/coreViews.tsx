@@ -57,12 +57,21 @@ import {
   useNavModel,
 } from "./navGroups"
 import { ObjectActionsMenu } from "./ObjectActionsMenu"
+import { PlacesSettings } from "./PlacesSettings"
 import { RequestsWindow } from "./RequestsWindow"
 import { ServiceConnections } from "./ServiceConnections"
 import { StartBoard } from "./StartBoard"
 import { app, deleteLayout, deskState, type LayoutDef, listLayouts, loadLayout, saveLayout } from "./store"
 
-type SettingsSectionId = "appearance" | "workspace" | "navigation" | "agent" | "connections" | "modules" | "changed"
+type SettingsSectionId =
+  | "appearance"
+  | "workspace"
+  | "places"
+  | "navigation"
+  | "agent"
+  | "connections"
+  | "modules"
+  | "changed"
 
 const SETTINGS_SECTIONS: { id: SettingsSectionId; label: string; icon: string; subtitle: string }[] = [
   {
@@ -76,6 +85,12 @@ const SETTINGS_SECTIONS: { id: SettingsSectionId; label: string; icon: string; s
     label: "Workspace & Windows",
     icon: "layout-grid",
     subtitle: "Module window behavior, agent rail sizing, and safety prompts.",
+  },
+  {
+    id: "places",
+    label: "Places",
+    icon: "folder",
+    subtitle: "Shared local and SSH remote folders available across modules.",
   },
   {
     id: "navigation",
@@ -761,7 +776,9 @@ function Settings({ win, desk }: ViewProps) {
                         <ItemDescription className="tabular-nums">
                           {s.id === "navigation"
                             ? "Menu groups"
-                            : `${list.length} settings${changed > 0 ? ` · ${changed} changed` : ""}`}
+                            : s.id === "places"
+                              ? "Local & SSH folders"
+                              : `${list.length} settings${changed > 0 ? ` · ${changed} changed` : ""}`}
                         </ItemDescription>
                       </ItemContent>
                     </Item>
@@ -844,7 +861,7 @@ function Settings({ win, desk }: ViewProps) {
                 <header className="flex flex-wrap items-baseline justify-between gap-2 pb-1">
                   <div className="flex items-baseline gap-2.5">
                     <h2 className="type-title text-foreground">{activeMeta.label}</h2>
-                    {section !== "navigation" && (
+                    {section !== "navigation" && section !== "places" && (
                       <span className="type-label text-muted-foreground tabular-nums">
                         {activeList.length} settings{activeChangedCount > 0 ? ` · ${activeChangedCount} changed` : ""}
                       </span>
@@ -873,6 +890,8 @@ function Settings({ win, desk }: ViewProps) {
                     ))}
                   </div>
                 )}
+
+                {section === "places" && <PlacesSettings />}
 
                 {section === "navigation" && <NavGroupConfigEditor />}
 

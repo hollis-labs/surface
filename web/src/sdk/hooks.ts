@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react"
-import { getSetting, listMarks, onEvent } from "./runtime"
-import type { Mark, SurfaceEvent } from "./types"
+import { getSetting, listMarks, listPlaces, onEvent } from "./runtime"
+import type { Mark, Place, SurfaceEvent } from "./types"
 
 /**
  * Listen to the app's event bus. fn is called for each event whose topic is prefix or lies
@@ -49,4 +49,27 @@ export function useMarks(ref: string | undefined): Mark[] {
     }
   }, [ref])
   return marks
+}
+
+/** The app's shared local and SSH remote places, kept current. */
+export function usePlaces(): Place[] {
+  const [places, setPlaces] = useState<Place[]>([])
+  useEffect(() => {
+    let live = true
+    const load = () =>
+      listPlaces()
+        .then((list) => {
+          if (live) setPlaces(list)
+        })
+        .catch(() => {})
+    void load()
+    const off = onEvent("places.changed", () => {
+      void load()
+    })
+    return () => {
+      live = false
+      off()
+    }
+  }, [])
+  return places
 }

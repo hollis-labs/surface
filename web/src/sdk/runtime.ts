@@ -4,7 +4,7 @@
  * only through the hooks and what its views are handed.
  */
 import { deskAccount, whoami } from "../auth/session.ts"
-import type { Mark, SurfaceEvent } from "./types"
+import type { Mark, Place, SurfaceEvent } from "./types"
 
 export class ApiError extends Error {
   status: number
@@ -178,3 +178,5 @@ export async function setSetting(fullKey: string, value: unknown): Promise<void>
 }
 
 export const listMarks = (ref: string) => call<Mark[]>("GET", `/api/marks?ref=${encodeURIComponent(ref)}`)
+
+export const listPlaces = () => call<Place[]>("GET", "/api/places")

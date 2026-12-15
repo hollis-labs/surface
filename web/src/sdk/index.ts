@@ -84,7 +84,7 @@ export {
   useEvidence,
   useStageAction as useEvidenceStageAction,
 } from "./evidenceSession"
-export { useEvent, useMarks, useSetting } from "./hooks"
+export { useEvent, useMarks, usePlaces, useSetting } from "./hooks"
 export { Icon } from "./icon"
 export { addMark, replyMark, resolveMark } from "./marks"
 export {
@@ -104,6 +104,7 @@ export {
   toggleObjectPin,
   useObjectActions,
 } from "./objectActions"
+export { addPlace, listPlaces, removePlace } from "./places"
 export type {
   RequestAction,
   RequestCategory,

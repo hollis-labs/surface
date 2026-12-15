@@ -1,6 +1,7 @@
 /** Actions and inputs: every variant and size, and their states. */
-import { Bold, Italic, Mail, Plus, Search, Underline } from "lucide-react"
+import { Bell, Bold, Inbox, Italic, Mail, Plus, Search, Underline } from "lucide-react"
 import { Badge } from "@/components/ui/badge"
+import { BarButton } from "@/components/ui/bar-button"
 import { Button } from "@/components/ui/button"
 import { Checkbox } from "@/components/ui/checkbox"
 import { Field, FieldDescription, FieldError, FieldLabel } from "@/components/ui/field"
@@ -86,6 +87,14 @@ export function Controls() {
               <span>{tone}</span>
             </span>
           ))}
+        </Specimen>
+        <Specimen id="controls/bar-button" label="Bar button: rest, on, pressed, attention and info tones, disabled">
+          <BarButton label="Inbox" icon={<Inbox />} shortcut="G I" />
+          <BarButton label="Inbox, shown" icon={<Inbox />} on />
+          <BarButton label="Notifications, pressed" icon={<Bell />} pressed />
+          <BarButton label="Notifications, needs you" icon={<Bell />} tone="attention" />
+          <BarButton label="Mail, new" icon={<Mail />} tone="info" />
+          <BarButton label="Search, disabled" icon={<Search />} disabled />
         </Specimen>
         <Specimen id="controls/kbd" label="Kbd">
           <Kbd>⌘K</Kbd>

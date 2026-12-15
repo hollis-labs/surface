@@ -7,7 +7,7 @@ const buttonVariants = cva(
   {
     variants: {
       variant: {
-        bar: "text-muted-foreground hover:bg-accent hover:text-foreground data-[on=true]:bg-accent data-[on=true]:text-primary",
+        bar: "text-muted-foreground hover:bg-accent hover:text-foreground data-[on=true]:bg-accent data-[on=true]:text-primary aria-pressed:bg-accent aria-pressed:text-primary",
         tab: "rounded-none border-b-transparent text-muted-foreground hover:text-foreground aria-selected:border-b-primary aria-selected:text-foreground",
         "chrome-icon": "text-muted-foreground hover:bg-accent hover:text-foreground aria-pressed:bg-accent aria-pressed:text-primary",
         close: "text-muted-foreground hover:bg-destructive/15 hover:text-destructive",

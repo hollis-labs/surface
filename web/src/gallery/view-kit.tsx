@@ -1,4 +1,4 @@
-import { PlusIcon, RefreshCwIcon, SettingsIcon } from "lucide-react"
+import { DownloadIcon, PlusIcon, RefreshCwIcon, SettingsIcon, ShareIcon } from "lucide-react"
 import { useRef, useState } from "react"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
@@ -23,6 +23,7 @@ import { Toast } from "@/components/ui/toast"
 import { Toggle } from "@/components/ui/toggle"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
 import { ViewHeader } from "@/components/ui/view-header"
+import { ViewToolbar } from "@/components/ui/view-toolbar"
 import { WindowScope } from "@/components/ui/window-scope"
 import { EvidenceSpecimens } from "./evidence"
 import { Section, Specimen } from "./Specimen"
@@ -166,6 +167,29 @@ export function ViewKit() {
         </Specimen>
       </Section>
       <Section title="Shared view composition">
+        <Specimen
+          id="view-kit/view-toolbar"
+          label="View toolbar: one primary action, named icon actions, overflow"
+          wide
+        >
+          <div className="flex w-full min-w-0 flex-col gap-4">
+            <ViewToolbar
+              primaryAction={{ id: "new", label: "New record", icon: <PlusIcon />, onSelect: () => {} }}
+              actions={[
+                { id: "refresh", label: "Refresh", icon: <RefreshCwIcon />, onSelect: () => {} },
+                { id: "share", label: "Share", icon: <ShareIcon />, onSelect: () => {} },
+                { id: "download", label: "Download", icon: <DownloadIcon />, onSelect: () => {}, disabled: true },
+              ]}
+            >
+              <span className="type-chrome text-muted-foreground">12 records</span>
+            </ViewToolbar>
+            <ViewToolbar
+              inline
+              primaryAction={{ id: "save", label: "Saving", onSelect: () => {}, pending: true }}
+              actions={[{ id: "settings", label: "Settings", icon: <SettingsIcon />, onSelect: () => {} }]}
+            />
+          </div>
+        </Specimen>
         <Specimen id="view-kit/view-header" label="Header with responsive action overflow" wide>
           <div className="w-full">
             <ViewHeader

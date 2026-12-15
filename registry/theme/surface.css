@@ -407,9 +407,11 @@
    current control, an underline for the selected tab, a system fill for a bar, a dot and a meter segment, and an
    edge for a track, an avatar and a placeholder. Normal colours are untouched. */
 @media (forced-colors: active) {
-    :is([data-slot="toggle"], [class~="group/toggle"], [data-slot="toggle-group-item"], [data-slot="bar-button"]):is(
+    :is([data-slot="toggle"], [class~="group/toggle"], [data-slot="toggle-group-item"]):is(
         [data-pressed], [aria-pressed="true"], [data-on="true"]
-    ) {
+    ),
+    /* BarButton renders a Button (it carries no slot of its own) and marks its on state with data-on. */
+    [class~="group/button"][data-on="true"] {
         border: 2px solid CanvasText;
     }
     [data-slot="tabs-trigger"][data-active],
@@ -530,6 +532,7 @@
   }
   [data-slot="scroll-area-scrollbar"] {
     display: none;
+    opacity: 0;
   }
   /* The page itself never scrolls or rubber-bands: the app fills the viewport and every scroll
      happens inside a window or a panel. Without this a trackpad gesture over anything that has

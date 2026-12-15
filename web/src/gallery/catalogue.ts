@@ -76,6 +76,7 @@ export const SPECIMENS: readonly SpecimenEntry[] = [
   // View kit
   entry("view-kit/type-roles", "Type roles: semantic roles keep their HTML meaning", { item: "text" }),
   entry("view-kit/control-geometry", "Default and compact control geometry", { item: "input" }),
+  entry("view-kit/view-toolbar", "View toolbar: primary action, icon actions, overflow", { item: "view-toolbar" }),
   entry("view-kit/view-header", "View header with responsive action overflow", { item: "view-header" }),
   entry("view-kit/item-dense", "Dense interactive rows", { item: "item", variant: "dense" }),
   entry("view-kit/compact-controls", "Compact controls", { variant: "xs" }),
@@ -266,6 +267,7 @@ export const SPECIMENS: readonly SpecimenEntry[] = [
   entry("controls/button-icon-sizes", "Icon buttons in every size", { item: "button", variant: "icon" }),
   entry("controls/badge-variants", "Badge in every variant", { item: "badge" }),
   entry("controls/badge-bare-dot", "Badge bare dot across state tones", { item: "badge", variant: "bare" }),
+  entry("controls/bar-button", "Bar button: rest, on, pressed, tones, disabled", { item: "bar-button" }),
   entry("controls/kbd", "Key caps", { item: "kbd" }),
   entry("controls/input-states", "Input: default, disabled, invalid", { item: "input" }),
   entry("controls/input-group", "Input group with an icon and a button", { item: "input-group" }),
@@ -313,6 +315,7 @@ export const SPECIMENS: readonly SpecimenEntry[] = [
   entry("display/resizable", "Resizable panels", { item: "resizable" }),
   entry("display/collapsible", "Collapsible, open", { item: "collapsible", state: "open" }),
   entry("display/breadcrumb", "Breadcrumb and separator", { item: "breadcrumb" }),
+  entry("display/code-output", "Code output: normal and compact", { item: "code-output" }),
   entry("display/status", "Spinner, skeleton, progress", { item: "progress" }),
   entry("display/avatar", "Avatar sizes and a group", { item: "avatar" }),
   entry("display/diff-view", "Diff on the page", { item: "diff-view" }),

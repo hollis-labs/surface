@@ -180,10 +180,9 @@ export function measure(rootSelector) {
   const visible = (el) => {
     const s = getComputedStyle(el),
       r = el.getBoundingClientRect()
-    // Base UI's Progress supplies an intentionally hidden measuring/presentation
-    // span. It is not clipped visible text; keep ordinary clipped nodes auditable.
-    if (el.getAttribute("role") === "presentation" && s.clipPath === "inset(50%)" && r.width <= 1 && r.height <= 1)
-      return false
+    // Screen-reader-only text (Base UI's Progress measuring span, a visually hidden label) is clipped
+    // to a pixel on purpose; it is not visible text that could be lost. Keep ordinary clipped nodes auditable.
+    if (s.clipPath === "inset(50%)" && r.width <= 1 && r.height <= 1) return false
     return s.display !== "none" && s.visibility !== "hidden" && Number(s.opacity) !== 0 && r.width > 0 && r.height > 0
   }
   const name = (el) =>
@@ -218,6 +217,8 @@ export function measure(rootSelector) {
           while (ancestor && root.contains(ancestor)) {
             const style = getComputedStyle(ancestor),
               box = ancestor.getBoundingClientRect()
+            // A fade mask over the clip (a preview that opens with "Show all") is a deliberate clip, like an ellipsis.
+            if ((style.maskImage && style.maskImage !== "none") || (style.webkitMaskImage && style.webkitMaskImage !== "none")) break
             // Text outside an actual scrollport remains reachable by scrolling. Outer
             // clipping in that axis is not lost text; inner hidden boxes still fail.
             if (["auto", "scroll"].includes(style.overflowX)) checkX = false

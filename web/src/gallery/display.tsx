@@ -26,6 +26,7 @@ import {
   CardTitle,
   CardWell,
 } from "@/components/ui/card"
+import { CodeOutput } from "@/components/ui/code-output"
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible"
 import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty"
 import { ArrivalMarker, FootLine, FootLineActions, FootLineCounts } from "@/components/ui/foot-line"
@@ -410,6 +411,8 @@ const ROWS = [
   { name: "builder", kind: "module", state: "stopped" },
 ]
 
+const CODE_SAMPLE = `$ surface ui sync\nsynced 91 items, 100 files (registry and page copies match)\n\n  card-approval   ok   a long line that scrolls sideways when the output is wider than its container, as a tool result can be\n  card-choice     ok\n  badge           ok\n  button          ok\n  context-menu    ok\n  field           ok\n  table           ok`
+
 export function Display() {
   return (
     <>
@@ -556,6 +559,14 @@ export function Display() {
         </Specimen>
       </Section>
       <Section title="Status">
+        <Specimen id="display/code-output" label="Code output: normal and compact, scrolling sideways and down" wide>
+          <div className="flex w-full min-w-0 flex-col gap-3">
+            <CodeOutput label="Tool result">{CODE_SAMPLE}</CodeOutput>
+            <CodeOutput label="Tool result, compact" density="compact">
+              {CODE_SAMPLE}
+            </CodeOutput>
+          </div>
+        </Specimen>
         <Specimen id="display/status" label="Spinner, Skeleton, Progress">
           <Spinner />
           <div className="flex w-40 flex-col gap-1.5">

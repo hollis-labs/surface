@@ -114,3 +114,36 @@ test("navigate waits for the page to load, and returns at once for a fragment ch
     await stopAndRemove([browser], dir)
   }
 })
+
+test("measure reports clipped text, but not screen-reader-only text or a clip that fades under a mask", async (t) => {
+  const { existsSync, mkdtempSync } = await import("node:fs")
+  const { spawn } = await import("node:child_process")
+  const { tmpdir } = await import("node:os")
+  const { join } = await import("node:path")
+  const { stopAndRemove, measure } = await import("./rendered-browser.mjs")
+  const chrome = process.env.CHROME || ["/usr/bin/google-chrome", "/usr/bin/chromium"].find(existsSync)
+  if (!chrome) return t.skip("no Chrome")
+  const cdp = await freePort()
+  const dir = mkdtempSync(join(tmpdir(), "surface-measure-"))
+  const browser = spawn(chrome, ["--headless=new", "--no-sandbox", "--disable-gpu", "--no-first-run", `--remote-debugging-port=${cdp}`, `--user-data-dir=${join(dir, "chrome")}`, "about:blank"], { stdio: "ignore", detached: true })
+  try {
+    const page = await openPage(cdp)
+    await page.send("Page.enable")
+    const run = async (html) => {
+      await page.evaluate(`document.body.innerHTML=${JSON.stringify(`<main id="m">${html}</main>`)};1`)
+      return page.evaluate(`(${measure.toString()})('#m')`)
+    }
+    const long = "word ".repeat(80)
+    const clipped = await run(`<div style="width:120px;height:20px;overflow:hidden">${long}</div>`)
+    assert.equal(clipped.issues["clipped-text:div"], 1, "ordinary clipped text is reported")
+    const srOnly = await run(
+      '<div><span style="position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap">Before:</span>x</div>',
+    )
+    assert.equal(srOnly.issues["clipped-text:span"], undefined, "screen-reader-only text is not clipped text")
+    const faded = await run(`<div style="width:120px;height:20px;overflow:hidden;mask-image:linear-gradient(black 70%,transparent)">${long}</div>`)
+    assert.equal(faded.issues["clipped-text:div"], undefined, "a clip that fades under a mask is deliberate")
+    page.close()
+  } finally {
+    await stopAndRemove([browser], dir)
+  }
+})

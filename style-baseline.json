@@ -38,11 +38,6 @@
         "CardBody:text-foreground": 1
       }
     },
-    "registry/ui/cite-chip.tsx": {
-      "arbitrary-type": {
-        "text-[0.86em]": 1
-      }
-    },
     "registry/ui/conversation.tsx": {
       "component-restyle": {
         "Button:rounded-sm": 1,
@@ -326,14 +321,6 @@
         "Label:text-xs": 1
       }
     },
-    "web/src/gallery/chat.tsx": {
-      "arbitrary-style": {
-        "tracking-[0.08em]": 1
-      },
-      "arbitrary-type": {
-        "text-[10.5px]": 1
-      }
-    },
     "web/src/gallery/controls.tsx": {
       "component-restyle": {
         "TabsContent:text-muted-foreground": 1,
@@ -367,9 +354,6 @@
       }
     },
     "web/src/gallery/theme.tsx": {
-      "arbitrary-type": {
-        "text-[10px]": 1
-      },
       "component-restyle": {
         "Badge:text-destructive": 1,
         "Badge:text-info": 1,

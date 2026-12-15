@@ -1,6 +1,7 @@
 [
   "view-kit/type-roles",
   "view-kit/control-geometry",
+  "view-kit/view-toolbar",
   "view-kit/view-header",
   "view-kit/item-dense",
   "view-kit/compact-controls",
@@ -155,6 +156,7 @@
   "controls/button-destructive",
   "controls/button-link",
   "controls/button-choice",
+  "controls/bar-button",
   "controls/button-icon-sizes",
   "controls/badge-variants",
   "controls/badge-bare-dot",
@@ -182,6 +184,7 @@
   "display/board-primitives",
   "display/empty",
   "display/scroll-area",
+  "display/code-output",
   "display/resizable",
   "display/collapsible",
   "display/breadcrumb",

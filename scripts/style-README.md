@@ -41,7 +41,7 @@ baseline changes when several branches land together.
 
 `npm run audit:rendered -- --out <artifact-directory>` launches the actual gallery
 through Vite and headless Chrome, with populated fixtures at 1280 and 390 in the
-Blade Runner and Matte Black palettes. Set `CHROME` if it is not in a standard
+Surface Dark and Surface Light (the default look) and the Blade Runner and Matte Black palettes. Set `CHROME` if it is not in a standard
 Linux location. It does not use Chrome's hide-scrollbars flag. It checks rendered
 sizes, faces, unintended text clipping, control names and browser/third-party
 scrollbars. A known-good scene and deliberately broken scene run through the same

@@ -4,7 +4,7 @@ import { cn } from "cn"
 
 /**
  * A reference: an icon and a short label. By default it is set inline in text like a word in the
- * sentence (`size="inline"`, 0.86 of the surrounding text). Standing alone in a row of references,
+ * sentence (`size="inline"`, the meta role). Standing alone in a row of references,
  * `size="label"` sets it at the label type role instead, so it follows the theme's type scale.
  * `appearance="reference"` is the linked source in a row of references (a card's attachments).
  * What it says and what happens on hover or click are the caller's (Surface's page core,
@@ -27,7 +27,7 @@ const citeChipVariants = cva(
         false: "font-mono",
       },
       size: {
-        inline: "text-[0.86em]",
+        inline: "type-meta type-identifier",
         label: "text-(length:--type-label-size) leading-(--type-label-leading)",
       },
       /** `reference`: a linked source in a row of references (a card's attachments): the interface face at the

@@ -40,3 +40,15 @@ func spa(assets fs.FS) http.Handler {
 		files.ServeHTTP(w, r2)
 	})
 }
+
+// PublicPage serves only the sign-in shell, static files and build metadata.
+// No kernel is selected for requests without a verified account.
+func PublicPage(assets fs.FS) http.Handler {
+	mux := http.NewServeMux()
+	version := readVersion(assets)
+	mux.HandleFunc("GET /api/version", func(w http.ResponseWriter, _ *http.Request) { ok(w, version) })
+	mux.HandleFunc("GET /api/", http.NotFound)
+	mux.HandleFunc("GET /readyz", http.NotFound)
+	mux.Handle("GET /", spa(assets))
+	return guard(mux)
+}

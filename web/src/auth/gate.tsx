@@ -188,7 +188,10 @@ export function AuthGate({ name, title, children }: { name: string; title: strin
       )
     case "in":
       return (
-        <AccountContext.Provider value={{ account: state.account, app: name, refresh, signedOut }}>
+        <AccountContext.Provider
+          key={state.account.id}
+          value={{ account: state.account, app: name, refresh, signedOut }}
+        >
           {children}
         </AccountContext.Provider>
       )

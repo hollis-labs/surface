@@ -19,21 +19,7 @@ import (
 // Open opens (creating it, mode 0600, in a 0700 directory) the SQLite database at path, in WAL
 // mode with foreign keys on. SQLite gives the -wal and -shm files the database's mode.
 func Open(ctx context.Context, path string) (*sql.DB, error) {
-	if err := PrivateDir(filepath.Dir(path)); err != nil {
-		return nil, err
-	}
-	f, err := os.OpenFile(path, os.O_CREATE|os.O_EXCL|os.O_RDWR, 0o600) //nolint:gosec // the app's own database path
-	switch {
-	case err == nil:
-		// The umask can only take bits away; set the mode so it does not depend on it.
-		cerr := f.Chmod(0o600)
-		if err = f.Close(); cerr != nil {
-			err = cerr
-		}
-		if err != nil {
-			return nil, err
-		}
-	case !errors.Is(err, fs.ErrExist):
+	if err := PrepareDB(path); err != nil {
 		return nil, err
 	}
 	dsn := "file:" + path + "?_pragma=journal_mode(WAL)&_pragma=foreign_keys(1)&_pragma=busy_timeout(5000)"
@@ -46,6 +32,29 @@ func Open(ctx context.Context, path string) (*sql.DB, error) {
 		return nil, err
 	}
 	return db, nil
+}
+
+// PrepareDB creates a private database file before SQLite or another
+// library can open it with the process's default file permissions.
+func PrepareDB(path string) error {
+	if err := PrivateDir(filepath.Dir(path)); err != nil {
+		return err
+	}
+	f, err := os.OpenFile(path, os.O_CREATE|os.O_EXCL|os.O_RDWR, 0o600) //nolint:gosec // the app's own database path
+	switch {
+	case err == nil:
+		// The umask can only take bits away; set the mode so it does not depend on it.
+		cerr := f.Chmod(0o600)
+		if err = f.Close(); cerr != nil {
+			err = cerr
+		}
+		if err != nil {
+			return err
+		}
+	case !errors.Is(err, fs.ErrExist):
+		return err
+	}
+	return nil
 }
 
 // PrivateDir makes dir (and its missing parents) if it is missing, and sets dir itself 0700

@@ -23,6 +23,7 @@ import (
 	"github.com/hollis-labs/surface/core/internal/reflex"
 	"github.com/hollis-labs/surface/core/internal/router"
 	"github.com/hollis-labs/surface/core/internal/slots"
+	"github.com/hollis-labs/surface/core/internal/storage"
 )
 
 // The conversation wire (libs agent/chat): one durable conversation for the app's agent,
@@ -70,7 +71,11 @@ func (s *Service) openWire(ctx context.Context, runner string) (*wire, error) {
 	if runner != RunnerScripted && runner != RunnerNanite {
 		return nil, fmt.Errorf("agent: no runner %q for the conversation wire (known: %s, %s)", runner, RunnerNanite, RunnerScripted)
 	}
-	st, err := sqlitestore.Open(ctx, filepath.Join(s.k.DataDir(), "chat.db"))
+	path := filepath.Join(s.k.DataDir(), "chat.db")
+	if err := storage.PrepareDB(path); err != nil {
+		return nil, fmt.Errorf("agent: preparing conversation store: %w", err)
+	}
+	st, err := sqlitestore.Open(ctx, path)
 	if err != nil {
 		return nil, fmt.Errorf("agent: conversation store: %w", err)
 	}

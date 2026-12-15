@@ -88,3 +88,15 @@ password and move up when they are ready: password, then a passkey, then passkey
 ## Not yet
 
 Invites and a users page, TOTP.
+
+## Separate desks
+
+An identity app can opt into one persistent desk per account by implementing
+`module.WorkspaceFactory.NewWorkspace(user module.User) module.Module` on every selected module
+and setting `<APP>_WORKSPACES=personal`. Return a fresh module for each account. A handwritten
+host can instead pass `app.Config.PersonalModules`. The verified account ID chooses a private
+directory under `workspaces/`. Existing single-desk data is left in place and is not copied.
+Only explicitly shared module data is common. Authorize it within the module. Non-person
+credentials cannot select a desk. The embedded agent defaults to owner only.
+
+See the [two-account example](../scripts/workspaces/README.md) for constraints and a browser rehearsal.

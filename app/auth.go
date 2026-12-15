@@ -40,8 +40,14 @@ const AuthIdentity = "identity"
 // handler (with /healthz).
 var identityPaths = []string{"/healthz", "/api/setup", "/api/login", "/api/logout", "/api/password", "/api/token", "/api/pair", "/api/passkey/", "/api/invite/", "/api/recover", "/api/recover/", "/api/identity/"}
 
+type appEndpoints interface {
+	Handler() http.Handler
+	PublicRoute(*http.Request) bool
+	ServeScopedChat(http.ResponseWriter, *http.Request, string) bool
+}
+
 // authHandler wraps the core's handler in sign-in, for Config.Auth == AuthIdentity.
-func authHandler(cfg Config, sapp *smodule.App, a *core.App, substrateHandler http.Handler) (http.Handler, error) {
+func authHandler(cfg Config, sapp *smodule.App, a appEndpoints, substrateHandler http.Handler) (http.Handler, error) {
 	svc := identity.From(sapp)
 	if svc == nil || auth.Guard(sapp) == nil {
 		return nil, errors.New("auth: identity needs Substrate's auth and identity modules: regenerate the app (`surface generate`) after setting auth: identity")
@@ -66,7 +72,7 @@ type gate struct {
 	name string
 	sapp *smodule.App
 	svc  *identity.Service
-	core *core.App
+	core appEndpoints
 	next http.Handler
 }
 
@@ -115,6 +121,18 @@ func (g *gate) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		}
 	} else if u.Kind == "" {
 		u.Kind = "service"
+	}
+	if _, personal := g.core.(*core.Workspaces); personal && u.Person() {
+		if u.Role == "" {
+			authFail(w, http.StatusForbidden, "account_required", "account unavailable")
+			return
+		}
+		if r.Method == http.MethodGet && (strings.HasSuffix(path, "/events") || strings.Contains(r.Header.Get("Accept"), "text/event-stream")) {
+			ctx, cancel := context.WithCancel(r.Context())
+			defer cancel()
+			r = r.WithContext(ctx)
+			go g.watchSession(ctx, cancel, strings.TrimSpace(token), u, need)
+		}
 	}
 	g.next.ServeHTTP(w, r.WithContext(module.WithUser(r.Context(), u)))
 }
@@ -227,6 +245,28 @@ func (g *gate) watchChatKey(ctx context.Context, cancel context.CancelFunc, toke
 		case <-ticker.C:
 			p, err := auth.Verify(ctx, g.sapp, token)
 			if err != nil || !p.Verified || p.ID != id || len(p.Scopes) != 1 || p.Scopes[0] != scope {
+				cancel()
+				return
+			}
+		}
+	}
+}
+
+func (g *gate) watchSession(ctx context.Context, cancel context.CancelFunc, token string, u module.User, need string) {
+	ticker := time.NewTicker(5 * time.Second)
+	defer ticker.Stop()
+	for {
+		select {
+		case <-ctx.Done():
+			return
+		case <-ticker.C:
+			p, err := auth.Verify(ctx, g.sapp, token)
+			if err != nil || !p.Verified || p.ID != "user:"+u.ID || !p.HasScope(need) {
+				cancel()
+				return
+			}
+			account, err := g.svc.User(ctx, u.ID)
+			if err != nil || account.Role != u.Role {
 				cancel()
 				return
 			}

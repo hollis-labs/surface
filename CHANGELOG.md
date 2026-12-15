@@ -3,6 +3,14 @@
 One version for the whole of Surface: the registry at the tag, the Go module and the
 `@hollis-labs/surface-*` npm packages (`docs/releasing.md`).
 
+## [0.34.0] - 2026-12-15
+
+- Core Places: shared local and SSH remote folder locations move into Surface core (`module.Places`, `module.PlacesOf(h)`, migration `0006_places.sql`, `GET`/`POST /api/places`, `DELETE /api/places/{id}`). Any module can list, read, write, move, delete, and search inside registered local or SSH places through one containment guard and credential denylist. `@hollis-labs/surface-page/sdk` exports `Place`, `usePlaces`, `listPlaces`, `addPlace`, and `removePlace`, and Settings adds a **Places** section (#186).
+- Theme & UI: Mint becomes the default look with Foundation roles as the base theme; dialogs, menus, fields, tables, avatars, cards, chat surfaces, and the agent panel use shared type roles, surface shadows, primary `Badge` tone, `choice` `Button` variant, and visible keyboard focus in forced colors (#178, #179, #180, #181, #182, #183).
+- Personal workspaces: identity-gated apps can host isolated per-user Surface kernels via `core.NewWorkspaces`, with private conversation database permissions (#184).
+- Chat & Desk: owner-scoped chat access with optional text-only Assistant replies (#175), and local HTTP/1 event streams yield periodically when many tabs are open so queued desk requests are not starved (#185).
+- CI & examples: added the Basalisk design-line example harness and CI job timeouts / browser teardown (#176, #177).
+
 ## [0.33.1] - 2026-12-13
 
 - Warden tokens recover from a lost answer by themselves. `core/internal/wardentoken` adopts Warden's mint-retry contract: each refresh carries a fresh random `mint_id`, kept in the `.inflight` marker (now Warden's JSON format, mode 0600) and never logged. When an answer is lost (a proxy 502 while Warden restarts, a cut connection, a timeout, a failed save), a later mint retries the same rotation with the same parent and mint id: paced from 5 seconds doubling to 5 minutes, and only after Warden's discovery document advertises `mint_retry_window_seconds` > 0. Before this, a lost answer stopped minting until an operator re-enrolled. Against a Warden without a retry window, markers without a mint id (from earlier Surface releases), and parents Warden refused (`invalid_grant`, now recorded as a dead marker), minting still stops as before. Redirects are never followed on the token call, only Warden's own OAuth refusals clear a marker, and waiting for the parent file's lock ends with the caller's context (#172).

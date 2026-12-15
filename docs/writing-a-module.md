@@ -252,6 +252,7 @@ check out is left out at boot, with the reason in the log; the app still starts.
 - After any write, `h.Events().Publish("<id>.changed", …)`. Views listen and refresh; that is how a window
   learns the agent changed its data.
 - `h.Marks()` pins notes to a part of something (`Ref`, `Quote`, `Anchor`). Do not build your own comments.
+- `places, ok := module.PlacesOf(h)` reaches the core's shared local and SSH remote places (`List`, `Get`, `Add`, `Remove`, `LocalPath`, `Stat`, `ReadDir`, `ReadFile`, `WriteFile`, `Mkdir`, `Rename`, `Delete`, `Grep`) with one containment guard and credential denylist; changes publish `module.PlacesEventTopic` (`places.changed`).
 - `h.Desk()` opens, focuses and arranges windows. `h.RunCommand` runs any command.
 
 ### When the owner is working in a window
@@ -460,7 +461,7 @@ export default { views: { "scratch/main": Scratch } } satisfies ModuleWeb
 
 A view gets `win` (its window: `args`, `key`, `focused`), `desk` (open, close, setTitle, setArgs, report,
 setDirty, run, confirm) and `api` (calls to the module's own routes). Hooks: `useEvent(prefix, fn)`,
-`useSetting(fullKey)` (and `setSetting` to change one), `useMarks(ref)`; marks: `addMark`, `replyMark`, `resolveMark`; `Icon` draws a lucide
+`useSetting(fullKey)` (and `setSetting` to change one), `useMarks(ref)`, `usePlaces()`; marks: `addMark`, `replyMark`, `resolveMark`; places: `listPlaces`, `addPlace`, `removePlace`; `Icon` draws a lucide
 icon by name. `CiteText` and `CiteRef` draw references as chips (clicking a chip or `"View"` in its hover card opens the
 record in the slide-over `<CiteDrawer />`); `RecordBody` draws a record's text as the Cite drawer/window does (a JSON
 document as fields, with the raw JSON a toggle away).

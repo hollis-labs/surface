@@ -236,3 +236,47 @@ func TestPlacesOperationsParityLocalAndRemote(t *testing.T) {
 		})
 	}
 }
+
+func TestSSHArgsEnablesControlMaster(t *testing.T) {
+	args := sshArgs("devbox", []string{"sh", "-c", "echo hi"})
+	joined := strings.Join(args, " ")
+	if !strings.Contains(joined, "ControlMaster=auto") || !strings.Contains(joined, "ControlPersist=60") || !strings.Contains(joined, "ControlPath=") {
+		t.Fatalf("expected SSH multiplexing options in sshArgs, got: %v", args)
+	}
+}
+
+type countingRunner struct {
+	inner Runner
+	calls int
+}
+
+func (c *countingRunner) Run(ctx context.Context, host string, argv []string, stdin []byte, limit int) (RunResult, error) {
+	c.calls++
+	return c.inner.Run(ctx, host, argv, stdin, limit)
+}
+
+func TestRemoteReadDirUsesSingleInvocation(t *testing.T) {
+	ctx := context.Background()
+	st, _ := openTestStore(t)
+	cr := &countingRunner{inner: localShRunner{}}
+	st.SetRunner(cr)
+
+	root := t.TempDir()
+	if err := os.WriteFile(filepath.Join(root, "a.md"), []byte("# A\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	pl, err := st.Add(ctx, module.PlaceAdd{Name: "Remote", Host: "devbox", Path: root})
+	if err != nil {
+		t.Fatal(err)
+	}
+	entries, err := st.ReadDir(ctx, pl.ID, "", false)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(entries) != 1 || entries[0].Name != "a.md" {
+		t.Fatalf("unexpected entries: %+v", entries)
+	}
+	if cr.calls != 1 {
+		t.Fatalf("expected ReadDir to use 1 remote invocation, got %d", cr.calls)
+	}
+}

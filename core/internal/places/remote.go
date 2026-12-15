@@ -5,8 +5,11 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"os"
 	"os/exec"
 	"path"
+	"path/filepath"
+	"runtime"
 	"strconv"
 	"strings"
 	"time"
@@ -47,14 +50,37 @@ func commandLine(argv []string) string {
 	return strings.Join(q, " ")
 }
 
+func sshControlPath() string {
+	if runtime.GOOS == "windows" {
+		return ""
+	}
+	// macOS Unix domain socket paths are capped at 104 bytes; %C expands to a 40-char hash.
+	dir := filepath.Join(os.TempDir(), fmt.Sprintf("sf-ssh-%d", os.Getuid()))
+	if len(dir)+42 > 96 {
+		dir = filepath.Join("/tmp", fmt.Sprintf("sf-ssh-%d", os.Getuid()))
+	}
+	if err := os.MkdirAll(dir, 0o700); err != nil {
+		return ""
+	}
+	return filepath.Join(dir, "%C")
+}
+
 func sshArgs(host string, argv []string) []string {
-	return []string{
+	args := []string{
 		"-o", "BatchMode=yes",
 		"-o", "ConnectTimeout=8",
 		"-o", "ServerAliveInterval=15",
 		"-o", "ServerAliveCountMax=2",
-		"--", host, commandLine(argv),
 	}
+	if cp := sshControlPath(); cp != "" {
+		args = append(args,
+			"-o", "ControlMaster=auto",
+			"-o", "ControlPersist=60",
+			"-o", "ControlPath="+cp,
+		)
+	}
+	args = append(args, "--", host, commandLine(argv))
+	return args
 }
 
 func sshPath() string {
@@ -424,23 +450,24 @@ func (r remoteClient) stat(ctx context.Context, rel string) (module.PlaceStat, e
 }
 
 func (r remoteClient) readDir(ctx context.Context, rel string, showHidden bool) ([]module.PlaceEntry, error) {
-	clean, kind, abs, _, _, _, err := r.resolve(ctx, rel, true)
+	clean, err := cleanRel(rel)
 	if err != nil {
 		return nil, err
 	}
-	if kind == "m" {
-		return nil, fmt.Errorf("%w: %s", module.ErrPlaceNotFound, clean)
+	if Sensitive(clean) {
+		return nil, fmt.Errorf("%w (%s)", module.ErrPlaceSensitive, clean)
 	}
-	if kind != "d" {
-		return nil, fmt.Errorf("%w: %s", module.ErrPlaceNotDir, clean)
-	}
-	res, err := r.call(ctx, "list", clean, true, abs, nil, remoteListBytes, strconv.Itoa(remoteListBytes))
+	res, err := r.call(ctx, "list", clean, true, "", nil, remoteListBytes, strconv.Itoa(remoteListBytes))
 	if err != nil {
 		return nil, err
 	}
 	records := bytes.Split(res.Out, []byte{0})
 	if len(records) == 0 {
 		return []module.PlaceEntry{}, nil
+	}
+	abs := strings.TrimSpace(string(records[0]))
+	if Sensitive(abs) {
+		return nil, fmt.Errorf("%w (%s)", module.ErrPlaceSensitive, clean)
 	}
 	out := []module.PlaceEntry{}
 	for _, rec := range records[1:] {

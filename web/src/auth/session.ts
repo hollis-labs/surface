@@ -97,13 +97,14 @@ export async function whoami(): Promise<Whoami> {
 }
 
 export class AuthError extends Error {
-  constructor(
-    message: string,
-    readonly code: string,
-    readonly status: number,
-    readonly retryAfter?: number,
-  ) {
+  readonly code: string
+  readonly status: number
+  readonly retryAfter: number | undefined
+  constructor(message: string, code: string, status: number, retryAfter?: number) {
     super(message)
+    this.code = code
+    this.status = status
+    this.retryAfter = retryAfter
   }
 }
 

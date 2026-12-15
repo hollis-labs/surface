@@ -3,7 +3,7 @@
  * last heard, and plain JSON calls. The desk (../desk) builds on it; a module reaches it
  * only through the hooks and what its views are handed.
  */
-import { deskAccount, whoami } from "../auth/session"
+import { deskAccount, whoami } from "../auth/session.ts"
 import type { Mark, SurfaceEvent } from "./types"
 
 export class ApiError extends Error {
@@ -85,7 +85,7 @@ export function onConnection(fn: (up: boolean) => void): () => void {
 export function connect() {
   if (source) return
   const account = deskAccount()
-  source = new EventSource(account ? "/api/events?deskAccount=" + encodeURIComponent(account) : "/api/events")
+  source = new EventSource(account ? `/api/events?deskAccount=${encodeURIComponent(account)}` : "/api/events")
   source.addEventListener("surface", (e) => {
     if (!connected) {
       connected = true

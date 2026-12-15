@@ -54,6 +54,9 @@ type Config struct {
 	// Auth is "" (or "off": one owner, loopback only, no sign-in) or AuthIdentity: people
 	// sign in through Substrate's identity module (app/auth.go). surface.yaml's auth sets it.
 	Auth string
+	// PersonalModules opts an identity app into one private Surface core per
+	// account. Return a fresh instance for each (account ID, module ID).
+	PersonalModules func(accountID, moduleID string) module.Module
 }
 
 // Main runs the app until it is interrupted, and exits non-zero on failure.
@@ -205,20 +208,36 @@ func serveApp(ctx context.Context, cfg Config, sapp *smodule.App, dataDir string
 			keys = identityKeys{sapp: sapp, svc: idsvc}
 		}
 	}
-	a, err := core.New(ctx, core.Options{
-		Name: cfg.Name, Title: cfg.Title, DataDir: dataDir, DB: st.DB(), Log: slog.Default(),
-		Modules: cfg.Modules, Assets: cfg.Assets, Keys: keys, Telemetry: telemetry.From(sapp),
-	})
-	if err != nil {
-		return err
+	options := core.Options{
+		Name: cfg.Name, Title: cfg.Title, DataDir: dataDir, Log: slog.Default(),
+		Modules: cfg.Modules, Assets: cfg.Assets,
 	}
-	defer func() { _ = a.Stop(context.Background()) }()
-	// Keys made or revoked, by any route or module, reach modules as identity.key.* events.
-	if idsvc != nil {
-		defer idsvc.WatchKeys(func(e identity.KeyEvent) { a.Publish(module.KeyEventTopic+"."+e.Action, keyEvent(e)) })()
-	}
-	if err = a.Start(ctx); err != nil {
-		return err
+	var endpoints appEndpoints
+	if cfg.PersonalModules != nil {
+		if idsvc == nil {
+			return errors.New("personal workspaces require auth: identity")
+		}
+		pool, err := core.NewWorkspaces(ctx, options, cfg.PersonalModules)
+		if err != nil {
+			return err
+		}
+		defer func() { _ = pool.Stop(context.Background()) }()
+		endpoints = pool
+	} else {
+		options.DB, options.Keys, options.Telemetry = st.DB(), keys, telemetry.From(sapp)
+		a, err := core.New(ctx, options)
+		if err != nil {
+			return err
+		}
+		defer func() { _ = a.Stop(context.Background()) }()
+		// Identity key events belong to the single application, never broadcast to personal desks.
+		if idsvc != nil {
+			defer idsvc.WatchKeys(func(e identity.KeyEvent) { a.Publish(module.KeyEventTopic+"."+e.Action, keyEvent(e)) })()
+		}
+		if err = a.Start(ctx); err != nil {
+			return err
+		}
+		endpoints = a
 	}
 	// Substrate's host serves its own routes (/healthz); everything else is the core's. The
 	// core serves its API itself rather than as httphost routes because its streams and the
@@ -229,13 +248,13 @@ func serveApp(ctx context.Context, cfg Config, sapp *smodule.App, dataDir string
 	}
 	var handler http.Handler
 	if cfg.Auth == AuthIdentity {
-		if handler, err = authHandler(cfg, sapp, a, sh); err != nil {
+		if handler, err = authHandler(cfg, sapp, endpoints, sh); err != nil {
 			return err
 		}
 	} else {
 		mux := http.NewServeMux()
 		mux.Handle("/healthz", sh)
-		mux.Handle("/", a.Handler())
+		mux.Handle("/", endpoints.Handler())
 		handler = mux
 	}
 	ln, err := serving.tlsListener(addr)

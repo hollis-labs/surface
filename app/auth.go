@@ -15,7 +15,6 @@ import (
 	"github.com/hollis-labs/substrate/modules/auth"
 	"github.com/hollis-labs/substrate/modules/identity"
 
-	"github.com/hollis-labs/surface/core"
 	"github.com/hollis-labs/surface/module"
 )
 
@@ -40,8 +39,14 @@ const AuthIdentity = "identity"
 // handler (with /healthz).
 var identityPaths = []string{"/healthz", "/api/setup", "/api/login", "/api/logout", "/api/password", "/api/token", "/api/pair", "/api/passkey/", "/api/invite/", "/api/recover", "/api/recover/", "/api/identity/"}
 
+type appEndpoints interface {
+	Handler() http.Handler
+	PublicRoute(*http.Request) bool
+	ServeScopedChat(http.ResponseWriter, *http.Request, string) bool
+}
+
 // authHandler wraps the core's handler in sign-in, for Config.Auth == AuthIdentity.
-func authHandler(cfg Config, sapp *smodule.App, a *core.App, substrateHandler http.Handler) (http.Handler, error) {
+func authHandler(cfg Config, sapp *smodule.App, a appEndpoints, substrateHandler http.Handler) (http.Handler, error) {
 	svc := identity.From(sapp)
 	if svc == nil || auth.Guard(sapp) == nil {
 		return nil, errors.New("auth: identity needs Substrate's auth and identity modules: regenerate the app (`surface generate`) after setting auth: identity")
@@ -66,7 +71,7 @@ type gate struct {
 	name string
 	sapp *smodule.App
 	svc  *identity.Service
-	core *core.App
+	core appEndpoints
 	next http.Handler
 }
 

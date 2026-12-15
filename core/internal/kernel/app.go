@@ -40,6 +40,9 @@ type Options struct {
 	Log *slog.Logger
 	// Modules are the ids to start, in order. Nil starts every registered module.
 	Modules []string
+	// Factory supplies fresh module instances in a personal workspace.
+	// Nil keeps the ordinary one-app registry.
+	Factory func(string) module.Module
 	// Keys mints identity API keys for modules (module.KeysOf); nil without sign-in.
 	Keys module.Keys
 }
@@ -152,11 +155,22 @@ func New(ctx context.Context, o Options) (*App, error) {
 		views = append(views, desk.ViewInfo{View: v, Module: CoreScope})
 	}
 	for _, id := range ids {
-		m, ok := module.Lookup(id)
-		if !ok {
+		var m module.Module
+		if o.Factory != nil {
+			if !module.ValidID(id) || a.byModule[id] != nil {
+				return nil, a.fail(fmt.Errorf("surface: invalid or duplicate module %q", id))
+			}
+			m = o.Factory(id)
+		} else {
+			m, _ = module.Lookup(id)
+		}
+		if m == nil {
 			return nil, a.fail(fmt.Errorf("surface: module %q is not compiled into this binary", id))
 		}
 		man := m.Manifest()
+		if man.ID != id {
+			return nil, a.fail(fmt.Errorf("surface: module %q returned the wrong manifest", id))
+		}
 		h := &host{app: a, id: id, mod: m, man: man, log: o.Log.With("module", id)}
 		h.dir = filepath.Join(o.DataDir, "modules", id)
 		if err = storage.PrivateDir(h.dir); err != nil {

@@ -67,7 +67,11 @@ type service interface {
 
 // New assembles the app. Nothing is served and no module is started until Start.
 func New(ctx context.Context, o Options) (*App, error) {
-	k, err := kernel.New(ctx, kernel.Options{Name: o.Name, Title: o.Title, DataDir: o.DataDir, DB: o.DB, Log: o.Log, Modules: o.Modules, Keys: o.Keys})
+	return newApp(ctx, o, nil)
+}
+
+func newApp(ctx context.Context, o Options, factory func(string) module.Module) (*App, error) {
+	k, err := kernel.New(ctx, kernel.Options{Factory: factory, Name: o.Name, Title: o.Title, DataDir: o.DataDir, DB: o.DB, Log: o.Log, Modules: o.Modules, Keys: o.Keys})
 	if err != nil {
 		return nil, err
 	}

@@ -202,6 +202,16 @@ export interface Mark {
   replies?: { body: string; author: string; created: string }[]
 }
 
+/** A shared local or SSH remote folder (module.Place). */
+export interface Place {
+  id: string
+  name: string
+  path: string
+  host?: string
+  remote?: boolean
+  created?: string
+}
+
 /** Canvas pixels reserved by a desktop contribution. Multiple reservations use the maximum
  * on each edge (shared strips, not stacked strips); omitted/negative/non-finite values mean zero.
  * Reservations are scoped to the contribution and removed automatically when it unmounts.

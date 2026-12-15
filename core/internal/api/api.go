@@ -71,6 +71,10 @@ func HandlerWithRoutes(a *kernel.App, assets fs.FS, services ...Mounter) (http.H
 	mux.HandleFunc("POST /api/marks/{id}/replies", s.replyMark)
 	mux.HandleFunc("POST /api/marks/{id}/resolve", s.resolveMark)
 
+	mux.HandleFunc("GET /api/places", s.places)
+	mux.HandleFunc("POST /api/places", s.addPlace)
+	mux.HandleFunc("DELETE /api/places/{id}", s.removePlace)
+
 	mux.HandleFunc("GET /api/cards", s.cards)
 	mux.HandleFunc("POST /api/cards", s.showCard)
 	mux.HandleFunc("GET /api/cards/{id}", s.card)
@@ -484,6 +488,50 @@ func (s *server) resolveMark(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	ok(w, map[string]bool{"ok": true})
+}
+
+func (s *server) places(w http.ResponseWriter, r *http.Request) {
+	out, err := s.a.Places().List(r.Context())
+	if err != nil {
+		fail(w, http.StatusInternalServerError, err)
+		return
+	}
+	ok(w, out)
+}
+
+func (s *server) addPlace(w http.ResponseWriter, r *http.Request) {
+	var in module.PlaceAdd
+	if err := read(r, &in); err != nil {
+		fail(w, http.StatusBadRequest, err)
+		return
+	}
+	out, err := s.a.Places().Add(r.Context(), in)
+	if err != nil {
+		fail(w, placeStatus(err), err)
+		return
+	}
+	ok(w, out)
+}
+
+func (s *server) removePlace(w http.ResponseWriter, r *http.Request) {
+	if err := s.a.Places().Remove(r.Context(), r.PathValue("id")); err != nil {
+		fail(w, placeStatus(err), err)
+		return
+	}
+	ok(w, map[string]bool{"ok": true})
+}
+
+func placeStatus(err error) int {
+	switch {
+	case errors.Is(err, module.ErrPlaceNotFound):
+		return http.StatusNotFound
+	case errors.Is(err, module.ErrPlaceExists):
+		return http.StatusConflict
+	case errors.Is(err, module.ErrPlaceSensitive), errors.Is(err, module.ErrPlaceOutside):
+		return http.StatusForbidden
+	default:
+		return http.StatusUnprocessableEntity
+	}
 }
 
 // cards lists the open cards; with ?all=1 the closed ones as well.

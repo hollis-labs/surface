@@ -27,6 +27,7 @@ type Kernel interface {
 	Events() module.Events
 	Marks() module.Marks
 	Cards() module.Cards
+	Places() module.Places
 	// Config is the live settings of one scope ("agent", or a module id).
 	Config(scope string) module.Config
 

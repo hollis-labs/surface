@@ -45,6 +45,8 @@ type Host struct {
 	MachineList, ThisMachine string
 	// ArtifactService is the artifacts service (module.ArtifactsOf); nil is none.
 	ArtifactService module.Artifacts
+	// PlaceStore is the Places service (module.PlacesOf); initialized to an in-memory local store by New.
+	PlaceStore *Places
 
 	t   testing.TB
 	m   module.Module
@@ -73,6 +75,7 @@ func New(t testing.TB, m module.Module) *Host {
 	h := &Host{t: t, m: m, man: man, dir: t.TempDir(), mux: http.NewServeMux(),
 		DeskState: newDesk(), Bus: &Bus{}, MarkStore: &Marks{}, CardStore: &Cards{}, AgentState: &Agent{},
 		commands: map[string]func(context.Context, map[string]any) (any, error){}}
+	h.PlaceStore = &Places{bus: h.Bus}
 	h.Settings = &Config{defs: map[string]module.Setting{}, values: map[string]any{}, bus: h.Bus, scope: man.ID}
 	for _, s := range man.Settings {
 		if err := checkDefault(s); err != nil {
@@ -203,6 +206,7 @@ func (h *Host) Machines() module.Machines { return module.ParseMachines(h.Machin
 func (h *Host) Events() module.Events     { return h.Bus }
 func (h *Host) Marks() module.Marks       { return h.MarkStore }
 func (h *Host) Cards() module.Cards       { return h.CardStore }
+func (h *Host) Places() module.Places     { return h.PlaceStore }
 func (h *Host) Agent() module.Agent       { return h.AgentState }
 
 // Around reads the module's Around, as the core would for a message.

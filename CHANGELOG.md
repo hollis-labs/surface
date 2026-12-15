@@ -3,6 +3,10 @@
 One version for the whole of Surface: the registry at the tag, the Go module and the
 `@hollis-labs/surface-*` npm packages (`docs/releasing.md`).
 
+## [0.34.1] - 2026-12-15
+
+- Core Places SSH transport: enable OpenSSH `ControlMaster=auto` (`ControlPersist=60`, per-user `0700` socket directory under `/tmp` / `TempDir`) so repeated remote Place operations reuse a single SSH connection instead of hitting `sshd` `MaxStartups` rate limits, and collapse remote `ReadDir` from two SSH calls to one while preserving symlink containment and credential denylist checks.
+
 ## [0.34.0] - 2026-12-15
 
 - Core Places: shared local and SSH remote folder locations move into Surface core (`module.Places`, `module.PlacesOf(h)`, migration `0006_places.sql`, `GET`/`POST /api/places`, `DELETE /api/places/{id}`). Any module can list, read, write, move, delete, and search inside registered local or SSH places through one containment guard and credential denylist. `@hollis-labs/surface-page/sdk` exports `Place`, `usePlaces`, `listPlaces`, `addPlace`, and `removePlace`, and Settings adds a **Places** section (#186).

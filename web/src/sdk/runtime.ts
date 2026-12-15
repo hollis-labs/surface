@@ -3,6 +3,7 @@
  * last heard, and plain JSON calls. The desk (../desk) builds on it; a module reaches it
  * only through the hooks and what its views are handed.
  */
+import { deskAccount, whoami } from "../auth/session"
 import type { Mark, SurfaceEvent } from "./types"
 
 export class ApiError extends Error {
@@ -83,7 +84,8 @@ export function onConnection(fn: (up: boolean) => void): () => void {
 /** Open the event stream (once). The server sends the desk's state first on every connect. */
 export function connect() {
   if (source) return
-  source = new EventSource("/api/events")
+  const account = deskAccount()
+  source = new EventSource(account ? "/api/events?deskAccount=" + encodeURIComponent(account) : "/api/events")
   source.addEventListener("surface", (e) => {
     if (!connected) {
       connected = true
@@ -100,6 +102,7 @@ export function connect() {
     for (const fn of connectionListeners) fn(true)
   }
   source.onerror = () => {
+    if (account) void whoami().catch(() => {})
     // EventSource reconnects by itself; the state arrives again when it does.
     connected = false
     for (const fn of connectionListeners) fn(false)

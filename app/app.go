@@ -56,7 +56,10 @@ type Config struct {
 	Auth string
 	// PersonalModules opts an identity app into one private Surface core per
 	// account. Return a fresh instance for each (account ID, module ID).
-	PersonalModules func(accountID, moduleID string) module.Module
+	PersonalModules func(user module.User, moduleID string) module.Module
+	// PersonalAgent selects accounts allowed to use the host agent runtime.
+	// By default only the identity owner can do so.
+	PersonalAgent func(module.User) bool
 }
 
 // Main runs the app until it is interrupted, and exits non-zero on failure.
@@ -94,6 +97,21 @@ func DataDir(app string, getenv func(string) string) (string, error) {
 
 // Run starts Substrate and runs the command line.
 func Run(ctx context.Context, cfg Config, getenv func(string) string, args []string) error {
+	if mode := getenv(envName(cfg.Name) + "_WORKSPACES"); mode != "" {
+		if mode != "personal" || cfg.PersonalModules != nil {
+			return errors.New("expected personal workspaces and no custom factory")
+		}
+		factories := map[string]module.WorkspaceFactory{}
+		for _, id := range cfg.Modules {
+			m, _ := module.Lookup(id)
+			factory, ok := m.(module.WorkspaceFactory)
+			if !ok {
+				return fmt.Errorf("module %q does not support personal workspaces", id)
+			}
+			factories[id] = factory
+		}
+		cfg.PersonalModules = func(user module.User, id string) module.Module { return factories[id].NewWorkspace(user) }
+	}
 	dataDir, err := DataDir(cfg.Name, getenv)
 	if err != nil {
 		return err
@@ -217,7 +235,9 @@ func serveApp(ctx context.Context, cfg Config, sapp *smodule.App, dataDir string
 		if idsvc == nil {
 			return errors.New("personal workspaces require auth: identity")
 		}
-		pool, err := core.NewWorkspaces(ctx, options, cfg.PersonalModules)
+		options.PersonalAgent = cfg.PersonalAgent
+		var pool *core.Workspaces
+		pool, err = core.NewWorkspaces(ctx, options, cfg.PersonalModules)
 		if err != nil {
 			return err
 		}
@@ -225,7 +245,8 @@ func serveApp(ctx context.Context, cfg Config, sapp *smodule.App, dataDir string
 		endpoints = pool
 	} else {
 		options.DB, options.Keys, options.Telemetry = st.DB(), keys, telemetry.From(sapp)
-		a, err := core.New(ctx, options)
+		var a *core.App
+		a, err = core.New(ctx, options)
 		if err != nil {
 			return err
 		}

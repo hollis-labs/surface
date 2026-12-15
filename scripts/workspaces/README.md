@@ -1,4 +1,4 @@
-# Personal workspace experiment
+# Personal workspaces
 
 Run from the Surface repository with its normal Go and web build dependencies, a local Chrome installation and Playwright available to Node. Set `PLAYWRIGHT_MODULE` to the absolute path of an existing `playwright-core/index.mjs` if it is outside the project. No model account is needed.
 
@@ -17,12 +17,12 @@ The script compiles the real Surface page and a temporary app, binds an ephemera
 
 ## How it works
 
-Set `app.Config.PersonalModules` with an explicit module list and identity enabled. The existing gate verifies the principal. The new pool selects a kernel by immutable account ID, with separate stores under the application’s workspaces directory. Each account gets fresh module instances, its own event bus, command bindings, settings, layouts, chat history and agent context. Each kernel keeps its existing single desk row. The module factory explicitly shares the clock and only its invalidation. A nil factory preserves normal single-app assembly.
+For generated apps, implement module.WorkspaceFactory on each registered module and set the application's WORKSPACES environment variable to personal, with the usual app prefix. Handwritten hosts can supply app.Config.PersonalModules with an explicit module list and identity enabled. The existing gate verifies the principal. The new pool selects a kernel by immutable account ID, with separate stores under the application’s workspaces directory. Each account gets fresh module instances, its own event bus, command bindings, settings, layouts, chat history and agent context. Each kernel keeps its existing single desk row. The module factory explicitly shares the clock and only its invalidation. A nil factory preserves normal single-app assembly.
 
 ## Limits before broader use
 
 * One long-lived kernel starts per account. Startup is serialized. There is no eviction, quota, migration of an existing owner desk, generated configuration or aggregate readiness endpoint. Use the host health endpoint for this example.
-* Separate browser profiles are essential here. The page has origin-wide caches including `surface.agent.draft` in `web/src/agent/AgentPanel.tsx`. Account switching in the same browser profile and immediate stream closure on logout or role revocation remain unproved.
-* Each kernel still treats its local agent as owner. The example explicitly uses the scripted runner. Real agents, provider configuration, OS files, subprocesses and module globals can carry authority across kernels. Audit and restrict those resources before hosting untrusted people. A fresh module instance does not sandbox its implementation.
+* The page scopes unsent chat drafts to the signed-in account. Switching accounts reloads the desk. Requests check identity on each use and the host rechecks long-lived event streams every five seconds. A role change requires a host restart before reopening that account. Browser storage and per-module caches are not a security boundary. Use separate browser profiles on shared computers.
+* Only the owner gets the host's agent by default. The example opts both users into a scripted runner via PersonalAgent. Do not enable a privileged runner for untrusted accounts. Provider credentials, files, subprocesses and module globals can carry authority across kernels. A fresh module instance does not sandbox its implementation.
 * No machine-to-account mapping is implemented. CLI operator keys, API keys, scoped chat grants and unauthenticated module routes have no personal target. The pool receives neither a shared identity key service nor a process telemetry controller.
 * The clock is shared by every signed-in participant in the example. A real application must authorize shared reads, writes and event recipients using its own domain rules.

@@ -29,6 +29,9 @@ import (
 
 // Options are what an app gives the core.
 type Options struct {
+	// PersonalAgent controls access to the host's agent in personal workspaces.
+	PersonalAgent func(module.User) bool
+	withoutAgent  bool
 	// Name is the app's name: lower case letters, digits and dashes. Title is how a person
 	// reads it.
 	Name  string
@@ -53,10 +56,11 @@ type Options struct {
 
 // App is a running Surface app.
 type App struct {
-	k        *kernel.App
-	assets   fs.FS
-	tel      *telemetry.Controller
-	services []service
+	withoutAgent bool
+	k            *kernel.App
+	assets       fs.FS
+	tel          *telemetry.Controller
+	services     []service
 }
 
 // service is a core service with a lifetime and routes (the agent).
@@ -75,7 +79,7 @@ func newApp(ctx context.Context, o Options, factory func(string) module.Module) 
 	if err != nil {
 		return nil, err
 	}
-	a := &App{k: k, assets: o.Assets, tel: o.Telemetry}
+	a := &App{withoutAgent: o.withoutAgent, k: k, assets: o.Assets, tel: o.Telemetry}
 	if err := a.addServices(ctx); err != nil {
 		_ = k.Stop(ctx)
 		return nil, err

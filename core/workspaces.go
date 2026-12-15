@@ -20,7 +20,7 @@ import (
 type Workspaces struct {
 	ctx     context.Context
 	opts    Options
-	factory func(accountID, moduleID string) module.Module
+	factory func(module.User, string) module.Module
 	page    http.Handler
 
 	mu   sync.Mutex
@@ -28,33 +28,42 @@ type Workspaces struct {
 }
 
 type workspace struct {
+	role    string
 	app     *App
 	handler http.Handler
 }
 
 // NewWorkspaces requires a host lifetime and an explicit module list. Mount
 // behind the identity gate only. There is no anonymous or operator workspace.
-func NewWorkspaces(ctx context.Context, o Options, factory func(accountID, moduleID string) module.Module) (*Workspaces, error) {
+func NewWorkspaces(ctx context.Context, o Options, factory func(module.User, string) module.Module) (*Workspaces, error) {
 	if o.DB != nil || o.Keys != nil || o.Telemetry != nil || o.DataDir == "" || o.Modules == nil || factory == nil {
 		return nil, errors.New("personal workspaces require a data directory, explicit modules, a module factory and no shared database, keys or telemetry controller")
 	}
 	return &Workspaces{ctx: ctx, opts: o, factory: factory, page: api.PublicPage(o.Assets), open: map[string]workspace{}}, nil
 }
 
-func (p *Workspaces) forUser(id string) (http.Handler, error) {
+func (p *Workspaces) forUser(user module.User) (http.Handler, error) {
+	id := user.ID
 	p.mu.Lock()
 	defer p.mu.Unlock()
 	if p.open == nil || p.ctx.Err() != nil {
 		return nil, errors.New("workspace host is stopping")
 	}
 	if ws, ok := p.open[id]; ok {
+		if ws.role != user.Role {
+			return nil, errors.New("account role changed, restart the workspace host")
+		}
 		return ws.handler, nil
 	}
 	o := p.opts
+	o.withoutAgent = user.Role != "owner"
+	if o.PersonalAgent != nil {
+		o.withoutAgent = !o.PersonalAgent(user)
+	}
 	// Substrate's immutable subject is the only selector. Never accept a
 	// caller-supplied path, mutable username, role or window ID.
 	o.DataDir = filepath.Join(o.DataDir, "workspaces", fmt.Sprintf("%x", sha256.Sum256([]byte(id))))
-	a, err := newApp(p.ctx, o, func(name string) module.Module { return p.factory(id, name) })
+	a, err := newApp(p.ctx, o, func(name string) module.Module { return p.factory(user, name) })
 	if err != nil {
 		return nil, err
 	}
@@ -63,7 +72,7 @@ func (p *Workspaces) forUser(id string) (http.Handler, error) {
 		return nil, err
 	}
 	h := a.Handler()
-	p.open[id] = workspace{app: a, handler: h}
+	p.open[id] = workspace{role: user.Role, app: a, handler: h}
 	return h, nil
 }
 
@@ -79,7 +88,16 @@ func (p *Workspaces) Handler() http.Handler {
 			http.Error(w, "a personal workspace requires a signed-in person", http.StatusForbidden)
 			return
 		}
-		h, err := p.forUser(u.ID)
+		expected := r.Header.Get("X-Surface-Account")
+		if r.URL.Path == "/api/events" && expected == "" {
+			expected = r.URL.Query().Get("deskAccount")
+		}
+		if expected != "" && expected != u.ID {
+			http.Error(w, "session changed", http.StatusUnauthorized)
+			return
+		}
+		w.Header().Set("Cache-Control", "private, no-store")
+		h, err := p.forUser(u)
 		if err != nil {
 			if p.opts.Log != nil {
 				p.opts.Log.Error("opening workspace", "err", err)

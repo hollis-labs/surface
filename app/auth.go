@@ -15,6 +15,7 @@ import (
 	"github.com/hollis-labs/substrate/modules/auth"
 	"github.com/hollis-labs/substrate/modules/identity"
 
+	"github.com/hollis-labs/surface/core"
 	"github.com/hollis-labs/surface/module"
 )
 
@@ -120,6 +121,18 @@ func (g *gate) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		}
 	} else if u.Kind == "" {
 		u.Kind = "service"
+	}
+	if _, personal := g.core.(*core.Workspaces); personal && u.Person() {
+		if u.Role == "" {
+			authFail(w, http.StatusForbidden, "account_required", "account unavailable")
+			return
+		}
+		if r.Method == http.MethodGet && (strings.HasSuffix(path, "/events") || strings.Contains(r.Header.Get("Accept"), "text/event-stream")) {
+			ctx, cancel := context.WithCancel(r.Context())
+			defer cancel()
+			r = r.WithContext(ctx)
+			go g.watchSession(ctx, cancel, strings.TrimSpace(token), u, need)
+		}
 	}
 	g.next.ServeHTTP(w, r.WithContext(module.WithUser(r.Context(), u)))
 }
@@ -232,6 +245,28 @@ func (g *gate) watchChatKey(ctx context.Context, cancel context.CancelFunc, toke
 		case <-ticker.C:
 			p, err := auth.Verify(ctx, g.sapp, token)
 			if err != nil || !p.Verified || p.ID != id || len(p.Scopes) != 1 || p.Scopes[0] != scope {
+				cancel()
+				return
+			}
+		}
+	}
+}
+
+func (g *gate) watchSession(ctx context.Context, cancel context.CancelFunc, token string, u module.User, need string) {
+	ticker := time.NewTicker(5 * time.Second)
+	defer ticker.Stop()
+	for {
+		select {
+		case <-ctx.Done():
+			return
+		case <-ticker.C:
+			p, err := auth.Verify(ctx, g.sapp, token)
+			if err != nil || !p.Verified || p.ID != "user:"+u.ID || !p.HasScope(need) {
+				cancel()
+				return
+			}
+			account, err := g.svc.User(ctx, u.ID)
+			if err != nil || account.Role != u.Role {
 				cancel()
 				return
 			}

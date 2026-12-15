@@ -109,11 +109,11 @@ func main() {
 	}
 	c := &clock{listeners: make(map[string]module.Events)}
 	app.Main(app.Config{Name: "journals", Title: "Field journals", Auth: app.AuthIdentity,
-		Modules: []string{"journal"}, PersonalModules: func(user, name string) module.Module {
+		Modules: []string{"journal"}, PersonalAgent: func(module.User) bool { return true }, PersonalModules: func(user module.User, name string) module.Module {
 			if name != "journal" {
 				return nil
 			}
-			return &journal{owner: user, common: c}
+			return &journal{owner: user.ID, common: c}
 		},
 		SubstrateModules:    []string{"config", "logging", "health", "database", "cli", "auth", "identity", "httphost"},
 		SubstrateConfigJSON: `{"database":{"sqlite":{"path":"surface.db"}},"httphost":{"addr":"127.0.0.1:0"},"logging":{"format":"text","level":"warn"},"auth":{"mode":"enforce"},"identity":{"key_file":"identity-signing.key","setup":"http"}}`,

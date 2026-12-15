@@ -77,3 +77,10 @@ func IsPublic(h http.Handler) bool {
 }
 
 type publicHandler struct{ http.Handler }
+
+// WorkspaceFactory is implemented by modules that support an identity app's
+// personal workspace mode. Return a fresh module. Shared application data
+// still needs its own authorization on each request.
+type WorkspaceFactory interface {
+	NewWorkspace(User) Module
+}

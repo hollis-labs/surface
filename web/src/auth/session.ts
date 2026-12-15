@@ -48,6 +48,8 @@ const ANSWERS_401 = [
 ]
 
 let installed = false
+let activeAccount = ""
+export const deskAccount = () => activeAccount
 
 /** Installs the fetch wrapper (idempotent). */
 export function installAuthFetch(): void {
@@ -61,6 +63,7 @@ export function installAuthFetch(): void {
     if (!ours) return base(input, init)
     const headers = new Headers(init?.headers ?? (input instanceof Request ? input.headers : undefined))
     if (!headers.has("X-Requested-With")) headers.set("X-Requested-With", "XMLHttpRequest")
+    if (activeAccount && !url.pathname.startsWith("/api/identity/")) headers.set("X-Surface-Account", activeAccount)
     const res = await base(input, { ...init, headers, credentials: "same-origin" })
     if (res.status === 401 && !ANSWERS_401.includes(url.pathname)) {
       window.dispatchEvent(new Event(SIGNED_OUT))
@@ -79,7 +82,16 @@ export function onSignedOut(fn: () => void): () => void {
 export async function whoami(): Promise<Whoami> {
   const res = await fetch("/api/identity/profile")
   if (res.status === 404) return { auth: "off" }
-  if (res.ok) return { auth: "identity", account: (await res.json()) as Account }
+  if (res.ok) {
+    const account = (await res.json()) as Account
+    if (activeAccount && activeAccount !== account.id) {
+      // Clear the old desk, event subscribers and in-memory conversation state.
+      window.location.reload()
+      return { auth: "identity", account: null }
+    }
+    activeAccount = account.id
+    return { auth: "identity", account }
+  }
   if (res.status === 401 || res.status === 403) return { auth: "identity", account: null }
   throw new Error(`${res.status} ${res.statusText}`)
 }

@@ -1,6 +1,7 @@
 import { IconButton } from "@/components/ui/icon-button"
 import { Identifier } from "@/components/ui/identifier"
 import { SectionLabel } from "@/components/ui/section-label"
+import { useAccount } from "../auth/gate"
 /**
  * The agent panel: the context strip (the slot in play, the tools top of mind there, and the
  * <context> block the next message will carry) above the conversation with the embedded
@@ -777,12 +778,13 @@ function InterruptedBar({ store }: { store: ChatStore }) {
 
 /** Where a message is written. It owns the draft: typing redraws nothing else. */
 /** The unsent message, kept across reloads (this browser). */
-const DRAFT_KEY = "surface.agent.draft"
 
 const Composer = memo(function Composer({ store }: { store: ChatStore }) {
+  const { account, app } = useAccount()
+  const draftKey = account ? `surface.agent.draft.${app}.${account.id}` : "surface.agent.draft"
   const [draft, setDraftState] = useState(() => {
     try {
-      return localStorage.getItem(DRAFT_KEY) ?? ""
+      return localStorage.getItem(draftKey) ?? ""
     } catch {
       return ""
     }
@@ -790,8 +792,8 @@ const Composer = memo(function Composer({ store }: { store: ChatStore }) {
   const setDraft = (text: string) => {
     setDraftState(text)
     try {
-      if (text) localStorage.setItem(DRAFT_KEY, text)
-      else localStorage.removeItem(DRAFT_KEY)
+      if (text) localStorage.setItem(draftKey, text)
+      else localStorage.removeItem(draftKey)
     } catch {
       // storage off or full: the draft lives as long as the page
     }

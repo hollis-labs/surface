@@ -14,6 +14,7 @@ import (
 	"net/http"
 	"os"
 	"strings"
+	"sync/atomic"
 	"time"
 
 	"github.com/hollis-labs/surface/core/internal/cards"
@@ -123,6 +124,7 @@ type publicHosts interface {
 }
 
 type server struct {
+	localStreams   atomic.Int32
 	a              *kernel.App
 	mcpWriteWindow mcpWriteWindow
 }
@@ -352,10 +354,26 @@ func (s *server) events(w http.ResponseWriter, r *http.Request) {
 	}
 	first, _ := json.Marshal(s.a.WM().Snapshot())
 	send("desk.changed", first)
+	// On a local HTTP/1 desk, six permanent event streams can occupy
+	// every browser connection. Older pages keep streaming while hidden.
+	// Give overflow clients the snapshot above, then periodically yield
+	// their socket so queued requests run before EventSource reconnects.
+	var yield <-chan time.Time
+	host, _, _ := net.SplitHostPort(r.Host)
+	if r.ProtoMajor == 1 && r.TLS == nil && (host == "localhost" || net.ParseIP(host).IsLoopback()) {
+		if s.localStreams.Add(1) > 5 {
+			timer := time.NewTimer(2 * time.Second)
+			defer timer.Stop()
+			yield = timer.C
+		}
+		defer s.localStreams.Add(-1)
+	}
 	tick := time.NewTicker(20 * time.Second)
 	defer tick.Stop()
 	for {
 		select {
+		case <-yield:
+			return
 		case <-httphost.Stopping(r):
 			return
 		case <-r.Context().Done():

@@ -69,6 +69,7 @@ function dispatch(ev: SurfaceEvent) {
 }
 
 let source: EventSource | null = null
+let started = false
 let connected = false
 const connectionListeners = new Set<(up: boolean) => void>()
 
@@ -83,8 +84,33 @@ export function onConnection(fn: (up: boolean) => void): () => void {
 
 /** Open the event stream (once). The server sends the desk's state first on every connect. */
 export function connect() {
-  if (source) return
+  if (started) return
+  started = true
   const account = deskAccount()
+  // Local HTTP/1 pages share a small connection pool. Hidden tabs should
+  // leave room for the next tab to load. Reconnect with the original
+  // account so the server checks it before sending the fresh snapshot.
+  if (location.protocol === "http:" && ["localhost", "127.0.0.1", "[::1]"].includes(location.hostname)) {
+    const resume = () => {
+      if (!document.hidden && !source) openStream(account)
+    }
+    const pause = () => {
+      source?.close()
+      source = null
+      if (!connected) return
+      connected = false
+      for (const fn of connectionListeners) fn(false)
+    }
+    document.addEventListener("visibilitychange", () => document.hidden ? pause() : resume())
+    window.addEventListener("pagehide", pause)
+    window.addEventListener("pageshow", resume)
+    resume()
+    return
+  }
+  openStream(account)
+}
+
+function openStream(account: ReturnType<typeof deskAccount>) {
   source = new EventSource(account ? `/api/events?deskAccount=${encodeURIComponent(account)}` : "/api/events")
   source.addEventListener("surface", (e) => {
     if (!connected) {

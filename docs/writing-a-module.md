@@ -53,7 +53,9 @@ editor). `DevOnly` keeps the view out of the menu, the menu's pins and the palet
 `surface.developer_mode` is on; it still opens by command, from the agent, the API and a link. When every view of a
 module is developer-only, the module's own commands leave the palette too. `Describe` adds what the module knows about one of its windows (`Kind`,
 `Ref`, `Extra`) to what the page reported: it is what the agent is told about where the owner is. Use a stable `Ref`
-(`"<module>:<id>"`): marks are pinned to it.
+(`"<module>:<id>"`): marks are pinned to it. `Describe` is a pure read: it must not run commands or
+tools (`h.RunCommand`, a tool call) or publish events. It runs whenever the agent reads the situation, which
+app events cause, and every command run publishes `command.ran`, so a command inside it feeds itself.
 
 ### Commands
 
@@ -170,7 +172,8 @@ Slots: []module.Slot{{
 
 A slot is what the module feeds the agent when its kind of work is in front, so one agent does not have to
 hold everything at once. `Views` (and later `Modes`) say when it applies; `Tools` are put top of mind;
-`Knowledge` returns what the agent should know right now and must be quick (no network).
+`Knowledge` returns what the agent should know right now and must be quick (no network). Like `Describe`,
+it is a pure read: no commands, tool calls or events.
 
 ### An agent profile
 

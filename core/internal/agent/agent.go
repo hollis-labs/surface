@@ -71,6 +71,8 @@ type Options struct {
 	Decider decide.Decider
 	// Embedder, when set, is the classifier's embedder instead of the gateway's (tests).
 	Embedder classify.Embedder
+	// eventGate, when set, runs on the event worker before each app event is handled (tests).
+	eventGate func(module.Event)
 }
 
 // Service is the embedded agent.
@@ -110,6 +112,13 @@ type Service struct {
 	eventWG sync.WaitGroup
 	closing bool
 
+	// events is the app events waiting for the event worker (events.go): a bounded FIFO
+	// that drops its oldest entry when full, so a burst cannot start unbounded work.
+	events     chan module.Event
+	eventDrops atomic.Uint64
+	dropLogged atomic.Int64       // unix nanos of the last drop warning
+	eventGate  func(module.Event) // Options.eventGate
+
 	lastMu    sync.Mutex
 	lastFocus string // the window last seen in front, for focus reflexes
 	lastText  string // the newest traced turn's text, for a correction that follows it
@@ -143,7 +152,7 @@ func NewWith(k kernel.Kernel, o Options) (*Service, error) {
 		log.Warn("agent config not read; the agent is off until it is fixed", "err", err)
 	}
 	s := &Service{bindings: o.Bindings, modules: o.Modules, k: k, log: log, cfg: cfg, cfgErr: err, approver: o.Approver, tools: map[string]kernel.BoundTool{},
-		wake: make(chan struct{}, 1), done: make(chan struct{})}
+		wake: make(chan struct{}, 1), done: make(chan struct{}), eventGate: o.eventGate}
 
 	if s.contexts, err = contextprofile.Open(ctx, k.DB()); err != nil {
 		return nil, fmt.Errorf("agent: contexts: %w", err)
@@ -201,17 +210,18 @@ func NewWith(k kernel.Kernel, o Options) (*Service, error) {
 
 	// The desk and the modules' events drive the focus and event reflexes and the panel's
 	// view of the context. Subscribers must not block, so they only wake the worker.
+	// One event worker handles them in order (events.go); the subscriber only queues.
+	s.events = make(chan module.Event, eventQueueSize)
 	unsub := k.Events().Subscribe("", func(ev module.Event) {
 		if strings.HasPrefix(ev.Topic, "agent.") {
 			// The agent's own events stay out of the trace and the desk's refresh; a
 			// compaction still reaches the event reflexes (save-state).
 			if ev.Topic == TopicCompacted {
-				s.launchEvent(func() { s.onEvent(ev) })
+				s.enqueue(ev)
 			}
 			return
 		}
-		go s.traceEvent(ev)
-		s.launchEvent(func() { s.onEvent(ev) })
+		s.enqueue(ev)
 		select {
 		case s.wake <- struct{}{}:
 		default:
@@ -220,6 +230,7 @@ func NewWith(k kernel.Kernel, o Options) (*Service, error) {
 	wctx, cancel := context.WithCancel(context.Background())
 	s.stop = func() { unsub(); cancel() }
 	go s.worker(wctx)
+	s.startEvents(wctx)
 	s.startLate()
 	if s.wire == nil {
 		log.Info("the agent has no model configured", "config", ConfigPath(k.AppName()))

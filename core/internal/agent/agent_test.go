@@ -184,6 +184,12 @@ func sendTest(ctx context.Context, t *testing.T, s *Service, text, _, auto strin
 
 func setup(t *testing.T, o Options) (*Service, *fakeKernel, *chattest.Scripted, *[]string) {
 	t.Helper()
+	return setupWith(t, o, nil)
+}
+
+// setupWith is setup with the kernel the service sees wrapped (nil: the fake itself).
+func setupWith(t *testing.T, o Options, wrap func(*fakeKernel) kernel.Kernel) (*Service, *fakeKernel, *chattest.Scripted, *[]string) {
+	t.Helper()
 	if os.Getenv("SURFACE_AGENT_CONFIG") == "" { // a test may name its own config file first
 		t.Setenv("SURFACE_AGENT_CONFIG", filepath.Join(t.TempDir(), "none.json"))
 	}
@@ -216,7 +222,11 @@ func setup(t *testing.T, o Options) (*Service, *fakeKernel, *chattest.Scripted, 
 	}
 	t.Setenv("SURFACE_AGENT_RUNNER", RunnerScripted)
 	t.Setenv("SURFACE_AGENT_SCRIPT_DELAY", "0s")
-	s, err := NewWith(k, o)
+	var kk kernel.Kernel = k
+	if wrap != nil {
+		kk = wrap(k)
+	}
+	s, err := NewWith(kk, o)
 	if err != nil {
 		t.Fatal(err)
 	}

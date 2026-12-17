@@ -39,7 +39,7 @@ func TestEventBurstStaysBoundedAndKeepsTheNewest(t *testing.T) {
 	for i := 1; i < burst; i++ {
 		k.bus.Publish("test.burst", map[string]int{"i": i})
 	}
-	if n := runtime.NumGoroutine(); n > base+5 {
+	if n := runtime.NumGoroutine(); n > base+50 { // noise is a few; the old launch made one per event
 		t.Fatalf("%d events started %d goroutines", burst, n-base)
 	}
 	wantDrops := uint64(burst - 1 - eventQueueSize)
@@ -87,12 +87,22 @@ func TestDescribeRunningACommandDoesNotGrowGoroutines(t *testing.T) {
 	base := runtime.NumGoroutine()
 	k.bus.Publish("desk.focus", map[string]string{"window": "w2", "view": "scratch"})
 
-	peak := 0
-	for end := time.Now().Add(time.Second); time.Now().Before(end); time.Sleep(10 * time.Millisecond) {
-		peak = max(peak, runtime.NumGoroutine())
+	// Other tests' background goroutines and the agent's own workers move the count by a few
+	// dozen; the unbounded launch grew it by thousands per second. Bound the level, and check
+	// that it does not keep climbing: the second second's peak is no higher than the first's.
+	peak := func(d time.Duration) int {
+		p := 0
+		for end := time.Now().Add(d); time.Now().Before(end); time.Sleep(10 * time.Millisecond) {
+			p = max(p, runtime.NumGoroutine())
+		}
+		return p
 	}
-	if peak > base+10 {
-		t.Fatalf("goroutines grew from %d to %d", base, peak)
+	first, second := peak(time.Second), peak(time.Second)
+	if first > base+200 || second > base+200 {
+		t.Fatalf("goroutines grew from %d to %d, then %d", base, first, second)
+	}
+	if second > first+25 {
+		t.Fatalf("goroutines keep climbing: %d, then %d (base %d)", first, second, base)
 	}
 	if lk.describes.Load() < 50 {
 		t.Fatalf("the loop ran %d times; the test did not exercise it", lk.describes.Load())

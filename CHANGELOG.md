@@ -3,6 +3,11 @@
 One version for the whole of Surface: the registry at the tag, the Go module and the
 `@hollis-labs/surface-*` npm packages (`docs/releasing.md`).
 
+## [Unreleased]
+
+- `NearbyChooser` and `nearbyFromAction` in `@hollis-labs/surface-page/sdk`: choose a nearby destination for one action by a short drag, a click or the keyboard. The app supplies the legal targets and the command. The choice is checked against the current targets before it runs, and a refusal shows its reason. `nearbyFromAction` binds it to an action registered with `registerObjectAction`.
+- The embedded agent handles app events on one worker with a queue of 1024, dropping the oldest when full, so a `Describe` or `Knowledge` that runs a command can no longer start unbounded goroutines. Both must be pure reads (#189).
+
 ## [0.34.1] - 2026-12-15
 
 - Core Places SSH transport: enable OpenSSH `ControlMaster=auto` (`ControlPersist=60`, per-user `0700` socket directory under `/tmp` / `TempDir`) so repeated remote Place operations reuse a single SSH connection instead of hitting `sshd` `MaxStartups` rate limits, and collapse remote `ReadDir` from two SSH calls to one while preserving symlink containment and credential denylist checks.

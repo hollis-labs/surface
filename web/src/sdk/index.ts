@@ -88,6 +88,15 @@ export { useEvent, useMarks, usePlaces, useSetting } from "./hooks"
 export { Icon } from "./icon"
 export { addMark, replyMark, resolveMark } from "./marks"
 export {
+  type NearbyChoice,
+  NearbyChooser,
+  type NearbyChooserProps,
+  type NearbyOutcome,
+  type NearbyTarget,
+  type NearbyVia,
+} from "./nearby"
+export { nearbyFromAction } from "./nearby-action"
+export {
   attachAgentContext,
   formatObjectRef,
   getObjectActions,

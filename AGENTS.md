@@ -15,6 +15,7 @@ Not: a place for app-specific code (that is a module), an agent runtime (the age
 - `apps/<name>/surface.yaml` — an app: its modules. Everything else in the directory is GENERATED (`make generate`); do not edit it.
 - `cmd/surface` — the generator's command; `generate/` — the generator as a library. `app/` — the generated main's body (Substrate boot, serve, the client CLI).
 - `docs/architecture.md` first, then `docs/writing-a-module.md`.
+- For UI work, start with the [component lookup](docs/design-system.md#first-step-for-every-ui-change). Check the selected registry, source and nearest working example before building a mock or view. Reuse or compose existing primitives first.
 
 The embedded agent uses Nanite on the durable conversation wire by default. Runtime settings belong
 in its agent directory's `host.yaml`; the `host` runner is retired. Stored transcripts are preserved.

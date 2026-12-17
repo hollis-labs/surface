@@ -1,6 +1,6 @@
 # Surface Module conventions pack
 
-Pack version: 1.0.0
+Pack version: 1.0.1
 Source repository: https://github.com/hollis-labs/surface
 Source commit: b69d288c6494aa51bdf156ae4f5d5830b4df38bc
 

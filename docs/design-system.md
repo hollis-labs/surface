@@ -2,7 +2,18 @@
 
 This is the canonical implementation standard for all Surface core views and Manifold modules. It resolves drift across earlier design-pilot mocks by standardizing every view on one baseline (**`01-agent-chat`** for ground, borders, radii, headers, sidebars, footers, overlays, and density) and enforcing reuse through shared registry primitives (`@/components/ui/*`).
 
-**Component selection.** Start in the component gallery and registry. Reuse an existing component or compose existing components using their supported variants and slots. If a new UI component appears necessary, pause that part of the work before implementation. Show the user the gap in the actual screen, which existing components you considered, and what you propose to add and where it would live. Wait for the user to confirm the plan. Fix shared styling in the owning registry component or theme.
+## First step for every UI change
+
+Before drawing a mock, prototyping an interaction or writing a view, look for the behavior you need.
+
+1. **Check the registry and read the source.** Use the app’s `ui.lock.json` to identify the selected Surface release and installed copies. Search that release’s [inventory](../registry/registry.json), [component source](../registry/ui/) [page SDK](../web/src/sdk/), and [gallery](../web/src/gallery/) by name and behavior. Inspect the closest component’s props, variants, slots and event handlers. An app may have installed only a subset of the registry.
+2. **Find a working example.** Inspect the nearest real view, shared module or approved study. Follow the interaction to its implementation. If it only exists in a study or a newer version, identify that difference before calling it a missing primitive. If source is unavailable, say what remains unverified.
+3. **Reuse first, then compose.** Use the existing component directly or combine supported primitives through their slots and callbacks. Keep data, eligibility and domain actions in the app. Fix shared styling in the owning registry component or theme. Leave generated copies alone.
+4. **Propose only the missing behavior.** If a new component is still needed, pause just that part. Show the gap in the actual screen, the nearest sources, why composition falls short and where the smallest addition belongs. Wait for user confirmation before implementing it.
+
+For example, when a reference needs nearby drop targets, look for `NearbyChooser` in the selected page SDK and inspect the card’s action slot. Check the app’s pinned version before importing anything you find on the main branch. Reuse the card and preserve the app’s existing action handler.
+
+## Design references
 
 **Accepted baselines.** Chrispian accepted Agent Chat at Basalisk r10, Operations Board at r13, and Files and Requests at r15 on December 3, 2026. The shared shell has a 32px bar and a 4px gap below it. The Board chooses lanes from available pane width, including the space left after opening details. Its narrow header groups title and create, then summary, then controls. Full workstream and activity views use the large window-scoped dialog. Use these running views as implementation references.
 
@@ -168,6 +179,8 @@ Every module view MUST assemble its chrome exclusively from these shared primiti
 ---
 
 ## 4. Worker Checklist for Migrating Remaining Modules
+
+Start each migration with the [registry and source lookup](#first-step-for-every-ui-change). Follow the existing interaction through its handler before replacing any UI.
 
 Before marking a module migration complete, confirm every item:
 

@@ -9,7 +9,7 @@ Use the accompanying `context/surface-module-contract.md`, `context/surface-work
 
 Start from the user's desired outcome and the object whose state changes. Describe the sequence of user, agent, and system actions, including who moves next, what evidence is available, and what happens on cancellation, failure, or a stale answer. Design the views around that sequence.
 
-Start in the component gallery and registry. Reuse an existing component or compose existing components using their supported variants and slots. If a new UI component appears necessary, pause that part of the work before implementation. Show the user the gap in the actual screen, which existing components you considered, and what you propose to add and where it would live. Wait for the user to confirm the plan.
+Before the first mock or implementation, check the selected UI registry and source using the lookup in `context/surface-module-ui.md`. Reuse the closest component or compose existing primitives. If a new UI component appears necessary, pause that part of the work before implementation. Show the user the gap in the actual screen, which sources you checked, why composition falls short and where the smallest addition belongs. Wait for the user to confirm the plan.
 
 Produce a reviewable brief with:
 

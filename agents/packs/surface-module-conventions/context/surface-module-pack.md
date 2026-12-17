@@ -1,8 +1,10 @@
 # Surface Module conventions pack
 
-Pack version: 1.0.0
+Pack version: 1.0.1
 Source repository: https://github.com/hollis-labs/surface
 Source commit: b69d288c6494aa51bdf156ae4f5d5830b4df38bc
+
+The fingerprints below describe the original contracts. Version 1.0.1 adds the [component lookup](../../../../docs/design-system.md#first-step-for-every-ui-change) from commit `78e4605c269029b8d77e4801fa860c80f98c6ed8`.
 
 Copy `skills/design-surface-workflow/` and the four `context/surface-*.md` files into the workflow designer agent directory, preserving paths. This pack does not replace agent.md or runtime configuration. Keep the pack version and source revision with redistributed copies. Update all pack files together; bump patch for corrections, minor for compatible additions, major for changed conventions requiring consumer changes.
 

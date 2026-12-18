@@ -5,6 +5,13 @@ One version for the whole of Surface: the registry at the tag, the Go module and
 
 ## [Unreleased]
 
+## [0.36.0] - 2026-12-18
+
+- Compose responsive activity views with `dashboard-header`, `dashboard-feed` and `activity-histogram`. Parchment gains opt-in dashboard backgrounds, display type and chart tokens.
+- Compose illustrated collections with `editorial-bar`, `illustrated-cover` and `illustrated-item`. Buttons support a cover variant and a taller icon size. The new Canopy palette keeps the default theme picker unchanged.
+- Try `display/activity`, `display/illustrated` and `theme/palette-canopy` in the gallery. The [parts guide](docs/parts.md) covers installation, narrow navigation, scroll ownership, precise drop targets and visual comparison with an approved screen.
+- Update the Go module, npm packages and registry ref together. Sync installed items before adding the new controls. New scaffolding presets default to this version.
+
 ## [0.35.1] - 2026-12-18
 
 - Use the [authoring runbook](docs/authoring.md) and [parts map](docs/parts.md) for both studies and applications. They cover ownership, selection, composition, missing controls and verifying adoption in the running consumer.

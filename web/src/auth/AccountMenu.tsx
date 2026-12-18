@@ -42,6 +42,8 @@ import { TwoStepDialog } from "./TwoStep"
 import { UsersDialog } from "./UsersDialog"
 
 function PasswordDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (o: boolean) => void }) {
+  // The account's username, in a hidden field, so a password manager updates the right entry.
+  const username = useAccount().account?.username ?? ""
   const [current, setCurrent] = useState("")
   const [next, setNext] = useState("")
   const [again, setAgain] = useState("")
@@ -80,12 +82,14 @@ function PasswordDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (
         {done ? (
           <p className="type-body">Your password is changed.</p>
         ) : (
-          <form id="password-form" onSubmit={(e) => void submit(e)}>
+          <form id="password-form" method="post" action="/api/password" onSubmit={(e) => void submit(e)}>
             <FieldGroup>
+              <Input type="text" name="username" autoComplete="username" value={username} readOnly hidden />
               <Field>
                 <FieldLabel htmlFor="pw-current">Current password</FieldLabel>
                 <Input
                   id="pw-current"
+                  name="current-password"
                   type="password"
                   autoComplete="current-password"
                   value={current}
@@ -96,6 +100,7 @@ function PasswordDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (
                 <FieldLabel htmlFor="pw-new">New password</FieldLabel>
                 <Input
                   id="pw-new"
+                  name="new-password"
                   type="password"
                   autoComplete="new-password"
                   value={next}
@@ -106,6 +111,7 @@ function PasswordDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (
                 <FieldLabel htmlFor="pw-again">Repeat the new password</FieldLabel>
                 <Input
                   id="pw-again"
+                  name="new-password-again"
                   type="password"
                   autoComplete="new-password"
                   value={again}

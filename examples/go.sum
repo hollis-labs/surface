@@ -107,6 +107,8 @@ github.com/hollis-labs/nanite v0.21.0 h1:6+iVFquSLkcoSsjQ+L/rmjQaQrbXYFMEAdPjRjM
 github.com/hollis-labs/nanite v0.21.0/go.mod h1:058OtBd8C2g39yprCONlI3UO0pCpEhOXbdHW3CO2PwM=
 github.com/hollis-labs/substrate v0.1.1-0.20261212175403-70c58ddc26e8 h1:Orn9Rrlo8krFTH7XDL+8OaVRuwwD9GU9F8e/5uRDh2Q=
 github.com/hollis-labs/substrate v0.1.1-0.20261212175403-70c58ddc26e8/go.mod h1:chfXsX9FcRXgW8qeTmFFSqbdhFICfXvaaX2EZr+OJaU=
+github.com/hollis-labs/substrate v0.1.1-0.20261218013911-42b45b498b3b h1:5DhbS0558eE1ZhZSfpPdp80OuTPbxyd7o6s/9LzLd8Y=
+github.com/hollis-labs/substrate v0.1.1-0.20261218013911-42b45b498b3b/go.mod h1:chfXsX9FcRXgW8qeTmFFSqbdhFICfXvaaX2EZr+OJaU=
 github.com/hollis-labs/surface v0.29.0 h1:Mu7HsV0DF0UNG5tGBt4EjlODHOyl3ThBOiZfJ0F+vF4=
 github.com/hollis-labs/surface v0.29.0/go.mod h1:NHYOTNfcK5gtkphyNS5pnL5oI8InEmOEqy/L8Lkzp3A=
 github.com/inconshreveable/mousetrap v1.1.0 h1:wN+x4NVGpMsO7ErUn/mUI3vEoE6Jt13X2s0bqwp9tc8=

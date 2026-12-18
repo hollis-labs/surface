@@ -260,7 +260,26 @@ export function AuthGate({ name, title, children }: { name: string; title: strin
   }
 }
 
-function Screen({ title, heading, children }: { title: string; heading: string; children: ReactNode }) {
+/**
+ * One gate screen: the app's title over a card with the screen's heading. While it shows, the
+ * browser tab says "<page title> · <app title>" (pageTitle defaults to the heading), so a person
+ * and their password manager can tell which app, and which copy, is asking.
+ */
+function Screen({
+  title,
+  heading,
+  pageTitle,
+  children,
+}: {
+  title: string
+  heading: string
+  pageTitle?: string
+  children: ReactNode
+}) {
+  const tab = gateDocumentTitle(pageTitle ?? heading, title)
+  useEffect(() => {
+    document.title = tab
+  }, [tab])
   return (
     <div className="grid h-full place-items-center bg-background p-4">
       <div className="w-full max-w-sm">
@@ -272,6 +291,11 @@ function Screen({ title, heading, children }: { title: string; heading: string; 
       </div>
     </div>
   )
+}
+
+/** The browser tab's title on a gate screen: "Sign in · My App". */
+export function gateDocumentTitle(screen: string, title: string): string {
+  return title ? `${screen} · ${title}` : screen
 }
 
 function message(err: unknown): string {
@@ -362,8 +386,9 @@ function SignInScreen({
         <p className="text-muted-foreground type-body">
           Enter the 6-digit code from your authenticator app. Lost it? Use one of your recovery codes instead.
         </p>
-        <form onSubmit={(e) => void submit(e)}>
+        <form id="sign-in-code-form" method="post" action="/api/login" onSubmit={(e) => void submit(e)}>
           <FieldGroup>
+            <Input type="text" name="username" autoComplete="username" value={username} readOnly hidden />
             <Field>
               <FieldLabel htmlFor="auth-code">Code</FieldLabel>
               <CodeInput id="auth-code" value={code} onChange={setCode} recovery autoFocus />
@@ -400,7 +425,7 @@ function SignInScreen({
     }
   }
   return (
-    <Screen title={title} heading="Sign in">
+    <Screen title={title} heading={title ? `Sign in to ${title}` : "Sign in"} pageTitle="Sign in">
       {expired && <p className="text-muted-foreground type-body">Your session ended. Sign in again.</p>}
       {notice && <p className="text-muted-foreground type-body">{notice}</p>}
       {passkeys && (
@@ -413,14 +438,17 @@ function SignInScreen({
           </div>
         </>
       )}
-      <form onSubmit={(e) => void submit(e)}>
+      <form id="sign-in-form" method="post" action="/api/login" onSubmit={(e) => void submit(e)}>
         <FieldGroup>
           <fieldset disabled={busy} className="contents">
             <Field>
               <FieldLabel htmlFor="auth-username">Username</FieldLabel>
               <Input
                 id="auth-username"
+                name="username"
                 autoComplete="username"
+                autoCapitalize="none"
+                spellCheck={false}
                 autoFocus
                 value={username}
                 onChange={(e) => setUsername(e.target.value)}
@@ -430,6 +458,7 @@ function SignInScreen({
               <FieldLabel htmlFor="auth-password">Password</FieldLabel>
               <Input
                 id="auth-password"
+                name="password"
                 type="password"
                 autoComplete="current-password"
                 value={password}
@@ -562,13 +591,15 @@ function RecoverScreen({
         This link signs you in as <span className="font-medium text-foreground">{info.username}</span> once. Reset what
         no longer works. Your other sessions are signed out.
       </p>
-      <form onSubmit={(e) => void submit(e)}>
+      <form id="recover-form" method="post" action="/api/recover" onSubmit={(e) => void submit(e)}>
         <FieldGroup>
           <fieldset disabled={busy} className="contents">
+            <Input type="text" name="username" autoComplete="username" value={info.username} readOnly hidden />
             <Field>
               <FieldLabel htmlFor="rec-password">New password</FieldLabel>
               <Input
                 id="rec-password"
+                name="new-password"
                 type="password"
                 autoComplete="new-password"
                 autoFocus
@@ -582,6 +613,7 @@ function RecoverScreen({
                 <FieldLabel htmlFor="rec-again">Repeat the new password</FieldLabel>
                 <Input
                   id="rec-again"
+                  name="new-password-again"
                   type="password"
                   autoComplete="new-password"
                   value={again}
@@ -728,13 +760,14 @@ function InviteScreen({
       <p className="text-muted-foreground type-body">
         You were invited as {ROLE_TEXT[info.role] ?? info.role}. Choose how you will sign in. The invite works once.
       </p>
-      <form onSubmit={(e) => void submit(e)}>
+      <form id="invite-form" method="post" action="/api/invite/accept" onSubmit={(e) => void submit(e)}>
         <FieldGroup>
           <fieldset disabled={busy} className="contents">
             <Field>
               <FieldLabel htmlFor="inv-display">Your name</FieldLabel>
               <Input
                 id="inv-display"
+                name="name"
                 autoComplete="name"
                 autoFocus
                 value={display}
@@ -745,7 +778,10 @@ function InviteScreen({
               <FieldLabel htmlFor="inv-username">Username</FieldLabel>
               <Input
                 id="inv-username"
+                name="username"
                 autoComplete="username"
+                autoCapitalize="none"
+                spellCheck={false}
                 value={username}
                 onChange={(e) => setUsername(e.target.value)}
               />
@@ -755,6 +791,7 @@ function InviteScreen({
               <FieldLabel htmlFor="inv-password">Password</FieldLabel>
               <Input
                 id="inv-password"
+                name="new-password"
                 type="password"
                 autoComplete="new-password"
                 value={password}
@@ -766,6 +803,7 @@ function InviteScreen({
               <FieldLabel htmlFor="inv-again">Repeat the password</FieldLabel>
               <Input
                 id="inv-again"
+                name="new-password-again"
                 type="password"
                 autoComplete="new-password"
                 value={again}
@@ -831,17 +869,22 @@ function SetupScreen({
     }
   }
   return (
-    <Screen title={title} heading="Create the owner account">
+    <Screen
+      title={title}
+      heading={title ? `Create the owner account for ${title}` : "Create the owner account"}
+      pageTitle="Set up"
+    >
       <p className="text-muted-foreground type-body">
         This is the first account, with full control of {title}. You can invite others once you are in.
       </p>
-      <form onSubmit={(e) => void submit(e)}>
+      <form id="setup-form" method="post" action="/api/setup" onSubmit={(e) => void submit(e)}>
         <FieldGroup>
           <fieldset disabled={busy} className="contents">
             <Field>
               <FieldLabel htmlFor="setup-display">Your name</FieldLabel>
               <Input
                 id="setup-display"
+                name="name"
                 autoComplete="name"
                 autoFocus
                 value={display}
@@ -852,7 +895,10 @@ function SetupScreen({
               <FieldLabel htmlFor="setup-username">Username</FieldLabel>
               <Input
                 id="setup-username"
+                name="username"
                 autoComplete="username"
+                autoCapitalize="none"
+                spellCheck={false}
                 value={username}
                 onChange={(e) => setUsername(e.target.value)}
               />
@@ -862,6 +908,7 @@ function SetupScreen({
               <FieldLabel htmlFor="setup-password">Password</FieldLabel>
               <Input
                 id="setup-password"
+                name="new-password"
                 type="password"
                 autoComplete="new-password"
                 value={password}
@@ -873,6 +920,7 @@ function SetupScreen({
               <FieldLabel htmlFor="setup-again">Repeat the password</FieldLabel>
               <Input
                 id="setup-again"
+                name="new-password-again"
                 type="password"
                 autoComplete="new-password"
                 value={again}

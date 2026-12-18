@@ -1,5 +1,7 @@
 # Surface
 
+Start every UI change, including a mock, with the [Surface authoring runbook](docs/authoring.md) and [parts map](docs/parts.md). Use the real controls with fixture data. Check the consumer’s active styles and behavior before accepting a port.
+
 A framework for agent development environments (ADEs): the Surface core plus modules, compiled into an app binary. Built on [Substrate](https://github.com/hollis-labs/substrate).
 Not: a place for app-specific code (that is a module), an agent runtime (the agent is embedded behind a seam), an approvals system (Gatecrasher's; there is a hook), or a data service (interface only).
 

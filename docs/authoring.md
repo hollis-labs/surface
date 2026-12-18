@@ -1,0 +1,87 @@
+# Surface authoring runbook
+
+Use this procedure for every interactive study, generated app, module, standalone page, embedded panel and existing view. It applies to Surface's own settings, gallery and design tools. Read the version shipped with the consumer. If its instructions predate this runbook, also read the current procedure and verify every API against the selected version.
+
+## 1. Establish the task and the reference
+
+1. Write down the job, the object, the user's role and the next action. For a monitoring view that might be “find a stalled task, inspect its last update, ask for status without losing the queue.”
+2. Open the accepted design. Record its revision, viewport and **pane** width, theme, zoom, data state, selected object, scroll position and interaction to reproduce. Capture the current app under the same conditions before editing. Use fixtures for sensitive or unavailable data.
+3. Inventory the shell, navigation, content, inspector, contextual actions, empty and failure states. For each, identify which part already renders it. Include behaviors hidden behind hover, keyboard, drag, long press, compact widths and permissions.
+4. Pick the smallest working slice. Keep unrelated features, domain rewrites and new design exploration out of a port. A working click path and visual fidelity are distinct review questions.
+
+## 2. Resolve the actual source
+
+Run in the consumer after its normal dependency installation. Use the repo package manager. These commands use npm.
+
+```sh
+node -p 'require("./ui.lock.json").ref'
+npx --no-install surface-ui status
+npm ls @hollis-labs/surface-page @hollis-labs/surface-theme @hollis-labs/surface-ui
+GOWORK=off go list -m github.com/hollis-labs/surface
+```
+
+Check for workspace replacements, linked packages and a local registry path. For a deployed app compare its advertised version and embedded assets with the intended build. A branch name, a manifest pin and a successful install each answer a different question. An app without a Go host skips the Go check.
+
+In a separate Surface checkout use the selected tag. Search synonyms and behaviors, including the SDK, before writing JSX.
+
+```sh
+git describe --tags --always
+rg -in 'nearby|drop.zone|reference|route|handoff' registry/registry.json registry/ui web/src/sdk web/src/gallery
+rg -in 'navigation.row|item.dense|choice|dashboard|widget' registry/ui web/src/gallery web/src/sdk
+rg -in 'palette|tile|metric|surface-dashboard' registry/theme packages/theme
+```
+
+Read the implementation, public export, slot types, default states, CSS tokens and a populated call site. Search shared modules and approved studies next. If found only on a later tag, plan a version update. A missing installed file is insufficient evidence of a missing control. Record a compact mapping with role, selected export, source or specimen, version and any actual gap.
+
+## 3. Choose the owner before implementing
+
+| Need | Source and action |
+| --- | --- |
+| A copy-installed control or style variant | Look up the item in [registry inventory](../registry/registry.json). Install by item name. For example `npx --no-install surface-ui add item button popover`. Declare additions in the app's installation list or the module's UI requirements so fresh installs reproduce them. |
+| Shared host behavior or composition | Check [public SDK exports](../web/src/sdk/index.ts). Import from `@hollis-labs/surface-page/sdk`. Do not deep import a host's private implementation. |
+| Typography, color, dimensions, spacing or interaction states | Use [shared tokens](../registry/theme/surface.css), [palette definitions](../packages/theme) and the component's public size, variant, density and tone props. |
+| An existing assembly | Bind its props, slots, handlers and data. If a small composition suffices, use it in both the study and the real view. A reusable assembly belongs in a shared module or registered widget. |
+| Product policy, records and workflows | The app owns queries, authorization, object identities, decisions, operations and display strings. Keep these behind typed callbacks and data providers. |
+| A real gap | Follow section 7 before creating a new implementation. |
+
+Use the [parts map](parts.md) for specific choices. Keep registry items, SDK exports, templates and palette IDs distinct. An SDK control is already reusable even when it has no installable item of its own.
+
+## 4. Compose the real interface in the mock
+
+- Start a fixture in the existing gallery, the app's preview host or a minimal consumer using the same lock, public imports, fonts, shell, palette and styles. Render the same view component that will ship. Supply typed sample records, a controllable clock and local action handlers. Replace those inputs at integration. Never copy the rendered DOM or translate a screenshot into a parallel component tree.
+- Use a real shell and layout. Compose existing slots for navigation, main content, inspector and footer. Keep navigation stable when the project changes. Adapt available actions and visible data to permissions. Preserve the user's selection and the origin for back or close. A new persistent destination can own a tab. A detail that returns to the same task uses the inspector or an overlay.
+- Use structural elements only to group, label and place components. A semantic section or flex wrapper is fine. Do not make one into a button, card, chart, badge, switch, popover, drawer, tooltip, split handle or focus manager. No private element library, copied JSX, click handlers on generic containers or raw interactive HTML. Bind supported icons through component slots. An app-specific data visualization or canvas needing a renderer goes through the same gap process.
+- Use one scroll owner for a continuous page. An independently scrolling inspector needs its own bounded height. Keep persistent actions reachable. Use container width to stack auxiliary content and collapse rails at narrow sizes. A long title, changed status or hover must not move the next action. Let users recover the rail and exit every transient mode.
+- For an interaction draft, test the real command contract with an inert fixture implementation. Show the actual effect, cancellation, pending, rejection and retry. A study may simulate the server. It must use the real control. If the capability has yet to exist, label that area as a documented gap and leave it out of acceptance.
+- Publish synthetic review material with a stable URL. Include enough context to reproduce it. Keep private records, credentials, internal paths and application names out of public framework fixtures.
+
+## 5. Apply the theme once
+
+1. Select the host palette. A scoped preview applies a palette to its own root using the theme package and returns the cleanup on unmount. Check that portals use the correct theme and window owner. Verify switching back restores the original host.
+2. Import the installed theme once in the app entry stylesheet. Keep framework source discovery, reset and root sizing there. If an app requires a distinct identity, select or register a named palette. The only app stylesheet exception for branding is an approved root-only mapping of existing semantic variables in the entry file, with light and dark values. Shared color decisions belong in the theme package.
+3. Use typography roles and semantic status tones. Use component placement props for width, alignment, grid and flex. No literal colors, raw font sizes, custom control padding, private shadow or radius scales, utility painting of controls, descendant selectors, CSS modules, inline paint, style injection, extra skins, copied study styles or overrides targeting generated markup. Dynamic dimensions must use the owning component's layout API.
+4. Verify a real menu, selected row, focus ring, disabled control, tooltip, overlay, chart and error state against both supported modes. Inspect the winning computed rule. If a selector in the app supplies the appearance, trace it to the owner and remove it. Changing the palette must change the actual view.
+5. A saved template chooses layout, block order, content bindings, allowed actions and theme by stable IDs. Keep user choices separate from defaults. A template must never supply arbitrary markup, executable strings or a second stylesheet.
+
+## 6. Connect behavior without rebuilding it
+
+Use a navigation row for destinations, a choice for a preset, and a command for an effect. A selected route has current semantics. A mutually exclusive choice needs a group, checked state, arrow keys and a visible selection. Open short decisions near the trigger. Use a larger inspector for sustained reading or editing.
+
+Keep direct click, keyboard, contextual menu, nearby drag, direct drop and assistant invocation on the same action. Pass current eligible targets, stable IDs and disabled reasons. Resolve the actual target again before executing. A hidden button does not authorize or prohibit a server operation. Respect the host's role, policy, confirmation and draft-only settings. Never simulate confirmation or replay a write on reconnect.
+
+For live views, separate last successful data from refresh status. Handle late responses, stale data, partial access and reconnect independently. Preserve focus, filters, scroll and user drafts. See [live panels and nearby choices](gui.md#dashboard-and-nearby-choices).
+
+## 7. When something is missing
+
+1. Stop only the unsupported slice. Show the concrete screen, closest component and version, attempted composition, missing state or behavior, and why a prop or slot cannot express it. Say whether an upgrade would solve it.
+2. Prefer a fix to the existing owner, then a compatible variant or slot, then composition. Propose a new primitive only for a distinct reusable responsibility. Get the owner's agreement on a new contract. Keep the product adapter private.
+3. For an approved registry change edit `registry/ui`, declare extra dependencies in `registry/items.json` when needed, and use the theme for shared paint. Add a populated specimen, address and catalogue metadata under `web/src/gallery`. For shared host behavior export the typed SDK contract. Include keyboard use, overflow, long data, errors and disabled states.
+4. Run `make ui-build`, install changed items into the framework's own page with `node scripts/ui.mjs add <item>`, then `make ui-verify`. Never hand-edit generated files. Use the new contract in an actual first-party consumer. A gallery entry alone cannot establish adoption.
+5. Verify the changed interaction in the gallery and in a consuming page. Run focused type, style and behavior checks while iterating. Follow [release instructions](releasing.md) when publishing. Document the import, example, version and migration. Delete the superseded path when the consumer switches.
+6. Align Go, npm, the registry ref, lockfiles and bootstrap pins in consumers. Refresh installed files with `npx --no-install surface-ui sync`, run the consumer's generation and installation commands, then `npx --no-install surface-ui verify`. Rebuild embedded assets. Confirm the running version and actual rendering. Never commit temporary registry paths or local dependency links.
+
+## 8. Accept the result
+
+Compare the approved reference, registered example and actual consuming view with the same content, theme, font, pane width, zoom and state. Include desktop, narrow and an intermediate width where the layout changes. Compare header height, text hierarchy, column ratios, rhythm, colors, focus, clipping and scroll ownership. Try real keyboard, pointer, Escape, outside click, miss, retry, stale targets and role restrictions where relevant. Inspect the active stylesheet and the imported implementation. A matching theme hash verifies only the base asset.
+
+Report the reference, component map, running revision, before and after links, operations tried, deliberate differences, outstanding gaps and rollback point. Distinguish available, installed, rendered and accepted. A passed build, a mock or a file match alone does not prove the deployed experience. Expand to other pages only after the representative slice is reviewed. If a change fails, restore the previous release and matching assets together, protecting user data and drafts.

@@ -12,7 +12,7 @@ import { FootLine, FootLineCounts } from "@/components/ui/foot-line"
 import { IconButton } from "@/components/ui/icon-button"
 import { Identifier } from "@/components/ui/identifier"
 import { Input } from "@/components/ui/input"
-import { Item, ItemContent, ItemDescription, ItemMedia, ItemTitle } from "@/components/ui/item"
+import { NavigationRow } from "@/components/ui/item"
 import { SectionLabel } from "@/components/ui/section-label"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Sidebar, SidebarBody, SidebarLayout, SidebarToggle } from "@/components/ui/sidebar"
@@ -760,48 +760,32 @@ function Settings({ win, desk }: ViewProps) {
                   const changed = list.filter((e) => e.set).length
                   const active = section === s.id
                   return (
-                    <Item
+                    <NavigationRow
                       key={s.id}
-                      as="button"
-                      size="default"
                       selected={active}
-                      className="cursor-pointer"
                       onClick={() => setSection(s.id)}
+                      lead={<Icon name={s.icon} size={14} />}
+                      detail={
+                        s.id === "navigation"
+                          ? "Menu groups"
+                          : s.id === "places"
+                            ? "Local & SSH folders"
+                            : `${list.length} settings${changed > 0 ? ` · ${changed} changed` : ""}`
+                      }
                     >
-                      <ItemMedia variant="icon">
-                        <Icon name={s.icon} size={14} />
-                      </ItemMedia>
-                      <ItemContent>
-                        <ItemTitle>{s.label}</ItemTitle>
-                        <ItemDescription className="tabular-nums">
-                          {s.id === "navigation"
-                            ? "Menu groups"
-                            : s.id === "places"
-                              ? "Local & SSH folders"
-                              : `${list.length} settings${changed > 0 ? ` · ${changed} changed` : ""}`}
-                        </ItemDescription>
-                      </ItemContent>
-                    </Item>
+                      {s.label}
+                    </NavigationRow>
                   )
                 })}
                 <div className="my-1.5 border-t border-sidebar-border" />
-                <Item
-                  as="button"
-                  size="default"
+                <NavigationRow
                   selected={section === "changed"}
-                  className="cursor-pointer"
                   onClick={() => setSection("changed")}
+                  lead={<Icon name="rotate-ccw" size={14} />}
+                  detail={`${changedEntries.length} ${changedEntries.length === 1 ? "setting" : "settings"} · Reset or review`}
                 >
-                  <ItemMedia variant="icon">
-                    <Icon name="rotate-ccw" size={14} />
-                  </ItemMedia>
-                  <ItemContent>
-                    <ItemTitle>Changed from default</ItemTitle>
-                    <ItemDescription className="tabular-nums">
-                      {changedEntries.length} {changedEntries.length === 1 ? "setting" : "settings"} · Reset or review
-                    </ItemDescription>
-                  </ItemContent>
-                </Item>
+                  Changed from default
+                </NavigationRow>
               </nav>
             </SidebarBody>
           </Sidebar>

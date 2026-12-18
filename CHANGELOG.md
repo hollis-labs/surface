@@ -5,6 +5,13 @@ One version for the whole of Surface: the registry at the tag, the Go module and
 
 ## [Unreleased]
 
+## [0.35.1] - 2026-12-18
+
+- Use the [authoring runbook](docs/authoring.md) and [parts map](docs/parts.md) for both studies and applications. They cover ownership, selection, composition, missing controls and verifying adoption in the running consumer.
+- Settings categories now use the shared navigation row. Rows use the theme selection fill, with a separate keyboard focus indicator. The theme supplies the optional design grid.
+- Each composition catalogue preview now demonstrates its actual SDK export. New gallery addresses include `display/nearby`, `display/dashboard`, `display/reference`, `display/columns`, `display/shell` and `view-kit/navigation-row`. Existing addresses are preserved.
+- Consumers should align package pins and the registry ref, sync installed controls and the theme, rebuild and review the selected and focused states.
+
 ## [0.35.0] - 2026-12-18
 
 - Parchment adds a warm light palette. Compose a responsive dashboard with `DashboardLayout`, `MetricTile` and an optional inspector. Nearby choices gain large tiles, center alignment and a configurable response to missed drops.

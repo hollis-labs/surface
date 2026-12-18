@@ -1,5 +1,7 @@
 # Building a Surface view
 
+Start every UI change, including a mock, with the [Surface authoring runbook](authoring.md) and [parts map](parts.md). Use the real controls with fixture data. Check the consumer’s active styles and behavior before accepting a port.
+
 Read [the Surface Design System & Module Standardization Guide](design-system.md)
 first for the canonical baseline (`01-agent-chat` surfaces, borders, headers,
 sidebars, footers, overlays, and worker migration checklist).

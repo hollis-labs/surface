@@ -10,7 +10,7 @@ import { DropZone } from "@/components/ui/drop-zone"
 import { Identifier } from "@/components/ui/identifier"
 import { Input } from "@/components/ui/input"
 import { InputGroup, InputGroupInput } from "@/components/ui/input-group"
-import { Item, ItemContent, ItemDescription, ItemGroup, ItemTitle } from "@/components/ui/item"
+import { Item, ItemContent, ItemDescription, ItemGroup, ItemTitle, NavigationRow } from "@/components/ui/item"
 import { Kbd } from "@/components/ui/kbd"
 import { KeyValueStrip } from "@/components/ui/key-value-strip"
 import { MetaLine } from "@/components/ui/meta-line"
@@ -129,6 +129,7 @@ function FailureCard({ other = false }: { other?: boolean }) {
 }
 export function ViewKit() {
   const [selected, setSelected] = useState(0)
+  const [destination, setDestination] = useState("General")
   return (
     <div className="flex flex-col gap-4">
       <Section title="Type roles and variants">
@@ -236,6 +237,25 @@ export function ViewKit() {
               </Item>
             ))}
           </ItemGroup>
+        </Specimen>
+        <Specimen id="view-kit/navigation-row" label="Settings navigation">
+          <nav aria-label="Example destinations" className="flex max-w-64 flex-col gap-1">
+            {["General", "Sharing", "Downloads"].map((title, i) => {
+              const Lead = [SettingsIcon, ShareIcon, DownloadIcon][i]
+              return (
+                <NavigationRow
+                  key={title}
+                  lead={<Lead size={15} />}
+                  selected={destination === title}
+                  detail={["Appearance and language", "People with access", "Unavailable offline"][i]}
+                  onClick={() => setDestination(title)}
+                  disabled={i === 2}
+                >
+                  {title}
+                </NavigationRow>
+              )
+            })}
+          </nav>
         </Specimen>
         <Specimen id="view-kit/compact-controls" label="Compact controls">
           <Input controlSize="xs" aria-label="Compact input" placeholder="Filter records" />

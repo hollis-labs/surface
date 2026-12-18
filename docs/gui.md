@@ -1,5 +1,7 @@
 # The interface: how it is built and how to change it
 
+Start every UI change, including a mock, with the [Surface authoring runbook](authoring.md) and [parts map](parts.md). Use the real controls with fixture data. Check the consumer’s active styles and behavior before accepting a port.
+
 This is the guide for anyone, person or agent, who builds or changes an interface on Surface. Read it before
 you style anything.
 

@@ -861,3 +861,10 @@ button[data-surface-metric]:is(:focus-visible,:hover) {
     [data-nearby-presentation="tiles"] [data-nearby-target] span { transition: transform var(--sd-duration); }
     [data-nearby-presentation="tiles"] [data-highlighted] span { transform: translateY(-2px) scale(1.12); }
 }
+
+/* Optional design canvas. The host chooses where the grid appears. */
+@utility bg-design-grid {
+    background-image:
+        repeating-linear-gradient(to right, color-mix(in srgb, var(--primary) 6%, transparent) 0 1px, transparent 1px 22px),
+        repeating-linear-gradient(to bottom, color-mix(in srgb, var(--primary) 6%, transparent) 0 1px, transparent 1px 22px);
+}

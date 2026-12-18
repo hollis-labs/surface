@@ -231,3 +231,39 @@ The standing design direction is **[`docs/taste.md`](taste.md)** (*Surface taste
    - **Slide-over `<CiteDrawer />`** opened via the `"View"` action on Cite hover cards (auto-closing the hover card, with boot-time `initCite()` prefetching to prevent layout shift).
    - **Reusable `<ObjectActionsMenu />`** on every referenceable object.
    - **Workflow samples (`surface.workflows`, developer-only)** demonstrating "Show, Don't Tell" architecture exploration, guided repo/prior-art review sessions, and staged fleet operations pipelines.
+
+## Dashboard and nearby choices
+
+With the matching registry theme installed, choose the Parchment palette at the host.
+For a scoped preview, call `applyPalette(PARCHMENT, root, "mixed")` from
+`@hollis-labs/surface-theme` and return its cleanup from the effect.
+Use the SDK from `@hollis-labs/surface-page/sdk` for the layout and the action.
+
+```tsx
+<DashboardLayout
+  header={heading}
+  metrics={<MetricTile label="Active" value={active} tone="info" onSelect={filterActive} />}
+  inspector={details}
+>
+  {feed}
+  <NearbyChooser label="Route" presentation="tiles" align="center"
+    targets={destinations} onChoose={route} />
+</DashboardLayout>
+```
+
+Keep the feed in the page's scroll area. The inspector stacks below the feed in a narrow panel.
+Each destination has a stable id, label and optional icon, hint or disabled reason.
+Use `nearbyFromAction` for a registered action and `locate` for direct drops on the page.
+On a miss, tiles stay available for a second choice. Compact mode cancels by default.
+Override with `missBehavior="keep-open"` or `"cancel"`. Test Escape, keyboard selection,
+and a destination that disappears mid-drag. The command must check eligibility again.
+
+### Live panels
+
+Give each source independent loading, error, pagination and last-success state. Cancel
+superseded reads and discard late responses. Refresh the affected panel on events.
+Manual refresh bypasses the cache when the provider supports it. Refresh all fans out
+to the same reads. Show the age of stale fallback data and a retry on the affected panel.
+Keep polling opt-in. Before an edit, read fresh detail and check the original field
+and revision. Use a provider precondition where available. A preflight read alone
+cannot guarantee an atomic write. Never automatically replay a write.

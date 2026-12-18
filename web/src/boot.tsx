@@ -14,7 +14,7 @@ import { citeKindOptions, citeKindsChanged, initCite, registry, watchCiteConfig 
 import { CiteFloat } from "./cite/terminal.tsx"
 import { useCiteMarkdownExtensions } from "./cite/ui.tsx"
 import { coreWeb } from "./desk/coreViews"
-import { Desktop } from "./desk/Desktop"
+import { Desktop, type DesktopProps } from "./desk/Desktop"
 import { moduleApi } from "./desk/moduleApi"
 import { setAppMeta } from "./desk/navGroups"
 import { followLinkHistory, openFromLocation } from "./desk/openLink"
@@ -30,6 +30,8 @@ import type { AppMeta, ModuleWeb } from "./sdk/types"
 let appMetaSeen: AppMeta | undefined
 
 export interface PageProps {
+  /** Use one focused work area with a view-supplied header, or the default tabbed desktop. */
+  shell?: DesktopProps["shell"]
   /** The views compiled into this app's page, by module id. */
   modules: Record<string, ModuleWeb>
   /** Views of the core's own (`surface/*`) to add, such as the Components window from ./gallery. */
@@ -49,7 +51,7 @@ export interface PageProps {
 }
 
 /** The whole page: a loading state until the server answers, then the desktop and the cards. */
-export function Page({ modules, core, meta }: PageProps) {
+export function Page({ modules, core, meta, shell }: PageProps) {
   // Before the first draw, so the desk's first menu is already the app's.
   if (appMetaSeen !== meta) {
     appMetaSeen = meta
@@ -109,7 +111,10 @@ export function Page({ modules, core, meta }: PageProps) {
   return (
     <RequestSourcesContext.Provider value={requestSources}>
       <MarkdownExtensions value={citeExtensions}>
-        <Desktop modules={{ ...composition, surface: { ...coreWeb, views: { ...coreWeb.views, ...core } } }} />
+        <Desktop
+          shell={shell}
+          modules={{ ...composition, surface: { ...coreWeb, views: { ...coreWeb.views, ...core } } }}
+        />
         <CardHost />
         <UpdateNotice />
         {Object.entries(composition).map(([id, m]) => {

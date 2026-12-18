@@ -49,7 +49,11 @@ export type NearbyChooserProps<T extends NearbyChoice> = {
   /** Where the destinations open relative to the trigger. */
   side?: "top" | "bottom"
   /** Which trigger edge the destinations line up with. Default `end`: action slots sit at the end of a row. */
-  align?: "start" | "end"
+  align?: "start" | "center" | "end"
+  /** Tiles offer larger targets for short drags and touch. */
+  presentation?: "compact" | "tiles"
+  /** When released in empty space, compact cancels and tiles stay available by default. */
+  missBehavior?: "cancel" | "keep-open"
   disabled?: boolean
 }
 
@@ -70,6 +74,8 @@ export function NearbyChooser<T extends NearbyChoice>({
   locate,
   side = "top",
   align = "end",
+  presentation = "compact",
+  missBehavior = presentation === "tiles" ? "keep-open" : "cancel",
   disabled,
 }: NearbyChooserProps<T>) {
   const [open, setOpen] = useState(false)
@@ -208,11 +214,20 @@ export function NearbyChooser<T extends NearbyChoice>({
         if (!dragged.current) return
         const id = hit(e)
         if (id) void choose(id, "drag")
-        else close(true, true)
+        else if (missBehavior === "cancel") close(true, true)
+        else {
+          highlight(undefined)
+          setOpen(true)
+        }
       }}
       onClick={(e) => {
         // The click that ends a drag is not a second gesture.
         if (busy || (e.detail && dragged.current)) return
+        if (open && e.detail === 0 && missBehavior === "keep-open") {
+          const first = stepNearby(targets, -1, "Home")
+          if (first >= 0) items.current.get(targets[first].id)?.focus()
+          return
+        }
         if (open) {
           close(true, false)
           return
@@ -242,10 +257,18 @@ export function NearbyChooser<T extends NearbyChoice>({
           flush
           side={side}
           align={align}
+          sideOffset={presentation === "tiles" ? 9 : 4}
+          data-nearby-presentation={presentation}
           initialFocus={initialFocus}
           finalFocus={false}
           className="w-max max-w-(--available-width)"
         >
+          {presentation === "tiles" && (
+            <div className="flex items-center justify-between gap-3 px-2 pb-2 type-meta">
+              <span className="truncate">{label}</span>
+              <span className="shrink-0">Drop or select</span>
+            </div>
+          )}
           <fieldset aria-label={`${label}: nearby destinations`} className="flex max-w-80 min-w-0 flex-wrap gap-1 p-2">
             {targets.map((target, i) => (
               <Button
@@ -257,6 +280,7 @@ export function NearbyChooser<T extends NearbyChoice>({
                 size="sm"
                 variant={hover === target.id ? "default" : "outline"}
                 data-nearby-target={target.id}
+                data-highlighted={hover === target.id || undefined}
                 disabled={!!target.disabled}
                 title={target.disabled ?? target.hint}
                 onPointerEnter={() => highlight(target.id)}
@@ -265,7 +289,7 @@ export function NearbyChooser<T extends NearbyChoice>({
                 onKeyDown={(e) => rove(e, i)}
                 onClick={(e) => void choose(target.id, e.detail === 0 ? "keyboard" : "pointer")}
               >
-                {target.icon}
+                {presentation === "tiles" && target.icon ? <span>{target.icon}</span> : target.icon}
                 {target.label}
               </Button>
             ))}

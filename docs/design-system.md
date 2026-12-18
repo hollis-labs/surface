@@ -13,6 +13,8 @@ Before drawing a mock, prototyping an interaction or writing a view, look for th
 
 For example, when a reference needs nearby drop targets, look for `NearbyChooser` in the selected page SDK and inspect the card’s action slot. Check the app’s pinned version before importing anything you find on the main branch. Reuse the card and preserve the app’s existing action handler.
 
+For a short drag, use the [dashboard and nearby choice recipe](gui.md#dashboard-and-nearby-choices). Compact rows cancel a miss. Tiles stay open so the user can finish with a click or keyboard. Verify both a successful drop and a miss in the consuming view. Keep a direct click path and a visible way to cancel.
+
 ## Design references
 
 **Accepted baselines.** Chrispian accepted Agent Chat at Basalisk r10, Operations Board at r13, and Files and Requests at r15 on December 3, 2026. The shared shell has a 32px bar and a 4px gap below it. The Board chooses lanes from available pane width, including the space left after opening details. Its narrow header groups title and create, then summary, then controls. Full workstream and activity views use the large window-scoped dialog. Use these running views as implementation references.

@@ -68,6 +68,9 @@ export {
   type WindowStageProps,
 } from "../desk/WindowPane"
 export { useAnchor } from "./anchors"
+export { BlockColumns, type BlockNode, type BlockRegistry, BlockTree } from "./blocks"
+export { compositionCatalog } from "./composition"
+export { DashboardLayout, MetricTile, type TileTone } from "./dashboard"
 export {
   clock as formatObservedAt,
   type Detail as EvidenceDetail,
@@ -114,6 +117,7 @@ export {
   useObjectActions,
 } from "./objectActions"
 export { addPlace, listPlaces, removePlace } from "./places"
+export { ReferenceBlock, ReferenceInspector } from "./reference-block"
 export type {
   RequestAction,
   RequestCategory,
@@ -125,6 +129,7 @@ export type {
 } from "./requests"
 export { requestAge } from "./requests"
 export { ApiError, setSetting } from "./runtime"
+export { ShellAccount, ShellHeader } from "./shell"
 export {
   readSidebarPreference,
   type SidebarPreference,

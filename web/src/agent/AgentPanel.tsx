@@ -90,9 +90,11 @@ export interface AgentPanelProps {
   /** The desk, for opening what the agent names. Optional. */
   desk?: Desk
   title?: string
+  /** Hosts whose header may be covered can offer a close button in the panel. */
+  onClose?: () => void
 }
 
-export function AgentPanel({ desk = globalDesk, title = "Agent" }: AgentPanelProps) {
+export function AgentPanel({ desk = globalDesk, title = "Agent", onClose }: AgentPanelProps) {
   const store = useMemo(agentSession, [])
   // A turn started anywhere else (an outside agent, another tab) shows here too.
   useEvent("agent.turn", (ev: SurfaceEvent) =>
@@ -100,7 +102,7 @@ export function AgentPanel({ desk = globalDesk, title = "Agent" }: AgentPanelPro
   )
   return (
     <div className="flex h-full min-h-0 flex-col bg-background text-foreground">
-      <ChatHeader store={store} desk={desk} title={title} />
+      <ChatHeader store={store} desk={desk} title={title} onClose={onClose} />
       <Thread store={store} desk={desk} />
       <CardDock />
       <ApprovalBar store={store} />
@@ -127,7 +129,17 @@ function writeLocalFlag(key: string, open: boolean) {
   }
 }
 
-function ChatHeader({ store, desk, title }: { store: ChatStore; desk: Desk; title: string }) {
+function ChatHeader({
+  store,
+  desk,
+  title,
+  onClose,
+}: {
+  store: ChatStore
+  desk: Desk
+  title: string
+  onClose?: () => void
+}) {
   const busy = useChatBusy(store)
   const model = useChat(store, (s) => s.host?.model ?? "")
   const empty = useChat(store, (s) => s.ids.length === 0)
@@ -264,6 +276,15 @@ function ChatHeader({ store, desk, title }: { store: ChatStore; desk: Desk; titl
         <Button variant="ghost" size="xs" disabled={busy || empty} onClick={() => void store.newThread()}>
           New
         </Button>
+        {onClose && (
+          <IconButton
+            variant="chrome-icon"
+            size="icon-xs"
+            label="Close agent panel"
+            onClick={onClose}
+            icon={<Icon name="x" size={14} />}
+          />
+        )}
       </div>
       {notice && <MessageNotice>{notice}</MessageNotice>}
 

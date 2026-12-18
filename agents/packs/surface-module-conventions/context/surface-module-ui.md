@@ -2,6 +2,8 @@
 
 **First step for mocks and implementation.** Read the app’s `ui.lock.json`. Search the selected Surface release’s `registry/registry.json`, `registry/ui/`, `web/src/sdk/` and gallery by component name and interaction. Inspect props, slots, variants and handlers in the source and nearest working view. Check related modules and design studies for local implementations before declaring a gap. Distinguish installed, available to install, available only in another version, and study-only. Reuse the existing component, then try composition before proposing a new primitive. See `docs/design-system.md` in the Surface source.
 
+For a dashboard use DashboardLayout, MetricTile and an optional inspector. Parchment is a light palette. For short drags use NearbyChooser with presentation="tiles" for large targets that stay open on a miss. Reuse the same command for direct drops, clicks and keyboard choices. Keep source freshness and errors local to each panel. See docs/gui.md, “Dashboard and nearby choices”.
+
 A module's `web/index.tsx` imports the page contract from `@hollis-labs/surface-page/sdk` and exports `views` satisfying ModuleWeb. ViewProps gives win, desk, and the scoped api. Compose controls from `@/components/ui/*`; follow `registry/README.md` and `docs/gui.md` in the target checkout.
 
 Use Button for actions, Input/Textarea/TextEditor for entry, Field for labeled controls, Item/Table for collections, Badge/Progress for status and Empty for an empty state. Use the registry's dialogs and card renderers for decisions. Arrange with layout classes and theme tokens. Component className changes placement, not its visual style. No raw button/input/select/textarea, literal colors, or local overrides of installed components. Icons use lucide-react.

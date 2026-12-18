@@ -19,6 +19,8 @@ export interface SpecimenEntry {
   section: string
   /** The registry item it shows, when it is about one. */
   item?: string
+  /** Other registry items demonstrated alongside the primary item. */
+  alsoShows?: readonly string[]
   variant?: string
   state?: string
   /** What it shows, in a few words. */
@@ -26,9 +28,32 @@ export interface SpecimenEntry {
 }
 
 type Facets = { item?: string; variant?: string; state?: string }
+// Keep the primary item stable for tools that group by it. Link controls in
+// shared examples so a consumer can discover them by their own registry names.
+const related: Record<string, readonly string[]> = {
+  "cards/handoff-card-review": ["agent-orb"],
+  "chat/conversation": ["tool"],
+  "controls/checkbox-switch": ["label", "switch"],
+  "controls/toggle": ["toggle"],
+  "display/board-primitives": ["lane-tabs"],
+  "display/breadcrumb": ["separator"],
+  "display/item-grammar": ["icon-button", "meta-line"],
+  "display/record-and-timeline": ["inline-edit", "record-header"],
+  "display/sidebar-and-foot-line": ["foot-line"],
+  "display/status": ["skeleton", "spinner"],
+  "overlays/dialog": ["alert-dialog"],
+  "overlays/menus": ["context-menu"],
+  "overlays/sheet-popover-tooltip": ["popover", "tooltip"],
+  "view-kit/compact-controls": ["dock-handle"],
+  "view-kit/control-geometry": ["risk-badge"],
+  "view-kit/feedback": ["drop-zone"],
+  "view-kit/type-roles": ["identifier", "section-label"],
+  "view-kit/view-header": ["key-value-strip"],
+}
 const entry = (id: string, title: string, facets: Facets = {}): SpecimenEntry => ({
   id,
   section: id.slice(0, id.indexOf("/")),
+  ...(related[id] && { alsoShows: related[id] }),
   ...facets,
   title,
 })

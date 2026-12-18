@@ -25,6 +25,10 @@ Run the Surface gallery with `make design-preview`. Open `gallery.html?specimen=
 
 **A live operations desk.** Choose the registered light Parchment palette. Use the dashboard header and metric slots, widgets for progress and activity, and a contextual inspector. A reference can route a task into a plan or open a launch draft through one action. Keep the command inert in the fixture. A streaming provider replaces the fixture without changing any JSX or CSS. Check [the dashboard recipe](gui.md#dashboard-and-nearby-choices). A bespoke plot, special card or new header arrangement still needs evidence of a supported composition or a registered variant before claiming parity.
 
+## Searching previews
+
+Import `SPECIMENS` and `SpecimenView` from `@hollis-labs/surface-page/gallery`. Find a registry item with `s.item === name || s.alsoShows?.includes(name)`. For a composition, use its `preview` address from the SDK catalogue. A single example can show several controls. Use a session-backed host for Terminal. A static preview must never start a shell.
+
 ## Handoff example
 
 - Role and reference — project selection, approved navigation study, desktop and compact panes.

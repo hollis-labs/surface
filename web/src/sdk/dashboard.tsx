@@ -49,7 +49,7 @@ export function DashboardLayout({
   inspector?: ReactNode
 }) {
   return (
-    <div data-surface-dashboard-host="">
+    <div data-surface-dashboard-host="" className="w-full min-w-0">
       <div data-surface-dashboard="">
         <div>
           {header}

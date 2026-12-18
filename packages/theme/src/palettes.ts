@@ -187,6 +187,35 @@ export const SIGNAL_LIGHT: Palette = {
   agent2: "#7147b5",
 }
 
+/** Dark green reading surfaces with mint actions and brass highlights. */
+export const CANOPY: Palette = {
+  id: "canopy",
+  name: "Canopy",
+  mode: "dark",
+  background: "#131816",
+  foreground: "#f0efe3",
+  muted: "#a1ada6",
+  mutedForeground: "#a1ada6",
+  accent: "#8fdfc1",
+  accent2: "#e7ce89",
+  selection: "#253c33",
+  red: "#ffa490",
+  green: "#8fdfc1",
+  yellow: "#e7ce89",
+  blue: "#99c9eb",
+  magenta: "#ddafe2",
+  cyan: "#86dbe0",
+  desk: "#131816",
+  card: "#181e1c",
+  popover: "#181e1c",
+  well: "#131816",
+  border: "#303933",
+  hover: "#253c33",
+  primaryFill: "#8fdfc1",
+  primaryFillForeground: "#131816",
+  link: "#8fdfc1",
+}
+
 /** Warm light surfaces with ink typography and distinct chart hues. */
 export const PARCHMENT: Palette = {
   id: "parchment",
@@ -195,6 +224,7 @@ export const PARCHMENT: Palette = {
   background: "#f8eee1",
   foreground: "#222d3b",
   muted: "#595754",
+  mutedForeground: "#595754",
   accent: "#225575",
   accent2: "#94501b",
   selection: "#d9e8ef",
@@ -226,6 +256,7 @@ export const PALETTES: Palette[] = [
   GRAPHITE_DARK,
   GRAPHITE_LIGHT,
   PARCHMENT,
+  CANOPY,
   {
     id: "blade-runner",
     name: "Blade Runner",

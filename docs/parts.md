@@ -11,6 +11,8 @@ Start with the [authoring runbook](authoring.md). Names below are lookup keys. C
 | Detail, editing and feedback | `ReferenceBlock`, `ReferenceInspector`, `cite-card`, `cite-chip`, `record-header`, `inline-edit`, `sheet`, `dialog`, `overlay-panel`, `toast` | Open references in context. Keep details available by keyboard and touch. Use the same object ID for a full-page link. |
 | Short drag, direct drop and action menus | SDK `NearbyChooser`, `nearbyFromAction`, `locate`, object actions. Reserve `drop-zone` for file uploads. | Compact misses cancel. Tile misses stay open unless explicitly configured. Check off-target release, direct drop, Escape, retry and rejected target. |
 | Structured page or edition | SDK `BlockTree`, `BlockColumns`, `BlockRegistry`, `compositionCatalog`, `registerStartWidget` | Keep ordering, stable instance IDs and source settings in a document. Resolve renderers and actions through the host allowlist. Test unknown kinds and access changes. |
+| Illustrated collection | `editorial-bar`, `illustrated-cover`, `illustrated-item`, `SidebarLayout`, `BlockColumns` | Use the same content tracks for the title and the reading area. Check crop, focus, thumbnail labels and a long summary. |
+| Events and interval counts | `dashboard-header`, `dashboard-feed`, `activity-histogram`, `TimelineGroup` | Preserve empty bins. Use separate controls for opening a record and acting on it. |
 | Monitor or queue | SDK `DashboardLayout`, `MetricTile`, registry `WidgetBoard`, `Widget`, `timeline`, `segmented-meter`, `table`, `progress`, `badge`, `empty` | Keep one scroll area. Show last success separately from live state. Verify stale, partial and zero values. |
 | Approvals, plans and handoffs | `handoff-card`, `permission-card`, `grouped-request`, `evidence-tray`, `card-*` families | Route the same record through the card's action slot. Test pending, cancel, partial response and retry. |
 | Visual identity | `PALETTES`, `applyPalette`, `checkPalette`, registry theme, `Text`, `Identifier`, `SectionLabel` | Check text on ground, cards and hover fills. A selected theme must reach overlays and all registered blocks. |
@@ -47,6 +49,23 @@ In a pane use the allocated height instead of `h-dvh`. Allow each intermediate f
 **An authored world.** The shell keeps account and assistant access. A sidebar contains navigation and a block of destination cards. A saved world page uses stable row and column IDs, registered blocks and a theme. The same place can be a detail view and a reference inside another block. Filter private content before constructing either projection. For a board action, let the host return eligible token IDs, give the chooser those IDs and bind direct hit testing through `locate`. A miss must never execute the command.
 
 **A live operations desk.** Choose the registered light Parchment palette. Use the dashboard header and metric slots, widgets for progress and activity, and a contextual inspector. A reference can route a task into a plan or open a launch draft through one action. Keep the command inert in the fixture. A streaming provider replaces the fixture without changing any JSX or CSS. Check [the dashboard recipe](gui.md#dashboard-and-nearby-choices). A bespoke plot, special card or new header arrangement still needs evidence of a supported composition or a registered variant before claiming parity.
+
+## From a reference to a first consumer
+
+Choose a screen and record which version governs its appearance. An isolated interaction demo can prove a behavior while the original application or approved design study still governs typography, artwork and layout. Take both captures with the same data, theme, fonts, viewport, scroll position and zoom. Compare them at natural size and at a narrow width before changing the consumer.
+
+Install the items for the relevant example from the same registry as the installed theme. Sync existing items to pick up the theme utilities and button variants. After installation, verify the consumer and compare the built screen again. Old copied components can look correct while a fresh install fails.
+
+```sh
+npx --no-install surface-ui add dashboard-header dashboard-feed activity-histogram
+npx --no-install surface-ui add editorial-bar illustrated-cover illustrated-item
+npx --no-install surface-ui sync
+npx --no-install surface-ui verify
+```
+
+**Activity.** Open `gallery.html?specimen=display/activity&palette=parchment`. The example in [dashboard-parts.tsx](../web/src/gallery/dashboard-parts.tsx) uses named exports from each installed item under `@/components/ui/`. Compose `DashboardHeader` in the shell. A `DashboardRecord` can open details independently of its action buttons. Put `DashboardEvent` inside `TimelineGroup`. Pass an ordered array of unique interval labels and finite nonnegative values to `ActivityHistogram`. Supply the total, units and range actions separately. Use it for a compact trend with a visible baseline. For a part of a total use a meter. The optional `bg-dashboard-ground` and `dashboard-metrics` classes belong on the layout host. Keep them off unrelated screens.
+
+**Reading.** Open `gallery.html?specimen=display/illustrated&palette=canopy`. The [illustrated example](../web/src/gallery/illustrated.tsx) works without private art or fonts. Put `IllustratedCover` and `IllustratedColumns` under one `@container`. Use `IllustratedItem` for rows, thumbnails, banners, tiles and featured destinations. Supply the image URL, focal point, visible name and selection action from the app. Use `Button` with `variant="cover"` for controls over art. Keep visible labels and a usable reading order when imagery is absent. The `CANOPY` export from `@hollis-labs/surface-theme` works with `applyPalette`. Hosts can supply Display, Inter and Plex font faces or use the fallbacks. Check both the host and portalled overlays after changing palettes.
 
 ## Searching previews
 

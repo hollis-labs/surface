@@ -1,0 +1,24 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+  "name": "editorial-bar",
+  "title": "Editorial Bar",
+  "description": "A publication header and navigation frame for illustrated collections.",
+  "dependencies": [
+    "@base-ui/react@1.9.0",
+    "cn@0.5.2",
+    "lucide-react@1.74.0"
+  ],
+  "registryDependencies": [
+    "@surface/button",
+    "@surface/kbd",
+    "@surface/sidebar"
+  ],
+  "files": [
+    {
+      "path": "registry/ui/editorial-bar.tsx",
+      "content": "import type { ComponentProps, ReactNode } from \"react\"\nimport { Search } from \"lucide-react\"\nimport { Button as BaseButton } from \"@base-ui/react/button\"\nimport { Button } from \"@/components/ui/button\"\nimport { Kbd } from \"@/components/ui/kbd\"\nimport { Sidebar } from \"@/components/ui/sidebar\"\nimport { cn } from \"cn\"\n\n/** A publication's identity and actions, for the content slot of ShellHeader. */\nexport function EditorialBar({\n  title,\n  mark,\n  onHome,\n  leading,\n  children,\n}: {\n  title: string\n  mark: ReactNode\n  onHome: () => void\n  leading?: ReactNode\n  children?: ReactNode\n}) {\n  return (\n    <div\n      data-slot=\"editorial-bar\"\n      className=\"flex h-14.25 w-full shrink-0 items-center gap-1.25 border-b border-border bg-card px-1.5 @[761px]:gap-3 @[761px]:px-5.25\"\n    >\n      {leading}\n      <BaseButton\n        aria-label={title}\n        onClick={onHome}\n        className=\"inline-flex items-center rounded-md border border-transparent hover:bg-accent outline-none focus-visible:ring-2 focus-visible:ring-ring min-w-0 shrink gap-2 px-0 font-heading text-masthead font-[680] tracking-masthead text-foreground\"\n      >\n        <span className=\"text-primary [&>svg]:size-6.5\">{mark}</span>\n        <span className=\"hidden truncate @[761px]:block\">{title}</span>\n      </BaseButton>\n      <div className=\"flex-1\" />\n      {children}\n    </div>\n  )\n}\n\n/** Can be passed directly to a menu or popover trigger's render prop. */\nexport function EditorialAction({\n  emphasis = \"default\",\n  ...props\n}: Omit<ComponentProps<typeof BaseButton>, \"className\"> & {\n  emphasis?: \"default\" | \"accent\" | \"filled\"\n}) {\n  return (\n    <BaseButton\n      className={\n        \"text-listing \" +\n        cn(\n          \"inline-flex items-center justify-center w-7 border border-transparent rounded-md font-heading outline-none focus-visible:ring-2 focus-visible:ring-ring hover:bg-muted disabled:opacity-50 h-8.25 gap-2 leading-listing font-[510] tracking-normal text-foreground @[761px]:h-8.5 [&>svg]:size-4.5\",\n          emphasis !== \"default\" && \"text-primary\",\n          emphasis === \"filled\" && \"w-auto border-foreground/10 bg-accent px-3.5\",\n        )\n      }\n      {...props}\n    />\n  )\n}\n\nexport function EditorialSidebar({\n  label,\n  search,\n  shortcuts,\n  footer,\n  children,\n}: {\n  label: string\n  search?: { label: string; shortcut?: string; onSelect: () => void }\n  shortcuts?: ReactNode\n  footer?: ReactNode\n  children: ReactNode\n}) {\n  return (\n    <Sidebar label={label} className=\"gap-0.5 overflow-y-auto p-3 [@media(min-height:951px)]:py-4.5\">\n      {search && (\n        <Button\n          variant=\"outline\"\n          size=\"control\"\n          title={search.label}\n          aria-label={search.label}\n          onClick={search.onSelect}\n          className=\"mb-2 justify-start gap-2.5\"\n        >\n          <Search className=\"size-4.5\" />\n          {search.label}\n          {search.shortcut && (\n            <Kbd className=\"ml-auto\" size=\"xs\">\n              {search.shortcut}\n            </Kbd>\n          )}\n        </Button>\n      )}\n      <div className=\"flex min-h-0 flex-col gap-0.75 overflow-y-auto overscroll-contain [@media(max-height:540px)]:shrink-0\">\n        {children}\n      </div>\n      {shortcuts && <div className=\"mx-0.75 mt-px mb-1.75 grid shrink-0 grid-cols-2 gap-2.25\">{shortcuts}</div>}\n      {footer && <div className=\"mt-auto flex shrink-0 items-center\">{footer}</div>}\n    </Sidebar>\n  )\n}\n",
+      "type": "registry:ui"
+    }
+  ],
+  "type": "registry:ui"
+}

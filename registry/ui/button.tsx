@@ -10,6 +10,7 @@ const buttonVariants = cva(
         bar: "text-muted-foreground hover:bg-accent hover:text-foreground data-[on=true]:bg-accent data-[on=true]:text-primary aria-pressed:bg-accent aria-pressed:text-primary",
         tab: "rounded-none border-b-transparent text-muted-foreground hover:text-foreground aria-selected:border-b-primary aria-selected:text-foreground",
         "chrome-icon": "text-muted-foreground hover:bg-accent hover:text-foreground aria-pressed:bg-accent aria-pressed:text-primary",
+        cover: "border-on-image/20 bg-image-scrim/80 text-on-image hover:bg-image-scrim",
         close: "text-muted-foreground hover:bg-destructive/15 hover:text-destructive",
 
         default: "bg-primary-fill text-primary-fill-foreground hover:bg-primary-fill/90",
@@ -38,6 +39,7 @@ const buttonVariants = cva(
         "icon-sm":
           "size-6.5 rounded-sm in-data-[slot=button-group]:rounded-md",
         "icon-lg": "size-8",
+        "icon-tall": "h-8.5 w-7 [&_svg:not([class*='size-'])]:size-4.5",
         /** The comfortable control height of a theme that states one (--sd-control-height); 2rem, the default
          * height, in any theme that does not. For the actions of a card or a form row. */
         control:

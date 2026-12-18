@@ -10,6 +10,7 @@ export {
   type TypeStyle,
 } from "./palette.ts"
 export {
+  CANOPY,
   DEFAULT_PALETTE,
   GRAPHITE_DARK,
   GRAPHITE_LIGHT,

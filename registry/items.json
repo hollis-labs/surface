@@ -92,5 +92,29 @@
   "evidence-tray": {
     "title": "Evidence Tray",
     "description": "A panel for the observations a person keeps for a draft, beside the rows they came from: staged entries with the fields they chose and, apart from them, what else the recipient will see; a newer reading shown beside the one kept; wording; and a review dialog. A source that cannot be read is drawn from its name and reason alone. Draws what it is given; the model and session are the page SDK's (EvidencePanel)."
+  },
+  "activity-histogram": {
+    "title": "Activity Histogram",
+    "description": "Independent interval counts with a shared scale, a textual summary and range controls."
+  },
+  "dashboard-feed": {
+    "title": "Dashboard Feed",
+    "description": "Grouped records and chronological events with status, identity, actions and secondary text."
+  },
+  "dashboard-header": {
+    "title": "Dashboard Header",
+    "description": "A responsive navigation bar with identity, destination counts and an action slot."
+  },
+  "illustrated-cover": {
+    "title": "Illustrated Cover",
+    "description": "An illustrated record header with art, title, summary, actions and matching columns."
+  },
+  "illustrated-item": {
+    "title": "Illustrated Item",
+    "description": "Artwork-backed destinations and compact media entries with text labels."
+  },
+  "editorial-bar": {
+    "title": "Editorial Bar",
+    "description": "A publication header and navigation frame for illustrated collections."
   }
 }

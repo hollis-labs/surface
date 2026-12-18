@@ -85,6 +85,30 @@ secure context), offers to add one right after the owner is created, and the acc
 lists and removes them and turns on **passkey-only** (the password stops working). People can always start with a
 password and move up when they are ready: password, then a passkey, then passkey-only.
 
+## Several copies on one host
+
+Browsers keep cookies per host name, not per port, so two copies of one app on one machine (`127.0.0.1:8191` and
+`127.0.0.1:8192`) used to share the session cookie and sign each other out. Substrate now names the cookie for the
+copy (`identity.cookie_name`, Substrate's `docs/identity.md`):
+
+- with `<APP>_PUBLIC_URL` (or `identity.public_url`) set, `<app>_<8 hex>_session`, from a hash of that URL;
+- otherwise, when the app listens on a port other than 8080 (`addr` in `surface.yaml`, or `<APP>_ADDR`),
+  `<app>_<8 hex>_session`, from a hash of the port;
+- otherwise `<app>_session`, as before.
+
+Surface puts `<APP>_ADDR` and `<APP>_PUBLIC_URL` into the config before the identity module starts, so each copy
+gets its own name with nothing more to set, and the same name on every restart. To choose the name yourself, set
+`identity: {cookie_name: …}` in the `SUBSTRATE_CONFIG` override file. Moving a copy to another port or public URL
+renames its cookie: people sign in once more; accounts, keys and pairings are unchanged.
+
+## Password managers
+
+The sign-in, owner setup, invite, recovery and password-change forms are ordinary `<form method="post">`s with a
+submit button, named inputs and the standard `autocomplete` tokens (`username`, `current-password`,
+`new-password`; the forms that ask only for a password carry the username in a hidden field). Any password
+manager that follows the HTML standard saves and fills them; none needs an extension of ours. Each gate screen
+names the app in its heading and in the browser tab ("Sign in · My App"), so it is clear which app is asking.
+
 ## Not yet
 
 Invites and a users page, TOTP.

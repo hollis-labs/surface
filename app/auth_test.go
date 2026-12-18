@@ -3,6 +3,8 @@ package app
 import (
 	"bytes"
 	"context"
+	"crypto/sha256"
+	"encoding/hex"
 	"encoding/json"
 	"io"
 	"net"
@@ -178,14 +180,23 @@ func (e *authEnv) do(method, path string, body any, hdr map[string]string, cooki
 	return resp{code: res.StatusCode, body: string(b), res: res}
 }
 
+// sessionCookieName is the session cookie of an authapp listening on port: Substrate names it
+// for the copy of the app (<APP>_ADDR reaches httphost.addr before identity starts), so two
+// copies on one host do not share it.
+func sessionCookieName(port string) string {
+	sum := sha256.Sum256([]byte("port:" + port))
+	return "authapp_" + hex.EncodeToString(sum[:4]) + "_session"
+}
+
 func sessionCookie(t *testing.T, r resp) *http.Cookie {
 	t.Helper()
+	_, port, _ := net.SplitHostPort(r.res.Request.URL.Host)
 	for _, c := range r.res.Cookies() {
-		if c.Name == "authapp_session" {
+		if c.Name == sessionCookieName(port) {
 			return c
 		}
 	}
-	t.Fatalf("no session cookie (%d %s)", r.code, r.body)
+	t.Fatalf("no %s cookie (%d %s)", sessionCookieName(port), r.code, r.body)
 	return nil
 }
 

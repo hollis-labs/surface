@@ -3,8 +3,8 @@ module github.com/hollis-labs/surface
 go 1.26.12
 
 require (
-	github.com/hollis-labs/libs/agent/agentdir v0.6.0
-	github.com/hollis-labs/libs/agent/chat v0.4.0
+	github.com/hollis-labs/libs/agent/agentdir v0.7.0
+	github.com/hollis-labs/libs/agent/chat v0.4.1
 	github.com/hollis-labs/libs/agent/core v0.5.0
 	github.com/hollis-labs/libs/agent/desk v0.1.0
 	github.com/hollis-labs/libs/agent/steer v0.2.0
@@ -12,7 +12,7 @@ require (
 	github.com/hollis-labs/libs/llm/core v0.5.0
 	github.com/hollis-labs/libs/ui/ui-go v0.5.0
 	github.com/hollis-labs/nanite v0.21.0
-	github.com/hollis-labs/substrate v0.1.1-0.20261212175403-70c58ddc26e8
+	github.com/hollis-labs/substrate v0.1.1-0.20261218013911-42b45b498b3b
 	github.com/spf13/cobra v1.10.2
 	gopkg.in/yaml.v3 v3.0.1
 	modernc.org/sqlite v1.60.1

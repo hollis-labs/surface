@@ -67,7 +67,7 @@ export function IllustratedSpecimen() {
           detail="Low tide only"
           onSelect={() => select("Shoreline")}
         />
-        <section>
+        <nav aria-label="Routes">
           <IllustratedHeading
             title="Routes"
             onOpen={selectRoute}
@@ -80,7 +80,7 @@ export function IllustratedSpecimen() {
             detail="Leave the ferry at dawn"
             onSelect={() => select("Lighthouse")}
           />
-        </section>
+        </nav>
         <Text role="status">Viewing {section}</Text>
       </IllustratedColumns>
     </div>

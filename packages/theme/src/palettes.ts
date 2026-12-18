@@ -187,6 +187,34 @@ export const SIGNAL_LIGHT: Palette = {
   agent2: "#7147b5",
 }
 
+/** Warm light surfaces with ink typography and distinct chart hues. */
+export const PARCHMENT: Palette = {
+  id: "parchment",
+  name: "Parchment",
+  mode: "light",
+  background: "#f8eee1",
+  foreground: "#222d3b",
+  muted: "#595754",
+  accent: "#225575",
+  accent2: "#94501b",
+  selection: "#d9e8ef",
+  red: "#96362d",
+  green: "#135b49",
+  yellow: "#7f440e",
+  blue: "#21547b",
+  magenta: "#753c6a",
+  cyan: "#125767",
+  desk: "#f5e7d7",
+  card: "#fffaf2",
+  popover: "#fffaf1",
+  well: "#fffcf7",
+  border: "#ddcdbb",
+  hover: "#f1e4d4",
+  primaryFill: "#243f54",
+  primaryFillForeground: "#fffaf2",
+  link: "#225575",
+}
+
 /** The two themes offered by the theme picker (Dark and Light; "system" resolves between them). */
 export const PICKER_PALETTES: readonly Palette[] = [SURFACE_DARK, SURFACE_LIGHT]
 
@@ -197,6 +225,7 @@ export const PALETTES: Palette[] = [
   SIGNAL_LIGHT,
   GRAPHITE_DARK,
   GRAPHITE_LIGHT,
+  PARCHMENT,
   {
     id: "blade-runner",
     name: "Blade Runner",

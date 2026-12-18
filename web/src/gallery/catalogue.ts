@@ -41,6 +41,7 @@ const PALETTE_IDS = [
   "signal-light",
   "graphite-dark",
   "graphite-light",
+  "parchment",
   "blade-runner",
   "aura",
   "moodpeak",

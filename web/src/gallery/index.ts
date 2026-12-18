@@ -13,3 +13,4 @@ export { Section, Specimen } from "./Specimen"
 export { mountSpecimen, type SpecimenMode, type SpecimenParams, SpecimenView, specimenParams } from "./SpecimenView"
 export { InPalette } from "./theme"
 export const galleryViews = { "surface/gallery": Gallery }
+export { type BoardManifest, type BoardPlacement, boardDefaults, boardManifest, readBoard } from "./board"

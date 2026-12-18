@@ -5,7 +5,7 @@
  * owner does into actions.
  */
 import { applyPalette, DEFAULT_PALETTE, resolveThemePalette } from "@hollis-labs/surface-theme"
-import { Component, type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from "react"
+import React, { Component, type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { AppFrame } from "@/components/ui/app-frame"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
@@ -31,7 +31,8 @@ import { setOpenedFromChat } from "../cards/store"
 import { WindowCiteDrawer } from "../cite/record.tsx"
 import { Icon, type ModuleWeb, useSetting } from "../sdk"
 import { call, getSetting, isConnected, onConnection, setSetting } from "../sdk/runtime"
-import type { CanvasInsets } from "../sdk/types"
+import { ShellContext } from "../sdk/shell"
+import type { CanvasInsets, Desk } from "../sdk/types"
 import { AttentionBadge } from "./AttentionBadge"
 import { paletteHidden, rootEntries, unplacedGroup } from "./appMenu"
 import { useAttention } from "./attention"
@@ -66,6 +67,7 @@ import {
   type CommandDef,
   closeWindow,
   desk,
+  deskState,
   notYetKept,
   runCommand,
   setClientRunner,
@@ -108,16 +110,20 @@ function NavMenuBranch({ nodes, onSelectItem }: { nodes: NavTreeNode[]; onSelect
 let homeChecked = false
 
 export interface DesktopProps {
+  shell?: "desktop" | "single"
   /** The views compiled into this app's page, by module id. */
   modules: Record<string, ModuleWeb>
 }
 
-export function Desktop({ modules }: DesktopProps) {
+export function Desktop({ modules, shell }: DesktopProps) {
+  const single = shell === "single"
+  const [headerToolbar, setHeaderToolbar] = useState<HTMLDivElement | null>(null)
   const state = useDeskState()
   const manifest = app()
   const [palette, setPalette] = useState(false)
   const [menu, setMenu] = useState(false)
-  const [toolbar, setToolbar] = useState<HTMLDivElement | null>(null)
+  const [barToolbar, setToolbar] = useState<HTMLDivElement | null>(null)
+  const toolbar = headerToolbar ?? barToolbar
   const [canvas, setCanvas] = useState<HTMLDivElement | null>(null)
   const [reservations, setReservations] = useState<Record<string, CanvasInsets>>({})
   const reserve = useCallback((id: string, insets: CanvasInsets | null) => {
@@ -140,7 +146,7 @@ export function Desktop({ modules }: DesktopProps) {
     }
   })
   const [up, setUp] = useState(isConnected())
-  const topBar = useTopBar(narrow)
+  const topBar = useTopBar(narrow || single)
   const attention = useAttention()
   const needsYou = attention.counts.needs_you ?? attention.items.filter((i) => i.state === "needs_you").length
   const gap = (useSetting<number>("surface.gap") ?? 6) as number
@@ -295,10 +301,10 @@ export function Desktop({ modules }: DesktopProps) {
   )
   const { projectedTree, visibleIds, backgroundIds } = useMemo(
     () =>
-      narrow
+      narrow || single
         ? narrowProjection(state.wins, state.focus)
         : projectActiveModuleTree(state.tree, state.wins, state.focus, state.layout, (view) => viewById(view)?.tiling),
-    [narrow, state.tree, state.wins, state.focus, state.layout],
+    [narrow, single, state.tree, state.wins, state.focus, state.layout],
   )
   const visibleWindows = useMemo(() => windows.filter((w) => visibleIds.has(w.id)), [windows, visibleIds])
 
@@ -307,7 +313,7 @@ export function Desktop({ modules }: DesktopProps) {
   const arrange = useCallback(
     (nextTree: WindowTree, focus: string | undefined, grabbed?: string) => {
       // Narrow: the one window shown is not an arrangement to save; only a change of focus counts.
-      if (narrow) {
+      if (narrow || single) {
         return focus && focus !== state.focus ? act({ type: "focus", id: focus }) : Promise.resolve(undefined)
       }
       if (backgroundIds.length === 0) {
@@ -329,7 +335,7 @@ export function Desktop({ modules }: DesktopProps) {
         : { root: mergedRoot }
       return act({ type: "tree", tree: fullTree, focus, id: grabbed })
     },
-    [backgroundIds, narrow, state.focus],
+    [backgroundIds, narrow, single, state.focus],
   )
   const devMode = useSetting<boolean>(DEV_MODE_KEY) === true
   const navMenu = useAppMenu(manifest.views)
@@ -383,98 +389,111 @@ export function Desktop({ modules }: DesktopProps) {
   const chatInFront = Boolean(focusedChat)
   const tiled = state.layout === "tile"
 
+  const appMenu = (onNavigate?: () => void) => {
+    const open = (view: string, args?: Record<string, unknown>) => {
+      onNavigate?.()
+      void desk.open(view, args ? { args } : undefined)
+    }
+    const select = (item: NavItemDef) => {
+      onNavigate?.()
+      handleNavSelect(item)
+    }
+    return (
+      <DropdownMenu open={menu} onOpenChange={setMenu}>
+        <BarTip label="Menu">
+          <DropdownMenuTrigger
+            render={
+              <IconButton
+                variant="chrome-icon"
+                size="icon-xs"
+                className="min-w-6 "
+                label="Menu"
+                icon={<Icon name="layout-grid" size={15} />}
+              />
+            }
+          />
+        </BarTip>
+        <DropdownMenuContent className="min-w-60" sideOffset={8}>
+          {appMeta()?.menu?.showViewDirectory && (
+            <DropdownMenuSub>
+              <DropdownMenuSubTrigger>All views</DropdownMenuSubTrigger>
+              <DropdownMenuSubContent>
+                {[...manifest.views]
+                  .sort((a, b) => a.title.localeCompare(b.title))
+                  .map((view) => (
+                    <DropdownMenuItem key={view.id} onClick={() => open(view.id)}>
+                      <Icon name={view.icon || "app-window"} size={15} />
+                      {view.title}
+                    </DropdownMenuItem>
+                  ))}
+              </DropdownMenuSubContent>
+            </DropdownMenuSub>
+          )}
+          {navMenu.home && (
+            <>
+              <DropdownMenuItem onClick={() => navMenu.home && open(navMenu.home.view)}>
+                <Icon name="house" size={15} />
+                <span>{navMenu.home.title}</span>
+              </DropdownMenuItem>
+              <DropdownMenuSeparator />
+            </>
+          )}
+          {navRoots.map((entry) =>
+            entry.kind === "group" ? (
+              <NavMenuBranch key={entry.group.id} nodes={[entry.group]} onSelectItem={select} />
+            ) : (
+              <DropdownMenuItem key={entry.item.id} onClick={() => select(entry.item)}>
+                <Icon name={entry.item.icon ?? "app-window"} size={15} />
+                <span>{entry.item.title}</span>
+              </DropdownMenuItem>
+            ),
+          )}
+          <DropdownMenuSeparator />
+          {navMenu.pins.map((pin) => (
+            <DropdownMenuItem key={pin.view} onClick={() => open(pin.view, pin.args)}>
+              <Icon name={pin.icon} size={15} />
+              <span>{pin.label}</span>
+            </DropdownMenuItem>
+          ))}
+          <DropdownMenuSeparator />
+          <DropdownMenuItem onClick={() => open("surface.settings", { section: "navigation" })}>
+            <Icon name="folder-tree" size={15} />
+            <span>Organize Menu…</span>
+          </DropdownMenuItem>
+          {navMenu.fixed.includes("surface.settings") && (
+            <DropdownMenuItem onClick={() => open("surface.settings")}>
+              <Icon name="settings" size={15} />
+              <span>Settings</span>
+            </DropdownMenuItem>
+          )}
+          {!single && navMenu.fixed.includes("surface.layouts") && (
+            <DropdownMenuItem onClick={() => void desk.open("surface.layouts")}>
+              <Icon name="layout-dashboard" size={15} />
+              <span>Layouts</span>
+              {state.active && <DropdownMenuShortcut>{state.active}</DropdownMenuShortcut>}
+            </DropdownMenuItem>
+          )}
+          {!single && (
+            <>
+              <DropdownMenuSeparator />
+              <DropdownMenuItem onClick={() => void runCommand("layout.toggle")}>
+                <Icon name={tiled ? "app-window" : "columns-2"} size={15} />
+                <span>{tiled ? "Float windows" : "Tile windows"}</span>
+                <DropdownMenuShortcut>⌃⌥T</DropdownMenuShortcut>
+              </DropdownMenuItem>
+            </>
+          )}
+        </DropdownMenuContent>
+      </DropdownMenu>
+    )
+  }
+
   const bar = (
     <>
       <div className="flex h-full min-w-0 flex-1 items-center gap-0.5">
-        <DropdownMenu open={menu} onOpenChange={setMenu}>
-          <BarTip label="Menu">
-            <DropdownMenuTrigger
-              render={
-                <IconButton
-                  variant="chrome-icon"
-                  size="icon-xs"
-                  className="min-w-6 "
-                  label="Menu"
-                  icon={<Icon name="layout-grid" size={15} />}
-                />
-              }
-            />
-          </BarTip>
-          <DropdownMenuContent className="min-w-60" sideOffset={8}>
-            {appMeta()?.menu?.showViewDirectory && (
-              <DropdownMenuSub>
-                <DropdownMenuSubTrigger>All views</DropdownMenuSubTrigger>
-                <DropdownMenuSubContent>
-                  {[...manifest.views]
-                    .sort((a, b) => a.title.localeCompare(b.title))
-                    .map((view) => (
-                      <DropdownMenuItem key={view.id} onClick={() => void desk.open(view.id)}>
-                        <Icon name={view.icon || "app-window"} size={15} />
-                        {view.title}
-                      </DropdownMenuItem>
-                    ))}
-                </DropdownMenuSubContent>
-              </DropdownMenuSub>
-            )}
-            {navMenu.home && (
-              <>
-                <DropdownMenuItem onClick={() => navMenu.home && void desk.open(navMenu.home.view)}>
-                  <Icon name="house" size={15} />
-                  <span>{navMenu.home.title}</span>
-                </DropdownMenuItem>
-                <DropdownMenuSeparator />
-              </>
-            )}
-            {navRoots.map((entry) =>
-              entry.kind === "group" ? (
-                <NavMenuBranch key={entry.group.id} nodes={[entry.group]} onSelectItem={handleNavSelect} />
-              ) : (
-                <DropdownMenuItem key={entry.item.id} onClick={() => handleNavSelect(entry.item)}>
-                  <Icon name={entry.item.icon ?? "app-window"} size={15} />
-                  <span>{entry.item.title}</span>
-                </DropdownMenuItem>
-              ),
-            )}
-            <DropdownMenuSeparator />
-            {navMenu.pins.map((pin) => (
-              <DropdownMenuItem
-                key={pin.view}
-                onClick={() => void desk.open(pin.view, pin.args ? { args: pin.args } : undefined)}
-              >
-                <Icon name={pin.icon} size={15} />
-                <span>{pin.label}</span>
-              </DropdownMenuItem>
-            ))}
-            <DropdownMenuSeparator />
-            <DropdownMenuItem onClick={() => void desk.open("surface.settings", { args: { section: "navigation" } })}>
-              <Icon name="folder-tree" size={15} />
-              <span>Organize Menu…</span>
-            </DropdownMenuItem>
-            {navMenu.fixed.includes("surface.settings") && (
-              <DropdownMenuItem onClick={() => void desk.open("surface.settings")}>
-                <Icon name="settings" size={15} />
-                <span>Settings</span>
-              </DropdownMenuItem>
-            )}
-            {navMenu.fixed.includes("surface.layouts") && (
-              <DropdownMenuItem onClick={() => void desk.open("surface.layouts")}>
-                <Icon name="layout-dashboard" size={15} />
-                <span>Layouts</span>
-                {state.active && <DropdownMenuShortcut>{state.active}</DropdownMenuShortcut>}
-              </DropdownMenuItem>
-            )}
-            <DropdownMenuSeparator />
-            <DropdownMenuItem onClick={() => void runCommand("layout.toggle")}>
-              <Icon name={tiled ? "app-window" : "columns-2"} size={15} />
-              <span>{tiled ? "Float windows" : "Tile windows"}</span>
-              <DropdownMenuShortcut>⌃⌥T</DropdownMenuShortcut>
-            </DropdownMenuItem>
-          </DropdownMenuContent>
-        </DropdownMenu>
-
-        {!narrow && <ThemePicker />}
-
-        {narrow ? <WindowSwitcher /> : <WindowTabs />}
+        {appMenu()}
+        {!narrow && !single && <ThemePicker />}
+        {narrow || single ? <WindowSwitcher /> : <WindowTabs />}
       </div>
 
       <div className="flex h-full shrink-0 items-center gap-0.5">
@@ -484,7 +503,7 @@ export function Desktop({ modules }: DesktopProps) {
 
         {hasInbox && <InboxBadge />}
 
-        {!narrow && state.active && (
+        {!single && !narrow && state.active && (
           <BarButton
             icon="layout-dashboard"
             label={`Saved layout in use: ${state.active}. Open Layouts.`}
@@ -495,13 +514,13 @@ export function Desktop({ modules }: DesktopProps) {
           </BarButton>
         )}
 
-        {!narrow && state.mode && (
+        {!single && !narrow && state.mode && (
           <Badge size="xs" variant="secondary" title="Your mode" aria-label={`Your mode: ${state.mode}`}>
             {state.mode}
           </Badge>
         )}
 
-        {!narrow && (
+        {!single && !narrow && (
           <BarButton
             icon={tiled ? "columns-2" : "app-window"}
             label={tiled ? "Windows are tiled. Switch to floating." : "Windows float. Switch to tiling."}
@@ -548,15 +567,78 @@ export function Desktop({ modules }: DesktopProps) {
     </>
   )
 
+  // Hidden activities detach effects, including any beforeunload handler in a view.
+  const unsaved = single && state.wins.some((w) => w.dirty)
+  useEffect(() => {
+    if (!unsaved) return
+    const protect = (event: BeforeUnloadEvent) => event.preventDefault()
+    window.addEventListener("beforeunload", protect)
+    return () => window.removeEventListener("beforeunload", protect)
+  }, [unsaved])
+
+  const closeAgent = single ? () => toggleAgent(false) : undefined
+  const shellSlots = single
+    ? {
+        toolbar: setHeaderToolbar,
+        indicators: (
+          <>
+            {attention.items.length > 0 && <AttentionBadge ui={ui} />}
+            {hasInbox && <InboxBadge />}
+            {!up && <span role="status" title="Reconnecting…" className="size-1.5 rounded-full bg-warning" />}
+          </>
+        ),
+        account: (onNavigate?: () => void) => (
+          <div
+            className="flex w-full flex-col items-center gap-2 border-t border-border pt-3"
+            data-slot="shell-account"
+          >
+            {windows.length > 1 && <WindowSwitcher onNavigate={onNavigate} />}
+            {visibleWindows[0]?.actions}
+            <div className="flex items-center justify-center gap-2">
+              {appMenu(onNavigate)}
+              <BarButton
+                icon="search"
+                label="Command palette"
+                keys={showKeys("cmd+k")}
+                onClick={() => {
+                  onNavigate?.()
+                  setPalette(true)
+                }}
+              />
+              <BarButton
+                icon="bell"
+                label="Notifications"
+                onClick={() => {
+                  onNavigate?.()
+                  void desk.open("surface.requests")
+                }}
+              />
+              <div className="mx-1 h-5 border-l border-border" />
+              <ThemePicker />
+              <BarButton
+                icon="settings"
+                label="Settings"
+                onClick={() => {
+                  onNavigate?.()
+                  void desk.open("surface.settings")
+                }}
+              />
+              <AccountMenu />
+            </div>
+          </div>
+        ),
+      }
+    : null
   return (
     <>
       <AppFrame
+        showBar={!headerToolbar}
         className="fixed inset-0 "
         data-layout={state.layout}
         bar={bar}
         barFloating={topBar.floating}
         barShown={topBar.shown}
-        side={narrow ? undefined : <PanelComposer />}
+        side={narrow ? undefined : <PanelComposer onClose={closeAgent} />}
         showSide={agentOpen && !narrow}
         sideSize={panelWidth}
         onSideResize={keepPanelWidth}
@@ -564,12 +646,13 @@ export function Desktop({ modules }: DesktopProps) {
         {/* Narrow: the agent panel takes the whole canvas while it is open. */}
         {narrow && agentOpen && (
           <div className="absolute inset-0 z-10 flex flex-col bg-background">
-            <PanelComposer />
+            <PanelComposer onClose={closeAgent} />
           </div>
         )}
         {/* isolate: the windows' stacking order stays inside the canvas, under the bar and the overlays. */}
         <div
           ref={setCanvas}
+          inert={single && narrow && agentOpen}
           data-slot="desktop-canvas"
           className="relative isolate size-full overflow-hidden bg-desk transition-[padding] duration-150"
           style={
@@ -583,16 +666,26 @@ export function Desktop({ modules }: DesktopProps) {
           }
         >
           <DeskBoundary rev={state.rev} onReset={() => act({ type: "layout", layout: state.layout })}>
-            <WindowManager
-              tree={projectedTree}
-              windows={visibleWindows}
-              focus={state.focus}
-              onArrange={arrange}
-              onClose={(id) => void closeWindow(id)}
-              empty={<StartBoard desk={desk} onOpenPalette={() => setPalette(true)} embedded />}
-            >
-              {(id) => <WindowBody id={id} modules={modules} />}
-            </WindowManager>
+            {single && windows.length > 0 ? (
+              <ShellContext.Provider value={shellSlots}>
+                {windows.map(({ id }) => (
+                  <SingleWindow key={id} active={visibleIds.has(id)}>
+                    <WindowBody id={id} modules={modules} viewDesk={singleDesk} />
+                  </SingleWindow>
+                ))}
+              </ShellContext.Provider>
+            ) : (
+              <WindowManager
+                tree={projectedTree}
+                windows={visibleWindows}
+                focus={state.focus}
+                onArrange={arrange}
+                onClose={(id) => void closeWindow(id)}
+                empty={<StartBoard desk={desk} onOpenPalette={() => setPalette(true)} embedded />}
+              >
+                {(id) => <WindowBody id={id} modules={modules} />}
+              </WindowManager>
+            )}
           </DeskBoundary>
           {toolbar &&
             canvas &&
@@ -653,12 +746,12 @@ export function Desktop({ modules }: DesktopProps) {
 }
 
 /** The agent panel, reporting the owner's unsent input in its composer (rule 7). */
-function PanelComposer() {
+function PanelComposer({ onClose }: { onClose?: () => void }) {
   const ref = useRef<HTMLDivElement>(null)
   useComposing(ref, "")
   return (
     <div ref={ref} className="contents">
-      <AgentPanel desk={desk} title="Agent" />
+      <AgentPanel desk={desk} title="Agent" onClose={onClose} />
     </div>
   )
 }
@@ -695,8 +788,34 @@ function keepPanelWidth(px: number) {
   }, 400)
 }
 
+/** Keep local drafts across a visit to another view. Activity pauses the background
+ * view's effects and detaches its toolbar ref. Older React hosts can still switch views. */
+function SingleWindow({ active, children }: { active: boolean; children: ReactNode }) {
+  if (!React.Activity) return active ? children : null
+  return <React.Activity mode={active ? "visible" : "hidden"}>{children}</React.Activity>
+}
+
+// A view cleaning up on suspension is still open. Keep its dirty flag until it
+// resumes and reports its current draft, so a close from the palette still asks.
+const singleDesk: Desk = {
+  ...desk,
+  setDirty(id, dirty) {
+    const state = deskState()
+    if (!dirty && !narrowProjection(state.wins, state.focus).visibleIds.has(id)) return
+    desk.setDirty(id, dirty)
+  },
+}
+
 /** One window's body: the view it shows, handed its window, the desk and its module's API. */
-function WindowBody({ id, modules }: { id: string; modules: Record<string, ModuleWeb> }) {
+function WindowBody({
+  id,
+  modules,
+  viewDesk = desk,
+}: {
+  id: string
+  modules: Record<string, ModuleWeb>
+  viewDesk?: Desk
+}) {
   const state = useDeskState()
   const win = state.wins.find((w) => w.id === id)
   const focused = state.focus === id
@@ -710,7 +829,8 @@ function WindowBody({ id, modules }: { id: string; modules: Record<string, Modul
   const [container, setContainer] = useState<HTMLDivElement | null>(null)
   const bindBody = useCallback((node: HTMLDivElement | null) => {
     body.current = node
-    setContainer(node)
+    // A suspended work area reuses this element and its WindowScope on return.
+    if (node) setContainer(node)
   }, [])
   useComposing(body, id)
   if (!win || !pub) return null
@@ -727,7 +847,7 @@ function WindowBody({ id, modules }: { id: string; modules: Record<string, Modul
           <>
             <Boundary key={win.view}>
               {Cmp ? (
-                <Cmp win={pub} desk={desk} api={api} />
+                <Cmp win={pub} desk={viewDesk} api={api} />
               ) : (
                 <p className="p-4 text-muted-foreground">
                   This app's page was built without the view “{win.view}”. Rebuild the page with the module's web entry.
@@ -807,7 +927,7 @@ class DeskBoundary extends Component<
 }
 
 /** The narrow desk's window switcher: the window shown, and the others to switch to. */
-function WindowSwitcher() {
+function WindowSwitcher({ onNavigate }: { onNavigate?: () => void }) {
   const state = useDeskState()
   const shown = state.wins.find((w) => w.id === state.focus) ?? state.wins[state.wins.length - 1]
   if (!shown) return null
@@ -831,14 +951,25 @@ function WindowSwitcher() {
       />
       <DropdownMenuContent className="min-w-56 max-w-[calc(100vw-1rem)]" sideOffset={8} align="start">
         {state.wins.map((w) => (
-          <DropdownMenuItem key={w.id} onClick={() => void act({ type: "focus", id: w.id })}>
+          <DropdownMenuItem
+            key={w.id}
+            onClick={() => {
+              onNavigate?.()
+              void act({ type: "focus", id: w.id })
+            }}
+          >
             <Icon name={viewById(w.view)?.icon} size={15} />
             <span className="truncate">{w.dirty ? `● ${windowTabLabel(w)}` : windowTabLabel(w)}</span>
             {w.id === shown.id && <Icon name="check" size={14} className="ml-auto" />}
           </DropdownMenuItem>
         ))}
         <DropdownMenuSeparator />
-        <DropdownMenuItem onClick={() => void closeWindow(shown.id)}>
+        <DropdownMenuItem
+          onClick={() => {
+            onNavigate?.()
+            void closeWindow(shown.id)
+          }}
+        >
           <Icon name="x" size={15} />
           <span>Close {windowTabLabel(shown)}</span>
         </DropdownMenuItem>

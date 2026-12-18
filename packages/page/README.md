@@ -9,17 +9,39 @@ It draws nothing of its own. Every control is one of the app's installed Surface
 (`@/components/ui/*`), so the app installs those first and keeps them in step with the registry:
 
 ```sh
-surface_version=0.26.0-rc.1 # use the exact installed, published package version
+surface_version=0.35.0 # use the exact installed, published package version
 npx surface-ui init --ref "v$surface_version"
 npx surface-ui add theme --for @hollis-labs/surface-page
 ```
 
 | Import | What |
 |---|---|
-| `@hollis-labs/surface-page` | `mountPage({ modules, core?, app?, meta? })` (`app` and `meta` are the generated module list's exports), `Page`, `Desktop`, `CardHost`, `CardsWindow`, `coreWeb`, `registerCard` |
+| `@hollis-labs/surface-page` | `mountPage({ modules, core?, app?, meta?, shell? })` (`app` and `meta` are the generated module list's exports), `Page`, `Desktop`, `CardHost`, `CardsWindow`, `coreWeb`, `registerCard` |
 | `@hollis-labs/surface-page/sdk` | What a module's views may import: `useEvent`, `useSetting`, `useMarks`, `useAnchor`, `Icon`, `CiteText`, `CiteRef`, `RecordBody`, `ObjectActionsMenu`, `registerObjectAction`, `useObjectActions`, `NearbyChooser`, `nearbyFromAction`, `registerNavGroup`, `registerNavItem`, `useNavTree`, and the SDK types |
 | `@hollis-labs/surface-page/gallery` | `galleryViews`: the Components window, which needs every registry item installed. Also the specimen catalogue (`SPECIMENS`, `specimenById`, `GALLERY_SECTIONS`, `GALLERY_PALETTES`), `InPalette`, `Section`, `Specimen`, and one specimen alone: `SpecimenView` and `mountSpecimen` |
 | `@hollis-labs/surface-page/vite` | `surfacePage()`: the Vite settings the package needs |
+
+### A single work area
+
+The default desktop keeps its window tabs and tiling. An app that uses one work area can opt
+in at its entry point with `mountPage({ app, modules, meta, shell: "single" })`. The server
+still owns all open windows and focus. The page shows the focused window at full size.
+On React 19.2 and later, a background view pauses its effects and retains its local state.
+Earlier React releases remount the view on return.
+
+Import `ShellHeader` and `ShellAccount` from `@hollis-labs/surface-page/sdk` in the view.
+Render one `ShellHeader` in the view's themed root with the app identity, account trigger,
+assistant and primary actions as children. It receives attention and module toolbar controls
+in place. Put `<ShellAccount onNavigate={closeAccount} />` in the account popover for the
+app menu, palette, notifications, theme, settings, sign-in controls and window switcher.
+The callback dismisses the popover when navigating away. The assistant trigger can call
+`desk.run("agent.toggle")`. Command shortcuts keep using the same desk.
+
+Views without a mounted header get the compact system bar, including a way back to the
+previous window. In the default desktop, `ShellHeader` renders a local header and
+`ShellAccount` leaves system controls to the desktop bar.
+
+### Optional gallery
 
 If the app mounts `galleryViews`, install the complete registry as well:
 
@@ -80,3 +102,41 @@ machine-specific paths appear only in the ignored CSS file.
 `ModuleWeb` supports `views`, `cards`, `overlay` and `citeTemplates`. Cite templates map a
 reference kind to the core's fixed preview slots; the selected module owns the mapping, while
 the core owns rendering and fallback. The Go `module.Manifest` contract is unchanged.
+
+### Composing registered blocks
+
+Describe each instance with a stable `BlockNode<Spec>` ID, a kind from the module’s discriminated
+union and optional children. Supply `BlockTree` with these nodes, a local `BlockRegistry<Spec, Context>`
+and the current context. Each renderer receives its typed block, the context and rendered React
+children. It chooses where to put those children. The tree adds no wrapper elements.
+
+Use the registry to allow only the kinds supported by the host. Keep data resolution, permission
+checks and action handlers in the owning module. The renderer rejects unknown kinds, empty or
+repeated IDs anywhere in one tree (including cycles) and nesting beyond 16 levels before mount.
+Validate the shape and options of imported definitions before passing them to the renderer.
+
+### Composing a page with an inspector
+
+Use the SDK's `BlockColumns` to bind main and side to the same block registry and context.
+Pass a render function for the grid. This keeps article landmarks, reading order, column
+widths and responsive behaviour in the host. Each slot renders its own `BlockTree`.
+
+For a reference, pass the current edition's record and an Inspect handler to `ReferenceBlock`.
+Leave out the optional Compare handler when the view cannot compare. Pass a trigger and
+popup properties for a hover preview or omit the trigger for an inline inspector. Keep a
+direct way to inspect on touch devices. Both forms render `ReferenceInspector` with the
+installed Cite card and buttons. The host owns the routing decision and the authorization.
+
+The SDK exports `compositionCatalog`. Each entry names a contract version, required and optional
+bindings and actions, and a gallery example. An example demonstrates the underlying control.
+For a full integration, use the consuming app with its real shell and current edition. This
+catalogue is local to the package. Publishing it externally is a separate release decision.
+
+### Dashboard and short drags
+
+Use `DashboardLayout` with a header, optional metrics, body children and an optional inspector.
+`MetricTile` accepts a label, value, icon, detail, tone and optional onSelect. Choose the
+Parchment palette in the theme package for a warm light dashboard. Use `NearbyChooser`
+with `presentation="tiles"` and `align="center"` in a contextual action slot for larger
+targets that stay open on a miss. Compact choices still cancel on a miss. Set
+`missBehavior` to `"keep-open"` or `"cancel"` for an explicit policy.

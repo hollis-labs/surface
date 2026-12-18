@@ -5,6 +5,12 @@ One version for the whole of Surface: the registry at the tag, the Go module and
 
 ## [Unreleased]
 
+## [0.35.0] - 2026-12-18
+
+- Parchment adds a warm light palette. Compose a responsive dashboard with `DashboardLayout`, `MetricTile` and an optional inspector. Nearby choices gain large tiles, center alignment and a configurable response to missed drops.
+- Opt into a single work area with `shell: "single"`. The page SDK includes shell controls, registered block trees and columns, reference previews and a composition catalogue. Gallery boards can be saved and read back.
+- The design runbook and agent guidance start with registry, SDK and working example discovery.
+
 - The Substrate pin moves to `42b45b498b3b` (hollis-labs/substrate#111, #112), with libs `agent/agentdir` v0.7.0 and `agent/chat` v0.4.1 from its BOM. Identity gains API-key rotation with an overlap, Outpost key import and revocation that reaches tokens minted from a key. The session cookie is now named for the copy of the app: `<app>_<8 hex>_session` when `<APP>_PUBLIC_URL` is set or the app listens on a port other than 8080, so two copies on one host no longer sign each other out. Apps with sign-in that set `addr` or a public URL get the new name once: people sign in again. `identity.cookie_name` in `SUBSTRATE_CONFIG` chooses the name (docs/sign-in.md, "Several copies on one host").
 - Sign-in gate: the sign-in, owner setup, invite, recovery and password-change forms post, name every input and carry the username for password-only forms, so standard password managers save and fill them. The gate's heading and the browser tab name the app ("Sign in to My App", tab "Sign in · My App").
 - `NearbyChooser` and `nearbyFromAction` in `@hollis-labs/surface-page/sdk`: choose a nearby destination for one action by a short drag, a click or the keyboard. The app supplies the legal targets and the command. The choice is checked against the current targets before it runs, and a refusal shows its reason. `nearbyFromAction` binds it to an action registered with `registerObjectAction`.

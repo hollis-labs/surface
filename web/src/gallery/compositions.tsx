@@ -9,6 +9,8 @@ import { DashboardLayout, MetricTile } from "../sdk/dashboard"
 import { NearbyChooser } from "../sdk/nearby"
 import { ReferenceBlock } from "../sdk/reference-block"
 import { ShellHeader } from "../sdk/shell"
+import { DashboardParts } from "./dashboard-parts"
+import { IllustratedSpecimen } from "./illustrated"
 import { Section, Specimen } from "./Specimen"
 
 function RouteDemo() {
@@ -97,6 +99,12 @@ export function Compositions() {
     <Section title="Application composition">
       <Specimen id="display/dashboard" label="Dashboard with a contextual inspector" wide>
         <DashboardDemo />
+      </Specimen>
+      <Specimen id="display/activity" label="Activity by interval and recent events" wide>
+        <DashboardParts />
+      </Specimen>
+      <Specimen id="display/illustrated" label="Illustrated collections and reading layout" wide>
+        <IllustratedSpecimen />
       </Specimen>
       <Specimen id="display/nearby" label="Drag a task a short distance or select a destination">
         <RouteDemo />

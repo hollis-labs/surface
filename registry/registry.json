@@ -4,6 +4,18 @@
   "homepage": "https://github.com/hollis-labs/surface",
   "items": [
     {
+      "name": "activity-histogram",
+      "type": "registry:ui",
+      "title": "Activity Histogram",
+      "description": "Independent interval counts with a shared scale, a textual summary and range controls.",
+      "files": [
+        {
+          "path": "registry/ui/activity-histogram.tsx",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
       "name": "agent-orb",
       "type": "registry:ui",
       "title": "Agent Orb",
@@ -516,6 +528,43 @@
       ]
     },
     {
+      "name": "dashboard-feed",
+      "type": "registry:ui",
+      "title": "Dashboard Feed",
+      "description": "Grouped records and chronological events with status, identity, actions and secondary text.",
+      "dependencies": [
+        "cn@0.5.2",
+        "lucide-react@1.74.0"
+      ],
+      "registryDependencies": [
+        "@surface/badge",
+        "@surface/item",
+        "@surface/widget"
+      ],
+      "files": [
+        {
+          "path": "registry/ui/dashboard-feed.tsx",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
+      "name": "dashboard-header",
+      "type": "registry:ui",
+      "title": "Dashboard Header",
+      "description": "A responsive navigation bar with identity, destination counts and an action slot.",
+      "registryDependencies": [
+        "@surface/badge",
+        "@surface/button"
+      ],
+      "files": [
+        {
+          "path": "registry/ui/dashboard-header.tsx",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
       "name": "dialog",
       "type": "registry:ui",
       "title": "Dialog",
@@ -609,6 +658,28 @@
       "files": [
         {
           "path": "registry/ui/dropdown-menu.tsx",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
+      "name": "editorial-bar",
+      "type": "registry:ui",
+      "title": "Editorial Bar",
+      "description": "A publication header and navigation frame for illustrated collections.",
+      "dependencies": [
+        "@base-ui/react@1.9.0",
+        "cn@0.5.2",
+        "lucide-react@1.74.0"
+      ],
+      "registryDependencies": [
+        "@surface/button",
+        "@surface/kbd",
+        "@surface/sidebar"
+      ],
+      "files": [
+        {
+          "path": "registry/ui/editorial-bar.tsx",
           "type": "registry:ui"
         }
       ]
@@ -823,6 +894,45 @@
       "files": [
         {
           "path": "registry/ui/identifier.tsx",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
+      "name": "illustrated-cover",
+      "type": "registry:ui",
+      "title": "Illustrated Cover",
+      "description": "An illustrated record header with art, title, summary, actions and matching columns.",
+      "dependencies": [
+        "cn@0.5.2",
+        "lucide-react@1.74.0"
+      ],
+      "registryDependencies": [
+        "@surface/button"
+      ],
+      "files": [
+        {
+          "path": "registry/ui/illustrated-cover.tsx",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
+      "name": "illustrated-item",
+      "type": "registry:ui",
+      "title": "Illustrated Item",
+      "description": "Artwork-backed destinations and compact media entries with text labels.",
+      "dependencies": [
+        "@base-ui/react@1.9.0",
+        "cn@0.5.2",
+        "lucide-react@1.74.0"
+      ],
+      "registryDependencies": [
+        "@surface/button"
+      ],
+      "files": [
+        {
+          "path": "registry/ui/illustrated-item.tsx",
           "type": "registry:ui"
         }
       ]

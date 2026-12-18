@@ -2,6 +2,11 @@
   "registry": "registry/r",
   "uiDir": "web/src/components/ui",
   "items": {
+    "activity-histogram": {
+      "files": {
+        "web/src/components/ui/activity-histogram.tsx": "8c7e45d8174ce73ca888b8fecd3ae6c5157ed516a6834de702f5618499d0d61e"
+      }
+    },
     "agent-orb": {
       "files": {
         "web/src/components/ui/agent-orb.tsx": "8f5787443b4a5ecdf4400675e2b74a94d49082841e31c9cbbcf88ecc9f4f5744",
@@ -45,7 +50,7 @@
     },
     "button": {
       "files": {
-        "web/src/components/ui/button.tsx": "2e75274daf1b9319b3c40a1ad814f3dba44053431efec165008e0427f6400186"
+        "web/src/components/ui/button.tsx": "2d05b4ace97b6ba09008377d49d81960c65fe0c4ecc952268b8b8bafd3c61df3"
       }
     },
     "card": {
@@ -143,6 +148,16 @@
         "web/src/components/ui/conversation.tsx": "0e797e03be9e0f38c4d25d11091ef5add08e01f815e790f8c71e28dd7b25ba84"
       }
     },
+    "dashboard-feed": {
+      "files": {
+        "web/src/components/ui/dashboard-feed.tsx": "cef8f9a8ad1846e291db5ce3d3760cc417aa70cd2a9f7fb781eddaa6eb6a7f1f"
+      }
+    },
+    "dashboard-header": {
+      "files": {
+        "web/src/components/ui/dashboard-header.tsx": "f61798ab5808949c392ad5da1163f804270825c766178fb3a360d5f112448de3"
+      }
+    },
     "dialog": {
       "files": {
         "web/src/components/ui/dialog.tsx": "a9a3a91a1784248186f003e512cfdbef614154eb99eab8d29758cdb137fa03f1"
@@ -168,6 +183,11 @@
     "dropdown-menu": {
       "files": {
         "web/src/components/ui/dropdown-menu.tsx": "53426b9d9f0ca4322fe6fca1fd7e7d27604da57d0c3002ace7bf8a8351f04f88"
+      }
+    },
+    "editorial-bar": {
+      "files": {
+        "web/src/components/ui/editorial-bar.tsx": "29043919cc4dc7d9c627ce7dcf8349cdb98c8c74fc0988299868cd19b99dd6a7"
       }
     },
     "empty": {
@@ -224,6 +244,16 @@
     "identifier": {
       "files": {
         "web/src/components/ui/identifier.tsx": "c00768297127447c113167e229d33d60107776f13c276fc6d9061e58048861b3"
+      }
+    },
+    "illustrated-cover": {
+      "files": {
+        "web/src/components/ui/illustrated-cover.tsx": "21b61e1148a06057c1950d1e948b6ce611a99014083e5a1f7051b30c03bacbcb"
+      }
+    },
+    "illustrated-item": {
+      "files": {
+        "web/src/components/ui/illustrated-item.tsx": "5358403f9d7654a129f078a358e4d80efce2e78ffebb7e5b1eb4fdcc8ca4da18"
       }
     },
     "inline-edit": {
@@ -407,7 +437,7 @@
     },
     "theme": {
       "files": {
-        "web/src/components/surface.css": "09fd5ebee122cf24eb717687bf6ba4836bc3623e6b76e3f5bce31ac0f8ae96ad"
+        "web/src/components/surface.css": "8fe2da04733bde75e5c76873c2c583b01b2517366db5acd2a6f30d0feedeaa7b"
       }
     },
     "timeline": {

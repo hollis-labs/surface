@@ -35,6 +35,33 @@
 
 @theme inline {
     --font-heading: var(--type-ui);
+    /* Illustrated reading views. Cover sizes follow the reading pane. */
+    --text-masthead: 1.1875rem;
+    --text-cover: clamp(2.75rem, 4.6cqw, 4.75rem);
+    --text-cover-sm: 2.375rem;
+    --text-feature: 2.75rem;
+    --text-banner: 1.625rem;
+    --text-tile: clamp(1.1875rem, 1.65vw, 1.5625rem);
+    --text-collection: 1.3125rem;
+    --text-intro: .9375rem;
+    --text-caption: .6875rem;
+    --text-listing: .8125rem;
+    --leading-cover: 1.08;
+    --leading-caption: 1.35;
+    --leading-listing: 1.3;
+    --leading-feature: normal;
+    --leading-intro: 1.4;
+    --tracking-caption: .12em;
+    --tracking-cover: -.01em;
+    --tracking-masthead: -.03em;
+    --tracking-tile: .015em;
+    --tracking-collection: -.026em;
+    --font-display: var(--type-display-family);
+    --font-editorial: var(--type-editorial-family);
+    --color-on-image: #fffbea;
+    --color-image-scrim: #0b1715;
+    --color-copy: var(--sd-copy);
+    --color-plot-border: var(--sd-plot-border);
     --font-sans: var(--type-body);
     --font-mono: var(--type-mono);
     --color-desk: var(--desk);
@@ -770,12 +797,45 @@
 /* Dashboard template and nearby actions share the same semantic surfaces.
    Reset the finishes at each boundary, including a nested non-Parchment preview. */
 :root, [data-palette] {
+    --type-display-family: var(--type-heading-family);
+    --type-display-size: 2rem;
+    --type-display-small: 1.6875rem;
+    --type-display-leading: 1.12;
+    --sd-metric-radius: .75rem;
+    --type-editorial-family: Georgia, "Times New Roman", serif;
+    --sd-copy: var(--foreground);
+    --sd-dashboard-ground: var(--background);
+    --sd-lift: none;
+    --sd-plot-surface: var(--card);
+    --sd-plot-border: var(--border);
+    --sd-plot-bar: var(--primary);
+    --sd-header-surface: var(--card);
+    --sd-tile-accent: color-mix(in srgb, var(--p-magenta) 12%, var(--card));
     --sd-tile-info: color-mix(in srgb, var(--p-blue) 12%, var(--card));
     --sd-tile-success: color-mix(in srgb, var(--p-green) 12%, var(--card));
     --sd-tile-warning: color-mix(in srgb, var(--p-yellow) 14%, var(--card));
     --sd-tile-attention: color-mix(in srgb, var(--p-red) 12%, var(--card));
 }
+[data-palette="canopy"].dark {
+    --input: #39443d;
+    --control: var(--p-card);
+    --sd-copy: #d4d6cb;
+    --sidebar: var(--p-card);
+}
+[data-palette="canopy"]:not([data-type="mono"]) {
+    --type-display-family: Display, Impact, var(--type-ui);
+    --type-ui: "Inter Variable", Inter, system-ui, sans-serif;
+    --type-body: Inter, "Inter Variable", system-ui, sans-serif;
+    --type-mono: Plex, ui-monospace, monospace;
+}
 [data-palette="parchment"] {
+    --sd-dashboard-ground: radial-gradient(ellipse at 97% 100%, #bdc4c24d, transparent 44%), radial-gradient(ellipse at 1% 78%, #fac18c33, transparent 44%), linear-gradient(118deg, #f6e6d6, #fcf4e9 52%, #f7e9d9);
+    --sd-lift: 0 1px 2px #6d47200b, 0 5px 12px -8px #87562929, inset 0 1px #ffffff85;
+    --sd-header-surface: #fff9eee8;
+    --sd-plot-surface: linear-gradient(118deg, #f0f4f4, #cfdee5);
+    --sd-plot-border: #bfced4;
+    --sd-plot-bar: linear-gradient(#4982a5, #285676);
+    --sd-tile-accent: linear-gradient(110deg, #f4e6f3, #d7c6e3);
     --sd-tile-info: linear-gradient(124deg, #e0eef7, #bed6e8);
     --sd-tile-success: linear-gradient(125deg, #e7ebd7, #bcdcd4);
     --sd-tile-warning: linear-gradient(122deg, #ffebc9, #facd84);
@@ -784,6 +844,33 @@
 [data-palette="parchment"]:not([data-type="mono"]) {
     --type-heading-family: Georgia, "Times New Roman", serif;
     --type-heading-weight: 500;
+}
+@utility bg-dashboard-ground { background: var(--sd-dashboard-ground); }
+@utility bg-tile-accent { background: var(--sd-tile-accent); }
+@utility bg-tile-info { background: var(--sd-tile-info); }
+@utility bg-tile-success { background: var(--sd-tile-success); }
+@utility bg-tile-warning { background: var(--sd-tile-warning); }
+@utility bg-tile-attention { background: var(--sd-tile-attention); }
+@utility bg-plot-surface { background: var(--sd-plot-surface); }
+@utility bg-plot-bar { background: var(--sd-plot-bar); }
+@utility bg-header-surface { background: var(--sd-header-surface); }
+@utility shadow-lift { box-shadow: var(--sd-lift); }
+@utility type-display {
+    font-family: var(--type-display-family);
+    font-weight: var(--type-heading-weight);
+    font-size: var(--type-display-size);
+    line-height: var(--type-display-leading);
+    letter-spacing: var(--type-heading-tracking);
+    @media (width < 40rem) { font-size: var(--type-display-small); }
+}
+.dashboard-metrics [data-surface-metric] {
+    padding-block: .875rem;
+    box-shadow: var(--sd-lift);
+    border-radius: var(--sd-metric-radius);
+}
+@media (width < 40rem) {
+    .dashboard-metrics [data-surface-metrics] { gap: .5rem; }
+    .dashboard-metrics [data-surface-metric] { padding-block: .9375rem; }
 }
 [data-surface-dashboard] {
     display: grid;

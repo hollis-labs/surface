@@ -1,0 +1,14 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+  "name": "activity-histogram",
+  "title": "Activity Histogram",
+  "description": "Independent interval counts with a shared scale, a textual summary and range controls.",
+  "files": [
+    {
+      "path": "registry/ui/activity-histogram.tsx",
+      "content": "import type { ReactNode } from \"react\"\n\nexport interface ActivityBin {\n  /** Unique interval name, in display order. */\n  label: string\n  value: number\n}\n\n/** A compact count series. Bins share a scale and remain distinguishable when empty.\n * The caller supplies localized units, range and selection controls. */\nexport function ActivityHistogram({\n  label,\n  bins,\n  summary,\n  actions,\n}: {\n  label: string\n  bins: readonly ActivityBin[]\n  summary: ReactNode\n  actions?: ReactNode\n}) {\n  const values = bins.map(({ value }) => (Number.isFinite(value) && value > 0 ? value : 0))\n  const maximum = values.reduce((max, value) => Math.max(max, value), 1)\n  return (\n    <section\n      data-slot=\"activity-histogram\"\n      className=\"min-w-0 rounded-xl border border-plot-border bg-plot-surface px-4.5 py-3.75 shadow-lift\"\n    >\n      <div className=\"flex min-h-6.5 flex-wrap items-center justify-between gap-2\">\n        <div className=\"min-w-0 type-chrome wrap-anywhere text-foreground\">{summary}</div>\n        {actions}\n      </div>\n      <div\n        role=\"img\"\n        aria-label={[label, ...bins.map(({ label }, i) => label + \" \" + values[i])].join(\", \")}\n        className=\"mt-1.5 flex h-9.25 items-end gap-1 overflow-x-auto\"\n      >\n        {bins.map(({ label }, i) => (\n          <span\n            key={label}\n            title={label + \" · \" + values[i]}\n            className=\"min-w-1 flex-1 rounded-xs bg-plot-bar data-empty:opacity-25 forced-colors:forced-color-adjust-none forced-colors:bg-[CanvasText]\"\n            data-empty={values[i] === 0 || undefined}\n            style={{ height: values[i] ? 10 + (22 * values[i]) / maximum : 3 }}\n          />\n        ))}\n      </div>\n    </section>\n  )\n}\n",
+      "type": "registry:ui"
+    }
+  ],
+  "type": "registry:ui"
+}

@@ -242,7 +242,7 @@ test("the looks emit the stated --p-* properties; palettes that state none emit 
   assert.equal(css["--p-agent-2"], "#b78aff")
   for (const p of [GRAPHITE_DARK, GRAPHITE_LIGHT, ...PALETTES.slice(6)]) {
     assert.equal(paletteCSS(p)["--p-agent-1"], undefined, `${p.id}: no agent colour`)
-    assert.equal(paletteCSS(p)["--p-muted-fg"], undefined, `${p.id}: no stated muted text`)
+    assert.equal(paletteCSS(p)["--p-muted-fg"], p.mutedForeground, `${p.id}: declared muted text`)
   }
 })
 

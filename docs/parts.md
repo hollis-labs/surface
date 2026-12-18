@@ -9,7 +9,7 @@ Start with the [authoring runbook](authoring.md). Names below are lookup keys. C
 | Search, pick or act near an object | `command`, `popover`, `dropdown-menu`, `context-menu`, `ObjectActionsMenu` | Restore focus on exit. Escape closes one layer. A narrow surface must not clip the menu. |
 | Wrap the workspace | `AppFrame`, `SidebarLayout`, `ShellHeader`, `ShellAccount`, `ViewHeader`, `ViewToolbar`, `FootLine` | Share host controls and one frame. A project changes its data. Keep the frame and navigation in place. |
 | Detail, editing and feedback | `ReferenceBlock`, `ReferenceInspector`, `cite-card`, `cite-chip`, `record-header`, `inline-edit`, `sheet`, `dialog`, `overlay-panel`, `toast` | Open references in context. Keep details available by keyboard and touch. Use the same object ID for a full-page link. |
-| Short drag, direct drop and action menus | SDK `NearbyChooser`, `nearbyFromAction`, `locate`, object actions. Use `drop-zone` for an actual receiving area. | Compact misses cancel. Tile misses stay open unless explicitly configured. Check off-target release, direct drop, Escape, retry and rejected target. |
+| Short drag, direct drop and action menus | SDK `NearbyChooser`, `nearbyFromAction`, `locate`, object actions. Reserve `drop-zone` for file uploads. | Compact misses cancel. Tile misses stay open unless explicitly configured. Check off-target release, direct drop, Escape, retry and rejected target. |
 | Structured page or edition | SDK `BlockTree`, `BlockColumns`, `BlockRegistry`, `compositionCatalog`, `registerStartWidget` | Keep ordering, stable instance IDs and source settings in a document. Resolve renderers and actions through the host allowlist. Test unknown kinds and access changes. |
 | Monitor or queue | SDK `DashboardLayout`, `MetricTile`, registry `WidgetBoard`, `Widget`, `timeline`, `segmented-meter`, `table`, `progress`, `badge`, `empty` | Keep one scroll area. Show last success separately from live state. Verify stale, partial and zero values. |
 | Approvals, plans and handoffs | `handoff-card`, `permission-card`, `grouped-request`, `evidence-tray`, `card-*` families | Route the same record through the card's action slot. Test pending, cancel, partial response and retry. |
@@ -18,6 +18,29 @@ Start with the [authoring runbook](authoring.md). Names below are lookup keys. C
 ## Preview the actual composition
 
 Run the Surface gallery with `make design-preview`. Open `gallery.html?specimen=display/nearby` on the printed origin. Substitute `display/dashboard`, `display/columns`, `display/reference`, `display/shell` or `view-kit/navigation-row` for the other examples. The host can use the SDK catalogue's preview ID directly. Try a route and inspect its result. The shell specimen runs without account services. Verify the real account and toolbar in a mounted host. A design canvas can opt into the theme's `bg-design-grid` utility.
+
+## Compose and verify the host
+
+**Scroll ownership.** `DashboardLayout` arranges content and stacks the inspector on narrow screens. Give it one bounded scrolling parent. The page theme can disable document scrolling. In a standalone fixture, use this shape with the SDK layout and the host’s existing header and widgets.
+
+```tsx
+<div className="flex h-dvh flex-col">
+  {shellHeader}
+  <main className="min-h-0 flex-1 overflow-auto">
+    <DashboardLayout header={heading} metrics={metrics} inspector={activity}>
+      {work}
+    </DashboardLayout>
+  </main>
+</div>
+```
+
+In a pane use the allocated height instead of `h-dvh`. Allow each intermediate flex child to shrink with `min-h-0`. Add enough items to scroll. Reach the last one over both columns and again when they stack. Avoid a second scroll area inside the feed.
+
+**Navigation.** Put contextual controls in the `NavigationRow` actions slot and check keyboard focus as well as hover. Keep a primary control visible. In narrow overlay mode `SidebarLayout` manages its own overlay state. Put `SidebarToggle` inside that layout’s context. If the trigger must live in an external shell, use one controlled `Sheet` for the narrow layout and disable the automatic overlay with `narrowBelow={0}`. Share navigation content and selection, render one copy, and check that search opens, takes focus and returns focus on dismissal.
+
+**Precise placement.** For `NearbyChooser`, give each valid insertion point an ID, a readable label and an unambiguous hint. Offer “before this block” and “at end of column” including empty columns. Exclude the source and no-op positions. Resolve the nearest block before the column in `locate` and return its target ID. A disabled or unknown block must never fall through to a column move. Use the same targets and `onChoose` for short drags, direct drops and keyboard selection. Keep one undoable operation in the host. Clear highlights on choose and cancel. Avoid a second native drag handler. Verify same-column order, cross-column placement, a miss, Escape, undo and focus return.
+
+**Fidelity.** Compare the reference and mounted page at the same size, palette, sample state and zoom. Check the ground, type, imagery, density and interaction states separately. A segmented meter shows parts of a total. A histogram needs independent values per bin. If the registry has no matching renderer or theme treatment, record that gap with the reference and use the [authoring runbook](authoring.md) before adding a variant. Keep the affected comparison open.
 
 ## Two reference compositions
 

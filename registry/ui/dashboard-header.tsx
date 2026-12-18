@@ -33,7 +33,7 @@ export function DashboardHeader({
       className="@container/bar w-full border-b border-border bg-header-surface shadow-lift"
     >
       <div className="mx-auto grid w-[94%] max-w-[91.25rem] grid-cols-[minmax(0,1fr)_auto] items-center @min-[59rem]/bar:flex @min-[59rem]/bar:min-h-16 @min-[59rem]/bar:gap-2 @min-[68rem]/bar:gap-4 @min-[79rem]/bar:gap-7.5">
-        <div className="flex min-h-12 shrink-0 items-center gap-2.5 overflow-hidden type-heading text-lg tracking-wider whitespace-nowrap [font-variant:small-caps] @min-[40rem]/bar:min-h-13.5 @min-[68rem]/bar:text-xl">
+        <div className="flex min-h-12 shrink-0 items-center gap-2.5 overflow-hidden type-heading text-dashboard-brand tracking-wider whitespace-nowrap [font-variant:small-caps] @min-[40rem]/bar:min-h-13.5 @min-[68rem]/bar:text-dashboard-brand-lg">
           {identity}
         </div>
         <nav

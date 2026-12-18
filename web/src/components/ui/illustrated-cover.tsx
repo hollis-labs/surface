@@ -65,7 +65,7 @@ export function IllustratedCover({ title, caption, icon, image, summary, actions
             {title}
           </h1>
           {summary && (
-            <div className="@container/summary mt-2.5 text-intro @[761px]:text-base @[1121px]:text-lg">
+            <div className="@container/summary mt-2.5 text-intro @[761px]:text-intro-md @[1121px]:text-intro-lg">
               <p
                 title={summary}
                 className="line-clamp-3 min-h-[3lh] font-editorial leading-intro text-balance wrap-anywhere text-shadow-md @[28em]/summary:min-h-[2lh]"

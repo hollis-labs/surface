@@ -36,16 +36,22 @@
 @theme inline {
     --font-heading: var(--type-ui);
     /* Illustrated reading views. Cover sizes follow the reading pane. */
-    --text-masthead: 1.1875rem;
-    --text-cover: clamp(2.75rem, 4.6cqw, 4.75rem);
-    --text-cover-sm: 2.375rem;
-    --text-feature: 2.75rem;
-    --text-banner: 1.625rem;
-    --text-tile: clamp(1.1875rem, 1.65vw, 1.5625rem);
-    --text-collection: 1.3125rem;
-    --text-intro: .9375rem;
-    --text-caption: .6875rem;
-    --text-listing: .8125rem;
+    --text-masthead: var(--sd-masthead-size, var(--type-title-size));
+    --text-cover: var(--sd-cover-size, var(--type-heading-size));
+    --text-cover-sm: var(--sd-cover-sm-size, var(--type-heading-size));
+    --text-feature: var(--sd-feature-size, var(--type-heading-size));
+    --text-banner: var(--sd-banner-size, var(--type-title-size));
+    --text-tile: var(--sd-tile-size, var(--type-title-size));
+    --text-collection: var(--sd-collection-size, var(--type-title-size));
+    --text-intro: var(--sd-intro-size, var(--type-body-size));
+    --text-caption: var(--sd-caption-size, var(--type-meta-size));
+    --text-listing: var(--type-chrome-size);
+    --text-intro-md: var(--sd-intro-md-size, var(--type-body-size));
+    --text-intro-lg: var(--sd-intro-lg-size, var(--type-title-size));
+    --text-dashboard-brand: var(--sd-brand-size, var(--type-title-size));
+    --text-dashboard-brand--line-height: var(--text-lg--line-height);
+    --text-dashboard-brand-lg: var(--sd-brand-lg-size, var(--type-heading-size));
+    --text-dashboard-brand-lg--line-height: var(--text-xl--line-height);
     --leading-cover: 1.08;
     --leading-caption: 1.35;
     --leading-listing: 1.3;
@@ -798,11 +804,25 @@
    Reset the finishes at each boundary, including a nested non-Parchment preview. */
 :root, [data-palette] {
     --type-display-family: var(--type-heading-family);
-    --type-display-size: 2rem;
-    --type-display-small: 1.6875rem;
+    --type-display-size: var(--type-heading-size);
+    --type-display-small: var(--type-heading-size);
     --type-display-leading: 1.12;
     --sd-metric-radius: .75rem;
-    --type-editorial-family: Georgia, "Times New Roman", serif;
+    --type-editorial-family: var(--type-body);
+    /* A nested preview inherits the selected scale only within its palette. */
+    --sd-masthead-size: initial;
+    --sd-cover-size: initial;
+    --sd-cover-sm-size: initial;
+    --sd-feature-size: initial;
+    --sd-banner-size: initial;
+    --sd-tile-size: initial;
+    --sd-collection-size: initial;
+    --sd-intro-size: initial;
+    --sd-caption-size: initial;
+    --sd-intro-md-size: initial;
+    --sd-intro-lg-size: initial;
+    --sd-brand-size: initial;
+    --sd-brand-lg-size: initial;
     --sd-copy: var(--foreground);
     --sd-dashboard-ground: var(--background);
     --sd-lift: none;
@@ -816,6 +836,19 @@
     --sd-tile-warning: color-mix(in srgb, var(--p-yellow) 14%, var(--card));
     --sd-tile-attention: color-mix(in srgb, var(--p-red) 12%, var(--card));
 }
+[data-palette="canopy"] {
+    --sd-masthead-size: 1.1875rem;
+    --sd-cover-size: clamp(2.75rem, 4.6cqw, 4.75rem);
+    --sd-cover-sm-size: 2.375rem;
+    --sd-feature-size: 2.75rem;
+    --sd-banner-size: 1.625rem;
+    --sd-tile-size: clamp(1.1875rem, 1.65vw, 1.5625rem);
+    --sd-collection-size: 1.3125rem;
+    --sd-intro-size: .9375rem;
+    --sd-caption-size: .6875rem;
+    --sd-intro-md-size: 1rem;
+    --sd-intro-lg-size: 1.125rem;
+}
 [data-palette="canopy"].dark {
     --input: #39443d;
     --control: var(--p-card);
@@ -824,11 +857,14 @@
 }
 [data-palette="canopy"]:not([data-type="mono"]) {
     --type-display-family: Display, Impact, var(--type-ui);
-    --type-ui: "Inter Variable", Inter, system-ui, sans-serif;
-    --type-body: Inter, "Inter Variable", system-ui, sans-serif;
+    --type-editorial-family: Georgia, "Times New Roman", serif;
     --type-mono: Plex, ui-monospace, monospace;
 }
 [data-palette="parchment"] {
+    --type-display-size: 2rem;
+    --type-display-small: 1.6875rem;
+    --sd-brand-size: 1.125rem;
+    --sd-brand-lg-size: 1.25rem;
     --sd-dashboard-ground: radial-gradient(ellipse at 97% 100%, #bdc4c24d, transparent 44%), radial-gradient(ellipse at 1% 78%, #fac18c33, transparent 44%), linear-gradient(118deg, #f6e6d6, #fcf4e9 52%, #f7e9d9);
     --sd-lift: 0 1px 2px #6d47200b, 0 5px 12px -8px #87562929, inset 0 1px #ffffff85;
     --sd-header-surface: #fff9eee8;

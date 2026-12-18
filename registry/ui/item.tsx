@@ -74,7 +74,7 @@ function Item({
         className: cn(
           itemVariants({ variant, size, className }),
           selected &&
-            "border-l-primary bg-accent text-foreground"
+            "bg-accent text-primary"
         ),
         "aria-pressed": as === "button" ? selected : undefined,
         "aria-current": as === "a" && selected ? "page" : undefined,
@@ -107,10 +107,10 @@ function NavigationRow({ lead, children, meta, detail, actions, selected, second
   return (
     <div className="group/nav relative min-w-0">
       <button {...button} type="button" data-slot="navigation-row" aria-current={selected}
-        className={cn("grid min-h-navigation-row w-full items-center gap-x-2 rounded-md border-l border-transparent px-1.5 py-1 text-left type-chrome hover:bg-muted",
+        className={cn("grid min-h-navigation-row w-full items-center gap-x-2 rounded-md px-1.5 py-1 text-left type-chrome disabled:pointer-events-none disabled:opacity-50 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring focus-visible:outline-none",
           lead ? "grid-cols-[20px_minmax(0,1fr)_auto]" : "grid-cols-[minmax(0,1fr)_auto]",
           detail && "min-h-navigation-detail", secondary && !selected && "font-normal",
-          selected && "border-primary bg-accent")}>
+          selected ? "bg-accent text-primary" : "hover:bg-muted")}>
         {lead && <span className="grid size-[20px] place-items-center">{lead}</span>}
         <span className="flex min-w-0 items-baseline gap-1.5">{children}</span>
         {meta && <span className={cn("inline-flex shrink-0 items-center gap-1 type-label whitespace-nowrap text-muted-foreground tabular-nums",

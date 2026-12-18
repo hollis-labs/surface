@@ -1,5 +1,7 @@
 # The @surface registry
 
+Start every UI change, including a mock, with the [Surface authoring runbook](../docs/authoring.md) and [parts map](../docs/parts.md). Use the real controls with fixture data. Check the consumer’s active styles and behavior before accepting a port.
+
 The one source of interface components for apps built on Surface. It is a
 [shadcn registry](https://ui.shadcn.com/docs/registry): components are installed into an app's own source,
 where its build sees them and an agent can read them.

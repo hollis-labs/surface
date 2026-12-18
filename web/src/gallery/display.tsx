@@ -83,6 +83,7 @@ import {
   WidgetMore,
 } from "@/components/ui/widget"
 import { OverlayRegion, WindowScope } from "@/components/ui/window-scope"
+import { Compositions } from "./compositions"
 import { Diff } from "./diff"
 import { Section, Specimen } from "./Specimen"
 
@@ -416,6 +417,7 @@ const CODE_SAMPLE = `$ surface ui sync\nsynced 91 items, 100 files (registry and
 export function Display() {
   return (
     <>
+      <Compositions />
       <Section title="Rows" about="Item in each variant and size; a Table.">
         {(["default", "outline", "muted"] as const).map((v) => (
           <Specimen key={v} id={`display/item-${v}`} label={`Item variant="${v}"`}>

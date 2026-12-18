@@ -1,5 +1,7 @@
 # Surface Design System & Module Standardization Guide
 
+Start every UI change, including a mock, with the [Surface authoring runbook](authoring.md) and [parts map](parts.md). Use the real controls with fixture data. Check the consumer’s active styles and behavior before accepting a port.
+
 This is the canonical implementation standard for all Surface core views and Manifold modules. It resolves drift across earlier design-pilot mocks by standardizing every view on one baseline (**`01-agent-chat`** for ground, borders, radii, headers, sidebars, footers, overlays, and density) and enforcing reuse through shared registry primitives (`@/components/ui/*`).
 
 ## First step for every UI change
@@ -207,3 +209,17 @@ Start with real records in a disposable app when available. A fixture can cover 
 Before replacing navigation, list the sections and data summaries the running module exposes. Open each section through the port’s visible controls at desktop and phone widths. The Usage pilot covered the overview; the running module also has Trends, Intelligence and Sources. Its ranked capacity and upcoming resets carry information beyond the individual account cards.
 
 A second reviewer can investigate a discrepancy or compare independent captures. Chrispian confirms which deployed views become design baselines. Record the module, preview version, reference and any deliberate differences, so a later port can use the accepted running implementation.
+
+
+### Reviewing a shared control in an app
+
+Compare the approved study, the registry example and a real consuming view at
+the same width, theme and zoom. Check the selected, focused, hovered and
+disabled states with real labels and secondary text. Keep alignment stable
+when the state changes. Confirm the action still does what its visual cue
+suggests. Record the comparison with the change, including any intentional
+difference. Installing the registry files alone only verifies distribution.
+
+Use `NavigationRow` to move to a destination. Its active state uses the
+selection fill with a contrasting label. Keyboard focus has its own ring.
+Use a choice or action control when the user applies a preset to a draft.

@@ -19,6 +19,8 @@ export interface SpecimenEntry {
   section: string
   /** The registry item it shows, when it is about one. */
   item?: string
+  /** Other registry items demonstrated alongside the primary item. */
+  alsoShows?: readonly string[]
   variant?: string
   state?: string
   /** What it shows, in a few words. */
@@ -26,9 +28,32 @@ export interface SpecimenEntry {
 }
 
 type Facets = { item?: string; variant?: string; state?: string }
+// Keep the primary item stable for tools that group by it. Link controls in
+// shared examples so a consumer can discover them by their own registry names.
+const related: Record<string, readonly string[]> = {
+  "cards/handoff-card-review": ["agent-orb"],
+  "chat/conversation": ["tool"],
+  "controls/checkbox-switch": ["label", "switch"],
+  "controls/toggle": ["toggle"],
+  "display/board-primitives": ["lane-tabs"],
+  "display/breadcrumb": ["separator"],
+  "display/item-grammar": ["icon-button", "meta-line"],
+  "display/record-and-timeline": ["inline-edit", "record-header"],
+  "display/sidebar-and-foot-line": ["foot-line"],
+  "display/status": ["skeleton", "spinner"],
+  "overlays/dialog": ["alert-dialog"],
+  "overlays/menus": ["context-menu"],
+  "overlays/sheet-popover-tooltip": ["popover", "tooltip"],
+  "view-kit/compact-controls": ["dock-handle"],
+  "view-kit/control-geometry": ["risk-badge"],
+  "view-kit/feedback": ["drop-zone"],
+  "view-kit/type-roles": ["identifier", "section-label"],
+  "view-kit/view-header": ["key-value-strip"],
+}
 const entry = (id: string, title: string, facets: Facets = {}): SpecimenEntry => ({
   id,
   section: id.slice(0, id.indexOf("/")),
+  ...(related[id] && { alsoShows: related[id] }),
   ...facets,
   title,
 })
@@ -80,6 +105,7 @@ export const SPECIMENS: readonly SpecimenEntry[] = [
   entry("view-kit/view-toolbar", "View toolbar: primary action, icon actions, overflow", { item: "view-toolbar" }),
   entry("view-kit/view-header", "View header with responsive action overflow", { item: "view-header" }),
   entry("view-kit/item-dense", "Dense interactive rows", { item: "item", variant: "dense" }),
+  entry("view-kit/navigation-row", "Settings navigation", { item: "item", variant: "navigation" }),
   entry("view-kit/compact-controls", "Compact controls", { variant: "xs" }),
   entry("view-kit/status-tones", "Status tones on badges and progress", { item: "badge", variant: "tone" }),
   entry("view-kit/card-confirm-inline", "Inline answerable card", { item: "card-confirm", variant: "inline" }),
@@ -298,6 +324,11 @@ export const SPECIMENS: readonly SpecimenEntry[] = [
     "SidebarLayout (resizable, hideable, narrow overlay/stack), ArrivalMarker, FootLine, compact ViewHeader",
     { item: "sidebar" },
   ),
+  entry("display/dashboard", "Dashboard with selectable metrics"),
+  entry("display/nearby", "Route to a nearby destination"),
+  entry("display/reference", "Inspect a reference"),
+  entry("display/columns", "Registered block columns"),
+  entry("display/shell", "Single workspace header"),
   entry("display/widgets", "WidgetBoard and Widget: sm/md/lg, rows and figures, loading/empty/error", {
     item: "widget",
   }),

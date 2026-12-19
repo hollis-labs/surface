@@ -185,6 +185,7 @@
   "display/dashboard",
   "display/activity",
   "display/illustrated",
+  "display/diagram",
   "display/nearby",
   "display/reference",
   "display/columns",

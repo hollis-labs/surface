@@ -259,6 +259,13 @@ function SidebarSubgroupLabel({ className, ...props }: React.ComponentProps<"div
   )
 }
 
+// Let a mounted panel own the drag. Feeding its persisted width straight back
+// into defaultSize re-registers the panel mid-gesture. Reopen at the latest size.
+function SidebarPanel({ defaultSize, ...props }: React.ComponentProps<typeof ResizablePanel>) {
+  const [initialSize] = React.useState(defaultSize)
+  return <ResizablePanel {...props} defaultSize={initialSize} />
+}
+
 function SidebarLayout({
   side = "left",
   width = "md",
@@ -434,7 +441,7 @@ function SidebarLayout({
   }
 
   const sidebarPanel = (
-    <ResizablePanel
+    <SidebarPanel
       id={`sidebar-${side}`}
       defaultSize={resolvedDefault}
       minSize={resolvedMin}
@@ -453,7 +460,7 @@ function SidebarLayout({
       className="flex min-h-0 flex-col overflow-hidden"
     >
       {sidebar}
-    </ResizablePanel>
+    </SidebarPanel>
   )
 
   const mainPanel = (

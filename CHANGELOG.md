@@ -5,6 +5,12 @@ One version for the whole of Surface: the registry at the tag, the Go module and
 
 ## [Unreleased]
 
+## [0.38.0] - 2026-12-19
+
+- Embed read-only diagrams with [DiagramView](registry/README.md#embedding-a-diagram). Pass saved v1 JSON or a graph with automatic layout. The gallery includes a release workflow example.
+- Inline diagrams and exports share SVG framing, including return paths and edge labels. Automatic layout now places ungrouped endpoints on either side of a named lane. Theme colors follow the surrounding app, including light palettes using CSS color mixes.
+- The registry discovers package dependencies in companion TypeScript files. Align the Go SDK, npm packages and registry, then install the `diagram` item. New app presets select this release.
+
 ## [0.37.1] - 2026-12-19
 
 - Resizing a sidebar now follows the pointer continuously when an app saves the width during the drag. Reopening the sidebar restores the last width.

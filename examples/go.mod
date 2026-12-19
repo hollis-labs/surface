@@ -3,9 +3,9 @@ module github.com/hollis-labs/surface/integration-harness
 go 1.26.12
 
 require (
-	github.com/hollis-labs/manifold-modules v0.1.0
+	github.com/hollis-labs/manifold-modules v0.6.0
 	github.com/hollis-labs/substrate v0.1.1-0.20261218013911-42b45b498b3b
-	github.com/hollis-labs/surface v0.29.0
+	github.com/hollis-labs/surface v0.36.0
 )
 
 require (
@@ -31,8 +31,8 @@ require (
 	github.com/google/jsonschema-go v0.4.3 // indirect
 	github.com/google/uuid v1.6.0 // indirect
 	github.com/grpc-ecosystem/grpc-gateway/v2 v2.30.0 // indirect
-	github.com/hollis-labs/libs/agent/agentdir v0.6.0 // indirect
-	github.com/hollis-labs/libs/agent/chat v0.4.0 // indirect
+	github.com/hollis-labs/libs/agent/agentdir v0.7.0 // indirect
+	github.com/hollis-labs/libs/agent/chat v0.4.1 // indirect
 	github.com/hollis-labs/libs/agent/core v0.5.0 // indirect
 	github.com/hollis-labs/libs/agent/desk v0.1.0 // indirect
 	github.com/hollis-labs/libs/agent/steer v0.2.0 // indirect
@@ -51,6 +51,7 @@ require (
 	github.com/hollis-labs/libs/security/secrets v0.1.0 // indirect
 	github.com/hollis-labs/libs/ui/ui-go v0.5.0 // indirect
 	github.com/hollis-labs/nanite v0.21.0 // indirect
+	github.com/hollis-labs/warden v0.2.1-0.20261216163742-b832a08d9aba // indirect
 	github.com/inconshreveable/mousetrap v1.1.0 // indirect
 	github.com/invopop/jsonschema v0.14.0 // indirect
 	github.com/jackc/pgpassfile v1.0.0 // indirect

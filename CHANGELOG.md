@@ -5,6 +5,11 @@ One version for the whole of Surface: the registry at the tag, the Go module and
 
 ## [Unreleased]
 
+## [0.37.1] - 2026-12-19
+
+- Resizing a sidebar now follows the pointer continuously when an app saves the width during the drag. Reopening the sidebar restores the last width.
+- Sync the `sidebar` registry component and rebuild the page to pick up the fix. The app presets now select this release.
+
 ## [0.37.0] - 2026-12-18
 
 - Navigation rows can render real links with separate actions. Touch users can reach the actions without hovering.

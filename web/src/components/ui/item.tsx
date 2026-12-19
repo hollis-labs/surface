@@ -95,29 +95,44 @@ function NavigationBranch({ children }: { children: React.ReactNode }) {
   return <div data-slot="navigation-branch" className="mb-0.5 ml-4 flex flex-col gap-0.5 border-l border-border pl-[calc(.75rem-1px)]">{children}</div>
 }
 
-/** Fixed lead, flexible label, intrinsic metadata. Actions replace the metadata on interaction. */
-function NavigationRow({ lead, children, meta, detail, actions, selected, secondary, ...button }: Omit<React.ComponentProps<"button">, "className"> & {
+type NavigationRowProps = {
   lead?: React.ReactNode
   meta?: React.ReactNode
   detail?: React.ReactNode
   actions?: React.ReactNode
   selected?: boolean
   secondary?: boolean
-}) {
-  return (
-    <div className="group/nav relative min-w-0">
-      <button {...button} type="button" data-slot="navigation-row" aria-current={selected}
-        className={cn("grid min-h-navigation-row w-full items-center gap-x-2 rounded-md px-1.5 py-1 text-left type-chrome disabled:pointer-events-none disabled:opacity-50 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring focus-visible:outline-none",
-          lead ? "grid-cols-[20px_minmax(0,1fr)_auto]" : "grid-cols-[minmax(0,1fr)_auto]",
-          detail && "min-h-navigation-detail", secondary && !selected && "font-normal",
-          selected ? "bg-accent text-primary" : "hover:bg-muted")}>
-        {lead && <span className="grid size-[20px] place-items-center">{lead}</span>}
-        <span className="flex min-w-0 items-baseline gap-1.5">{children}</span>
-        {meta && <span className={cn("inline-flex shrink-0 items-center gap-1 type-label whitespace-nowrap text-muted-foreground tabular-nums",
+} & (
+  | (Omit<React.ComponentProps<"button">, "className"> & { href?: never })
+  | (Omit<React.ComponentProps<"a">, "className"> & { href: string })
+)
+
+/** A real link when href is set, otherwise a button. Sibling actions keep their own focus and gestures. */
+function NavigationRow({ lead, children, meta, detail, actions, selected, secondary, ...control }: NavigationRowProps) {
+  const shared = {
+    "data-slot": "navigation-row",
+    "aria-current": selected,
+    className: cn("grid min-h-navigation-row min-w-0 w-full items-center gap-x-2 rounded-md px-1.5 py-1 text-left type-chrome disabled:pointer-events-none disabled:opacity-50 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring focus-visible:outline-none",
+      lead ? "grid-cols-[20px_minmax(0,1fr)_auto]" : "grid-cols-[minmax(0,1fr)_auto]",
+      detail && "min-h-navigation-detail", secondary && !selected && "font-normal",
+      actions && "pointer-coarse:min-h-11",
+      selected ? "bg-accent text-primary" : "hover:bg-muted"),
+  }
+  const content = (
+    <>
+      {lead && <span className="grid size-[20px] place-items-center">{lead}</span>}
+      <span className="flex min-w-0 items-baseline gap-1.5">{children}</span>
+      {meta && <span className={cn("inline-flex shrink-0 items-center gap-1 type-label whitespace-nowrap text-muted-foreground tabular-nums",
           actions && "group-hover/nav:invisible group-focus-within/nav:invisible group-has-[[data-popup-open]]/nav:invisible")}>{meta}</span>}
-        {detail && <span className={cn("line-clamp-2 type-label text-muted-foreground", lead ? "col-[2/-1]" : "col-span-full")}>{detail}</span>}
-      </button>
-      {actions && <div className="pointer-events-none absolute top-0 right-0 flex h-7 items-center rounded-md bg-sidebar opacity-0 group-hover/nav:pointer-events-auto group-hover/nav:opacity-100 group-focus-within/nav:pointer-events-auto group-focus-within/nav:opacity-100 has-[[data-popup-open]]:pointer-events-auto has-[[data-popup-open]]:opacity-100">{actions}</div>}
+      {detail && <span className={cn("line-clamp-2 type-label text-muted-foreground", lead ? "col-[2/-1]" : "col-span-full")}>{detail}</span>}
+    </>
+  )
+  return (
+    <div className="group/nav relative min-w-0 shrink-0 pointer-coarse:flex pointer-coarse:items-start">
+      {control.href !== undefined
+        ? <a {...control} {...shared}>{content}</a>
+        : <button {...control} type="button" {...shared}>{content}</button>}
+      {actions && <div className="pointer-events-none absolute top-0 right-0 flex h-7 items-center pointer-coarse:static pointer-coarse:h-11 pointer-coarse:shrink-0 pointer-coarse:opacity-100 pointer-coarse:pointer-events-auto rounded-md bg-sidebar opacity-0 group-hover/nav:pointer-events-auto group-hover/nav:opacity-100 group-focus-within/nav:pointer-events-auto group-focus-within/nav:opacity-100 has-[[data-popup-open]]:pointer-events-auto has-[[data-popup-open]]:opacity-100">{actions}</div>}
     </div>
   )
 }

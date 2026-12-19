@@ -5,6 +5,12 @@ One version for the whole of Surface: the registry at the tag, the Go module and
 
 ## [Unreleased]
 
+## [0.37.0] - 2026-12-18
+
+- Navigation rows can render real links with separate actions. Touch users can reach the actions without hovering.
+- A nearby chooser can offer the same destinations for a native link drag, a short drag from an icon, a click or the keyboard. The source keeps its existing transfer format.
+- See the navigation row in the gallery and the [parts guide](docs/parts.md). Align the Go, npm and registry versions and sync the `item` component before using link rows. The app presets now select this release.
+
 ## [0.36.0] - 2026-12-18
 
 - Compose responsive activity views with `dashboard-header`, `dashboard-feed` and `activity-histogram`. Parchment gains opt-in dashboard backgrounds, display type and chart tokens.

@@ -330,6 +330,7 @@ export const SPECIMENS: readonly SpecimenEntry[] = [
   entry("display/dashboard", "Dashboard with selectable metrics"),
   entry("display/activity", "Activity by interval and recent events", { item: "activity-histogram" }),
   entry("display/illustrated", "Illustrated collection and reading layout", { item: "illustrated-cover" }),
+  entry("display/diagram", "DiagramView • automatic layout, lanes and labeled connections", { item: "diagram" }),
   entry("display/nearby", "Route to a nearby destination"),
   entry("display/reference", "Inspect a reference"),
   entry("display/columns", "Registered block columns"),

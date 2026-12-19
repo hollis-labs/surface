@@ -261,3 +261,27 @@ Edit or add a file under `ui/`, then `node scripts/ui.mjs build` and commit the 
 Dependencies are read from each file's imports: a package import becomes an npm dependency, an import of
 `@/components/ui/<name>` a dependency on that item. To take a newer upstream shadcn component, replace the
 file with upstream's and review the diff like any other change.
+
+### Embedding a diagram
+
+Run `npx surface-ui add diagram` in a Surface app and install any dependencies the installer reports. Use `DiagramView` for a document, tracker, chat message or inspector. The host supplies the data and decides whether to offer a larger view.
+
+```tsx
+import { DiagramView, type DiagramBody } from "@/components/ui/diagram"
+
+const path: DiagramBody = {
+  nodes: [
+    { id: "draft", label: "Draft", kind: "client" },
+    { id: "review", label: "Review", kind: "actor", tone: "teal" },
+  ],
+  edges: [{ from: "draft", to: "review", label: "submit" }],
+}
+
+export function ReviewPath() {
+  return <DiagramView title="Review path" body={path} />
+}
+```
+
+Pass a saved v1 JSON string directly as `body` to keep its coordinates, lanes, edge styles and palette. Omit coordinates on all nodes for automatic layout. Set `theme` to `"app"`, `"light"`, `"dark"` or `"neon"` to override the body's theme. Use `showLegend={false}` or `showGrid={false}` for small spaces. The SVG fits its container. Supply `description` to explain the diagram in place of the generated list of nodes and connections.
+
+The component has no storage or service dependency. Mount the Diagram module when you need editing, version history or file export. Both use the same drawing code.

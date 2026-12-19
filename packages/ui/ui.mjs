@@ -287,11 +287,17 @@ function build() {
     .filter((x) => x.endsWith(".tsx"))
     .sort()) {
     const name = f.replace(/\.tsx$/, "")
-    const text = readFileSync(join(uiDir, f), "utf8")
+    // An item is its .tsx and any file beside it of the same name (including TypeScript helpers).
+    const beside = readdirSync(uiDir)
+      .filter((x) => x.startsWith(`${name}.`) && x !== f)
+      .sort()
+    const text = [f, ...beside.filter((x) => x.endsWith(".ts"))]
+      .map((file) => readFileSync(join(uiDir, file), "utf8"))
+      .join("\n")
     const npm = new Set()
     const deps = new Set()
     // Both `import x from "spec"` and a bare `import "spec"` (a stylesheet) count.
-    for (const m of text.matchAll(/(?:from|^import)\s+"([^"]+)"/gm)) {
+    for (const m of text.matchAll(/(?:from|^import)\s+"([^"\s]+)"/gm)) {
       const spec = m[1]
       if (spec.startsWith("@/components/ui/")) deps.add(`@surface/${spec.slice("@/components/ui/".length)}`)
       else if (!spec.startsWith(".") && !spec.startsWith("@/") && spec !== "react" && spec !== "react-dom") {
@@ -300,10 +306,6 @@ function build() {
         npm.add(versioned(pkg, meta[name]?.pins?.[pkg]))
       }
     }
-    // An item is its .tsx and any file beside it of the same name (its stylesheet).
-    const beside = readdirSync(uiDir)
-      .filter((x) => x.startsWith(`${name}.`) && x !== f)
-      .sort()
     items.push({
       name,
       type: "registry:ui",

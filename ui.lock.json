@@ -158,6 +158,16 @@
         "web/src/components/ui/dashboard-header.tsx": "2bebdf399590d1ab4a6e9f5771627a77f1dd996768890ae7ee91da7e9911fa2b"
       }
     },
+    "diagram": {
+      "files": {
+        "web/src/components/ui/diagram.tsx": "4e569a476ea3723650b8eb68c2aebd788e094eb5b97bd9378608594321633426",
+        "web/src/components/ui/diagram.layout.ts": "7a7dcd12055a21813fa017b24ca5a0d8ab5aa21a80295b26fe13d386e2556983",
+        "web/src/components/ui/diagram.model.ts": "4fbda6e46eeee82f11e0d2b5c655088a1cf981b016aeb71d3b75d20bf28d520f",
+        "web/src/components/ui/diagram.route.ts": "7e3c3e0f76cbc5755cbe980c93e8a38cc6e8305b62689312c82d73d82397c8a5",
+        "web/src/components/ui/diagram.text.ts": "099afc7a8f72af513423875d51e75e60d1f982e59703e86cce0f62553dca59cf",
+        "web/src/components/ui/diagram.theme.ts": "20f40c91d78fad236a99063afaeea561acae85e886f759e03fcc7f06cc7e238b"
+      }
+    },
     "dialog": {
       "files": {
         "web/src/components/ui/dialog.tsx": "a9a3a91a1784248186f003e512cfdbef614154eb99eab8d29758cdb137fa03f1"

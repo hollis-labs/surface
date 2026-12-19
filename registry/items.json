@@ -1,4 +1,8 @@
 {
+  "diagram": {
+    "title": "Diagram",
+    "description": "DiagramView renders v1 nodes, edges and lanes as a responsive SVG with automatic layout, saved positions and a theme-aware legend."
+  },
   "window-manager": {
     "title": "Window Manager",
     "description": "A desk of windows that tile, tab together and float, arranged by a plain tree the caller owns.",

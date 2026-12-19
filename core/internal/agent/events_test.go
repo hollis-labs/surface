@@ -3,6 +3,8 @@ package agent
 import (
 	"context"
 	"encoding/json"
+	"os"
+	"os/exec"
 	"runtime"
 	"sync"
 	"sync/atomic"
@@ -82,14 +84,25 @@ func (k *loopKernel) Situation(ctx context.Context) module.Situation {
 // Describe) stays one worker deep: the goroutine count does not grow, and Close still returns.
 // It still spins, which is why docs/writing-a-module.md says Describe and Knowledge only read.
 func TestDescribeRunningACommandDoesNotGrowGoroutines(t *testing.T) {
+	// NumGoroutine counts the entire process. Re-run this test alone so workers
+	// started by earlier tests cannot change either sample of the feedback loop.
+	const child = "SURFACE_TEST_EVENT_LOOP_CHILD"
+	if os.Getenv(child) != "1" {
+		cmd := exec.CommandContext(t.Context(), os.Args[0], "-test.run=^"+t.Name()+"$", "-test.timeout=1m") //nolint:gosec // Re-run this test binary.
+		cmd.Env = append(os.Environ(), child+"=1")
+		if out, err := cmd.CombinedOutput(); err != nil {
+			t.Fatalf("isolated event loop: %v\n%s", err, out)
+		}
+		return
+	}
+
 	var lk *loopKernel
 	s, k, _, _ := setupWith(t, Options{}, func(f *fakeKernel) kernel.Kernel { lk = &loopKernel{fakeKernel: f}; return lk })
 	base := runtime.NumGoroutine()
 	k.bus.Publish("desk.focus", map[string]string{"window": "w2", "view": "scratch"})
 
-	// Other tests' background goroutines and the agent's own workers move the count by a few
-	// dozen; the unbounded launch grew it by thousands per second. Bound the level, and check
-	// that it does not keep climbing: the second second's peak is no higher than the first's.
+	// Bound both the peak and its growth between the two sampling windows.
+	// The unbounded implementation launched thousands of goroutines per second.
 	peak := func(d time.Duration) int {
 		p := 0
 		for end := time.Now().Add(d); time.Now().Before(end); time.Sleep(10 * time.Millisecond) {

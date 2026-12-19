@@ -25,6 +25,7 @@ import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip
 import { ViewHeader } from "@/components/ui/view-header"
 import { ViewToolbar } from "@/components/ui/view-toolbar"
 import { WindowScope } from "@/components/ui/window-scope"
+import { NearbyChooser } from "../sdk/nearby"
 import { EvidenceSpecimens } from "./evidence"
 import { Section, Specimen } from "./Specimen"
 
@@ -127,6 +128,47 @@ function FailureCard({ other = false }: { other?: boolean }) {
     </div>
   )
 }
+function LinkRowExample() {
+  const [dragging, drag] = useState(false)
+  const [result, report] = useState("Drag the link or choose Route.")
+  return (
+    <>
+      <NavigationRow
+        href="#field-guide"
+        draggable
+        onClick={(event) => {
+          event.preventDefault()
+          report("Field guide opened.")
+        }}
+        onDragStart={(event) => {
+          event.dataTransfer.setData("text/plain", "Field guide")
+          event.dataTransfer.effectAllowed = "copy"
+          drag(true)
+        }}
+        onDragEnd={() => drag(false)}
+        actions={
+          <NearbyChooser
+            iconOnly
+            label="Route field guide"
+            presentation="tiles"
+            nativeDrag={dragging}
+            targets={[
+              { id: "reading", label: "Reading list" },
+              { id: "archive", label: "Archive" },
+            ]}
+            onChoose={(target) => report(`Selected ${target.label}.`)}
+          />
+        }
+      >
+        Field guide
+      </NavigationRow>
+      <Text variant="chrome" tone="muted" role="status">
+        {result}
+      </Text>
+    </>
+  )
+}
+
 export function ViewKit() {
   const [selected, setSelected] = useState(0)
   const [destination, setDestination] = useState("General")
@@ -255,6 +297,7 @@ export function ViewKit() {
                 </NavigationRow>
               )
             })}
+            <LinkRowExample />
           </nav>
         </Specimen>
         <Specimen id="view-kit/compact-controls" label="Compact controls">

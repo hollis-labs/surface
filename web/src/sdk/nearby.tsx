@@ -30,6 +30,11 @@ export type NearbyChooserProps<T extends NearbyChoice> = {
   label: string
   /** The trigger's icon. Default: a grip, since the trigger can be dragged. */
   icon?: ReactNode
+  /** Keep the descriptive label for assistive technology in dense action slots. */
+  iconOnly?: boolean
+  /** Another element owns a native transfer. While dragging it, offer the same
+   * destinations without changing the payload or intercepting drops elsewhere. */
+  nativeDrag?: boolean
   /** The legal destinations now. Re-read at execution: a target that is gone or
    * disabled by then is rejected without calling `onChoose`. */
   targets: readonly T[]
@@ -67,6 +72,8 @@ export type NearbyChooserProps<T extends NearbyChoice> = {
 export function NearbyChooser<T extends NearbyChoice>({
   label,
   icon,
+  iconOnly,
+  nativeDrag,
   targets,
   onChoose,
   onHighlight,
@@ -134,6 +141,12 @@ export function NearbyChooser<T extends NearbyChoice>({
     }
   }, [open, close])
 
+  const wasDragging = useRef(nativeDrag)
+  useEffect(() => {
+    if (wasDragging.current && !nativeDrag) highlight(undefined)
+    wasDragging.current = nativeDrag
+  }, [nativeDrag, highlight])
+
   // Keyboard opens move focus to the first enabled target; a click or drag leaves it on the trigger.
   function initialFocus(): HTMLElement | false {
     if (!focusFirst.current) return false
@@ -183,14 +196,15 @@ export function NearbyChooser<T extends NearbyChoice>({
     <Button
       ref={trigger}
       variant="ghost"
-      size="sm"
+      size={iconOnly ? "icon-sm" : "sm"}
+      aria-label={iconOnly ? label : undefined}
       className="touch-none"
       disabled={disabled}
       // Busy keeps focus on the trigger (a disabled button would drop it).
       aria-disabled={busy || undefined}
       aria-busy={busy || undefined}
       aria-describedby={notice ? status : undefined}
-      title="Drag to a nearby destination, or click to choose"
+      title={iconOnly ? label : "Drag to a nearby destination, or click to choose"}
       onPointerDown={(e) => {
         if (busy || !e.isPrimary || e.button !== 0) return
         dragged.current = false
@@ -245,12 +259,12 @@ export function NearbyChooser<T extends NearbyChoice>({
       }}
     >
       {icon ?? <GripVertical />}
-      {label}
+      {!iconOnly && label}
     </Button>
   )
   return (
     <div ref={root} className="inline-flex flex-col">
-      <Popover open={open} onOpenChange={() => {}}>
+      <Popover open={open || !!nativeDrag} onOpenChange={() => {}}>
         <PopoverTrigger render={trayButton} />
         <PopoverContent
           ref={popup}
@@ -283,6 +297,22 @@ export function NearbyChooser<T extends NearbyChoice>({
                 data-highlighted={hover === target.id || undefined}
                 disabled={!!target.disabled}
                 title={target.disabled ?? target.hint}
+                onDragOver={(e) => {
+                  if (!nativeDrag || busy || disabled || target.disabled) return
+                  e.preventDefault()
+                  e.stopPropagation()
+                  e.dataTransfer.dropEffect = "copy"
+                  if (hover !== target.id) highlight(target.id)
+                }}
+                onDragLeave={() => {
+                  if (nativeDrag) highlight(undefined)
+                }}
+                onDrop={(e) => {
+                  if (!nativeDrag || busy || disabled || target.disabled) return
+                  e.preventDefault()
+                  e.stopPropagation()
+                  void choose(target.id, "drag")
+                }}
                 onPointerEnter={() => highlight(target.id)}
                 onPointerLeave={() => highlight(undefined)}
                 onFocus={() => highlight(target.id)}

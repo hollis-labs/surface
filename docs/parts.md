@@ -4,6 +4,7 @@ Start with the [authoring runbook](authoring.md). Names below are lookup keys. C
 
 | Job | Look here first | Verify in context |
 | --- | --- | --- |
+| Embed a diagram in a document, message or inspector | Registry [`diagram`](../registry/README.md#embedding-a-diagram), gallery `display/diagram`. Use the Diagram module for editing and revisions. | Check labels in the smallest host, allow expanding large graphs, and supply a meaningful title. |
 | Select a page, project or category | `item` exports `NavigationRow` and `NavigationBranch`. Use the sidebar primitives to contain them. | One current destination, separate focus state, compact icon and label, no movement on hover. |
 | Select a preset or change a setting | `button` choice variant, `toggle-group`, `select`, `switch`, `checkbox`, `field` | A click makes a choice. Show its draft effect, save and discard. Do not use a disclosure chevron for a value change. |
 | Search, pick or act near an object | `command`, `popover`, `dropdown-menu`, `context-menu`, `ObjectActionsMenu` | Restore focus on exit. Escape closes one layer. A narrow surface must not clip the menu. |

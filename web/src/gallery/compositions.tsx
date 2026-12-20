@@ -3,6 +3,7 @@ import { useState } from "react"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
+import { DiagramView } from "@/components/ui/diagram"
 import { Text } from "@/components/ui/text"
 import { BlockColumns, type BlockRegistry } from "../sdk/blocks"
 import { DashboardLayout, MetricTile } from "../sdk/dashboard"
@@ -105,6 +106,25 @@ export function Compositions() {
       </Specimen>
       <Specimen id="display/illustrated" label="Illustrated collections and reading layout" wide>
         <IllustratedSpecimen />
+      </Specimen>
+      <Specimen id="display/diagram" label="A diagram in a release note" wide>
+        <DiagramView
+          title="Release path"
+          body={{
+            groups: [{ id: "checks", label: "Continuous integration", tone: "blue" }],
+            nodes: [
+              { id: "change", label: "Pull request", icon: "git-pull-request", subtitle: "Ready for review" },
+              { id: "build", label: "Build", group: "checks", icon: "package", tone: "amber" },
+              { id: "test", label: "Browser tests", group: "checks", icon: "monitor", tone: "teal" },
+              { id: "ship", label: "Release", icon: "rocket", tone: "green", subtitle: "Stable channel" },
+            ],
+            edges: [
+              { from: "change", to: "build" },
+              { from: "build", to: "test" },
+              { from: "test", to: "ship", label: "pass" },
+            ],
+          }}
+        />
       </Specimen>
       <Specimen id="display/nearby" label="Drag a task a short distance or select a destination">
         <RouteDemo />

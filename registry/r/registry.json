@@ -565,6 +565,42 @@
       ]
     },
     {
+      "name": "diagram",
+      "type": "registry:ui",
+      "title": "Diagram",
+      "description": "DiagramView renders v1 nodes, edges and lanes as a responsive SVG with automatic layout, saved positions and a theme-aware legend.",
+      "dependencies": [
+        "@hollis-labs/surface-theme",
+        "lucide-react@1.74.0"
+      ],
+      "files": [
+        {
+          "path": "registry/ui/diagram.tsx",
+          "type": "registry:ui"
+        },
+        {
+          "path": "registry/ui/diagram.layout.ts",
+          "type": "registry:ui"
+        },
+        {
+          "path": "registry/ui/diagram.model.ts",
+          "type": "registry:ui"
+        },
+        {
+          "path": "registry/ui/diagram.route.ts",
+          "type": "registry:ui"
+        },
+        {
+          "path": "registry/ui/diagram.text.ts",
+          "type": "registry:ui"
+        },
+        {
+          "path": "registry/ui/diagram.theme.ts",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
       "name": "dialog",
       "type": "registry:ui",
       "title": "Dialog",

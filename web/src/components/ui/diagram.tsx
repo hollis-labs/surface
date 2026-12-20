@@ -94,7 +94,7 @@ import {
   titleBox,
 } from "./diagram.model"
 import { pathOf, type Route, routeAll } from "./diagram.route"
-import { fit, MONO, measure, SANS, wrap } from "./diagram.text"
+import { fit, MONO, measure, SANS, TYPE, wrap } from "./diagram.text"
 import { CHANGE_COLOR, type Palette, paletteFor, SHADOW } from "./diagram.theme"
 
 export { type Direction, tidy } from "./diagram.layout"
@@ -418,7 +418,7 @@ export function Scene({
               x={l.x + LANE.pad}
               y={l.y + 40}
               fontFamily={MONO}
-              fontSize={12.5}
+              fontSize={TYPE.meta}
               fontWeight={600}
               letterSpacing="0.24em"
               fill={tone ?? pal.laneTitle}
@@ -426,8 +426,8 @@ export function Scene({
               {l.g.label.toUpperCase()}
             </text>
             {l.g.subtitle && (
-              <text x={l.x + LANE.pad} y={l.y + 64} fontFamily={SANS} fontSize={13.5} fill={pal.muted}>
-                {fit(l.g.subtitle, l.w - LANE.pad * 2, `13.5px ${SANS}`)}
+              <text x={l.x + LANE.pad} y={l.y + 64} fontFamily={SANS} fontSize={TYPE.chrome} fill={pal.muted}>
+                {fit(l.g.subtitle, l.w - LANE.pad * 2, `${TYPE.chrome}px ${SANS}`)}
               </text>
             )}
           </g>
@@ -484,7 +484,7 @@ export function Scene({
                   textAnchor="middle"
                   y={3.8}
                   fontFamily={MONO}
-                  fontSize={10.5}
+                  fontSize={TYPE.meta}
                   fontWeight={600}
                   letterSpacing="0.1em"
                   fill={color}
@@ -522,7 +522,7 @@ export function Scene({
                 x={0}
                 y={42}
                 fontFamily={MONO}
-                fontSize={12.5}
+                fontSize={TYPE.meta}
                 fontWeight={600}
                 letterSpacing="0.24em"
                 fill={pal.laneTitle}
@@ -547,7 +547,7 @@ export function Scene({
                       markerEnd={arrow(look.color)}
                       filter={glow}
                     />
-                    <text x={76} y={5} fontFamily={SANS} fontSize={14} fill={pal.text}>
+                    <text x={76} y={5} fontFamily={SANS} fontSize={TYPE.body} fill={pal.text}>
                       {it.label}
                     </text>
                   </g>
@@ -597,7 +597,7 @@ function NodeArt({
   let body: ReactNode
 
   if (kind === "decision") {
-    const font = `600 13.5px ${SANS}`
+    const font = `600 ${TYPE.chrome}px ${SANS}`
     const lines = wrap(n.label, b.w * 0.6, font, 3)
     body = (
       <>
@@ -624,7 +624,7 @@ function NodeArt({
             y={b.h / 2 + 5 + (i - (lines.length - 1) / 2) * 17}
             textAnchor="middle"
             fontFamily={SANS}
-            fontSize={13.5}
+            fontSize={TYPE.chrome}
             fontWeight={600}
             fill={pal.text}
           >
@@ -653,17 +653,17 @@ function NodeArt({
           y={b.h / 2 + 5}
           textAnchor={Icon ? "start" : "middle"}
           fontFamily={SANS}
-          fontSize={14.5}
+          fontSize={TYPE.body}
           fontWeight={600}
           fill={pal.text}
         >
-          {fit(n.label, b.w - (Icon ? 64 : 28), `600 14.5px ${SANS}`)}
+          {fit(n.label, b.w - (Icon ? 64 : 28), `600 ${TYPE.body}px ${SANS}`)}
         </text>
       </>
     )
   } else {
     const isNote = kind === "note"
-    const titleFont = `600 15px ${SANS}`
+    const titleFont = `600 ${TYPE.reading}px ${SANS}`
     const tb = titleBox(n, b.w)
     const lines = wrap(n.label, tb.max, titleFont, 2)
     const extra = (lines.length - 1) * CARD.line
@@ -678,7 +678,14 @@ function NodeArt({
     const lead = n.step ? (
       <g transform={`translate(${P + 17} ${cy})`}>
         <circle r={16} fill={filled ? T : pal.card} stroke={T} strokeWidth={2} />
-        <text textAnchor="middle" y={5} fontFamily={SANS} fontSize={14} fontWeight={700} fill={filled ? pal.onTone : T}>
+        <text
+          textAnchor="middle"
+          y={5}
+          fontFamily={SANS}
+          fontSize={TYPE.body}
+          fontWeight={700}
+          fill={filled ? pal.onTone : T}
+        >
           {n.step}
         </text>
       </g>
@@ -696,8 +703,8 @@ function NodeArt({
       </g>
     ) : null
     const tx = tb.x
-    const tagFont = `600 10px ${MONO}`
-    const tagW = n.tag ? measure(n.tag.toUpperCase(), tagFont) + n.tag.length * 1 + 16 : 0
+    const tagFont = `600 ${TYPE.meta}px ${MONO}`
+    const tagW = n.tag ? measure(n.tag.toUpperCase(), tagFont) + n.tag.length * TYPE.meta * 0.1 + 16 : 0
     body = (
       <>
         {n.highlight && !pal.glow && (
@@ -735,7 +742,7 @@ function NodeArt({
             x={tx}
             y={t0 + i * CARD.line}
             fontFamily={SANS}
-            fontSize={15}
+            fontSize={TYPE.reading}
             fontWeight={600}
             fill={pal.text}
           >
@@ -743,8 +750,8 @@ function NodeArt({
           </text>
         ))}
         {n.subtitle && (
-          <text x={tx} y={subY} fontFamily={MONO} fontSize={11.5} fill={pal.muted}>
-            {fit(n.subtitle, b.w - tx - P, `11.5px ${MONO}`)}
+          <text x={tx} y={subY} fontFamily={MONO} fontSize={TYPE.meta} fill={pal.muted}>
+            {fit(n.subtitle, b.w - tx - P, `${TYPE.meta}px ${MONO}`)}
           </text>
         )}
         {n.tag && (
@@ -755,7 +762,7 @@ function NodeArt({
               y={13.8}
               textAnchor="middle"
               fontFamily={MONO}
-              fontSize={10}
+              fontSize={TYPE.meta}
               fontWeight={600}
               letterSpacing="0.08em"
               fill={T}
@@ -780,12 +787,12 @@ function NodeArt({
               x={28}
               y={CARD.rowH / 2 + 4}
               fontFamily={MONO}
-              fontSize={10.5}
+              fontSize={TYPE.meta}
               fontWeight={500}
               letterSpacing="0.08em"
               fill={pal.text}
             >
-              {fit(it.toUpperCase(), b.w - P * 2 - 38, `500 10.5px ${MONO}`)}
+              {fit(it.toUpperCase(), b.w - P * 2 - 38, `500 ${TYPE.meta}px ${MONO}`)}
             </text>
           </g>
         ))}
@@ -818,7 +825,7 @@ function NodeArt({
       {marks > 0 && (
         <g transform={`translate(${b.w - 2} 2)`}>
           <circle r={10} fill={pal.select} />
-          <text textAnchor="middle" y={4} fontFamily={SANS} fontSize={11} fontWeight={700} fill={pal.onTone}>
+          <text textAnchor="middle" y={4} fontFamily={SANS} fontSize={TYPE.meta} fontWeight={700} fill={pal.onTone}>
             {marks}
           </text>
         </g>
@@ -851,10 +858,10 @@ function Shadow({ w, h, rx, pal }: { w: number; h: number; rx: number; pal: Pale
 }
 
 function labelWidth(label: string) {
-  return label ? measure(label.toUpperCase(), `600 10.5px ${MONO}`) + label.length * 1.05 : 0
+  return label ? measure(label.toUpperCase(), `600 ${TYPE.meta}px ${MONO}`) + label.length * TYPE.meta * 0.1 : 0
 }
 function legendAdvance(label: string) {
-  return 76 + measure(label, `14px ${SANS}`) + 56
+  return 76 + measure(label, `${TYPE.body}px ${SANS}`) + 56
 }
 
 export interface DiagramFrameOptions {
@@ -877,7 +884,8 @@ export function diagramFrame(dia: Diagram, options: DiagramFrameOptions) {
     : 0
   let left = ext.x
   let top = ext.y - (options.title ? 74 : 0)
-  let right = ext.x + Math.max(ext.w, legendWidth, options.title ? measure(options.title, `700 26px ${SANS}`) : 0)
+  let right =
+    ext.x + Math.max(ext.w, legendWidth, options.title ? measure(options.title, `700 ${TYPE.heading}px ${SANS}`) : 0)
   let bottom = ext.y + ext.h + (items.length ? LEGEND_H + 44 : 0)
   for (const edge of dia.edges) {
     const route = routes.get(edge.id)
@@ -949,7 +957,7 @@ export function DiagramGraphic({
         <rect x={x} y={y} width={w} height={h} fill={`url(#${uid}-grid)`} />
       )}
       {options.title && (
-        <text x={ext.x} y={ext.y - 40} fontFamily={SANS} fontSize={26} fontWeight={700} fill={pal.text}>
+        <text x={ext.x} y={ext.y - 40} fontFamily={SANS} fontSize={TYPE.heading} fontWeight={700} fill={pal.text}>
           {options.title}
         </text>
       )}

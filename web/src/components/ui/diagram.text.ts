@@ -1,6 +1,10 @@
 /** Text in the drawing: the fonts, and measuring, fitting and wrapping a line. */
-export const SANS = '-apple-system, "SF Pro Text", "Inter", "Helvetica Neue", Arial, sans-serif'
-export const MONO = '"SF Mono", "JetBrains Mono", "IBM Plex Mono", Menlo, monospace'
+// Inline SVG and exported files need the same font metrics even without the
+// host stylesheet. These are the default Surface body and mono faces and roles.
+export const SANS = '"Inter Variable", Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif'
+export const MONO =
+  '"CaskaydiaMono Nerd Font", "JetBrainsMono Nerd Font", "JetBrains Mono", "Cascadia Code", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace'
+export const TYPE = { meta: 12, chrome: 13, body: 14, reading: 16, heading: 24 } as const
 
 let ctx: CanvasRenderingContext2D | null = null
 /** The width of text in a font (for fitting labels). */

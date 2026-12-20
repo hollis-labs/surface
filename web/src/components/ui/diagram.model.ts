@@ -8,7 +8,7 @@
  * subtitle and tone; an edge's style (which the legend explains); the diagram's theme.
  * A diagram written with none of it draws as before.
  */
-import { SANS, wrap } from "./diagram.text"
+import { SANS, TYPE, wrap } from "./diagram.text"
 
 export type NodeKind =
   | "service"
@@ -306,7 +306,7 @@ export function titleBox(n: DNode, w: number): { x: number; max: number } {
 /** The lines a card's title takes (one or two). */
 export function titleLines(n: DNode, w: number): number {
   const { max } = titleBox(n, w)
-  return wrap(n.label, max, `600 15px ${SANS}`, 2).length
+  return wrap(n.label, max, `600 ${TYPE.reading}px ${SANS}`, 2).length
 }
 export const ITEM_H = CARD.row
 /** A node's size: its width (given, or by kind) and a height that holds its lines and rows. */

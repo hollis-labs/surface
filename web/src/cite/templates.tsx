@@ -15,6 +15,7 @@
  * the file is (content.ts), so an HTML artifact shows the page, never its raw HTML.
  */
 import { type ReactNode, useState } from "react"
+import type { Components } from "react-markdown"
 import { Badge } from "@/components/ui/badge"
 import { CiteStatus } from "@/components/ui/cite-card"
 import { CiteAudio, CiteImage, CitePageFrame, CiteVideo, CiteWebPreview } from "@/components/ui/cite-preview"
@@ -32,6 +33,7 @@ import {
   contentSlots,
   findField,
   PREVIEW_LINES,
+  resolveAgainst,
 } from "./slots.ts"
 import type { CiteRecord } from "./store.ts"
 import { fenced, fitsLayout, parseJSONDocument, toDocNode } from "./structured.ts"
@@ -102,6 +104,19 @@ export function resolveCiteSlots(
     facts: record?.fields ?? entity?.fields,
     excerpt: record?.description ?? entity?.description,
     url: record?.url ?? entity?.url,
+  }
+}
+
+/** Markdown components whose links resolve against `base` (a Markdown artifact's own address). */
+function relativeLinks(base: string): Components {
+  return {
+    a: ({ node: _node, href, ...props }) => (
+      <a
+        href={resolveAgainst(href, base)}
+        {...(href?.startsWith("#") ? {} : { target: "_blank", rel: "noreferrer noopener" })}
+        {...props}
+      />
+    ),
   }
 }
 
@@ -199,14 +214,18 @@ export function CiteSlotVisual({
       const text = prettyJSON(visual.text) ?? visual.text
       return <CodeVisual code={text} lang="json" start={size === "full" ? 1 : undefined} size={size} />
     }
-    case "markdown":
+    case "markdown": {
+      const components = visual.base ? relativeLinks(visual.base) : undefined
       return size === "preview" ? (
         <div className="max-h-36 overflow-hidden rounded-md bg-well px-2.5 py-2">
-          <Markdown>{visual.text}</Markdown>
+          <Markdown components={components}>{visual.text}</Markdown>
         </div>
       ) : (
-        <Markdown size="document">{visual.text}</Markdown>
+        <Markdown size="document" components={components}>
+          {visual.text}
+        </Markdown>
       )
+    }
     case "page":
       return <CitePageFrame src={visual.src} srcDoc={visual.srcDoc} title={visual.title} size={size} />
     case "image":

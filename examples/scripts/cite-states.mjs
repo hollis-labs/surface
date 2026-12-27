@@ -177,6 +177,7 @@ const CASES = [
   { label: "image", text: "~/work/shot.png", chip: "found", card: "shot.png", visual: "img" },
   // A web page: its card on hover and focus, and a click opens it where it lives.
   { label: "web", text: "https://example.com/docs/guide", chip: "unsupported", card: "example.com" },
+  { label: "web-html", text: "https://example.com/docs/page.html#part-2", chip: "unsupported", card: "example.com" },
   // Files on named machines (the config file below): this one by its alias, a spaced name in
   // backticks, a known machine with no place, and a machine the settings do not list.
   {
@@ -493,6 +494,21 @@ try {
     await key("Escape")
     await until(`${active}===${found}`, `Escape returns to the chip at ${width}`, 30)
     check(`${width}: Escape in the card returns focus to its chip`, true)
+    // View from the card, then Escape: focus comes back to the chip, not to the page.
+    await key("ArrowDown")
+    await until(`${active}?.dataset?.slot==="cite-view"`, `ArrowDown enters the card again at ${width}`, 30)
+    await key("Enter")
+    const panelSel = `document.querySelector('[data-slot="window-cite-drawer"], [data-slot="sheet-content"]')`
+    await until(`!!${panelSel}`, `View opens the record at ${width}`, 30)
+    let inPanel = await ev(`${panelSel}.contains(${active})`)
+    for (let i = 0; i < 40 && !inPanel; i++) {
+      await key("Tab")
+      inPanel = await ev(`${panelSel}.contains(${active})`)
+    }
+    await key("Escape")
+    await until(`!${panelSel}`, `Escape closes the record opened with View at ${width}`, 30)
+    await until(`${active}===${found}`, `focus returns to the chip after View and Escape at ${width}`, 30)
+    check(`${width}: View, then Escape from the record, returns focus to the chip`, true)
     await key("Enter")
     const panel = `document.querySelector('[data-slot="window-cite-drawer"], [data-slot="sheet-content"]')`
     await until(`!!${panel}`, `Enter opens the record at ${width}`, 30)
@@ -509,6 +525,8 @@ try {
     await both(`keyboard-record-${width}`)
     await key("Escape")
     await until(`!${panel}`, `Escape closes the record at ${width}`, 30)
+    await until(`${active}===${found}`, `focus returns to the chip at ${width}`, 30)
+    check(`${width}: Escape from the record returns focus to the chip`, true)
     // A web address opens where it lives: no drawer, the page is opened.
     await ev(`(()=>{window.__opened=[]; window.open=(u)=>{window.__opened.push(String(u)); return null}
       if (!window.__fetch) window.__fetch=window.fetch
@@ -524,6 +542,21 @@ try {
     const opened = await ev(`(window.fetch=window.__fetch, window.__opened[0])`)
     await sleep(200)
     check(`${width}: a web address chip opens it directly (${opened}), not the record`, opened === "https://example.com/docs/guide" && !(await ev(`!!${panel}`)))
+    // A web page ending .html opens directly too, with its fragment.
+    await ev(`(window.__opened=[], window.fetch=(input, init)=>{const u=String(input?.url ?? input)
+      if (u.includes('/api/commands/browser.open')) {window.__opened.push(JSON.parse(init?.body ?? '{}').args?.url ?? null)
+        return Promise.resolve(new Response('{"result":null}', {headers:{'Content-Type':'application/json'}}))}
+      return window.__fetch(input, init)}, true)`)
+    const webHtml = chipFor(CASES.find((c) => c.label === "web-html").text)
+    await ev(`(${webHtml}.focus(), true)`)
+    await key("Enter")
+    await until(`window.__opened.length>0`, `the .html web chip opens its page at ${width}`, 30)
+    const openedHtml = await ev(`(window.fetch=window.__fetch, window.__opened[0])`)
+    await sleep(200)
+    check(
+      `${width}: a .html web chip opens it directly with its fragment (${openedHtml}), not the record`,
+      openedHtml === "https://example.com/docs/page.html#part-2" && !(await ev(`!!${panel}`)),
+    )
   }
 
   async function actionsChecks(width) {

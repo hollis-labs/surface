@@ -15,6 +15,7 @@ import { ObjectActionsMenu } from "../desk/ObjectActionsMenu"
 import type { ViewProps } from "../sdk/types"
 import { CiteActionSlot } from "./action-slot.tsx"
 import { buildPreviewCard, familyOf, unavailableTitle } from "./core/index.ts"
+import { isFileContent } from "./slots.ts"
 import {
   type CiteDrawerEntry,
   type CiteRecord,
@@ -292,7 +293,9 @@ export function CiteRecordView({ win, desk }: ViewProps) {
             <RecordBody body={rec.body} />
           ) : (
             <p className="text-muted-foreground">
-              {rec.description || rec.unavailable?.message || "Nothing more to show."}
+              {(isFileContent(slots) ? undefined : rec.description) ||
+                rec.unavailable?.message ||
+                "Nothing more to show."}
             </p>
           )}
         </CiteDetailSections>
@@ -364,7 +367,7 @@ export function CiteDrawerBody({ active, onClose }: { active: CiteDrawerEntry; o
   const subtitle = deduplicateSubtitle(rawSubtitle, status?.label)
   const fields = slots.facts ?? rec?.fields ?? preview?.fields ?? []
   const updated = freshness(rec?.updatedAt ?? preview?.updatedAt, rec?.preview?.readAt ?? entity?.preview?.readAt)
-  const description = rec?.description ?? preview?.description ?? why?.message
+  const description = isFileContent(slots) ? why?.message : (rec?.description ?? preview?.description ?? why?.message)
   const url = slots.url ?? rec?.url ?? entity?.url ?? (kind === "url" ? id : undefined)
   const loading = Boolean(resolvable && busy && !rec)
 

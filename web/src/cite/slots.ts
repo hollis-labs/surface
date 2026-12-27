@@ -1,6 +1,6 @@
 // The slots a reference's card and record are filled from, and the templates for references to a
 // file or an address by what the file is (content.ts). Pure: no React, so it is tested in Node.
-import { type CiteContent, contentTypeOf, languageOf } from "./content.ts"
+import { type CiteContent, contentTypeOf, extOf, languageOf } from "./content.ts"
 import type { RefEntity, RefIdentity } from "./core/index.ts"
 import { previewCode } from "./preview-code.ts"
 import type { CiteRecord } from "./store.ts"
@@ -38,7 +38,7 @@ export type CiteVisual =
       alt?: string
     }
   | { type: "page"; title: string; src?: string; srcDoc?: string }
-  | { type: "markdown"; text: string }
+  | { type: "markdown"; text: string; base?: string }
   | { type: "json"; text: string }
   | { type: "image"; src: string; alt: string }
   | { type: "video"; src: string; title: string; poster?: string }
@@ -93,9 +93,41 @@ export function previewVisual(entity: RefEntity | undefined, alt: string): CiteV
   return undefined
 }
 
-/** The file's text as far as it is known: the whole record, or the preview's lines. */
+/**
+ * A record's body as the file's own text. The server's records wrap it for reading as Markdown
+ * (module/artifacts.go and the files module's citeBody): a fence around anything but Markdown, a
+ * "**Cited: …**" block of numbered lines and "**The file**" before it, and notes after it ("…lines
+ * 1 to 200 of 900", "…(the rest is in Files)", a "**Files**" list). This takes the text back out.
+ * Undefined when the body holds no file text (only the cited lines, an image, a list of files).
+ */
+export function recordText(body: string | undefined): { text: string; lang?: string; truncated: boolean } | undefined {
+  if (!body) return undefined
+  let s = body
+  if (s.startsWith("**Cited:")) {
+    const at = s.indexOf("\n\n**The file**\n\n")
+    if (at < 0) return undefined
+    s = s.slice(at + "\n\n**The file**\n\n".length)
+  }
+  let truncated = false
+  const files = s.indexOf("\n\n**Files**\n\n")
+  if (files >= 0) s = s.slice(0, files)
+  const cuts = [/\n\n…lines \d+ to \d+ of \d+\. The rest: \[open it\]\([^)\n]*\)\.$/, /\n\n…\(the rest is in Files\)$/]
+  for (const re of cuts) {
+    if (re.test(s)) {
+      s = s.replace(re, "")
+      truncated = true
+    }
+  }
+  const fence = /^(`{3,})([^\n`]*)\n([\s\S]*?)\n?\1$/.exec(s)
+  if (fence) return { text: fence[3] ?? "", lang: (fence[2] ?? "").trim() || undefined, truncated }
+  if (/^!\[[^\]]*\]\([^)]*\)/.test(s) || s.startsWith("This file cannot be shown")) return undefined
+  return { text: s, truncated }
+}
+
+/** The file's text as far as it is known: the whole record's, or the preview's lines. */
 function textOf(entity: RefEntity | undefined, record?: CiteRecord | null): string | undefined {
-  if (record?.body) return record.body
+  const whole = recordText(record?.body)
+  if (whole) return whole.text
   const p = record?.preview ?? entity?.preview
   return p?.kind === "text" && p.lines?.length ? p.lines.join("\n") : undefined
 }
@@ -120,20 +152,27 @@ function codeVisual(
   max?: number,
 ): CiteVisual | undefined {
   const p = record?.preview ?? entity?.preview
+  const mark: [number, number] | undefined = p?.markStart ? [p.markStart, p.markEnd ?? p.markStart] : undefined
+  // The full view is the whole file when the record has it, with the cited lines marked in it.
+  const whole = max ? undefined : recordText(record?.body)
+  if (whole) return { type: "code", code: whole.text, lang: lang ?? whole.lang, start: 1, mark }
   if (p?.kind === "text" && p.lines?.length) {
     const start = p.start ?? 1
     const from = p.markStart ? Math.max(0, Math.min(p.markStart - start, p.lines.length) - 1) : 0
     const lines = max ? p.lines.slice(from, from + max) : p.lines
-    return {
-      type: "code",
-      code: lines.join("\n"),
-      lang,
-      start: start + (max ? from : 0),
-      mark: p.markStart ? [p.markStart, p.markEnd ?? p.markStart] : undefined,
-    }
+    return { type: "code", code: lines.join("\n"), lang, start: start + (max ? from : 0), mark }
   }
-  const text = record?.body
-  return text ? { type: "code", code: text, lang, start: 1 } : undefined
+  return undefined
+}
+
+/** What a record's fence says its text is, for an artifact or file whose name does not say. */
+const FENCE_CONTENT: Record<string, CiteContent> = {
+  json: "json",
+  jsonl: "json",
+  html: "html",
+  htm: "html",
+  md: "markdown",
+  markdown: "markdown",
 }
 
 /** Slots for a reference to a file or an address, by what the file is. */
@@ -142,7 +181,16 @@ export function contentSlots(
   entity: RefEntity | undefined,
   record?: CiteRecord | null,
 ): CiteSlotData {
-  const typed = contentTypeOf(ref, record ?? entity)
+  const byName = contentTypeOf(ref, record ?? entity)
+  // The fence is the record's word when the name says nothing (an artifact with no extension).
+  const fenced = recordText(record?.body)?.lang
+  const named = Boolean(extOf(ref.canonical) || extOf(findField(record ?? entity, "Path")))
+  const typed: CiteContent =
+    fenced && !named && byName !== "web" && byName !== "record"
+      ? (FENCE_CONTENT[fenced] ?? "code")
+      : fenced && byName === "record" && FENCE_CONTENT[fenced]
+        ? (FENCE_CONTENT[fenced] as CiteContent)
+        : byName
   // A reference that cites lines of a document points at its source: shown as code, those lines marked.
   const cited = Boolean((record ?? entity)?.preview?.markStart)
   const content: CiteContent = cited && (typed === "markdown" || typed === "json") ? "code" : typed
@@ -170,10 +218,14 @@ export function contentSlots(
     case "markdown": {
       const tabs: CiteDetailSection[] = []
       if (text) {
-        tabs.push({ id: "document", title: "Document", visual: { type: "markdown", text } })
+        tabs.push({ id: "document", title: "Document", visual: { type: "markdown", text, base: url ?? src } })
         tabs.push({ id: "source", title: "Source", visual: { type: "code", code: text, lang: "markdown", start: 1 } })
       }
-      return { ...base, visual: text ? { type: "markdown", text } : undefined, tabs: tabs.length ? tabs : undefined }
+      return {
+        ...base,
+        visual: text ? { type: "markdown", text, base: url ?? src } : undefined,
+        tabs: tabs.length ? tabs : undefined,
+      }
     }
     case "json": {
       const tabs: CiteDetailSection[] = []
@@ -218,5 +270,21 @@ export function contentSlots(
         content,
         url,
       }
+  }
+}
+
+/**
+ * A file's or an address's own text is drawn as what it is (the page, the code); it is never the
+ * card's description, which for these is only what a template says about it.
+ */
+export const isFileContent = (slots: { content?: string }) => Boolean(slots.content && slots.content !== "record")
+
+/** A link written relative to a document (`./b.md`, `img/a.png`) as it is in the document's own place. */
+export function resolveAgainst(href: string | undefined, base: string): string | undefined {
+  if (!href || href.startsWith("#") || /^[a-z][a-z0-9+.-]*:/i.test(href) || href.startsWith("//")) return href
+  try {
+    return new URL(href, base).href
+  } catch {
+    return href
   }
 }

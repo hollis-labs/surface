@@ -258,7 +258,7 @@ export function CitePreviews() {
           onOpen={() => {}}
           items={[
             { key: "img", type: "image", src: imageURL, label: "stage-style.png", icon: <ImageIcon /> },
-            { key: "vid", type: "video", src: videoURL, label: "board-demo.webm", icon: <Video />, duration: "0:02" },
+            { key: "vid", type: "video", src: videoURL, label: "board-demo.webm", icon: <Video /> },
             { key: "aud", type: "audio", src: audioURL, label: "session-recap.wav", icon: <AudioLines /> },
           ]}
         />

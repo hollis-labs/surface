@@ -36,7 +36,6 @@ import { CodeOutput } from "@/components/ui/code-output"
 import { HoverCard, HoverCardContent, HoverCardTrigger } from "@/components/ui/hover-card"
 import { ObjectActionsMenu } from "../desk/ObjectActionsMenu"
 import { CiteActionSlot } from "./action-slot.tsx"
-import { contentTypeOf } from "./content.ts"
 import { CITE_COPY_ATTR, CITE_HREF_ATTR, citeCopyText, installCiteCopy } from "./copy.ts"
 import {
   buildPreviewCard,
@@ -51,6 +50,7 @@ import {
 } from "./core/index.ts"
 import { fenceOf, useHasCodeHighlighter, useHighlightedCode } from "./highlight.ts"
 import { CITE_ATTR, CITE_ELEMENT, createRemarkCite } from "./remark.ts"
+import { isFileContent } from "./slots.ts"
 import {
   canResolve,
   kindLabel,
@@ -224,7 +224,21 @@ export function CopyAction({ text, label, className }: { text: string; label: st
 }
 
 /** The hover card's body for a reference: what it is, as far as is known now. */
-export function RefCard({ refId, raw, onCloseHover }: { refId: RefIdentity; raw?: string; onCloseHover?: () => void }) {
+export function RefCard({
+  refId,
+  raw,
+  href,
+  onCloseHover,
+  opener,
+}: {
+  refId: RefIdentity
+  raw?: string
+  /** The address the reference was written as, if it was a link (it keeps its fragment). */
+  href?: string
+  onCloseHover?: () => void
+  /** The chip the card belongs to: focus goes back to it when the record opened from here closes. */
+  opener?: () => HTMLElement | null
+}) {
   const state = useRefState(refId.kind, refId.canonical, canResolve(refId.kind))
   const card = buildPreviewCard(registry, refId, state)
   const Icon =
@@ -235,7 +249,9 @@ export function RefCard({ refId, raw, onCloseHover }: { refId: RefIdentity; raw?
   const slots = resolveCiteSlots(refId, entity)
   const isURL = refId.kind === "url"
   const isForge = refId.kind === FORGE_PR_KIND || refId.kind === FORGE_COMMIT_KIND
-  const externalUrl = slots.url ?? entity?.url ?? (isForge ? forgeUrlFor(refId.kind, refId.canonical) : undefined)
+  const externalUrl = isURL
+    ? (href ?? refId.canonical)
+    : (slots.url ?? entity?.url ?? (isForge ? forgeUrlFor(refId.kind, refId.canonical) : undefined))
   const family = familyOf(refId.kind, registry.get(refId.kind))
   const title =
     card.phase === "not-found"
@@ -249,14 +265,17 @@ export function RefCard({ refId, raw, onCloseHover }: { refId: RefIdentity; raw?
             : card.title
   const viewInDrawer = () => {
     onCloseHover?.()
-    openCiteDrawer(refId)
+    // The card is in a portal: the record opens in the chip's window, as a click on the chip does.
+    const chip = opener?.() ?? null
+    const winId = chip?.closest?.("[data-window]")?.getAttribute("data-window") ?? undefined
+    openCiteDrawer(refId, winId, chip)
   }
   const open = () => {
     onCloseHover?.()
     openReference(refId, entity, externalUrl)
   }
   // A web page opens where it lives; everything else is viewed here first.
-  const direct = isURL && slots.content === "web"
+  const direct = isURL
   return (
     <CiteCard
       phase={cardPhase(card)}
@@ -271,7 +290,7 @@ export function RefCard({ refId, raw, onCloseHover }: { refId: RefIdentity; raw?
       visual={card.phase === "ready" || isURL ? <CiteSlotVisual visual={slots.visual} /> : undefined}
       url={externalUrl && !isURL ? externalUrl : undefined}
       note={isURL ? undefined : card.phase === "unavailable" ? card.unavailable?.message : NOTES[card.phase]}
-      description={slots.excerpt ?? card.description}
+      description={isFileContent(slots) ? slots.excerpt : (slots.excerpt ?? card.description)}
       status={card.status ? { label: card.status.label, tone: card.status.tone as CiteTone } : undefined}
       fields={slots.facts ?? card.fields}
       updated={freshness(card.updatedAt, entity?.preview?.readAt)}
@@ -450,8 +469,8 @@ export function CiteRef({
               e.stopPropagation()
               setHoverOpen(false)
               // A web address opens where it lives; its card is on hover and focus.
-              if (refId.kind === "url" && contentTypeOf(refId) === "web") {
-                openURL(refId.canonical)
+              if (refId.kind === "url") {
+                openURL(href ?? refId.canonical)
                 return
               }
               if (refId.kind === FORGE_PR_KIND || refId.kind === FORGE_COMMIT_KIND) {
@@ -465,7 +484,7 @@ export function CiteRef({
               const winId =
                 (e.currentTarget as HTMLElement | null)?.closest?.("[data-window]")?.getAttribute("data-window") ??
                 undefined
-              openCiteDrawer(refId, winId)
+              openCiteDrawer(refId, winId, chipRef.current)
             }}
           />
         }
@@ -481,7 +500,13 @@ export function CiteRef({
             chipRef.current?.focus()
           }}
         >
-          <RefCard refId={refId} raw={raw} onCloseHover={() => setHoverOpen(false)} />
+          <RefCard
+            refId={refId}
+            raw={raw}
+            href={href}
+            onCloseHover={() => setHoverOpen(false)}
+            opener={() => chipRef.current}
+          />
         </div>
       </HoverCardContent>
     </HoverCard>

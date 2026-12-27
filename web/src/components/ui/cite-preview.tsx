@@ -262,6 +262,61 @@ function CiteFacts({
   )
 }
 
+/** "0:42", "1:03:07": a length in seconds as a player says it. */
+function clock(seconds: number): string {
+  const s = Math.max(0, Math.round(seconds))
+  const h = Math.floor(s / 3600)
+  const m = Math.floor((s % 3600) / 60)
+  const ss = String(s % 60).padStart(2, "0")
+  return h ? `${h}:${String(m).padStart(2, "0")}:${ss}` : `${m}:${ss}`
+}
+
+/** A video's thumbnail: its poster (or first frame), a play mark and its length, read from the file. */
+function VideoThumb({ src, poster, duration }: { src: string; poster?: string; duration?: string }) {
+  const [length, setLength] = React.useState<string | undefined>(duration)
+  return (
+    <>
+      <video
+        src={src}
+        poster={poster}
+        preload="metadata"
+        muted
+        playsInline
+        tabIndex={-1}
+        aria-hidden="true"
+        onLoadedMetadata={(e) => {
+          const v = e.currentTarget
+          if (duration) return
+          if (Number.isFinite(v.duration) && v.duration > 0) setLength(clock(v.duration))
+          // A recorder's file often has no length in its header: seeking past the end makes the
+          // browser find it (durationchange), then the frame goes back to the start.
+          else v.currentTime = 1e7
+        }}
+        onDurationChange={(e) => {
+          const v = e.currentTarget
+          if (duration || !Number.isFinite(v.duration) || v.duration <= 0 || length) return
+          setLength(clock(v.duration))
+          v.currentTime = 0
+        }}
+        className="pointer-events-none size-full object-cover"
+      />
+      <span className="absolute top-1/2 left-1/2 grid size-8 -translate-1/2 place-items-center rounded-full bg-image-scrim/60 text-on-image">
+        <svg viewBox="0 0 24 24" className="size-3.5" aria-hidden="true">
+          <path d="M7 4l13 8-13 8z" fill="currentColor" />
+        </svg>
+      </span>
+      {length ? (
+        <span
+          data-slot="cite-media-duration"
+          className="absolute right-1.5 bottom-1.5 rounded-xs bg-image-scrim/70 px-1 type-meta type-identifier text-on-image"
+        >
+          {length}
+        </span>
+      ) : null}
+    </>
+  )
+}
+
 interface CiteMediaItem {
   key: string
   type: "image" | "video" | "audio"
@@ -299,31 +354,7 @@ function CiteMediaStrip({
             {m.type === "image" ? (
               <img src={m.src} alt="" loading="lazy" referrerPolicy="no-referrer" className="size-full object-cover" />
             ) : m.type === "video" ? (
-              <>
-                {m.poster ? (
-                  <img src={m.poster} alt="" loading="lazy" referrerPolicy="no-referrer" className="size-full object-cover" />
-                ) : (
-                  <video
-                    src={m.src}
-                    preload="metadata"
-                    muted
-                    playsInline
-                    tabIndex={-1}
-                    aria-hidden="true"
-                    className="pointer-events-none size-full object-cover"
-                  />
-                )}
-                <span className="absolute top-1/2 left-1/2 grid size-8 -translate-1/2 place-items-center rounded-full bg-image-scrim/60 text-on-image">
-                  <svg viewBox="0 0 24 24" className="size-3.5" aria-hidden="true">
-                    <path d="M7 4l13 8-13 8z" fill="currentColor" />
-                  </svg>
-                </span>
-                {m.duration ? (
-                  <span className="absolute right-1.5 bottom-1.5 rounded-xs bg-image-scrim/70 px-1 type-meta type-identifier text-on-image">
-                    {m.duration}
-                  </span>
-                ) : null}
-              </>
+              <VideoThumb src={m.src} poster={m.poster} duration={m.duration} />
             ) : (
               <span aria-hidden="true" className="flex size-full items-center gap-0.5 px-1.5">
                 {bars(m.src, 36).map((h, i) => (

@@ -1,0 +1,70 @@
+{
+  "artifact-go-truncated": {
+    "title": "main.go",
+    "subtitle": "File in shared storage",
+    "description": "package main\nfunc main() {}",
+    "fields": [{ "label": "Path", "value": "src/main.go", "mono": true }, { "label": "Size", "value": "0 B" }],
+    "chipLabel": "main.go",
+    "url": "https://artifacts.example.com/a/project/x/2026-01-01-src/v1/main.go",
+    "body": "```go\npackage main\n\nfunc main() {}\n```\n\n…lines 1 to 3 of 900. The rest: [open it](https://artifacts.example.com/a/project/x/2026-01-01-src/v1/main.go).",
+    "preview": {
+      "kind": "text",
+      "lines": ["package main", "", "func main() {}"],
+      "start": 1,
+      "total": 900,
+      "truncated": true,
+      "readAt": "2026-12-27T07:46:57Z"
+    }
+  },
+  "artifact-html": {
+    "title": "Review",
+    "subtitle": "File in shared storage",
+    "description": "\u003c!doctype html\u003e\n\u003ch1\u003eReview\u003c/h1\u003e",
+    "fields": [{ "label": "Path", "value": "review/index.html", "mono": true }, { "label": "Size", "value": "0 B" }],
+    "chipLabel": "index.html",
+    "url": "https://artifacts.example.com/a/project/x/2026-01-01-review/v2/index.html",
+    "body": "```html\n\u003c!doctype html\u003e\n\u003ch1\u003eReview\u003c/h1\u003e\n```",
+    "preview": {
+      "kind": "text",
+      "lines": ["\u003c!doctype html\u003e", "\u003ch1\u003eReview\u003c/h1\u003e"],
+      "start": 1,
+      "total": 2,
+      "readAt": "2026-12-27T07:46:57Z"
+    }
+  },
+  "artifact-json": {
+    "title": "agent.json",
+    "subtitle": "File in shared storage",
+    "description": "{\"id\":\"scout\",\"max_sessions\":4}",
+    "fields": [
+      { "label": "Path", "value": "config/agents/scout.json", "mono": true },
+      { "label": "Size", "value": "0 B" }
+    ],
+    "chipLabel": "agent.json",
+    "url": "https://artifacts.example.com/a/project/x/2026-01-01-cfg/v1/agent.json",
+    "body": "```json\n{\"id\":\"scout\",\"max_sessions\":4}\n```",
+    "preview": {
+      "kind": "text",
+      "lines": ["{\"id\":\"scout\",\"max_sessions\":4}"],
+      "start": 1,
+      "total": 1,
+      "readAt": "2026-12-27T07:46:57Z"
+    }
+  },
+  "artifact-md": {
+    "title": "notes.md",
+    "subtitle": "File in shared storage",
+    "description": "# Notes\nSee [the guide](guide.md).",
+    "fields": [{ "label": "Path", "value": "docs/notes.md", "mono": true }, { "label": "Size", "value": "0 B" }],
+    "chipLabel": "notes.md",
+    "url": "https://artifacts.example.com/a/project/x/2026-01-01-docs/v1/notes.md",
+    "body": "# Notes\n\nSee [the guide](guide.md).",
+    "preview": {
+      "kind": "text",
+      "lines": ["# Notes", "", "See [the guide](guide.md)."],
+      "start": 1,
+      "total": 3,
+      "readAt": "2026-12-27T07:46:57Z"
+    }
+  }
+}

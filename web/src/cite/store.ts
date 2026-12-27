@@ -334,13 +334,20 @@ function emitDrawer() {
   for (const fn of drawerListeners) fn()
 }
 
-export function openCiteDrawer(ref: RefIdentity, windowId?: string) {
+/** What had focus when the drawer opened (the chip), so closing it gives focus back there. */
+let drawerOpener: HTMLElement | null = null
+
+/** Open the drawer for a reference. `opener` is the element focus returns to when it closes (the chip). */
+export function openCiteDrawer(ref: RefIdentity, windowId?: string, opener?: HTMLElement | null) {
   const inferredWinId =
     windowId ??
     (typeof document !== "undefined"
       ? (document.activeElement?.closest?.("[data-window]")?.getAttribute("data-window") ?? undefined)
       : undefined)
   drawerRef = { kind: ref.kind, canonical: ref.canonical, meta: ref.meta, windowId: inferredWinId }
+  drawerOpener =
+    opener ??
+    (typeof document !== "undefined" && document.activeElement instanceof HTMLElement ? document.activeElement : null)
   if (canResolve(ref.kind)) requestRef(ref)
   emitDrawer()
 }
@@ -348,7 +355,14 @@ export function openCiteDrawer(ref: RefIdentity, windowId?: string) {
 export function closeCiteDrawer() {
   if (!drawerRef) return
   drawerRef = null
+  const opener = drawerOpener
+  drawerOpener = null
   emitDrawer()
+  // After the panel has gone (and restored focus as it does), put focus back on the opener.
+  if (opener && typeof window !== "undefined")
+    window.requestAnimationFrame(() => {
+      if (opener.isConnected) opener.focus()
+    })
 }
 
 export function useCiteDrawer(): CiteDrawerEntry | null {

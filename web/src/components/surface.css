@@ -90,6 +90,15 @@
     --color-cite-path-fg: var(--cite-fg, color-mix(in oklab, var(--foreground) 85%, transparent));
     --color-cite-link: var(--kind-link, var(--primary));
     --color-cite-link-line: var(--cite-link-line, transparent);
+    /* Highlighted code, by token role: the same hues Markdown's highlight.js colours use. */
+    --color-code-keyword: var(--p-magenta);
+    --color-code-string: var(--success);
+    --color-code-number: var(--warning);
+    --color-code-comment: var(--muted-foreground);
+    --color-code-function: var(--info);
+    --color-code-type: var(--p-cyan);
+    --color-code-mark: color-mix(in srgb, var(--kind-knowledge, var(--warning)) 14%, transparent);
+    --color-code-mark-edge: var(--kind-knowledge, var(--warning));
     --color-primary-fill: var(--primary-fill);
     --color-primary-fill-foreground: var(--primary-fill-foreground);
     --color-primary-ink: var(--primary-ink);

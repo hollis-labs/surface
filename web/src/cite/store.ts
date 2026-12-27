@@ -308,6 +308,24 @@ export const openRecord = (ref: RefIdentity) =>
     args: { kind: ref.kind, id: ref.canonical },
   })
 
+/**
+ * Open the thing a reference stands for: where it lives when it has an address, else the app's own
+ * view of it (the entity's open command), else its record window.
+ */
+export function openReference(
+  ref: RefIdentity,
+  entity?: { url?: string; open?: { command: string; args?: Record<string, unknown> } },
+  url?: string,
+) {
+  const target = url ?? entity?.url
+  if (target) return openURL(target)
+  if (entity?.open?.command && hasCommand(entity.open.command)) {
+    void desk.run(entity.open.command, entity.open.args ?? {}).catch(() => openRecord(ref))
+    return
+  }
+  void openRecord(ref)
+}
+
 // ---------- Cite Object Drawer / Panel state ----------
 export type CiteDrawerEntry = RefIdentity & { windowId?: string }
 let drawerRef: CiteDrawerEntry | null = null

@@ -398,6 +398,21 @@ export const SPECIMENS: readonly SpecimenEntry[] = [
   entry("cite/chip-label", "Cite chip at the label size, standing alone", { item: "cite-chip", variant: "label" }),
   entry("cite/card-ready", "Cite card, ready", { item: "cite-card", state: "ready" }),
   entry("cite/card-states", "Cite card: loading, not found, error", { item: "cite-card" }),
+  entry(
+    "cite/previews-by-type",
+    "Cite hover cards by content type: page, Markdown, code, JSON, image, video, audio, web",
+    {
+      item: "cite-preview",
+    },
+  ),
+  entry("cite/record-content-tabs", "Cite record head with its address as a link and content tabs (Page · Source)", {
+    item: "cite-card",
+    variant: "record-header",
+  }),
+  entry("cite/media-strip", "Media strip under a message: image, video, audio", {
+    item: "cite-preview",
+    variant: "media-strip",
+  }),
   entry("cite/record-header", "Cite record header", { item: "cite-card", variant: "record-header" }),
   entry("cite/hover-card", "A chip with its hover card", { item: "hover-card" }),
 

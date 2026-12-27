@@ -415,6 +415,7 @@
       ],
       "registryDependencies": [
         "@surface/badge",
+        "@surface/cite-preview",
         "@surface/skeleton"
       ],
       "files": [
@@ -436,6 +437,36 @@
       "files": [
         {
           "path": "registry/ui/cite-chip.tsx",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
+      "name": "cite-preview",
+      "type": "registry:ui",
+      "title": "Cite Preview",
+      "description": "What a reference looks like by content type: its kind's tile, a page rendered in a sandbox (no scripts), an image, a video or audio file that plays inline (with a waveform), a web page's card, its address as a real link, a row of facts, and the strip of media thumbnails under a chat message.",
+      "dependencies": [
+        "cn@0.5.2"
+      ],
+      "files": [
+        {
+          "path": "registry/ui/cite-preview.tsx",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
+      "name": "code-lines",
+      "type": "registry:ui",
+      "title": "Code Lines",
+      "description": "Highlighted code as lines of role-tagged tokens (keyword, string, number, comment, function, type) coloured by the theme, with line numbers and the cited lines marked. Tokens are text, never HTML from elsewhere. CodeTokens is the lines alone for a pre of the caller's.",
+      "dependencies": [
+        "cn@0.5.2"
+      ],
+      "files": [
+        {
+          "path": "registry/ui/code-lines.tsx",
           "type": "registry:ui"
         }
       ]

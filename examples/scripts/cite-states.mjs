@@ -173,8 +173,10 @@ const CASES = [
     card: "No preview for this form",
   },
   // Previews: the cited lines marked in the card, and an image's thumbnail.
-  { label: "range", text: "~/work/long.md:20-24", chip: "found", card: "long.md", chipText: "long.md:20-24", visual: "▌20  line 20" },
+  { label: "range", text: "~/work/long.md:20-24", chip: "found", card: "long.md", chipText: "long.md:20-24", visual: "line 20", marked: 20 },
   { label: "image", text: "~/work/shot.png", chip: "found", card: "shot.png", visual: "img" },
+  // A web page: its card on hover and focus, and a click opens it where it lives.
+  { label: "web", text: "https://example.com/docs/guide", chip: "unsupported", card: "example.com" },
   // Files on named machines (the config file below): this one by its alias, a spaced name in
   // backticks, a known machine with no place, and a machine the settings do not list.
   {
@@ -362,6 +364,8 @@ try {
         const vis = `[...document.querySelectorAll('[data-slot="cite-card"] [data-slot="cite-visual"]')].find(v=>v.getBoundingClientRect().width>0)`
         if (c.visual === "img") await until(`(()=>{const i=${vis}?.querySelector('img'); return !!i && i.complete && i.naturalWidth>0})()`, `${c.label} thumbnail loads at ${width}`, 60)
         else await until(`(${vis}?.textContent??'').includes(${JSON.stringify(c.visual)})`, `${c.label} preview at ${width}`, 60)
+        // A cited range is the source with those lines marked.
+        if (c.marked) await until(`!!${vis}?.querySelector('[data-line="${c.marked}"][data-marked]')`, `${c.label} marks line ${c.marked} at ${width}`, 30)
         check(`${width}: ${c.label} card shows its preview`, true)
       }
       if (["outside", "unreachable", "this-machine", "other-machine", "artifact-url", "stored", "preview", "preview-page", "range", "image"].includes(c.label))
@@ -382,7 +386,7 @@ try {
       await hover(chipFor(pageCase.text))
       await until(
         `(()=>{const c=${visibleCard}; if (c?.querySelector('.font-semibold')?.textContent!==${JSON.stringify(pageCase.card)}) return false
-          const b=[...c.querySelectorAll('button')].find(b=>b.textContent.trim()==='myapp.previews.example'); if (!b) return false; b.click(); return true})()`,
+          const b=c.querySelector('[data-slot="cite-open"]'); if (!b) return false; b.click(); return true})()`,
         `preview-page card opens its address at ${width}`,
         60,
       )
@@ -432,11 +436,16 @@ try {
     // Focus came back to the last chip and its card is open; the click is the chip's own.
     await ev(`(document.activeElement?.blur?.(), ${chipFor("~/work/long.md:20-24")}.click(), true)`)
     const drawerText = `(document.querySelector('[data-slot="window-cite-drawer"], [data-slot="sheet-content"]')?.textContent??'')`
-    await until(`${drawerText}.includes('Cited: line 20 to 24') && ${drawerText}.includes('▌ 20  line 20')`, "the drawer shows the cited lines")
+    const drawerEl = `document.querySelector('[data-slot="window-cite-drawer"], [data-slot="sheet-content"]')`
+    await until(
+      `${drawerText}.includes('line 20 to 24') && !!${drawerEl}?.querySelector('[data-slot="code-lines"] [data-line="20"][data-marked]') && !${drawerEl}?.querySelector('[data-line="19"][data-marked]')`,
+      "the drawer shows the cited lines",
+    )
     check(`${width}: the drawer shows the cited lines, marked`, true)
     await both(`drawer-range-${width}`)
     await ev(`(document.querySelector('[aria-label="Close reference drawer"]')?.click(), true)`)
     await until(`!document.querySelector('[data-slot="window-cite-drawer"]')`, "the drawer closes", 30)
+    await keyboardChecks(width)
     if (!live) await actionsChecks(width)
   }
   // The config file is read again when it changes: a repository added to it makes its bare
@@ -454,6 +463,69 @@ try {
    * for a file; Export is what is shown; Copy reference is the reference; Publish to artifacts
    * says exactly what is sent where before it sends it, then gives the artifact's reference.
    */
+  // Every chip, card action and the drawer (a bottom sheet when narrow) by keyboard alone; a web
+  // address opens directly.
+  async function keyboardChecks(width) {
+    const key = async (k, code = k, vk = { Tab: 9, Enter: 13, Escape: 27, ArrowDown: 40 }[k], extra = {}) => {
+      // Enter activates a button only with its text, as a real key press sends it.
+      const text = k === "Enter" ? { text: "\r", unmodifiedText: "\r" } : {}
+      await page.send("Input.dispatchKeyEvent", { type: "keyDown", key: k, code, windowsVirtualKeyCode: vk, ...text, ...extra })
+      await page.send("Input.dispatchKeyEvent", { type: "keyUp", key: k, code, windowsVirtualKeyCode: vk, ...extra })
+    }
+    const active = `document.activeElement`
+    const found = chipFor(CASES.find((c) => c.label === "found").text)
+    await page.send("Input.dispatchMouseEvent", { type: "mouseMoved", x: 2, y: 2 })
+    await sleep(300)
+    // Arrive by keyboard: focus the chip after it, then Shift+Tab.
+    await ev(`(()=>{const cs=${chips}; const i=cs.indexOf(${found}); cs[i+1].focus(); return true})()`)
+    await key("Tab", "Tab", 9, { modifiers: 8 })
+    await until(`${active}===${found}`, `Tab reaches the chip at ${width}`, 30)
+    await until(`${cardTitle}==="plan.md"`, `focus opens the card at ${width}`, 60)
+    check(`${width}: Tab reaches a chip and focus opens its card`, true)
+    await key("ArrowDown")
+    await until(`${active}?.dataset?.slot==="cite-view" && !!${active}.closest('[data-slot="cite-card"]')`, `ArrowDown enters the card at ${width}`, 30)
+    const order = []
+    for (let i = 0; i < 3; i++) {
+      order.push(await ev(`${active}?.dataset?.slot ?? ${active}?.getAttribute('aria-label') ?? ${active}?.textContent?.trim()`))
+      await key("Tab")
+    }
+    check(`${width}: the card's actions by keyboard: ${order.join(" → ")}`, order[0] === "cite-view" && order[1] === "cite-open" && order[2] === "cite-copy")
+    await key("Escape")
+    await until(`${active}===${found}`, `Escape returns to the chip at ${width}`, 30)
+    check(`${width}: Escape in the card returns focus to its chip`, true)
+    await key("Enter")
+    const panel = `document.querySelector('[data-slot="window-cite-drawer"], [data-slot="sheet-content"]')`
+    await until(`!!${panel}`, `Enter opens the record at ${width}`, 30)
+    await until(`!!${panel}.querySelector('[data-slot="cite-drawer-open"]') && !!${panel}.querySelector('[data-slot="cite-copy"]')`, `the record's actions at ${width}`, 60)
+    const side = await ev(`${panel}.dataset.side ?? ${panel}.getAttribute('data-side')`)
+    if (width < 480) check(`${width}: the record is a bottom sheet (${side})`, side === "bottom")
+    // The record's actions are reachable: focus moves into it, or Tab from the chip reaches it.
+    let inside = await ev(`${panel}.contains(${active})`)
+    for (let i = 0; i < 40 && !inside; i++) {
+      await key("Tab")
+      inside = await ev(`${panel}.contains(${active})`)
+    }
+    check(`${width}: the record (drawer or sheet) is reachable by keyboard`, inside)
+    await both(`keyboard-record-${width}`)
+    await key("Escape")
+    await until(`!${panel}`, `Escape closes the record at ${width}`, 30)
+    // A web address opens where it lives: no drawer, the page is opened.
+    await ev(`(()=>{window.__opened=[]; window.open=(u)=>{window.__opened.push(String(u)); return null}
+      if (!window.__fetch) window.__fetch=window.fetch
+      window.fetch=(input, init)=>{const u=String(input?.url ?? input)
+        if (u.includes('/api/commands/browser.open')) {window.__opened.push(JSON.parse(init?.body ?? '{}').args?.url ?? null)
+          return Promise.resolve(new Response('{"result":null}', {headers:{'Content-Type':'application/json'}}))}
+        return window.__fetch(input, init)}
+      return true})()`)
+    const web = chipFor(CASES.find((c) => c.label === "web").text)
+    await ev(`(${web}.focus(), true)`)
+    await key("Enter")
+    await until(`window.__opened.length>0`, `the web chip opens its page at ${width}`, 30)
+    const opened = await ev(`(window.fetch=window.__fetch, window.__opened[0])`)
+    await sleep(200)
+    check(`${width}: a web address chip opens it directly (${opened}), not the record`, opened === "https://example.com/docs/guide" && !(await ev(`!!${panel}`)))
+  }
+
   async function actionsChecks(width) {
     const menuItems = `[...document.querySelectorAll('[role="menuitem"]')].map(i=>i.textContent.trim())`
     const openMenu = async (label) => {

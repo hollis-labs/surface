@@ -14,9 +14,20 @@ export {
   type ModuleEntitySnapshot,
 } from "../cards/EntityCard"
 export { claimCards, type ServerCard } from "../cards/store"
+export { type CiteContent, contentTypeOf, isMedia, languageOf } from "../cite/content.ts"
 export type { DefaultKindOptions, RefEntity, RefHit, RefIdentity, RefKind } from "../cite/core/index.ts"
 export { createPrefixKind } from "../cite/core/prefix.ts"
 export { isWordChar, matches, trimTrailing } from "../cite/core/scan-utils.ts"
+export {
+  type CodeHighlighter,
+  type CodeToken,
+  type CodeTokenLines,
+  type CodeTokenRole,
+  type HighlightRequest,
+  setCodeHighlighter,
+} from "../cite/highlight.ts"
+export { type LinkPreview, type LinkPreviewer, setLinkPreviewer } from "../cite/link-preview.ts"
+export { CiteMessageMedia } from "../cite/media.tsx"
 export { RecordBody } from "../cite/record.tsx"
 export { detectCiteRefs } from "../cite/references"
 export { openCite } from "../cite/store"

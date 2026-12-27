@@ -118,3 +118,101 @@ describe("remarkCite marks the candidate and keeps its code", () => {
     assert.equal(n.data?.hProperties?.dataCiteVerify, undefined)
   })
 })
+
+describe("a code-span chip is seen and named without its backticks, copied and dragged as before", () => {
+  // Stand-ins for the Torque task and Tesseract item kinds: what matters is the span's shape.
+  const registry = createDefaultRefRegistry()
+  registry.register({
+    id: "torque.task",
+    label: "Torque task",
+    priority: 70,
+    scan: (text) =>
+      [...text.matchAll(/CW-\d{8}-\d{4}/g)].map((m) => ({
+        start: m.index,
+        end: m.index + m[0].length,
+        canonical: m[0],
+      })),
+  })
+  registry.register({
+    id: "tesseract.item",
+    label: "Tesseract item",
+    priority: 70,
+    scan: (text) =>
+      [...text.matchAll(/[0-7][0-9A-HJKMNP-TV-Z]{25}/g)].map((m) => ({
+        start: m.index,
+        end: m.index + m[0].length,
+        canonical: m[0],
+      })),
+  })
+  /** The cite remarkCite makes of `value` in backticks: its attributes and its written text. */
+  const cite = (value: string) => {
+    const tree = { type: "root", children: [{ type: "paragraph", children: [{ type: "inlineCode", value }] }] }
+    citeTransform(registry, tree)
+    const n = tree.children[0].children[0] as {
+      data?: { hProperties?: Record<string, string> }
+      children?: { type: string; value?: string }[]
+    }
+    return { props: n.data?.hProperties ?? {}, written: n.children?.[0]?.value ?? "" }
+  }
+  /**
+   * What the chip (CiteRef) makes of a label and the reference as written: the text it shows, its
+   * accessible name, what a copy of the text around it gives, and its drag payload.
+   */
+  const drawn = (kindLabel: string, kind: string, canonical: string, raw: string, label: string) => ({
+    text: label,
+    name: `${kindLabel}: ${label}`,
+    copy: citeCopyText(raw, label),
+    drag: { kind, canonical, raw, label },
+  })
+
+  it("a Torque task in code: no backticks seen or named; copied and dragged with them", () => {
+    const { props, written } = cite("CW-20990101-0018")
+    assert.equal(props.dataCiteKind, "torque.task")
+    assert.equal(props.dataCiteId, "CW-20990101-0018")
+    assert.equal(written, "`CW-20990101-0018`", "the reference as written, unchanged")
+    const chip = drawn("Torque task", "torque.task", props.dataCiteId, written, props.dataCiteLabel)
+    assert.equal(chip.text, "CW-20990101-0018")
+    assert.equal(chip.name, "Torque task: CW-20990101-0018")
+    assert.equal(chip.copy, "`CW-20990101-0018`")
+    assert.deepEqual(chip.drag, {
+      kind: "torque.task",
+      canonical: "CW-20990101-0018",
+      raw: "`CW-20990101-0018`",
+      label: "CW-20990101-0018",
+    })
+  })
+  it("a kind's own chip label still wins", () => {
+    const r = createDefaultRefRegistry()
+    r.register({
+      id: "sample.prefixed",
+      label: "Sample",
+      priority: 70,
+      scan: (text) =>
+        [...text.matchAll(/sample:(\w+)/g)].map((m) => ({
+          start: m.index,
+          end: m.index + m[0].length,
+          canonical: m[1],
+        })),
+      chipLabel: (ref) => `Sample ${ref.canonical}`,
+    })
+    const tree = {
+      type: "root",
+      children: [{ type: "paragraph", children: [{ type: "inlineCode", value: "sample:abc" }] }],
+    }
+    citeTransform(r, tree)
+    const n = tree.children[0].children[0] as { data?: { hProperties?: Record<string, string> } }
+    assert.equal(n.data?.hProperties?.dataCiteLabel, "Sample abc")
+  })
+  it("a bare ULID in code: unchanged, the span's own text throughout", () => {
+    const span = "07ZZZZZZZZZZZZZZZZZZZZZZZ1"
+    const { props } = cite(span)
+    assert.equal(props.dataCiteVerify, "found")
+    assert.equal(props.dataCiteLabel, span, "never backticked")
+    const { raw, label } = codeCandidateChip(span)
+    const chip = drawn("Tesseract item", "tesseract.item", span, raw, label)
+    assert.equal(chip.text, span)
+    assert.equal(chip.name, `Tesseract item: ${span}`)
+    assert.equal(chip.copy, span)
+    assert.deepEqual(chip.drag, { kind: "tesseract.item", canonical: span, raw: span, label: span })
+  })
+})

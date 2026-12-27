@@ -134,7 +134,10 @@ export function citeTransform(registry: RefRegistry, tree: MdNode, opts: CiteTra
           continue
         }
         if (ref) {
-          out.push(citeNode(ref.kind, ref.canonical, `\`${n.value}\``, undefined, true, undefined, ref.meta))
+          // Copied and dragged as written, backticks and all; seen and named without them, as the
+          // kind labels it (or the code's own text).
+          const label = registry.get(ref.kind)?.chipLabel?.(ref, n.value) ?? n.value
+          out.push(citeNode(ref.kind, ref.canonical, `\`${n.value}\``, label, true, undefined, ref.meta))
           continue
         }
       }

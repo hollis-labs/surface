@@ -100,13 +100,17 @@ add this to the app's `agent.json` (or the file `SURFACE_AGENT_CONFIG` names):
   "tether": {
     "url": "http://127.0.0.1:9030/chat/v1",
     "seat": "surface-seat",
-    "key_file": "~/.config/my-app/tether-token"
+    "key_file": "~/.config/my-app/tether-token",
+    "consumer": "my-app"
   }
 }
 ```
 
-`SURFACE_TETHER_URL`, `SURFACE_TETHER_SEAT`, and `SURFACE_TETHER_KEY_FILE` override
-these fields. Omit `key_file` only for an endpoint that needs no bearer token.
+`SURFACE_TETHER_URL`, `SURFACE_TETHER_SEAT`, `SURFACE_TETHER_KEY_FILE` and
+`SURFACE_TETHER_CONSUMER` override these fields. Omit `key_file` only for an endpoint
+that needs no bearer token. `consumer` names the app to Tether as `X-Tether-Consumer`
+on every forwarded request (hosts with a consumer guard keep it to its own sessions).
+A page's own consumer headers are always dropped.
 The credential must have chat access to the named seat. It stays on the Surface
 server and is reread per request. Tether configuration takes precedence over
 `SURFACE_AGENT_RUNNER`; remove it to return to embedded chat.

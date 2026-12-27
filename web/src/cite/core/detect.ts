@@ -75,6 +75,11 @@ function inlineCodeRanges(text: string, skip: Range[]): Range[] {
   return out
 }
 
+/** Inline code spans (backtick runs) outside fenced blocks, sorted and disjoint. */
+export function inlineCodeSpans(text: string): Range[] {
+  return inlineCodeRanges(text, fencedRanges(text))
+}
+
 /** Ranges of code in the text, sorted and disjoint. */
 export function codeRanges(text: string): Range[] {
   const fences = fencedRanges(text)

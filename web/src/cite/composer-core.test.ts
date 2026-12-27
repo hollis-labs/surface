@@ -1,5 +1,5 @@
 import assert from "node:assert/strict"
-import { test } from "node:test"
+import { describe, it, test } from "node:test"
 import {
   composerRefs,
   keepPlainReferences,
@@ -9,6 +9,7 @@ import {
   shiftSpans,
 } from "./composer-core.ts"
 import { createDefaultRefRegistry, detect } from "./core/index.ts"
+import { citeSegments } from "./remark.ts"
 
 const registry = createDefaultRefRegistry({})
 const find = (t: string) => detect(t, registry)
@@ -117,4 +118,52 @@ test("detection never alters the text: the slices of the references and the gaps
     rebuilt += text.slice(at)
     assert.equal(rebuilt, text)
   }
+})
+
+describe("a draft's references are a sent message's (citeSegments)", () => {
+  const registry = createDefaultRefRegistry()
+  registry.register({
+    id: "tesseract.item",
+    label: "Tesseract item",
+    priority: 70,
+    scan: (text) =>
+      [...text.matchAll(/(?:tesseract:)?([0-7][0-9A-HJKMNP-TV-Z]{25})/g)].map((m) => ({
+        start: m.index,
+        end: m.index + m[0].length,
+        canonical: m[1],
+      })),
+  })
+  registry.register({
+    id: "torque.task",
+    label: "Torque task",
+    priority: 70,
+    scan: (text) =>
+      [...text.matchAll(/CW-\d{8}-\d{4}/g)].map((m) => ({
+        start: m.index,
+        end: m.index + m[0].length,
+        canonical: m[0],
+      })),
+  })
+  const refs = (text: string) => composerRefs(text, (t) => citeSegments(t, registry))
+  it("a bare ULID, in prose or code, waits for its record; a prefixed one does not", () => {
+    const got = refs(
+      "See 07ZZZZZZZZZZZZZZZZZZZZZZZ1, `07ZZZZZZZZZZZZZZZZZZZZZZZ2` and tesseract:07ZZZZZZZZZZZZZZZZZZZZZZZ3.",
+    )
+    assert.deepEqual(
+      got.map((r) => [r.raw, r.verify ?? false]),
+      [
+        ["07ZZZZZZZZZZZZZZZZZZZZZZZ1", true],
+        ["`07ZZZZZZZZZZZZZZZZZZZZZZZ2`", true],
+        ["tesseract:07ZZZZZZZZZZZZZZZZZZZZZZZ3", false],
+      ],
+    )
+  })
+  it("a code span that is wholly one id is that reference, backticks and all", () => {
+    const [r] = refs("Do `CW-19990101-0001` next; `npm test` stays code.")
+    assert.equal(refs("Do `CW-19990101-0001` next; `npm test` stays code.").length, 1)
+    assert.deepEqual(
+      [r.kind, r.canonical, r.raw, r.verify],
+      ["torque.task", "CW-19990101-0001", "`CW-19990101-0001`", undefined],
+    )
+  })
 })

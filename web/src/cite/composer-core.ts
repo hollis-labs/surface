@@ -11,6 +11,8 @@ export interface ComposerRef {
   canonical: string
   raw: string
   family: RefFamily
+  /** A chip only once it resolves to a record (a bare ULID), as in a rendered message. */
+  verify?: true
 }
 
 export type Detect = (text: string) => Segment[]
@@ -36,6 +38,7 @@ export function composerRefs(
       canonical: s.canonical,
       raw: s.raw,
       family: family(s.kind),
+      ...((s as { verify?: true }).verify ? { verify: true as const } : {}),
     })
   }
   return out

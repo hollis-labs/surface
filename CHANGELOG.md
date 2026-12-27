@@ -5,7 +5,8 @@ One version for the whole of Surface: the registry at the tag, the Go module and
 
 ## [Unreleased]
 
-- A bare ULID in a message's prose is a chip only once it resolves to a record, as one in inline code already was; until then, and when nothing is found, it is the text as written. `tesseract:ULID`, `tesseract.item:ULID` and links are chips as before, with no lookup. The composer and what is sent to the agent are unchanged.
+- A bare ULID in a message's prose is a chip only once it resolves to a record, as one in inline code already was; until then, and when nothing is found, it is the text as written. `tesseract:ULID`, `tesseract.item:ULID` and links are chips as before, with no lookup.
+- The composer and plain-text references (`CiteText`, as in an owner's sent message) now read text exactly as a rendered message does (`citeSegments`): a bare ULID is a chip only once it resolves, and a code span that is wholly one reference is that reference's chip, labelled without its backticks. The corpus checks plain text against the rendered result. What is sent to the agent is unchanged.
 
 ## [0.39.0] - 2026-12-27
 

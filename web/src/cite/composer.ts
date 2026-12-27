@@ -26,8 +26,8 @@ import {
   shiftSpans,
   subscribePlainReferences,
 } from "./composer-core.ts"
-import { detect, familyOf, type RefFamily } from "./core/index.ts"
-import { kindLabel, registry } from "./store.ts"
+import { familyOf, type RefFamily } from "./core/index.ts"
+import { citeTextSegments, kindLabel, registry, useFoundRefs } from "./store.ts"
 
 export { type ComposerRef, composerRefs, keepPlainReferences, plainReferencesFor } from "./composer-core.ts"
 
@@ -36,7 +36,8 @@ export function usePlainReferences(turn: string): ReadonlySet<string> | undefine
   return useSyncExternalStore(subscribePlainReferences, () => plainReferencesFor(turn))
 }
 
-const pageDetect: Detect = (text) => detect(text, registry)
+// As a sent message shows it (citeTextSegments), so a draft's chips are the message's.
+const pageDetect: Detect = citeTextSegments
 const pageFamily = (kind: string) => familyOf(kind, registry.get(kind))
 
 // ---- the composer ----
@@ -87,7 +88,13 @@ const MODIFIERS = new Set(["Shift", "Control", "Alt", "Meta", "CapsLock", "Fn", 
  * is never touched.
  */
 export function useComposerChips(text: string, find: Detect = pageDetect): ComposerChips {
-  const refs = useMemo(() => composerRefs(text, find, pageFamily), [text, find])
+  const all = useMemo(() => composerRefs(text, find, pageFamily), [text, find])
+  // A bare ULID is a chip only once it resolves to a record; until then it is not a reference here.
+  const found = useFoundRefs(useMemo(() => all.filter((r) => r.verify), [all]))
+  const shown = all.filter((r) => !r.verify || found(r.kind, r.canonical))
+  const shownKey = shown.map((r) => r.key).join("\u0001")
+  // biome-ignore lint/correctness/useExhaustiveDependencies: shownKey stands for shown
+  const refs = useMemo(() => shown, [shownKey])
   const [state, setState] = useState<State>(() => ({ text, plain: [], pasted: null }))
   const [announcement, setAnnouncement] = useState("")
   // The edit about to happen (a key, a paste), from the text it applies to.

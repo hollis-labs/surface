@@ -26,6 +26,7 @@ import {
   ARTIFACT_PREVIEW_KIND,
   detect,
   detectRefs,
+  inlineCodeSpans,
   type Machines,
   PATH_KIND,
   parseFileRef,
@@ -199,4 +200,67 @@ export function createRemarkCite(registry: RefRegistry, opts: CiteTransformOptio
   return function remarkCite() {
     return (tree: unknown) => citeTransform(registry, tree as MdNode, opts)
   }
+}
+
+// ---- the same, over plain text ----
+
+/** A reference in plain text, as the Markdown transform makes it. */
+export type CiteRefSegment = RefSegment & {
+  /** A chip only once it resolves to a record; its text as written until then. */
+  verify?: true
+  /** What the chip says: a code span's reference, without its backticks. */
+  label?: string
+  mono?: true
+}
+
+/** Plain text in text and reference segments, as citeTransform reads it. */
+export type CiteSegment = { type: "text"; text: string; start: number; end: number } | CiteRefSegment
+
+/**
+ * The references in plain text (a composer's draft, an owner's sent message) exactly as the Markdown
+ * transform makes them: a bare ULID, in prose or alone in a code span, is a chip only once it
+ * resolves; a code span that is wholly one reference is that reference, labelled without its
+ * backticks; other code is text. Segments concatenate back to the text.
+ */
+export function citeSegments(text: string, registry: RefRegistry, opts: CiteTransformOptions = {}): CiteSegment[] {
+  if (!text) return []
+  const refs: CiteRefSegment[] = []
+  for (const r of detectRefs(text, registry))
+    refs.push(OPAQUE_CODE_ID.test(r.raw) ? { ...r, verify: true, mono: true } : r)
+  const spans = inlineCodeSpans(text)
+  const machines = spans.length ? (opts.machines?.() ?? parseMachines()) : undefined
+  for (const [start, end] of spans) {
+    const raw = text.slice(start, end)
+    const run = /^`+/.exec(raw)?.[0].length ?? 1
+    let value = raw.slice(run, raw.length - run)
+    // As CommonMark reads a code span: one space either side is padding when both are there.
+    if (value.length > 2 && value.startsWith(" ") && value.endsWith(" ") && value.trim()) value = value.slice(1, -1)
+    if (!value) continue
+    const at = { type: "ref" as const, raw, start, end, mono: true as const }
+    const file = machines && registry.get(PATH_KIND) ? codeFileRef(value, machines) : null
+    if (file) {
+      refs.push({ ...at, kind: PATH_KIND, canonical: file.canonical, meta: file.meta })
+      continue
+    }
+    const ref = codeIdRef(value, registry)
+    if (!ref) continue
+    const meta = ref.meta ? { meta: ref.meta } : {}
+    if (OPAQUE_CODE_ID.test(value)) {
+      refs.push({ ...at, kind: ref.kind, canonical: ref.canonical, verify: true, ...meta })
+      continue
+    }
+    const label = registry.get(ref.kind)?.chipLabel?.(ref, value) ?? value
+    refs.push({ ...at, kind: ref.kind, canonical: ref.canonical, label, ...meta })
+  }
+  refs.sort((a, b) => a.start - b.start)
+  const out: CiteSegment[] = []
+  let pos = 0
+  for (const r of refs) {
+    if (r.start < pos) continue
+    if (r.start > pos) out.push({ type: "text", text: text.slice(pos, r.start), start: pos, end: r.start })
+    out.push(r)
+    pos = r.end
+  }
+  if (pos < text.length) out.push({ type: "text", text: text.slice(pos), start: pos, end: text.length })
+  return out
 }

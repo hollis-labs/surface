@@ -15,6 +15,14 @@ export {
 } from "../cards/EntityCard"
 export { claimCards, type ServerCard } from "../cards/store"
 export { type CiteAction, type CiteActionContext, citeActions, registerCiteAction } from "../cite/actions.ts"
+export {
+  type ComposerChips,
+  type ComposerRef,
+  composerRefs,
+  plainReferences,
+  rememberPlainReferences,
+  useComposerChips,
+} from "../cite/composer.ts"
 export { type CiteContent, contentTypeOf, isMedia, languageOf } from "../cite/content.ts"
 export type { DefaultKindOptions, RefEntity, RefHit, RefIdentity, RefKind } from "../cite/core/index.ts"
 export { createPrefixKind } from "../cite/core/prefix.ts"

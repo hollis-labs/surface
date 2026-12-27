@@ -355,7 +355,7 @@
     },
     "prompt-input": {
       "files": {
-        "web/src/components/ui/prompt-input.tsx": "a6511f408077c6ed8bc2039a8e2e9a9e4ed8bc77db1b197163a54ae938e3661a"
+        "web/src/components/ui/prompt-input.tsx": "b46747eab9e14aef9779e1afe82737a9628df435ca0af62a2c3e22d56e9c3568"
       }
     },
     "record-header": {

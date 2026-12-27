@@ -13,7 +13,9 @@ import { Message, MessageContent, MessageHeader, MessageNotice, ReceiptRow } fro
 import { Spinner } from "@/components/ui/spinner"
 import { Tool, ToolContent, ToolHeader, ToolInput, ToolOutput } from "@/components/ui/tool"
 import { isLive, setOpenedFromChat, useCard, useCardsByIds } from "../cards/store"
+import { plainReferences } from "../cite/composer-core.ts"
 import { CiteMessageMedia } from "../cite/media.tsx"
+import { CiteText } from "../cite/ui.tsx"
 import { desk } from "../desk/store"
 import { useEvent } from "../sdk"
 import { ChatInlineCardPiece, extractReplyChips, ReplyChipsRow } from "./SmallPieces"
@@ -386,7 +388,10 @@ export const renderers: { [K in ChatItem["kind"]]: ComponentType<{ item: Of<K> }
       <Message from="user" className="mt-2 first:mt-0">
         <MessageContent>
           <MessageHeader who="You" time={formatClock(item.time) || undefined} />
-          <div>{item.text}</div>
+          {/* The owner's own text, exactly as sent: references in it are chips that say what was written. */}
+          <div>
+            <CiteText text={item.text} asWritten plain={plainReferences(item.text)} />
+          </div>
         </MessageContent>
       </Message>
     ),

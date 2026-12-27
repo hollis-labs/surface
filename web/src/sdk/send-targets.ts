@@ -24,9 +24,14 @@ export type SendTargetProvider = (obj: ObjectRef) => readonly SendTarget[]
 
 const providers = new Set<SendTargetProvider>()
 const changeListeners = new Set<() => void>()
+let targetsVersion = 0
 const changed = () => {
+  targetsVersion++
   for (const fn of changeListeners) fn()
 }
+
+/** Bumps whenever a provider comes or goes: a snapshot for useSyncExternalStore. */
+export const getSendTargetsVersion = (): number => targetsVersion
 
 /** Be told when the offered targets may have changed (a provider came or went). */
 export function onSendTargetsChange(fn: () => void): () => void {

@@ -64,6 +64,7 @@ import {
   usePublishRequest,
   useSendRequest,
 } from "../sdk/objectActions"
+import { registerSendToCiteAction } from "./send-to-cite-action"
 
 const GROUP_ORDER: CanonicalActionGroup[] = ["open", "copy", "share", "organize", "save", "custom", "danger"]
 
@@ -82,6 +83,8 @@ export function showObjectActionToast(msg: string) {
 }
 
 export function ObjectActionToastHost() {
+  // Send to… on references' cards and records, drawn only where its confirmation can be.
+  useEffect(() => registerSendToCiteAction(showObjectActionToast), [])
   const msg = useSyncExternalStore(
     (fn) => {
       toastListeners.add(fn)

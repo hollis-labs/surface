@@ -18,6 +18,12 @@ import (
 
 const tetherPrefix = Prefix + "/tether"
 
+// The headers a Tether host reads the calling app from (its consumer guard).
+const (
+	tetherConsumerHeader    = "X-Tether-Consumer"
+	tetherAnyConsumerHeader = "X-Tether-Any-Consumer"
+)
+
 // mountTether keeps the page on its own origin, including SSE reconnects. Credentials
 // and per-turn context are added here, never in the browser or conversation event log.
 func (s *Service) mountTether(mux *http.ServeMux) {
@@ -29,6 +35,13 @@ func (s *Service) mountTether(mux *http.ServeMux) {
 			p.SetURL(target)
 			p.Out.Header.Del("Origin")
 			p.Out.Header.Del("Cookie")
+			// The app names itself on every request; a page can neither choose a consumer nor
+			// ask for every consumer.
+			p.Out.Header.Del(tetherConsumerHeader)
+			p.Out.Header.Del(tetherAnyConsumerHeader)
+			if s.cfg.Tether.Consumer != "" {
+				p.Out.Header.Set(tetherConsumerHeader, s.cfg.Tether.Consumer)
+			}
 		},
 		FlushInterval: -1,
 		ErrorHandler: func(w http.ResponseWriter, _ *http.Request, _ error) {

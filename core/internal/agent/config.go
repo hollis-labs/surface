@@ -8,6 +8,7 @@ import (
 	"net/url"
 	"os"
 	"path/filepath"
+	"regexp"
 	"strings"
 
 	"github.com/hollis-labs/surface/module"
@@ -84,9 +85,18 @@ type TetherConfig struct {
 	URL     string `json:"url"`
 	Seat    string `json:"seat"`
 	KeyFile string `json:"key_file,omitempty"`
+	// Consumer names this app to Tether (X-Tether-Consumer) on every forwarded chat request, so a
+	// host with a consumer guard keeps the app to its own sessions. Empty sends none.
+	Consumer string `json:"consumer,omitempty"`
 }
 
+// tetherConsumer is a consumer name as Tether accepts it.
+var tetherConsumer = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9._:-]{0,63}$`)
+
 func (c TetherConfig) validate() error {
+	if c.Consumer != "" && !tetherConsumer.MatchString(c.Consumer) {
+		return errors.New("tether.consumer must be a short name: letters, digits, '.', '_', ':' or '-'")
+	}
 	if c.URL == "" && c.Seat == "" && c.KeyFile == "" {
 		return nil
 	}
@@ -230,6 +240,10 @@ func LoadConfig(app string) (FileConfig, error) {
 	if v := os.Getenv("SURFACE_TETHER_KEY_FILE"); v != "" {
 		c.Tether.KeyFile = v
 	}
+	if v := os.Getenv("SURFACE_TETHER_CONSUMER"); v != "" {
+		c.Tether.Consumer = v
+	}
+	c.Tether.Consumer = strings.TrimSpace(c.Tether.Consumer)
 	c.Tether.URL = strings.TrimRight(c.Tether.URL, "/")
 	c.Tether.KeyFile = expandHome(c.Tether.KeyFile)
 	if err := c.Tether.validate(); err != nil {

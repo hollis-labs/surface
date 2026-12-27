@@ -5,6 +5,8 @@ One version for the whole of Surface: the registry at the tag, the Go module and
 
 ## [Unreleased]
 
+- Tether chat (`tether` in the agent config): a new `consumer` field (or `SURFACE_TETHER_CONSUMER`) sends `X-Tether-Consumer` on every request forwarded to Tether, so a host with a consumer guard keeps the app to its own sessions. A page-sent `X-Tether-Consumer` or `X-Tether-Any-Consumer` is always dropped. Empty sends none.
+
 ## [0.39.0] - 2026-12-27
 
 - Inline code that is wholly one known reference becomes that reference's chip, labelled without the backticks. Anything else in backticks stays code. A detection corpus (`web/src/cite/corpus.json`, fabricated values) guards the detectors against regressions, and the misses it found are fixed.

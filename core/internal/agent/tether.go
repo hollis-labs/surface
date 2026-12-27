@@ -39,7 +39,9 @@ func withoutAnyConsumer(raw string) string {
 		if decoded, err := url.QueryUnescape(name); err == nil {
 			name = decoded
 		}
-		if strings.EqualFold(strings.TrimSpace(name), tetherAnyConsumerParam) {
+		// Exactly the name a query parser yields (no trimming: " any_consumer" is another parameter),
+		// in any letter case.
+		if strings.EqualFold(name, tetherAnyConsumerParam) {
 			continue
 		}
 		kept = append(kept, p)

@@ -94,6 +94,9 @@ func TestWithoutAnyConsumer(t *testing.T) {
 		"any%5Fconsumer=1&%61ny_consumer=1": "",
 		"any_consumer&a=1":                  "a=1",
 		"many_consumers=1&any_consumer_x=1": "many_consumers=1&any_consumer_x=1",
+		// Not the parameter: a name with spaces around it is another parameter to a query parser.
+		"%20any_consumer=1&any_consumer+=1&a=1": "%20any_consumer=1&any_consumer+=1&a=1",
+		"+ANY_CONSUMER=1&Any_Consumer%20=1":     "+ANY_CONSUMER=1&Any_Consumer%20=1",
 	}
 	for in, want := range cases {
 		if got := withoutAnyConsumer(in); got != want {

@@ -16,7 +16,8 @@ import remarkGfm from "remark-gfm"
 import { createDefaultRefRegistry, detectRefs, parseMachines } from "./core/index.ts"
 import { CITE_ATTR, createRemarkCite } from "./remark.ts"
 
-type Ref = [kind: string, canonical: string]
+/** [kind, canonical], and "if-found" for a chip only once it resolves. */
+type Ref = [kind: string, canonical: string, condition?: "if-found"]
 interface Case {
   id: string
   text: string
@@ -57,7 +58,8 @@ function remarked(md: string): Ref[] {
       {
         remarkPlugins: [remarkGfm, remarkCite],
         components: {
-          cite: ((p: Record<string, string>) => `[[${p[CITE_ATTR.kind]}|${p[CITE_ATTR.id]}]]`) as unknown as "cite",
+          cite: ((p: Record<string, string>) =>
+            `[[${p[CITE_ATTR.kind]}|${p[CITE_ATTR.id]}${p[CITE_ATTR.verify] ? "|if-found" : ""}]]`) as unknown as "cite",
         },
       },
       md,
@@ -68,7 +70,9 @@ function remarked(md: string): Ref[] {
       .replace(/&amp;/g, "&")
       .replace(/&quot;/g, '"')
       .replace(/&#x27;/g, "'")
-  return [...html.matchAll(/\[\[([^|\]]*)\|([^\]]*)\]\]/g)].map((m) => [m[1], text(m[2])])
+  return [...html.matchAll(/\[\[([^|\]]*)\|([^|\]]*)(\|if-found)?\]\]/g)].map((m) =>
+    m[3] ? [m[1], text(m[2]), "if-found"] : [m[1], text(m[2])],
+  )
 }
 
 /** A case is the page's when every reference it expects is of a kind the page itself has. */

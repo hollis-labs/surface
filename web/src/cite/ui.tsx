@@ -31,6 +31,7 @@ import { CiteCard, type CiteTone } from "@/components/ui/cite-card"
 import { CiteChip, type CiteChipState } from "@/components/ui/cite-chip"
 import { HoverCard, HoverCardContent, HoverCardTrigger } from "@/components/ui/hover-card"
 import { ObjectActionsMenu } from "../desk/ObjectActionsMenu"
+import { codeCandidateChip, codeCandidateView } from "./code-candidate.ts"
 import { CITE_COPY_ATTR, CITE_HREF_ATTR, citeCopyText, installCiteCopy } from "./copy.ts"
 import {
   buildPreviewCard,
@@ -447,6 +448,14 @@ function parseMeta(json?: string): Record<string, string | number> | undefined {
   }
 }
 
+/** An id in code that is a chip only once it resolves to a record; the code it was written as until then. */
+function CiteIfFound({ refId, code }: { refId: RefIdentity; code: ReactNode }) {
+  const resolvable = canResolve(refId.kind)
+  const state = useRefState(refId.kind, refId.canonical, resolvable)
+  if (codeCandidateView(resolvable, state) === "code") return <>{code}</>
+  return <CiteRef refId={refId} {...codeCandidateChip(refId.canonical)} mono />
+}
+
 /** The `cite` element remarkCite makes, drawn as a chip; any other <cite> as it is. */
 function CiteElement({
   node: _node,
@@ -457,6 +466,7 @@ function CiteElement({
   const kind = p[CITE_ATTR.kind]
   const id = p[CITE_ATTR.id]
   if (!kind || !id) return <cite {...props}>{children}</cite>
+  if (p[CITE_ATTR.verify] === "found") return <CiteIfFound refId={{ kind, canonical: id }} code={children} />
   const raw = typeof children === "string" ? children : Array.isArray(children) ? children.join("") : id
   const meta = parseMeta(p[CITE_ATTR.meta])
   return (

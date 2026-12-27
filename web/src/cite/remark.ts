@@ -7,14 +7,23 @@
  * - Links: `[label](tach:<service>/<id>)` becomes a chip with that label; a bare URL (an autolink,
  *   its text the URL itself) becomes a chip, and so does a link that is a reference of another
  *   kind (a fragment's reader link). A labelled link to a web page stays a link.
- * - Code, fenced or inline, is left alone: what is in code is shown as written. One exception:
- *   inline code that is wholly a file reference that cannot be written bare — a path with spaces,
- *   or one on a named machine (`` `box-2:/data/My Report.md` ``) — is that reference.
+ * - Code, fenced or inline, is left alone: what is in code is shown as written. Two exceptions,
+ *   both for inline code that is wholly one reference:
+ *   - a file reference that cannot be written bare — a path with spaces, or one on a named machine
+ *     (`` `box-2:/data/My Report.md` ``) — is that reference;
+ *   - an identifier of another kind (`` `CW-20990101-0018` ``, `` `registry:project:app` ``,
+ *     `` `owner/repo#12` ``, `` `tesseract:<id>` ``) is that reference, since agents often set ids
+ *     in code. A bare ULID could as well be a run or turn id: it stays code, marked, and the page
+ *     makes it a chip only once it resolves to a record (./code-candidate.ts).
+ *     Web addresses, other paths and live previews stay code: in code they are usually a command,
+ *     a placeholder or an example.
  *
  * A chip made from a link keeps the link's target (data-cite-href), so copying the text gives
  * back what was written (./copy.ts) and not only the chip's short label.
  */
+import { OPAQUE_CODE_ID } from "./code-candidate.ts"
 import {
+  ARTIFACT_PREVIEW_KIND,
   detect,
   detectRefs,
   type Machines,
@@ -22,7 +31,9 @@ import {
   parseFileRef,
   parseMachines,
   parseTachHref,
+  RELATIVE_PATH_KIND,
   type RefRegistry,
+  type RefSegment,
 } from "./core/index.ts"
 
 interface MdNode {
@@ -43,6 +54,8 @@ export const CITE_ATTR = {
   href: "data-cite-href",
   /** The reference's meta (a file's cited line or range), as JSON. */
   meta: "data-cite-meta",
+  /** "found": a chip only once it resolves to a record; its content, inline code, until then. */
+  verify: "data-cite-verify",
 } as const
 
 function citeNode(
@@ -82,6 +95,18 @@ function codeFileRef(value: string, machines: Machines) {
   return ref.meta.style === "machine" || /\s/.test(value.trim()) ? ref : null
 }
 
+/** Kinds inline code never becomes: links, paths (read only as above) and live previews. */
+const CODE_LITERAL_KINDS = new Set(["url", PATH_KIND, RELATIVE_PATH_KIND, ARTIFACT_PREVIEW_KIND])
+
+/** Inline code that is wholly one identifier: one reference spanning all of it, not a web address. */
+function codeIdRef(value: string, registry: RefRegistry): RefSegment | null {
+  if (!value || value.length > 512 || /\s/.test(value) || /^https?:/i.test(value)) return null
+  const refs = detectRefs(value, registry, { skipCode: false })
+  if (refs.length !== 1) return null
+  const [ref] = refs
+  return ref.start === 0 && ref.end === value.length && !CODE_LITERAL_KINDS.has(ref.kind) ? ref : null
+}
+
 /** The transform, over a registry of kinds. */
 export function citeTransform(registry: RefRegistry, tree: MdNode, opts: CiteTransformOptions = {}): void {
   const machines = opts.machines?.() ?? parseMachines()
@@ -95,6 +120,21 @@ export function citeTransform(registry: RefRegistry, tree: MdNode, opts: CiteTra
         if (ref) {
           // As written, backticks and all: a copy or a drag gives back a reference that reads again.
           out.push(citeNode(PATH_KIND, ref.canonical, `\`${n.value}\``, undefined, true, undefined, ref.meta))
+          continue
+        }
+      }
+      if (n.type === "inlineCode" && n.value) {
+        const ref = codeIdRef(n.value, registry)
+        if (ref && OPAQUE_CODE_ID.test(n.value)) {
+          // The code itself is the content: the page shows it as it is unless a record is found.
+          const cite = citeNode(ref.kind, ref.canonical, n.value, n.value, true, undefined, ref.meta)
+          ;(cite.data?.hProperties as Record<string, string>).dataCiteVerify = "found"
+          cite.children = [n]
+          out.push(cite)
+          continue
+        }
+        if (ref) {
+          out.push(citeNode(ref.kind, ref.canonical, `\`${n.value}\``, undefined, true, undefined, ref.meta))
           continue
         }
       }

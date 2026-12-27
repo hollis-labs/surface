@@ -386,6 +386,7 @@ export function CiteRef({
   label,
   mono,
   href,
+  asWritten,
 }: {
   refId: RefIdentity
   raw?: string
@@ -393,6 +394,8 @@ export function CiteRef({
   mono?: boolean
   /** The address of the link the reference was written as, if it was one. */
   href?: string
+  /** The chip says exactly what was written, unshortened (an owner's own message). */
+  asWritten?: boolean
 }) {
   const [hoverOpen, setHoverOpen] = useState(false)
   const chipRef = useRef<HTMLButtonElement>(null)
@@ -430,7 +433,7 @@ export function CiteRef({
         render={
           <CiteChip
             icon={<Icon aria-hidden="true" />}
-            label={clip(text, 56)}
+            label={asWritten ? text : clip(text, 56)}
             state={shown}
             mono={Boolean(mono)}
             family={familyOf(refId.kind, kind)}
@@ -515,20 +518,36 @@ export function CiteRef({
 }
 
 /** Plain text with its references as chips. For text that is not Markdown. */
-export function CiteText({ text }: { text: string }) {
+export function CiteText({
+  text,
+  asWritten,
+  plain,
+}: {
+  text: string
+  /** Each chip says exactly what was written, so the text reads as typed (an owner's own message). */
+  asWritten?: boolean
+  /** Keys (composer-core.ts) of references to keep as plain text: the owner undid their chips. */
+  plain?: ReadonlySet<string>
+}) {
+  const seen = new Map<string, number>()
   return (
     <>
-      {segments(text).map((s) =>
-        s.type === "text" ? (
-          s.text
-        ) : (
+      {segments(text).map((s) => {
+        if (s.type === "text") return s.text
+        const id = `${s.kind}\u0000${s.raw}`
+        const n = seen.get(id) ?? 0
+        seen.set(id, n + 1)
+        if (plain?.has(`${id}\u0000${n}`)) return s.raw
+        return (
           <CiteRef
             key={`${s.start}:${s.kind}`}
             refId={{ kind: s.kind, canonical: s.canonical, meta: s.meta }}
             raw={s.raw}
+            label={asWritten ? s.raw : undefined}
+            asWritten={asWritten}
           />
-        ),
-      )}
+        )
+      })}
     </>
   )
 }

@@ -5,6 +5,9 @@ One version for the whole of Surface: the registry at the tag, the Go module and
 
 ## [Unreleased]
 
+- References are coloured by kind family where the palette opts in. Palettes may state `kindRef`, `kindTask`, `kindForge`, `kindFile`, `kindKnowledge` and `kindAgent` (theme roles `--kind-*`); `CiteChip` takes a `family` and Cite sets it from the reference's kind. Palettes that state none, including Graphite and Surface Dark/Light, draw exactly as before.
+- Parchment opts in, with a bluer link (`#1d64a0`) underlined in Markdown and on URL chips. New **Parchment Dark** palette (`parchment-dark`) has the same hue families tuned for WCAG AA on dark surfaces.
+
 ## [0.38.0] - 2026-12-19
 
 - Embed read-only diagrams with [DiagramView](registry/README.md#embedding-a-diagram). Pass saved v1 JSON or a graph with automatic layout. The gallery includes a release workflow example.

@@ -77,6 +77,16 @@
     --color-border-raised: var(--border-raised);
     --color-focus-line: var(--focus-line);
     --color-link: var(--link);
+    /* Cite kind colours: the family's (data-cite-family) where the palette states kind roles, else the neutral
+       token named second, so a palette without them draws exactly as before. */
+    --color-cite-fg: var(--cite-fg, var(--foreground));
+    --color-cite-icon: var(--cite-fg, var(--primary));
+    --color-cite-tint: var(--cite-tint, var(--accent));
+    --color-cite-tint-strong: var(--cite-tint-strong, var(--accent));
+    --color-cite-edge: var(--cite-edge, var(--border));
+    --color-cite-edge-strong: var(--cite-edge-strong, var(--primary));
+    --color-cite-link: var(--kind-link, var(--primary));
+    --color-cite-link-line: var(--cite-link-line, transparent);
     --color-primary-fill: var(--primary-fill);
     --color-primary-fill-foreground: var(--primary-fill-foreground);
     --color-primary-ink: var(--primary-ink);
@@ -158,6 +168,12 @@
     --p-muted-fg: initial;
     --p-agent-1: initial;
     --p-agent-2: initial;
+    --p-kind-ref: initial;
+    --p-kind-task: initial;
+    --p-kind-forge: initial;
+    --p-kind-file: initial;
+    --p-kind-knowledge: initial;
+    --p-kind-agent: initial;
 }
 
 /* The feel: 10/7/5 corners, sans chrome by default, mono for identifiers/code/figures. */
@@ -222,6 +238,16 @@
     --primary-fill-foreground: var(--p-primary-fill-fg, var(--p-bg));
     --primary-ink: var(--p-accent);
     --link: var(--p-link, var(--p-blue));
+    /* Reference kind families, stated by the palette or not at all: unset, they leave every chip, link and
+       card neutral (as before), so only a palette that opts in changes. --kind-link is the link colour, but
+       only in a palette that states kinds (a 100% mix that is invalid without --p-kind-ref). */
+    --kind-ref: var(--p-kind-ref);
+    --kind-task: var(--p-kind-task);
+    --kind-forge: var(--p-kind-forge);
+    --kind-file: var(--p-kind-file);
+    --kind-knowledge: var(--p-kind-knowledge);
+    --kind-agent: var(--p-kind-agent);
+    --kind-link: color-mix(in srgb, var(--link) 100%, var(--p-kind-ref));
     --secondary: color-mix(in oklab, var(--p-bg), var(--p-fg) 11.5%);
     --secondary-foreground: var(--p-fg);
     --muted: color-mix(in oklab, var(--p-bg), var(--p-fg) 7.5%);
@@ -283,6 +309,16 @@
     --primary-fill-foreground: var(--p-primary-fill-fg, #ffffff);
     --primary-ink: color-mix(in oklab, var(--p-accent) 68%, var(--p-fg));
     --link: var(--p-link, var(--p-blue));
+    /* Reference kind families, stated by the palette or not at all: unset, they leave every chip, link and
+       card neutral (as before), so only a palette that opts in changes. --kind-link is the link colour, but
+       only in a palette that states kinds (a 100% mix that is invalid without --p-kind-ref). */
+    --kind-ref: var(--p-kind-ref);
+    --kind-task: var(--p-kind-task);
+    --kind-forge: var(--p-kind-forge);
+    --kind-file: var(--p-kind-file);
+    --kind-knowledge: var(--p-kind-knowledge);
+    --kind-agent: var(--p-kind-agent);
+    --kind-link: color-mix(in srgb, var(--link) 100%, var(--p-kind-ref));
     --secondary: color-mix(in oklab, var(--p-bg), var(--p-fg) 8%);
     --secondary-foreground: var(--p-fg);
     --muted: color-mix(in oklab, var(--p-bg), var(--p-fg) 4.5%);
@@ -990,4 +1026,27 @@ button[data-surface-metric]:is(:focus-visible,:hover) {
     background-image:
         repeating-linear-gradient(to right, color-mix(in srgb, var(--primary) 6%, transparent) 0 1px, transparent 1px 22px),
         repeating-linear-gradient(to bottom, color-mix(in srgb, var(--primary) 6%, transparent) 0 1px, transparent 1px 22px);
+}
+
+/* Cite: a reference's kind family (data-cite-family on a chip, a card's tile, a media caption). Its colour
+   is the palette's --kind-<family>. In a palette without kind roles every --cite-* below is unset, and the
+   parts that use them fall back to their neutral look. Colour only on the reference: never a background
+   beyond its own light tint. */
+[data-cite-family] { --cite-kc: var(--kind-ref); }
+[data-cite-family="task"] { --cite-kc: var(--kind-task); }
+[data-cite-family="forge"] { --cite-kc: var(--kind-forge); }
+[data-cite-family="file"] { --cite-kc: var(--kind-file); }
+[data-cite-family="knowledge"] { --cite-kc: var(--kind-knowledge); }
+[data-cite-family="agent"] { --cite-kc: var(--kind-agent); }
+[data-cite-family] {
+    --cite-fg: var(--cite-kc);
+    --cite-tint: color-mix(in srgb, var(--cite-kc) 9%, transparent);
+    --cite-tint-strong: color-mix(in srgb, var(--cite-kc) 15%, transparent);
+    --cite-edge: color-mix(in srgb, var(--cite-kc) 30%, transparent);
+    --cite-edge-strong: color-mix(in srgb, var(--cite-kc) 60%, transparent);
+}
+/* A link, in a palette with kind roles: underlined in the link colour (unset otherwise). */
+:root, .dark, .light {
+    --cite-link-line: color-mix(in srgb, var(--kind-link) 45%, transparent);
+    --cite-link-decoration: underline 1px var(--cite-link-line);
 }

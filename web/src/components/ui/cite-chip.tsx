@@ -11,7 +11,7 @@ import { cn } from "cn"
  * web/src/cite); the chip only draws the state it is given. Pass it as a hover card's trigger.
  */
 const citeChipVariants = cva(
-  "mx-px inline-flex w-fit max-w-full translate-y-[-0.5px] cursor-pointer items-center gap-1 rounded-sm border border-border bg-accent px-1 py-0 align-baseline font-mono font-normal whitespace-nowrap text-foreground transition-colors outline-none hover:border-primary focus-visible:border-primary [&>svg]:size-3 [&>svg]:shrink-0 [&>svg]:text-primary data-[kind=path]:bg-transparent data-[kind=path]:text-foreground/85 data-[kind=url]:border-transparent data-[kind=url]:bg-transparent data-[kind=url]:p-0 data-[kind=url]:font-sans data-[kind=url]:whitespace-normal data-[kind=url]:break-all data-[kind=url]:text-primary data-[kind=url]:hover:underline data-[kind=url]:[&>svg]:hidden",
+  "mx-px inline-flex w-fit max-w-full translate-y-[-0.5px] cursor-pointer items-center gap-1 rounded-sm border border-border bg-accent px-1 py-0 align-baseline font-mono font-normal whitespace-nowrap text-foreground transition-colors outline-none hover:border-primary focus-visible:border-primary [&>svg]:size-3 [&>svg]:shrink-0 [&>svg]:text-primary data-[kind=path]:bg-transparent data-[kind=path]:text-foreground/85 data-[kind=url]:border-transparent data-[kind=url]:bg-transparent data-[kind=url]:p-0 data-[kind=url]:font-sans data-[kind=url]:whitespace-normal data-[kind=url]:break-all data-[kind=url]:text-cite-link data-[kind=url]:underline data-[kind=url]:decoration-cite-link-line data-[kind=url]:underline-offset-2 data-[kind=url]:hover:decoration-current data-[kind=url]:focus-visible:decoration-current data-[kind=url]:[&>svg]:hidden",
   {
     variants: {
       state: {
@@ -40,6 +40,15 @@ const citeChipVariants = cva(
     },
     compoundVariants: [
       {
+        // A reference coloured by its kind family (data-cite-family, set from `family`): tinted, with a coloured
+        // icon and label. The --cite-* values are unset in a palette without kind roles, so the chip keeps its
+        // neutral look there.
+        appearance: "chip",
+        state: ["idle", "found"],
+        className:
+          "border-cite-edge bg-cite-tint text-cite-fg hover:border-cite-edge-strong hover:bg-cite-tint-strong focus-visible:border-cite-edge-strong focus-visible:bg-cite-tint-strong [&>svg]:text-cite-icon",
+      },
+      {
         appearance: "reference",
         state: ["idle", "found"],
         className: "border-link/20 bg-link/10 text-link hover:border-link/45 [&>svg]:text-current",
@@ -51,6 +60,9 @@ const citeChipVariants = cva(
 
 type CiteChipState = NonNullable<VariantProps<typeof citeChipVariants>["state"]>
 
+/** A reference's kind family: the palette's --kind-<family> colours the chip, when the palette states it. */
+type CiteFamily = "ref" | "task" | "forge" | "file" | "knowledge" | "agent"
+
 function CiteChip({
   className,
   state = "idle",
@@ -59,17 +71,21 @@ function CiteChip({
   appearance = "chip",
   icon,
   label,
+  family,
   ...props
 }: Omit<React.ComponentProps<"button">, "children"> &
   VariantProps<typeof citeChipVariants> & {
     /** A lucide icon element, drawn small before the label. */
     icon?: React.ReactNode
     label: string
+    /** The reference's kind family. Absent: the chip is neutral in every palette. */
+    family?: CiteFamily
   }) {
   return (
     <button
       type="button"
       data-slot="cite-chip"
+      data-cite-family={family}
       data-state={state}
       data-size={size}
       data-appearance={appearance === "chip" ? undefined : appearance}
@@ -82,4 +98,4 @@ function CiteChip({
   )
 }
 
-export { CiteChip, citeChipVariants, type CiteChipState }
+export { CiteChip, citeChipVariants, type CiteChipState, type CiteFamily }

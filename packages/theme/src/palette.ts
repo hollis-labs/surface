@@ -48,6 +48,15 @@ export interface Palette {
    * leaves them out both follow its accent, so a neutral palette draws neutral orbs. */
   agent1?: string
   agent2?: string
+  /** Reference kind families (--kind-*): the colour of a Cite chip, its card's tile and its preview's accents,
+   * by what the reference is. Opt-in: a palette that states none keeps neutral chips, and one that states some
+   * colours only those families. Colour stays on references, links and code; backgrounds stay neutral. */
+  kindRef?: string
+  kindTask?: string
+  kindForge?: string
+  kindFile?: string
+  kindKnowledge?: string
+  kindAgent?: string
 }
 
 /** The CSS custom properties a palette sets (the theme's --p-* inputs), by palette field. */
@@ -95,7 +104,13 @@ export const PALETTE_SURFACE_VARS: Record<
   | "link"
   | "mutedForeground"
   | "agent1"
-  | "agent2",
+  | "agent2"
+  | "kindRef"
+  | "kindTask"
+  | "kindForge"
+  | "kindFile"
+  | "kindKnowledge"
+  | "kindAgent",
   string
 > = {
   desk: "--p-desk",
@@ -110,6 +125,12 @@ export const PALETTE_SURFACE_VARS: Record<
   mutedForeground: "--p-muted-fg",
   agent1: "--p-agent-1",
   agent2: "--p-agent-2",
+  kindRef: "--p-kind-ref",
+  kindTask: "--p-kind-task",
+  kindForge: "--p-kind-forge",
+  kindFile: "--p-kind-file",
+  kindKnowledge: "--p-kind-knowledge",
+  kindAgent: "--p-kind-agent",
 }
 
 /** The CSS a palette is: its --p-* properties, for a stylesheet or an element's style. The optional

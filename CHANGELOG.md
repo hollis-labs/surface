@@ -3,6 +3,11 @@
 One version for the whole of Surface: the registry at the tag, the Go module and the
 `@hollis-labs/surface-*` npm packages (`docs/releasing.md`).
 
+
+## [0.35.2] - 2026-12-27
+
+- Maintenance line. In `auth.mode: off`, an app's sign-in gate serves a tokenless `/api` or `/mcp` request as the owner-role operator (`operator(off-mode)`, or the principal named by `X-Caller-Principal`). A request with a valid bearer still takes the normal path, and enforce mode is unchanged (backport of #207). Update the Go module and npm packages to 0.35.2 and restart the app with `auth.mode: off` to use it.
+
 ## [Unreleased]
 
 ## [0.35.1] - 2026-12-18

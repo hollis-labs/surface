@@ -79,7 +79,7 @@ test("code is highlighted by language with the cited line marked", () => {
 test("JSON is pretty and highlighted, with a Fields tab when it is a document", () => {
   const s = contentSlots(
     { kind: "path", canonical: "boot/agent.json" },
-    { title: "agent.json", preview: text(['{"id":"homebrew","max_sessions":10}']) },
+    { title: "agent.json", preview: text(['{"id":"scout","max_sessions":4}']) },
   )
   assert.equal(s.visual?.type, "json")
   assert.deepEqual(

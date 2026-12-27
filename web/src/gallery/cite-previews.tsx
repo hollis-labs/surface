@@ -48,7 +48,7 @@ const CODE = [
   "}",
 ]
 
-const JSON_TEXT = `{"id":"homebrew","name":"Homebrew","knowledge":["project/sandbox","project/homebrew"],"tools":["registry","torque","tesseract","launch"],"runtime":{"adapter":"claude","effort":"high"},"max_sessions":10,"strict_mcp":true}`
+const JSON_TEXT = `{"id":"scout","name":"Scout","knowledge":["project/example","project/scout"],"tools":["search","notes","files","calendar"],"runtime":{"adapter":"claude","effort":"high"},"max_sessions":10,"strict_mcp":true}`
 
 interface Fixture {
   id: string
@@ -88,10 +88,10 @@ const FIXTURES: Fixture[] = [
   },
   {
     id: "markdown",
-    ref: { kind: "path", canonical: "tether/docs/launch-api.md" },
+    ref: { kind: "path", canonical: "launcher/docs/launch-api.md" },
     entity: {
       title: "launch-api.md",
-      subtitle: "hollis-skunkworks/tether · docs",
+      subtitle: "example-org/launcher · docs",
       fields: [{ label: "Lines", value: "63" }],
       preview: text(MARKDOWN.split("\n")),
     },
@@ -114,10 +114,10 @@ const FIXTURES: Fixture[] = [
   },
   {
     id: "json",
-    ref: { kind: "path", canonical: "boot/homebrew/agent.json" },
+    ref: { kind: "path", canonical: "config/agents/scout.json" },
     entity: {
       title: "agent.json",
-      subtitle: "home-laptop · boot/homebrew",
+      subtitle: "workstation · config/agents",
       fields: [{ label: "Size", value: "2.1 KB" }],
       preview: text([JSON_TEXT]),
     },

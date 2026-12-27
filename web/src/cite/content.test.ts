@@ -20,15 +20,15 @@ test("each content type, by kind and name", () => {
     ["artifact.preview", "tachyon-cite", "html"],
     ["path", "tether/docs/launch-api.md", "markdown"],
     ["path", "web/src/cite/preview-code.ts:12", "code"],
-    ["path", "boot/homebrew/agent.json", "json"],
+    ["path", "config/agents/scout.json", "json"],
     ["url", "https://example.com/shots/stage.PNG", "image"],
     ["url", "https://example.com/demo.mp4", "video"],
     ["path", "~/Music/session-recap.m4a", "audio"],
     ["url", "https://shiki.style/guide/transformers", "web"],
     ["url", "https://example.com/main.go", "web"],
-    ["torque.task", "CW-20261227-0024", "record"],
-    ["forge.pr", "github:hollis-labs/surface#41", "record"],
-    ["tesseract.item", "01M7T1BJ53BCQWTPC844XEEN4Q", "record"],
+    ["torque.task", "CW-20990101-0004", "record"],
+    ["forge.pr", "github:example-org/app#41", "record"],
+    ["tesseract.item", "01J0000000000000000000ABCD", "record"],
   ]
   for (const [kind, canonical, want] of cases)
     assert.equal(contentTypeOf(ref(kind, canonical)), want, `${kind} ${canonical}`)

@@ -7,6 +7,7 @@ import {
   pastedSpan,
   plainReferencesFor,
   shiftSpans,
+  shownRefs,
 } from "./composer-core.ts"
 import { createDefaultRefRegistry, detect } from "./core/index.ts"
 import { citeSegments } from "./remark.ts"
@@ -165,5 +166,41 @@ describe("a draft's references are a sent message's (citeSegments)", () => {
       [r.kind, r.canonical, r.raw, r.verify],
       ["torque.task", "CW-19990101-0001", "`CW-19990101-0001`", undefined],
     )
+  })
+})
+
+describe("the chips a draft shows follow the text", () => {
+  const registry = createDefaultRefRegistry()
+  registry.register({
+    id: "tesseract.item",
+    label: "Tesseract item",
+    priority: 70,
+    scan: (text) =>
+      [...text.matchAll(/[0-7][0-9A-HJKMNP-TV-Z]{25}/g)].map((m) => ({
+        start: m.index,
+        end: m.index + m[0].length,
+        canonical: m[0],
+      })),
+  })
+  const ULID = "07ZZZZZZZZZZZZZZZZZZZZZZZ1"
+  const chips = (text: string, resolved: string[]) => {
+    const refs = composerRefs(text, (t) => citeSegments(t, registry))
+    return shownRefs(refs, new Set(refs.filter((r) => resolved.includes(r.canonical)).map((r) => r.key))).map((r) => [
+      r.start,
+      text.slice(r.start, r.end),
+    ])
+  }
+  it("a resolved ULID keeps its place as text is typed before, inside and after it", () => {
+    assert.deepEqual(chips(`Read ${ULID} today`, [ULID]), [[5, ULID]])
+    assert.deepEqual(chips(`See Read ${ULID} today`, [ULID]), [[9, ULID]], "before")
+    assert.deepEqual(
+      chips(`See Read ${ULID.slice(0, 10)}-${ULID.slice(10)} today`, [ULID]),
+      [],
+      "inside: no longer that id",
+    )
+    assert.deepEqual(chips(`See Read ${ULID} today, now`, [ULID]), [[9, ULID]], "after")
+  })
+  it("one that has not resolved is not a chip", () => {
+    assert.deepEqual(chips(`Read ${ULID} today`, []), [])
   })
 })

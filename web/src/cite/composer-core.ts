@@ -44,6 +44,14 @@ export function composerRefs(
   return out
 }
 
+/**
+ * The references a draft shows as chips: all of them, at their offsets in this text, but for those
+ * that wait for their record (verify) and whose key is not among the resolved.
+ */
+export function shownRefs(refs: readonly ComposerRef[], resolved: ReadonlySet<string>): ComposerRef[] {
+  return refs.filter((r) => !r.verify || resolved.has(r.key))
+}
+
 // ---- where references kept as text are, while the text changes ----
 
 /** A stretch of the composer's text, [start, end). */

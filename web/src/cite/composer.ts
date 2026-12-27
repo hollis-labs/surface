@@ -24,6 +24,7 @@ import {
   plainReferencesFor,
   type Span,
   shiftSpans,
+  shownRefs,
   subscribePlainReferences,
 } from "./composer-core.ts"
 import { familyOf, type RefFamily } from "./core/index.ts"
@@ -90,11 +91,16 @@ const MODIFIERS = new Set(["Shift", "Control", "Alt", "Meta", "CapsLock", "Fn", 
 export function useComposerChips(text: string, find: Detect = pageDetect): ComposerChips {
   const all = useMemo(() => composerRefs(text, find, pageFamily), [text, find])
   // A bare ULID is a chip only once it resolves to a record; until then it is not a reference here.
-  const found = useFoundRefs(useMemo(() => all.filter((r) => r.verify), [all]))
-  const shown = all.filter((r) => !r.verify || found(r.kind, r.canonical))
-  const shownKey = shown.map((r) => r.key).join("\u0001")
-  // biome-ignore lint/correctness/useExhaustiveDependencies: shownKey stands for shown
-  const refs = useMemo(() => shown, [shownKey])
+  const waiting = useMemo(() => all.filter((r) => r.verify), [all])
+  const found = useFoundRefs(waiting)
+  // The references shown: rebuilt from this text's references (their offsets now) whenever the text
+  // changes, and when one waiting for its record resolves.
+  const resolved = waiting.filter((r) => found(r.kind, r.canonical)).map((r) => r.key)
+  const resolvedKey = resolved.join("\u0001")
+  const refs = useMemo(
+    () => shownRefs(all, new Set(resolvedKey ? resolvedKey.split("\u0001") : [])),
+    [all, resolvedKey],
+  )
   const [state, setState] = useState<State>(() => ({ text, plain: [], pasted: null }))
   const [announcement, setAnnouncement] = useState("")
   // The edit about to happen (a key, a paste), from the text it applies to.

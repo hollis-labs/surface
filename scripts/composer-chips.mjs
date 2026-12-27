@@ -241,6 +241,31 @@ try {
       await key("Escape")
       await sleep(80)
       check(`${at}: and coming back to the paste's end does not bring the undo back`, (await marks()).length === 1, await marks())
+
+      // Text typed before, inside and after a chip moves its mark with it: each mark covers exactly
+      // the reference it stands for in the text now, never the text that used to be there.
+      const placed = () =>
+        ev(`[...document.querySelectorAll('[data-slot="prompt-input-mark"]')].map(m=>{let n=0,x=m; while((x=x.previousSibling)) n+=(x.textContent||'').length; return {at:n, text:m.textContent}})`)
+      const typeAt = async (pos, text) => {
+        await ev(`(${TA}.focus(), ${TA}.setSelectionRange(${pos},${pos}), true)`)
+        await page.send("Input.insertText", { text })
+        await sleep(120)
+      }
+      const exactly = async (label, want) => {
+        const got = await placed()
+        const v = await value()
+        const ok = JSON.stringify(got) === JSON.stringify(want) && got.every((m) => v.slice(m.at, m.at + m.text.length) === m.text)
+        check(`${at}: ${label}`, ok, { got, want, value: v })
+      }
+      await setDraft(`Read ${orchard} today`)
+      await exactly("a chip in a draft", [{ at: 5, text: orchard }])
+      await typeAt(0, "See ")
+      await exactly("typing before a chip moves its mark", [{ at: 9, text: orchard }])
+      const inside = 9 + orchard.indexOf("orch") + 4
+      await typeAt(inside, "X")
+      await exactly("typing inside a chip makes the mark the reference it now is", [{ at: 9, text: "https://example.test/orchXard" }])
+      await typeAt((await value()).length, " now")
+      await exactly("typing after a chip leaves its mark", [{ at: 9, text: "https://example.test/orchXard" }])
     }
   }
 } finally {

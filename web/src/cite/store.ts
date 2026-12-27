@@ -20,6 +20,7 @@ import {
   type ResolveOutcome,
   type Segment,
 } from "./core/index.ts"
+import { type CiteSegment, citeSegments } from "./remark.ts"
 
 export type { RefEntity, RefIdentity, RefState, Segment }
 
@@ -264,6 +265,32 @@ export function refreshRef(ref: RefIdentity) {
 
 /** Text split into plain and reference segments. */
 export const segments = (text: string): Segment[] => detect(text, registry)
+
+/**
+ * Plain text (a draft, an owner's sent message) in segments exactly as a rendered message reads it
+ * (./remark.ts citeSegments): a bare ULID is a chip only once it resolves, and a code span that is
+ * wholly one reference is a chip.
+ */
+export const citeTextSegments = (text: string): CiteSegment[] => citeSegments(text, registry, { machines })
+
+/**
+ * For references that are chips only once they resolve: whether each has resolved to a record. It
+ * asks for the ones not looked up yet, and redraws as answers come.
+ */
+export function useFoundRefs(refs: readonly RefIdentity[]): (kind: string, canonical: string) => boolean {
+  useSyncExternalStore(
+    subscribe,
+    () => version,
+    () => version,
+  )
+  const current = client
+  const ask = refs.filter((r) => canResolve(r.kind) && current.get(r.kind, r.canonical).status === "idle")
+  if (ask.length)
+    queueMicrotask(() => {
+      if (client === current) current.request(ask.map((r) => ({ kind: r.kind, canonical: r.canonical })))
+    })
+  return (kind, canonical) => canResolve(kind) && current.get(kind, canonical).status === "found"
+}
 
 export function loadRecord(
   ref: RefIdentity,

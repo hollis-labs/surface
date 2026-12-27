@@ -6,6 +6,8 @@ One version for the whole of Surface: the registry at the tag, the Go module and
 ## [Unreleased]
 
 - Tether chat (`tether` in the agent config): a new `consumer` field (or `SURFACE_TETHER_CONSUMER`) sends `X-Tether-Consumer` on every request forwarded to Tether, so a host with a consumer guard keeps the app to its own sessions. A page-sent `X-Tether-Consumer` or `X-Tether-Any-Consumer`, and the `any_consumer` query parameter (any case or escaping), are always dropped; other query parameters pass byte for byte. Empty sends none.
+- A bare ULID in a message's prose is a chip only once it resolves to a record, as one in inline code already was; until then, and when nothing is found, it is the text as written. `tesseract:ULID`, `tesseract.item:ULID` and links are chips as before, with no lookup.
+- The composer and plain-text references (`CiteText`, as in an owner's sent message) now read text exactly as a rendered message does (`citeSegments`): a bare ULID is a chip only once it resolves, and a code span that is wholly one reference is that reference's chip, labelled without its backticks. The corpus checks plain text against the rendered result. What is sent to the agent is unchanged.
 
 ## [0.39.0] - 2026-12-27
 

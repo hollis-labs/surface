@@ -14,6 +14,7 @@ import {
   type MouseEvent as RMouseEvent,
   useEffect,
   useMemo,
+  useRef,
   useState,
   useSyncExternalStore,
 } from "react"
@@ -61,6 +62,7 @@ import {
   useMarkPrompt,
   useObjectActions,
   usePublishRequest,
+  useSendRequest,
 } from "../sdk/objectActions"
 
 const GROUP_ORDER: CanonicalActionGroup[] = ["open", "copy", "share", "organize", "save", "custom", "danger"]
@@ -151,7 +153,56 @@ export function ObjectActionToastHost() {
         </DialogContent>
       </Dialog>
       <PublishDialog />
+      <SendConfirmDialog />
     </>
+  )
+}
+
+/**
+ * Send to…: names the target and what goes to it, and sends only when the owner chooses Send.
+ * Cancel (the default focus), Escape and closing all send nothing.
+ */
+function SendConfirmDialog() {
+  const req = useSendRequest()
+  const cancel = useRef<HTMLButtonElement | null>(null)
+  // Every request starts on Cancel: one that replaces another while the dialog stays open, or one
+  // opened right after a Send, must not keep the focus the last one left on Send.
+  useEffect(() => {
+    if (!req) return
+    const frame = requestAnimationFrame(() => cancel.current?.focus())
+    return () => cancelAnimationFrame(frame)
+  }, [req])
+  return (
+    <Dialog open={Boolean(req)} onOpenChange={(open) => !open && req?.answer(false)}>
+      <DialogContent className="sm:max-w-md" initialFocus={cancel}>
+        <DialogHeader>
+          <DialogTitle>Send to {req?.target.label}?</DialogTitle>
+          <DialogDescription>Nothing is sent until you choose Send.</DialogDescription>
+        </DialogHeader>
+        {req ? (
+          <dl data-slot="send-plan" className="grid grid-cols-[6rem_minmax(0,1fr)] gap-x-3 gap-y-1.5 type-meta">
+            <dt className="text-muted-foreground">To</dt>
+            <dd className="wrap-anywhere">{req.target.label}</dd>
+            {req.target.detail ? (
+              <>
+                <dt className="text-muted-foreground">Where</dt>
+                <dd className="wrap-anywhere">{req.target.detail}</dd>
+              </>
+            ) : null}
+            <dt className="text-muted-foreground">Sends</dt>
+            <dd className="wrap-anywhere">{req.obj.title ? `${req.obj.title} (${req.ref})` : req.ref}</dd>
+          </dl>
+        ) : null}
+        <DialogFooter>
+          <Button ref={cancel} variant="ghost" size="xs" onClick={() => req?.answer(false)}>
+            Cancel
+          </Button>
+          <Button size="xs" onClick={() => req?.answer(true)}>
+            Send
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
   )
 }
 

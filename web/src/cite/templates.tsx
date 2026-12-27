@@ -144,7 +144,7 @@ function CodeVisual({
       lineNumbers={start !== undefined}
       maxLines={size === "preview" ? PREVIEW_LINES : undefined}
       label={`${lang ? `Code (${lang})` : "Code"}${cited ? `, cited ${cited}` : ""}`}
-      className={size === "preview" ? "max-h-32 overflow-hidden" : "max-h-[60vh]"}
+      className={size === "preview" ? "max-h-32 overflow-x-auto overflow-y-hidden" : "max-h-[60vh]"}
     />
   )
   if (size === "preview" || !cited) return block

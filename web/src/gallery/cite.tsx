@@ -49,16 +49,21 @@ export function Cite() {
             <CiteChip state="found" mono icon={<FileText />} label="main.go:42" />.
           </p>
         </Specimen>
-        <Specimen id="cite/chip-families" label="coloured by kind family (palettes with kind roles; neutral elsewhere)" wide>
+        <Specimen
+          id="cite/chip-families"
+          label="coloured by kind family (palettes with kind roles; neutral elsewhere)"
+          wide
+        >
           <p className="text-sm leading-relaxed">
-            The preview <CiteChip state="found" family="ref" icon={<Package />} label="cite-previews/index.html" />,
-            the task <CiteChip state="found" family="task" icon={<ListChecks />} label="CW-20261227-0023" />, the pull
+            The preview <CiteChip state="found" family="ref" icon={<Package />} label="cite-previews/index.html" />, the
+            task <CiteChip state="found" family="task" icon={<ListChecks />} label="CW-20261227-0023" />, the pull
             request <CiteChip state="found" family="forge" icon={<GitPullRequest />} label="surface#412" />, the file{" "}
             <CiteChip state="found" family="file" icon={<FileText />} label="cite-chip.tsx:18" />, the handoff{" "}
             <CiteChip state="found" family="knowledge" icon={<Brain />} label="Handoff: Cite build" /> and the session{" "}
             <CiteChip state="idle" family="agent" icon={<Bot />} label="tachyon.mxwpqmnf29524d" />. A web page:{" "}
-            <CiteChip data-kind="url" state="unsupported" family="ref" icon={<Link2 />} label="example.com/docs" />;
-            still looking it up <CiteChip state="loading" family="task" icon={<ListChecks />} label="CW-20261227-0024" />.
+            <CiteChip data-kind="url" state="unsupported" family="ref" icon={<Link2 />} label="example.com/docs" />, and
+            one still being looked up{" "}
+            <CiteChip state="loading" family="task" icon={<ListChecks />} label="CW-20261227-0024" />.
           </p>
           <Markdown>{"A Markdown link: [the release notes](https://example.com/notes), in the link colour."}</Markdown>
         </Specimen>

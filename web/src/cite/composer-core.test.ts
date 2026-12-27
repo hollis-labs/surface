@@ -1,6 +1,13 @@
 import assert from "node:assert/strict"
 import { test } from "node:test"
-import { composerRefs, plainReferences, rememberPlainReferences } from "./composer-core.ts"
+import {
+  composerRefs,
+  keysAt,
+  pastedSpan,
+  plainReferencesFor,
+  rememberPlainReferences,
+  shiftSpans,
+} from "./composer-core.ts"
 import { createDefaultRefRegistry, detect } from "./core/index.ts"
 
 const registry = createDefaultRefRegistry({})
@@ -27,15 +34,78 @@ test("references in a composer's text, with keys that count repeats", () => {
   )
 })
 
-test("a sent text remembers which references were kept as plain text, as sent or as shown", () => {
+test("what a turn keeps as text is its own: the same text sent three times, undone only the second time", () => {
+  const text = "https://example.test/orchard"
+  const [ref] = composerRefs(text, find)
+  const key = ref?.key as string
+  // First send: nothing kept as text. Drawn before the second is sent.
+  rememberPlainReferences(text, [])
+  assert.equal(plainReferencesFor("t1", text), undefined)
+  // Second send: kept as text.
+  rememberPlainReferences(text, [key])
+  assert.ok(plainReferencesFor("t2", text)?.has(key))
+  // Third send: nothing kept as text; the second's choice is not the third's.
+  rememberPlainReferences(text, [])
+  assert.equal(plainReferencesFor("t3", text), undefined)
+  // Drawn again, each turn keeps what it took.
+  assert.equal(plainReferencesFor("t1", text), undefined)
+  assert.ok(plainReferencesFor("t2", text)?.has(key))
+  assert.equal(plainReferencesFor("t3", text), undefined)
+})
+
+test("a turn takes its choices as sent or as shown trimmed; a withdrawn send leaves none", () => {
   const text = "  CW-20990101-0009 and https://example.com/x  "
   const [first] = composerRefs(text, find)
-  rememberPlainReferences(text.trim(), [first?.key as string])
-  assert.ok(plainReferences(text.trim())?.has(first?.key as string))
-  assert.ok(plainReferences(text)?.has(first?.key as string), "the displayed turn may be the untrimmed text")
-  assert.equal(plainReferences("other"), undefined)
-  rememberPlainReferences("nothing", [])
-  assert.equal(plainReferences("nothing"), undefined)
+  const key = first?.key as string
+  rememberPlainReferences(text.trim(), [key])
+  assert.ok(plainReferencesFor("u1", text)?.has(key), "the displayed turn may be the untrimmed text")
+  assert.equal(plainReferencesFor("u2", text), undefined, "taken once")
+  const gone = rememberPlainReferences("withdrawn https://example.com/w", [key])
+  gone.withdraw()
+  assert.equal(plainReferencesFor("u3", "withdrawn https://example.com/w"), undefined)
+  // A turn drawn before its text came takes nothing yet, and can take it once it has come.
+  rememberPlainReferences("late https://example.com/l", [key])
+  assert.equal(plainReferencesFor("u4", ""), undefined)
+  assert.ok(plainReferencesFor("u4", "late https://example.com/l")?.has(key))
+})
+
+test("kept-as-text spans move with edits before them and go with edits that touch them", () => {
+  const prev = "a https://example.com/x b"
+  const span = { start: 2, end: 23 }
+  assert.deepEqual(shiftSpans(prev, `zz${prev}`, [span]), [{ start: 4, end: 25 }])
+  assert.deepEqual(shiftSpans(prev, `${prev} more`, [span]), [span])
+  assert.deepEqual(
+    shiftSpans(prev, prev.replace("example", "exaample"), [span]),
+    [],
+    "typed into it: no longer that reference",
+  )
+})
+
+test("pasting the same reference just before it: the hint says which is new", () => {
+  const url = "https://example.test/orchard "
+  const prev = url
+  const next = url + url
+  const plain = [{ start: 0, end: url.length - 1 }]
+  // The text alone would say the second copy is the new one.
+  assert.deepEqual(shiftSpans(prev, next, plain), plain)
+  // The paste at 0 says the first is new: the kept one moved on.
+  const edit = { start: 0, end: 0, text: url }
+  assert.deepEqual(shiftSpans(prev, next, plain, edit), [{ start: url.length, end: 2 * url.length - 1 }])
+  assert.deepEqual(pastedSpan(prev, next, edit), { start: 0, end: url.length })
+  // A hint that is not what happened is not used.
+  assert.deepEqual(shiftSpans(prev, `${prev}x`, plain, edit), plain)
+  assert.equal(pastedSpan(prev, `${prev}x`, edit), undefined)
+  // CRLF pasted lands as LF.
+  assert.deepEqual(pastedSpan("", "a\nb", { start: 0, end: 0, text: "a\r\nb" }), { start: 0, end: 3 })
+})
+
+test("the keys sent are those of the spans, in the text sent (the draft trimmed, maybe more after)", () => {
+  const draft = "  https://example.com/a and https://example.com/a  "
+  const sent = `${draft.trim()}\n\nCW-20990101-0009`
+  const refs = composerRefs(sent, find)
+  const second = { start: draft.lastIndexOf("https"), end: draft.lastIndexOf("https") + "https://example.com/a".length }
+  assert.deepEqual(keysAt(draft, sent, [second], refs), [refs[1]?.key])
+  assert.deepEqual(keysAt(draft, "something else", [second], composerRefs("something else", find)), [])
 })
 
 test("detection never alters the text: the slices of the references and the gaps give it back", () => {

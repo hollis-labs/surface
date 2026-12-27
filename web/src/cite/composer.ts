@@ -1,22 +1,37 @@
 // References in what the owner types or pastes, shown as chips while they write and in the sent
 // message. Presentation only: the text is never changed. What the agent receives, and what the
 // message says, is exactly what was typed. A chip the owner does not want (Backspace just after
-// it, or Escape just after pasting it) is kept as plain text, in the composer and in the message.
+// it, or Escape just after pasting it) is kept as plain text: that occurrence, in the composer and
+// in the one turn it is sent in.
 import {
   type ClipboardEvent,
   type KeyboardEvent,
   type SyntheticEvent,
   useCallback,
-  useEffect,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
 } from "react"
-import { type ComposerRef, composerRefs, type Detect } from "./composer-core.ts"
+import {
+  type ComposerRef,
+  composerRefs,
+  type Detect,
+  type Edit,
+  keysAt,
+  pastedSpan,
+  type Span,
+  shiftSpans,
+} from "./composer-core.ts"
 import { detect, familyOf, type RefFamily } from "./core/index.ts"
 import { kindLabel, registry } from "./store.ts"
 
-export { type ComposerRef, composerRefs, plainReferences, rememberPlainReferences } from "./composer-core.ts"
+export {
+  type ComposerRef,
+  composerRefs,
+  plainReferencesFor,
+  rememberPlainReferences,
+} from "./composer-core.ts"
 
 const pageDetect: Detect = (text) => detect(text, registry)
 const pageFamily = (kind: string) => familyOf(kind, registry.get(kind))
@@ -28,8 +43,16 @@ export interface ComposerChips {
   marks: { start: number; end: number; family: RefFamily }[]
   /** The references shown as chips now. */
   chips: ComposerRef[]
-  /** Keys of the references kept as plain text, to remember with the sent text. */
-  plain: ReadonlySet<string>
+  /**
+   * The keys, in `sent`, of the references kept as plain text; `sent` is what goes, starting with
+   * the draft trimmed. Give them to rememberPlainReferences (or keep them with a queued message).
+   */
+  plainKeys: (sent: string) => string[]
+  /**
+   * When the draft becomes `draft`, the references in it with these keys are kept as plain text:
+   * a queued message taken back to edit keeps what was chosen for it.
+   */
+  keepAsText: (draft: string, keys: Iterable<string>) => void
   onPaste: (e: ClipboardEvent<HTMLTextAreaElement>) => void
   /** Call first in the textarea's onKeyDown; it prevents the default for a key it used. */
   onKeyDown: (e: KeyboardEvent<HTMLTextAreaElement>) => void
@@ -39,92 +62,156 @@ export interface ComposerChips {
   announcement: string
 }
 
+interface State {
+  text: string
+  /** Where the references kept as text are. */
+  plain: Span[]
+  /** What the last paste put in, while nothing has moved or changed since. */
+  pasted: Span | null
+}
+
 const describe = (refs: ComposerRef[]) => refs.map((r) => `${kindLabel(r.kind)} ${r.raw}`).join(", ")
+const at = (r: Span) => (s: Span) => s.start === r.start && s.end === r.end
+const overlaps = (r: Span, s: Span) => r.start < s.end && r.end > s.start
+const MODIFIERS = new Set(["Shift", "Control", "Alt", "Meta", "CapsLock", "Fn", "OS", "Hyper", "Super"])
 
 /**
  * Chips for a composer's text. Known references pasted or typed show as chips; Backspace just after
- * a chip, or Escape just after a paste, keeps them as text instead. The text is never touched.
+ * a chip, or Escape just after a paste (the caret not moved), keeps them as text instead. The text
+ * is never touched.
  */
 export function useComposerChips(text: string, find: Detect = pageDetect): ComposerChips {
   const refs = useMemo(() => composerRefs(text, find, pageFamily), [text, find])
-  const [plain, setPlain] = useState<ReadonlySet<string>>(() => new Set())
+  const [state, setState] = useState<State>(() => ({ text, plain: [], pasted: null }))
   const [announcement, setAnnouncement] = useState("")
-  // The keys of the chips the last paste made, while the caret has not moved since.
-  const pasted = useRef<string[]>([])
-  const pending = useRef<{ start: number; end: number } | null>(null)
-  const keysBefore = useRef<Set<string>>(new Set())
+  // The edit about to happen (a key, a paste), from the text it applies to.
+  const edit = useRef<{ prev: string; edit: Edit; paste: boolean } | null>(null)
+  // Choices to restore when the draft becomes a given text.
+  const restore = useRef<{ text: string; keys: Set<string> } | null>(null)
 
-  // An emptied composer (sent, or cleared) starts afresh.
-  useEffect(() => {
-    if (text === "") {
-      setPlain(new Set())
-      pasted.current = []
+  // Where things are in this text: the last state moved through the edit that made it.
+  const now = useMemo<State>(() => {
+    if (state.text === text) return state
+    if (text === "") return { text, plain: [], pasted: null }
+    const e = edit.current?.prev === state.text ? edit.current : null
+    const plain = shiftSpans(state.text, text, state.plain, e?.edit)
+    const pasted = e?.paste ? (pastedSpan(state.text, text, e.edit) ?? null) : null
+    const back = restore.current?.text === text ? restore.current.keys : null
+    if (back)
+      for (const r of refs) if (back.has(r.key) && !plain.some(at(r))) plain.push({ start: r.start, end: r.end })
+    return { text, plain, pasted }
+  }, [state, text, refs])
+
+  useLayoutEffect(() => {
+    if (now === state) return
+    if (restore.current?.text === now.text) restore.current = null
+    edit.current = null
+    if (now.pasted && now.pasted !== state.pasted) {
+      const p = now.pasted
+      const made = refs.filter((r) => overlaps(r, p) && !now.plain.some(at(r)))
+      if (made.length) setAnnouncement(`Recognised ${describe(made)}. Escape keeps it as text.`)
     }
-  }, [text])
+    setState(now)
+  }, [now, state, refs])
 
-  // After a paste lands in the text: the chips it made are the new ones within what was pasted.
-  useEffect(() => {
-    const p = pending.current
-    if (!p) return
-    pending.current = null
-    const made = refs.filter((r) => r.start < p.end && r.end > p.start && !keysBefore.current.has(r.key))
-    pasted.current = made.map((r) => r.key)
-    if (made.length) setAnnouncement(`Recognised ${describe(made)}. Escape keeps it as text.`)
-  }, [refs])
+  const chips = useMemo(() => refs.filter((r) => !now.plain.some(at(r))), [refs, now])
 
-  const chips = useMemo(() => refs.filter((r) => !plain.has(r.key)), [refs, plain])
-  const keep = useCallback((keys: string[], said: ComposerRef[]) => {
-    setPlain((was) => new Set([...was, ...keys]))
-    setAnnouncement(`Kept as text: ${describe(said)}.`)
-  }, [])
-
-  const onPaste = useCallback(
-    (e: ClipboardEvent<HTMLTextAreaElement>) => {
-      const pastedText = e.clipboardData.getData("text/plain")
-      const start = e.currentTarget.selectionStart
-      keysBefore.current = new Set(refs.map((r) => r.key))
-      pending.current = { start, end: start + pastedText.length }
+  const keep = useCallback(
+    (undo: ComposerRef[]) => {
+      setState({ ...now, plain: [...now.plain, ...undo.map((r) => ({ start: r.start, end: r.end }))], pasted: null })
+      setAnnouncement(`Kept as text: ${describe(undo)}.`)
     },
-    [refs],
+    [now],
   )
+  const forgetPaste = useCallback(() => {
+    if (now.pasted) setState({ ...now, pasted: null })
+  }, [now])
+
+  const onPaste = useCallback((e: ClipboardEvent<HTMLTextAreaElement>) => {
+    const ta = e.currentTarget
+    // A textarea keeps line ends as LF.
+    const pasted = e.clipboardData.getData("text/plain").replace(/\r\n?/g, "\n")
+    edit.current = {
+      prev: ta.value,
+      edit: { start: ta.selectionStart, end: ta.selectionEnd, text: pasted },
+      paste: true,
+    }
+  }, [])
 
   const onKeyDown = useCallback(
     (e: KeyboardEvent<HTMLTextAreaElement>) => {
-      if (e.nativeEvent.isComposing || e.altKey || e.metaKey || e.ctrlKey) return
+      if (e.nativeEvent.isComposing || MODIFIERS.has(e.key)) return
       const ta = e.currentTarget
+      const s = ta.selectionStart
+      const collapsed = s === ta.selectionEnd
       if (e.key === "Escape") {
-        const undo = chips.filter((c) => pasted.current.includes(c.key))
-        pasted.current = []
-        if (!undo.length) return
+        // Only for the paste just made, with the caret still where it left it.
+        const p = now.pasted
+        if (!p || !collapsed || s !== p.end || ta.value !== text) return forgetPaste()
+        const undo = chips.filter((c) => overlaps(c, p))
+        if (!undo.length) return forgetPaste()
         e.preventDefault()
         e.stopPropagation()
-        keep(
-          undo.map((c) => c.key),
-          undo,
-        )
+        keep(undo)
         return
       }
-      if (e.key === "Backspace" && ta.selectionStart === ta.selectionEnd) {
-        const chip = chips.find((c) => c.end === ta.selectionStart)
-        pasted.current = []
-        if (!chip) return
-        e.preventDefault()
-        keep([chip.key], [chip])
-        return
+      if (e.altKey || e.metaKey || e.ctrlKey) return forgetPaste()
+      if (e.key === "Backspace" && collapsed) {
+        const chip = chips.find((c) => c.end === s)
+        if (chip) {
+          e.preventDefault()
+          keep([chip])
+          return
+        }
       }
-      if (e.key.length === 1 || e.key === "Enter" || e.key === "Delete") pasted.current = []
+      // What the key will do, so a reference kept as text stays the one it was.
+      const typed =
+        e.key === "Backspace"
+          ? { start: collapsed ? Math.max(0, s - 1) : s, end: ta.selectionEnd, text: "" }
+          : e.key === "Delete"
+            ? { start: s, end: collapsed ? s + 1 : ta.selectionEnd, text: "" }
+            : e.key === "Enter"
+              ? { start: s, end: ta.selectionEnd, text: "\n" }
+              : e.key.length === 1
+                ? { start: s, end: ta.selectionEnd, text: e.key }
+                : null
+      edit.current = typed ? { prev: ta.value, edit: typed, paste: false } : null
+      forgetPaste()
     },
-    [chips, keep],
+    [now, text, chips, keep, forgetPaste],
   )
 
-  const onSelect = useCallback((e: SyntheticEvent<HTMLTextAreaElement>) => {
-    // Escape undoes a paste only while the caret is still where the paste left it.
-    const ta = e.currentTarget
-    if (pending.current) return
-    if (ta.selectionStart !== ta.selectionEnd) pasted.current = []
-  }, [])
+  const onSelect = useCallback(
+    (e: SyntheticEvent<HTMLTextAreaElement>) => {
+      // Escape undoes a paste only while the caret is still where the paste left it.
+      const ta = e.currentTarget
+      const p = now.pasted
+      if (!p || edit.current?.paste) return
+      if (ta.selectionStart !== ta.selectionEnd || ta.selectionStart !== p.end) forgetPaste()
+    },
+    [now, forgetPaste],
+  )
+
+  const plainKeys = useCallback(
+    (sent: string) => keysAt(text, sent, now.plain, composerRefs(sent, find, pageFamily)),
+    [text, now, find],
+  )
+
+  const keepAsText = useCallback(
+    (draft: string, keys: Iterable<string>) => {
+      const set = new Set(keys)
+      if (!set.size) return
+      if (draft !== text) {
+        restore.current = { text: draft, keys: set }
+        return
+      }
+      const plain = [...now.plain]
+      for (const r of refs) if (set.has(r.key) && !plain.some(at(r))) plain.push({ start: r.start, end: r.end })
+      setState({ ...now, plain })
+    },
+    [text, now, refs],
+  )
 
   const marks = useMemo(() => chips.map((c) => ({ start: c.start, end: c.end, family: c.family })), [chips])
-  const plainNow = useMemo(() => new Set(refs.filter((r) => plain.has(r.key)).map((r) => r.key)), [refs, plain])
-  return { marks, chips, plain: plainNow, onPaste, onKeyDown, onSelect, announcement }
+  return { marks, chips, plainKeys, keepAsText, onPaste, onKeyDown, onSelect, announcement }
 }

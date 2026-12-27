@@ -19,7 +19,7 @@ export {
   type ComposerChips,
   type ComposerRef,
   composerRefs,
-  plainReferences,
+  plainReferencesFor,
   rememberPlainReferences,
   useComposerChips,
 } from "../cite/composer.ts"

@@ -189,6 +189,58 @@ try {
         (await ev(`${last}.textContent`)) === "Keep https://example.com/plain as text" &&
           (await ev(`${last}.querySelectorAll('button').length`)) === 0,
       )
+
+      // What a turn keeps as text is its own: the same URL sent three times, Escape only the second time.
+      const orchard = "https://example.test/orchard"
+      const turns = () => ev(`document.querySelectorAll('[data-slot="sent-display"]').length`)
+      for (const undo of [false, true, false]) {
+        await setDraft("")
+        await paste(orchard)
+        if (undo) {
+          await key("Escape")
+          await sleep(60)
+        }
+        const n = await turns()
+        await key("Enter")
+        await until(`document.querySelectorAll('[data-slot="sent-display"]').length>${n}`, "the turn is sent")
+      }
+      const counts = await ev(
+        `[...document.querySelectorAll('[data-slot="sent-display"]')].slice(-3).map(d=>d.querySelectorAll('[data-slot=cite-chip], button[data-kind]').length)`,
+      )
+      check(`${at}: the same text sent three times, kept as text only the second time: chips 1, 0, 1`, counts.join() === "1,0,1", counts)
+
+      // Escape after pasting the same reference again before it: only the new one is kept as text.
+      await setDraft("")
+      await paste(`${orchard} `)
+      await ev(`(${TA}.focus(), ${TA}.setSelectionRange(0,0), true)`)
+      await sleep(60)
+      await paste(`${orchard} `)
+      check(`${at}: the same reference pasted again before it is a second chip`, (await marks()).length === 2, await marks())
+      await key("Escape")
+      await sleep(80)
+      const kept = await ev(`[...document.querySelectorAll('[data-slot="prompt-input-mark"]')].map(m=>m.dataset.start ?? m.textContent)`)
+      const firstMarkAt = await ev(
+        `(()=>{const m=document.querySelector('[data-slot="prompt-input-mark"]'); if(!m) return -1; let n=0, x=m; while((x=x.previousSibling)) n+=(x.textContent||'').length; return n})()`,
+      )
+      check(
+        `${at}: Escape keeps only the pasted (first) one as text, the earlier one stays a chip`,
+        (await marks()).length === 1 && firstMarkAt === orchard.length + 1,
+        { kept, firstMarkAt },
+      )
+
+      // Escape once the caret has moved off the paste's end does nothing.
+      await setDraft("")
+      await paste(orchard)
+      await key("ArrowLeft", "ArrowLeft", 37)
+      await sleep(60)
+      await key("Escape")
+      await sleep(80)
+      check(`${at}: Escape after the caret moved keeps the chip`, (await marks()).length === 1, await marks())
+      await key("ArrowRight", "ArrowRight", 39)
+      await sleep(60)
+      await key("Escape")
+      await sleep(80)
+      check(`${at}: and coming back to the paste's end does not bring the undo back`, (await marks()).length === 1, await marks())
     }
   }
 } finally {

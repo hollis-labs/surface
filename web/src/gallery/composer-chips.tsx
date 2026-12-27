@@ -7,8 +7,7 @@
 import { useId, useState } from "react"
 import { Message, MessageContent, MessageHeader } from "@/components/ui/message"
 import { PromptInput, PromptInputFooter, PromptInputSubmit, PromptInputTextarea } from "@/components/ui/prompt-input"
-import { rememberPlainReferences, useComposerChips } from "../cite/composer.ts"
-import { plainReferences } from "../cite/composer-core.ts"
+import { plainReferencesFor, rememberPlainReferences, useComposerChips } from "../cite/composer.ts"
 import { CiteText } from "../cite/ui.tsx"
 
 const START =
@@ -16,19 +15,19 @@ const START =
 
 export function ComposerChipsFixture() {
   const [draft, setDraft] = useState(START)
-  const [sent, setSent] = useState<string[]>([])
+  // Each sent turn has its own id: what it keeps as text is its own, whatever other turns say.
+  const [sent, setSent] = useState<{ id: string; text: string }[]>([])
   const chips = useComposerChips(draft)
   const live = useId()
   return (
     <div className="flex w-full max-w-2xl flex-col gap-3">
       <div data-slot="sent-turns" className="flex flex-col gap-2">
-        {sent.map((text, i) => (
-          // biome-ignore lint/suspicious/noArrayIndexKey: sent turns are only ever appended
-          <Message key={i} from="user">
+        {sent.map(({ id, text }) => (
+          <Message key={id} from="user">
             <MessageContent>
               <MessageHeader who="You" />
               <div data-slot="sent-display">
-                <CiteText text={text} asWritten plain={plainReferences(text)} />
+                <CiteText text={text} asWritten plain={plainReferencesFor(id, text)} />
               </div>
             </MessageContent>
           </Message>
@@ -40,8 +39,8 @@ export function ComposerChipsFixture() {
           // As the base composer: the draft, trimmed. Chips never change it.
           const text = draft.trim()
           if (!text) return
-          rememberPlainReferences(text, chips.plain)
-          setSent((s) => [...s, text])
+          rememberPlainReferences(text, chips.plainKeys(text))
+          setSent((s) => [...s, { id: `turn-${s.length + 1}`, text }])
           setDraft("")
         }}
       >
@@ -67,7 +66,7 @@ export function ComposerChipsFixture() {
         {chips.announcement}
       </p>
       <pre data-slot="wire" hidden>
-        {JSON.stringify(sent)}
+        {JSON.stringify(sent.map((s) => s.text))}
       </pre>
     </div>
   )

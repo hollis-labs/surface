@@ -35,6 +35,7 @@ import { CodeTokens } from "@/components/ui/code-lines"
 import { CodeOutput } from "@/components/ui/code-output"
 import { HoverCard, HoverCardContent, HoverCardTrigger } from "@/components/ui/hover-card"
 import { ObjectActionsMenu } from "../desk/ObjectActionsMenu"
+import { CiteActionSlot } from "./action-slot.tsx"
 import { contentTypeOf } from "./content.ts"
 import { CITE_COPY_ATTR, CITE_HREF_ATTR, citeCopyText, installCiteCopy } from "./copy.ts"
 import {
@@ -290,6 +291,14 @@ export function RefCard({ refId, raw, onCloseHover }: { refId: RefIdentity; raw?
           <CopyAction
             text={externalUrl ?? referenceText(refId, raw)}
             label={externalUrl ? "Copy link" : "Copy reference"}
+          />
+          <CiteActionSlot
+            ref={refId}
+            entity={entity}
+            url={externalUrl}
+            text={referenceText(refId, raw)}
+            place="card"
+            close={() => onCloseHover?.()}
           />
           <span className="ml-auto flex items-center gap-0.5">
             {canResolve(refId.kind) && (

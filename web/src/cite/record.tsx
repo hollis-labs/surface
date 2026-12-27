@@ -13,6 +13,7 @@ import { Skeleton } from "@/components/ui/skeleton"
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group"
 import { ObjectActionsMenu } from "../desk/ObjectActionsMenu"
 import type { ViewProps } from "../sdk/types"
+import { CiteActionSlot } from "./action-slot.tsx"
 import { buildPreviewCard, familyOf, unavailableTitle } from "./core/index.ts"
 import {
   type CiteDrawerEntry,
@@ -262,6 +263,14 @@ export function CiteRecordView({ win, desk }: ViewProps) {
                 text={slots.url ?? rec.url ?? referenceText({ kind, canonical: id })}
                 label={(slots.url ?? rec.url) ? "Copy link" : "Copy reference"}
               />
+              <CiteActionSlot
+                ref={{ kind, canonical: id }}
+                entity={rec}
+                url={slots.url ?? rec.url}
+                text={referenceText({ kind, canonical: id })}
+                place="record"
+                close={() => {}}
+              />
               <ObjectActionsMenu
                 obj={{
                   kind,
@@ -405,6 +414,14 @@ export function CiteDrawerBody({ active, onClose }: { active: CiteDrawerEntry; o
                 Open
               </Button>
               <CopyAction text={url ?? referenceText(active)} label={url ? "Copy link" : "Copy reference"} />
+              <CiteActionSlot
+                ref={{ kind, canonical: id, meta: active.meta }}
+                entity={rec ?? entity}
+                url={url}
+                text={referenceText(active)}
+                place="record"
+                close={() => {}}
+              />
               <ObjectActionsMenu
                 obj={{
                   kind,

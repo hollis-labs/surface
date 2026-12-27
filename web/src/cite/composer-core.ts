@@ -110,45 +110,34 @@ export function keysAt(draft: string, sent: string, spans: readonly Span[], refs
 
 // ---- what was kept as text, for each sent turn ----
 
-/** Choices made for a text about to be sent, until a turn of that text takes them. */
-const pending: { text: string; keys: ReadonlySet<string> }[] = []
-/** What each turn took (null: nothing), so a turn keeps its own however many say the same. */
-const byTurn = new Map<string, ReadonlySet<string> | null>()
-const PENDING_LIMIT = 50
+/** What each turn keeps as plain text, by the turn's own id (its user item's id). */
+const byTurn = new Map<string, ReadonlySet<string>>()
+const turnListeners = new Set<() => void>()
 const TURN_LIMIT = 2000
 
 /**
- * About to send a text with these references (composerRefs keys) kept as plain text: the next
- * turn of that text to be drawn takes them, and only it. `withdraw` when the send did not happen.
+ * A sent turn keeps these references (composerRefs keys in its text) as plain text. Give it the
+ * turn's id as the send makes it, so no other turn, whatever it says, can take them.
  */
-export function rememberPlainReferences(text: string, keys: Iterable<string>): { withdraw: () => void } {
-  const entry = { text, keys: new Set(keys) as ReadonlySet<string> }
-  if (!entry.keys.size) return { withdraw: () => {} }
-  pending.push(entry)
-  if (pending.length > PENDING_LIMIT) pending.shift()
-  return {
-    withdraw: () => {
-      const i = pending.indexOf(entry)
-      if (i >= 0) pending.splice(i, 1)
-    },
-  }
-}
-
-/**
- * The references a sent turn keeps as plain text. A turn drawn for the first time takes the
- * oldest choices waiting for its text (as sent, or as shown trimmed); after that it keeps them.
- */
-export function plainReferencesFor(turn: string, text: string): ReadonlySet<string> | undefined {
-  const had = byTurn.get(turn)
-  if (had !== undefined) return had ?? undefined
-  // A turn whose text has not come yet takes nothing for now.
-  if (!text) return undefined
-  const i = pending.findIndex((p) => p.text === text || p.text.trim() === text || p.text === text.trim())
-  const keys = i < 0 ? null : (pending.splice(i, 1)[0]?.keys ?? null)
-  byTurn.set(turn, keys)
+export function keepPlainReferences(turn: string, keys: Iterable<string>): void {
+  const set = new Set(keys)
+  if (!set.size) return
+  byTurn.delete(turn)
+  byTurn.set(turn, set)
   if (byTurn.size > TURN_LIMIT) {
     const oldest = byTurn.keys().next().value
     if (oldest !== undefined) byTurn.delete(oldest)
   }
-  return keys ?? undefined
+  for (const fn of turnListeners) fn()
+}
+
+/** The references a sent turn keeps as plain text. */
+export function plainReferencesFor(turn: string): ReadonlySet<string> | undefined {
+  return byTurn.get(turn)
+}
+
+/** Hears when a turn's choices are kept (for a turn drawn before its send said what it keeps). */
+export function subscribePlainReferences(fn: () => void): () => void {
+  turnListeners.add(fn)
+  return () => turnListeners.delete(fn)
 }

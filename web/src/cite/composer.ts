@@ -12,6 +12,7 @@ import {
   useMemo,
   useRef,
   useState,
+  useSyncExternalStore,
 } from "react"
 import {
   type ComposerRef,
@@ -20,18 +21,20 @@ import {
   type Edit,
   keysAt,
   pastedSpan,
+  plainReferencesFor,
   type Span,
   shiftSpans,
+  subscribePlainReferences,
 } from "./composer-core.ts"
 import { detect, familyOf, type RefFamily } from "./core/index.ts"
 import { kindLabel, registry } from "./store.ts"
 
-export {
-  type ComposerRef,
-  composerRefs,
-  plainReferencesFor,
-  rememberPlainReferences,
-} from "./composer-core.ts"
+export { type ComposerRef, composerRefs, keepPlainReferences, plainReferencesFor } from "./composer-core.ts"
+
+/** What a sent turn keeps as plain text, kept up to date (its send may say so after it is drawn). */
+export function usePlainReferences(turn: string): ReadonlySet<string> | undefined {
+  return useSyncExternalStore(subscribePlainReferences, () => plainReferencesFor(turn))
+}
 
 const pageDetect: Detect = (text) => detect(text, registry)
 const pageFamily = (kind: string) => familyOf(kind, registry.get(kind))
@@ -45,14 +48,17 @@ export interface ComposerChips {
   chips: ComposerRef[]
   /**
    * The keys, in `sent`, of the references kept as plain text; `sent` is what goes, starting with
-   * the draft trimmed. Give them to rememberPlainReferences (or keep them with a queued message).
+   * the draft trimmed. Give them to keepPlainReferences with the turn's id (or keep them with a
+   * queued message).
    */
   plainKeys: (sent: string) => string[]
   /**
-   * When the draft becomes `draft`, the references in it with these keys are kept as plain text:
-   * a queued message taken back to edit keeps what was chosen for it.
+   * The draft is about to become `draft` by `edit` (what replaces which part of the text now): the
+   * references the edit puts in with these keys (keys in `edit.text`) are kept as plain text, and
+   * those kept in the rest move with it. A queued message taken back to edit keeps what was chosen
+   * for it, and the draft it joins keeps its own.
    */
-  keepAsText: (draft: string, keys: Iterable<string>) => void
+  keepAsText: (draft: string, keys: Iterable<string>, edit: Edit) => void
   onPaste: (e: ClipboardEvent<HTMLTextAreaElement>) => void
   /** Call first in the textarea's onKeyDown; it prevents the default for a key it used. */
   onKeyDown: (e: KeyboardEvent<HTMLTextAreaElement>) => void
@@ -86,8 +92,8 @@ export function useComposerChips(text: string, find: Detect = pageDetect): Compo
   const [announcement, setAnnouncement] = useState("")
   // The edit about to happen (a key, a paste), from the text it applies to.
   const edit = useRef<{ prev: string; edit: Edit; paste: boolean } | null>(null)
-  // Choices to restore when the draft becomes a given text.
-  const restore = useRef<{ text: string; keys: Set<string> } | null>(null)
+  // Spans to keep as text when the draft becomes a given text.
+  const restore = useRef<{ text: string; spans: Span[] } | null>(null)
 
   // Where things are in this text: the last state moved through the edit that made it.
   const now = useMemo<State>(() => {
@@ -96,9 +102,10 @@ export function useComposerChips(text: string, find: Detect = pageDetect): Compo
     const e = edit.current?.prev === state.text ? edit.current : null
     const plain = shiftSpans(state.text, text, state.plain, e?.edit)
     const pasted = e?.paste ? (pastedSpan(state.text, text, e.edit) ?? null) : null
-    const back = restore.current?.text === text ? restore.current.keys : null
+    const back = restore.current?.text === text ? restore.current.spans : null
+    // Only where they are references in this text still.
     if (back)
-      for (const r of refs) if (back.has(r.key) && !plain.some(at(r))) plain.push({ start: r.start, end: r.end })
+      for (const r of refs) if (back.some(at(r)) && !plain.some(at(r))) plain.push({ start: r.start, end: r.end })
     return { text, plain, pasted }
   }, [state, text, refs])
 
@@ -198,18 +205,22 @@ export function useComposerChips(text: string, find: Detect = pageDetect): Compo
   )
 
   const keepAsText = useCallback(
-    (draft: string, keys: Iterable<string>) => {
+    (draft: string, keys: Iterable<string>, change: Edit) => {
       const set = new Set(keys)
-      if (!set.size) return
-      if (draft !== text) {
-        restore.current = { text: draft, keys: set }
+      const spans = composerRefs(change.text, find, pageFamily)
+        .filter((r) => set.has(r.key))
+        .map((r) => ({ start: change.start + r.start, end: change.start + r.end }))
+      if (draft === text) {
+        const plain = [...now.plain]
+        for (const s of spans) if (refs.some(at(s)) && !plain.some(at(s))) plain.push(s)
+        setState({ ...now, plain })
         return
       }
-      const plain = [...now.plain]
-      for (const r of refs) if (set.has(r.key) && !plain.some(at(r))) plain.push({ start: r.start, end: r.end })
-      setState({ ...now, plain })
+      // The edit says where the draft's own kept references go (the text alone cannot, when it repeats them).
+      edit.current = { prev: text, edit: change, paste: false }
+      restore.current = { text: draft, spans }
     },
-    [text, now, refs],
+    [text, now, refs, find],
   )
 
   const marks = useMemo(() => chips.map((c) => ({ start: c.start, end: c.end, family: c.family })), [chips])

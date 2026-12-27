@@ -7,11 +7,15 @@
 import { useId, useState } from "react"
 import { Message, MessageContent, MessageHeader } from "@/components/ui/message"
 import { PromptInput, PromptInputFooter, PromptInputSubmit, PromptInputTextarea } from "@/components/ui/prompt-input"
-import { plainReferencesFor, rememberPlainReferences, useComposerChips } from "../cite/composer.ts"
+import { keepPlainReferences, useComposerChips, usePlainReferences } from "../cite/composer.ts"
 import { CiteText } from "../cite/ui.tsx"
 
 const START =
   "Handoff in web/src/cite/ui.tsx:240 and the review https://example.com/review/index.html, see CW-20990101-0007."
+
+function SentText({ id, text }: { id: string; text: string }) {
+  return <CiteText text={text} asWritten plain={usePlainReferences(id)} />
+}
 
 export function ComposerChipsFixture() {
   const [draft, setDraft] = useState(START)
@@ -27,7 +31,7 @@ export function ComposerChipsFixture() {
             <MessageContent>
               <MessageHeader who="You" />
               <div data-slot="sent-display">
-                <CiteText text={text} asWritten plain={plainReferencesFor(id, text)} />
+                <SentText id={id} text={text} />
               </div>
             </MessageContent>
           </Message>
@@ -39,8 +43,10 @@ export function ComposerChipsFixture() {
           // As the base composer: the draft, trimmed. Chips never change it.
           const text = draft.trim()
           if (!text) return
-          rememberPlainReferences(text, chips.plainKeys(text))
-          setSent((s) => [...s, { id: `turn-${s.length + 1}`, text }])
+          // The turn's own id, as a send makes it: what it keeps as text is bound to it.
+          const id = `turn-${sent.length + 1}`
+          keepPlainReferences(id, chips.plainKeys(text))
+          setSent((s) => [...s, { id, text }])
           setDraft("")
         }}
       >

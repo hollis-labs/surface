@@ -2,10 +2,10 @@ import assert from "node:assert/strict"
 import { test } from "node:test"
 import {
   composerRefs,
+  keepPlainReferences,
   keysAt,
   pastedSpan,
   plainReferencesFor,
-  rememberPlainReferences,
   shiftSpans,
 } from "./composer-core.ts"
 import { createDefaultRefRegistry, detect } from "./core/index.ts"
@@ -34,39 +34,18 @@ test("references in a composer's text, with keys that count repeats", () => {
   )
 })
 
-test("what a turn keeps as text is its own: the same text sent three times, undone only the second time", () => {
+test("what a turn keeps as text is bound to the turn, never to its text", () => {
   const text = "https://example.test/orchard"
   const [ref] = composerRefs(text, find)
   const key = ref?.key as string
-  // First send: nothing kept as text. Drawn before the second is sent.
-  rememberPlainReferences(text, [])
-  assert.equal(plainReferencesFor("t1", text), undefined)
-  // Second send: kept as text.
-  rememberPlainReferences(text, [key])
-  assert.ok(plainReferencesFor("t2", text)?.has(key))
-  // Third send: nothing kept as text; the second's choice is not the third's.
-  rememberPlainReferences(text, [])
-  assert.equal(plainReferencesFor("t3", text), undefined)
-  // Drawn again, each turn keeps what it took.
-  assert.equal(plainReferencesFor("t1", text), undefined)
-  assert.ok(plainReferencesFor("t2", text)?.has(key))
-  assert.equal(plainReferencesFor("t3", text), undefined)
-})
-
-test("a turn takes its choices as sent or as shown trimmed; a withdrawn send leaves none", () => {
-  const text = "  CW-20990101-0009 and https://example.com/x  "
-  const [first] = composerRefs(text, find)
-  const key = first?.key as string
-  rememberPlainReferences(text.trim(), [key])
-  assert.ok(plainReferencesFor("u1", text)?.has(key), "the displayed turn may be the untrimmed text")
-  assert.equal(plainReferencesFor("u2", text), undefined, "taken once")
-  const gone = rememberPlainReferences("withdrawn https://example.com/w", [key])
-  gone.withdraw()
-  assert.equal(plainReferencesFor("u3", "withdrawn https://example.com/w"), undefined)
-  // A turn drawn before its text came takes nothing yet, and can take it once it has come.
-  rememberPlainReferences("late https://example.com/l", [key])
-  assert.equal(plainReferencesFor("u4", ""), undefined)
-  assert.ok(plainReferencesFor("u4", "late https://example.com/l")?.has(key))
+  // Two identical messages sent from a queue; only the second kept as text. Its turn is bound as
+  // it is sent, whichever turn is drawn first.
+  keepPlainReferences("user:second", [key])
+  assert.equal(plainReferencesFor("user:first"), undefined)
+  assert.ok(plainReferencesFor("user:second")?.has(key))
+  // Nothing kept: nothing bound.
+  keepPlainReferences("user:third", [])
+  assert.equal(plainReferencesFor("user:third"), undefined)
 })
 
 test("kept-as-text spans move with edits before them and go with edits that touch them", () => {
@@ -79,6 +58,20 @@ test("kept-as-text spans move with edits before them and go with edits that touc
     [],
     "typed into it: no longer that reference",
   )
+})
+
+test("a queued message put back before a draft that repeats it: the draft's kept one moves past it", () => {
+  const url = "https://example.test/orchard"
+  const queued = url
+  const prev = url
+  const next = `${queued}\n\n${prev}`
+  const kept = [{ start: 0, end: url.length }]
+  // The text alone puts the change at the end and leaves the kept span on the first URL.
+  assert.deepEqual(shiftSpans(prev, next, kept), kept)
+  // The edit (the queued text and a blank line put in at 0) moves it to the draft's own URL.
+  assert.deepEqual(shiftSpans(prev, next, kept, { start: 0, end: 0, text: `${queued}\n\n` }), [
+    { start: url.length + 2, end: 2 * url.length + 2 },
+  ])
 })
 
 test("pasting the same reference just before it: the hint says which is new", () => {

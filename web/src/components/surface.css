@@ -85,6 +85,9 @@
     --color-cite-tint-strong: var(--cite-tint-strong, var(--accent));
     --color-cite-edge: var(--cite-edge, var(--border));
     --color-cite-edge-strong: var(--cite-edge-strong, var(--primary));
+    /* A path chip is unfilled and a shade quieter where the palette has no kind roles (as before). */
+    --color-cite-path-tint: var(--cite-tint, transparent);
+    --color-cite-path-fg: var(--cite-fg, color-mix(in oklab, var(--foreground) 85%, transparent));
     --color-cite-link: var(--kind-link, var(--primary));
     --color-cite-link-line: var(--cite-link-line, transparent);
     --color-primary-fill: var(--primary-fill);

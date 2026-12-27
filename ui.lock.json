@@ -120,7 +120,7 @@
     },
     "cite-chip": {
       "files": {
-        "web/src/components/ui/cite-chip.tsx": "ee5d05e13c80a002c41e52d481ce7535508ad09e4a8dcf7f6c87d318e674fdb9"
+        "web/src/components/ui/cite-chip.tsx": "d7e16da402cd2caaf8b81caa1d98157194291e682d2772fad4d71c6d503fb239"
       }
     },
     "code-output": {
@@ -447,7 +447,7 @@
     },
     "theme": {
       "files": {
-        "web/src/components/surface.css": "97738f2a9fb06e59897b5c304f272690fea3add3a92bc022aab8105c3de19dae"
+        "web/src/components/surface.css": "8ba5c667a5509dad6ac23aa53e84603e50f17f478f881722b043a62a2467d3a7"
       }
     },
     "timeline": {

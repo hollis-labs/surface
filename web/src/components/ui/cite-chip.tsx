@@ -46,7 +46,7 @@ const citeChipVariants = cva(
         appearance: "chip",
         state: ["idle", "found"],
         className:
-          "border-cite-edge bg-cite-tint text-cite-fg hover:border-cite-edge-strong hover:bg-cite-tint-strong focus-visible:border-cite-edge-strong focus-visible:bg-cite-tint-strong [&>svg]:text-cite-icon",
+          "border-cite-edge bg-cite-tint text-cite-fg hover:border-cite-edge-strong hover:bg-cite-tint-strong focus-visible:border-cite-edge-strong focus-visible:bg-cite-tint-strong [&>svg]:text-cite-icon data-[kind=path]:bg-cite-path-tint data-[kind=path]:text-cite-path-fg",
       },
       {
         appearance: "reference",

@@ -26,6 +26,8 @@ export {
 } from "../cite/composer.ts"
 export { type CiteContent, contentTypeOf, isMedia, languageOf } from "../cite/content.ts"
 export type { DefaultKindOptions, RefEntity, RefHit, RefIdentity, RefKind } from "../cite/core/index.ts"
+export { createSessionKind } from "../cite/core/kinds/session.ts"
+export { createTesseractKinds } from "../cite/core/kinds/tesseract.ts"
 export { createPrefixKind } from "../cite/core/prefix.ts"
 export { isWordChar, matches, trimTrailing } from "../cite/core/scan-utils.ts"
 export {

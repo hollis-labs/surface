@@ -23,6 +23,7 @@
     "test:chat-queue": "node examples/run.mjs browser chat-queue.mjs",
     "test:cite-states": "node examples/run.mjs browser cite-states.mjs",
     "test:cite-colours": "node scripts/cite-chip-colours.mjs",
+    "test:composer-chips": "node scripts/composer-chips.mjs",
     "test:card-modal": "node examples/run.mjs browser card-modal.mjs",
     "test:dialog-body": "node scripts/dialog-body.mjs",
     "test:diff-view": "node scripts/diff-view.mjs",

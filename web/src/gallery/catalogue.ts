@@ -381,6 +381,10 @@ export const SPECIMENS: readonly SpecimenEntry[] = [
   entry("chat/markdown", "Markdown, default size", { item: "markdown" }),
   entry("chat/markdown-extensions", "Markdown extensions: links as chips", { item: "markdown" }),
   entry("chat/composer-empty", "Composer, empty", { item: "prompt-input", state: "empty" }),
+  entry("chat/composer-chips", "Composer, known references as chips; the sent turn as written", {
+    item: "prompt-input",
+    variant: "marks",
+  }),
   entry("chat/composer-typing", "Composer, typing with an attachment", { item: "prompt-input", state: "typing" }),
   entry("chat/composer-sending", "Composer, sending", { item: "prompt-input", state: "sending" }),
   entry("chat/composer-disabled", "Composer, disabled", { item: "prompt-input", state: "disabled" }),

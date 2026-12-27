@@ -4,6 +4,7 @@ import { useId, useRef, useState } from "react"
 import { Button } from "@/components/ui/button"
 import { InputGroupAddon, InputGroupButton } from "@/components/ui/input-group"
 import { PromptInput, PromptInputFooter, PromptInputSubmit, PromptInputTextarea } from "@/components/ui/prompt-input"
+import { ComposerChipsFixture } from "./composer-chips"
 import { Specimen } from "./Specimen"
 
 type State = "empty" | "typing" | "sending" | "disabled" | "streaming"
@@ -128,6 +129,13 @@ export function ComposerSpecimens() {
     <>
       <Specimen id="chat/composer-empty" label="Composer · empty">
         <ComposerFixture initial="empty" />
+      </Specimen>
+      <Specimen
+        id="chat/composer-chips"
+        label="Composer · known references as chips (Backspace or Escape keeps one as text)"
+        wide
+      >
+        <ComposerChipsFixture />
       </Specimen>
       <Specimen id="chat/composer-typing" label="Composer · typing with attachment">
         <ComposerFixture initial="typing" />

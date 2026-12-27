@@ -20,12 +20,158 @@ function PromptInput({ className, children, ...props }: React.ComponentProps<"fo
   )
 }
 
-function PromptInputTextarea({ className, onKeyDown, ...props }: React.ComponentProps<typeof InputGroupTextarea>) {
+/**
+ * A reference the composer recognised in its text: the characters [start, end) are drawn as a chip
+ * behind the text (tinted and edged in the reference's kind family). The text itself is never
+ * changed: what is typed, pasted and sent stays exactly what is in the textarea.
+ */
+interface PromptInputMark {
+  start: number
+  end: number
+  /** The reference's kind family (cite-chip): its colour where the palette states kind roles. */
+  family?: "ref" | "task" | "forge" | "file" | "knowledge" | "agent"
+}
+
+/** The textarea's text-layout properties, copied to the mirror so its text wraps exactly the same. */
+const MIRRORED = [
+  "fontFamily",
+  "fontSize",
+  "fontWeight",
+  "fontStyle",
+  "fontVariant",
+  "fontFeatureSettings",
+  "fontKerning",
+  "letterSpacing",
+  "wordSpacing",
+  "lineHeight",
+  "textTransform",
+  "textIndent",
+  "tabSize",
+  "direction",
+  "paddingTop",
+  "paddingRight",
+  "paddingBottom",
+  "paddingLeft",
+  "borderTopWidth",
+  "borderRightWidth",
+  "borderBottomWidth",
+  "borderLeftWidth",
+] as const
+
+/**
+ * The marks behind a textarea: a copy of its text, transparent, laid over the same box with the
+ * same type, so each mark sits under its characters. It follows the textarea's size and scroll.
+ * It takes no pointer and is hidden from assistive technology (the caller says what is
+ * recognised in words).
+ */
+function PromptInputMarks({
+  text,
+  marks,
+  textarea,
+}: {
+  text: string
+  marks: readonly PromptInputMark[]
+  textarea: HTMLTextAreaElement | null
+}) {
+  const mirror = React.useRef<HTMLDivElement>(null)
+  React.useLayoutEffect(() => {
+    const ta = textarea
+    const el = mirror.current
+    if (!ta || !el) return
+    const sync = () => {
+      const cs = getComputedStyle(ta)
+      for (const k of MIRRORED) el.style[k] = cs[k]
+      el.style.borderStyle = "solid"
+      el.style.borderColor = "transparent"
+      el.style.boxSizing = "border-box"
+      // A scrollbar narrows the textarea's text: the mirror leaves the same room.
+      const bars = ta.offsetWidth - ta.clientWidth - Number.parseFloat(cs.borderLeftWidth) - Number.parseFloat(cs.borderRightWidth)
+      el.style.paddingRight = `${Number.parseFloat(cs.paddingRight) + Math.max(0, bars)}px`
+      // The textarea's box to the fraction of a pixel, in its positioned parent's padding box.
+      const box = ta.getBoundingClientRect()
+      const parent = (el.offsetParent as HTMLElement | null) ?? ta.parentElement
+      const at = parent?.getBoundingClientRect()
+      el.style.top = `${box.top - (at?.top ?? 0) - (parent?.clientTop ?? 0)}px`
+      el.style.left = `${box.left - (at?.left ?? 0) - (parent?.clientLeft ?? 0)}px`
+      el.style.width = `${box.width}px`
+      el.style.height = `${box.height}px`
+      el.scrollTop = ta.scrollTop
+    }
+    sync()
+    const ro = new ResizeObserver(sync)
+    ro.observe(ta)
+    const onScroll = () => {
+      el.scrollTop = ta.scrollTop
+    }
+    ta.addEventListener("scroll", onScroll)
+    return () => {
+      ro.disconnect()
+      ta.removeEventListener("scroll", onScroll)
+    }
+  }, [textarea])
+  // Each render (new text) can change the scroll height; keep the mirror's scroll in step.
+  React.useLayoutEffect(() => {
+    if (mirror.current && textarea) mirror.current.scrollTop = textarea.scrollTop
+  })
+  const parts: React.ReactNode[] = []
+  let at = 0
+  for (const m of [...marks].sort((a, b) => a.start - b.start)) {
+    if (m.start < at || m.end <= m.start || m.end > text.length) continue
+    if (m.start > at) parts.push(text.slice(at, m.start))
+    parts.push(
+      <mark
+        key={`${m.start}:${m.end}`}
+        data-slot="prompt-input-mark"
+        data-cite-family={m.family}
+        className="rounded-sm bg-cite-tint-strong text-transparent ring-1 ring-cite-edge-strong box-decoration-clone"
+      >
+        {text.slice(m.start, m.end)}
+      </mark>,
+    )
+    at = m.end
+  }
+  parts.push(text.slice(at))
   return (
+    <div
+      ref={mirror}
+      aria-hidden="true"
+      data-slot="prompt-input-marks"
+      className="pointer-events-none absolute overflow-hidden whitespace-pre-wrap break-words text-transparent"
+    >
+      {parts}
+      {/* A final newline still takes a line, as it does in the textarea. */}
+      {"\u200b"}
+    </div>
+  )
+}
+
+function PromptInputTextarea({
+  className,
+  onKeyDown,
+  marks,
+  ref,
+  ...props
+}: React.ComponentProps<typeof InputGroupTextarea> & {
+  /** Recognised references drawn as chips behind the text (the text is unchanged). */
+  marks?: readonly PromptInputMark[]
+}) {
+  // The element itself (not a ref): the marks measure it once it is there.
+  const [own, setOwn] = React.useState<HTMLTextAreaElement | null>(null)
+  const setRef = React.useCallback(
+    (el: HTMLTextAreaElement | null) => {
+      setOwn(el)
+      if (typeof ref === "function") ref(el)
+      else if (ref) (ref as React.RefObject<HTMLTextAreaElement | null>).current = el
+    },
+    [ref],
+  )
+  const textarea = (
     <InputGroupTextarea
+      ref={setRef}
       data-prompt-input-textarea=""
       className={cn(
         "field-sizing-content max-h-40 min-h-6.5 px-0 py-0.5 leading-snug group-has-[>[data-align=block-end]]/input-group:min-h-8 group-has-[>[data-align=block-end]]/input-group:px-2.5 group-has-[>[data-align=block-end]]/input-group:pt-2 group-has-[>[data-align=block-end]]/input-group:pb-0",
+        marks && "relative",
         className,
       )}
       onKeyDown={(e) => {
@@ -38,6 +184,13 @@ function PromptInputTextarea({ className, onKeyDown, ...props }: React.Component
       }}
       {...props}
     />
+  )
+  if (!marks) return textarea
+  return (
+    <>
+      <PromptInputMarks text={String(props.value ?? "")} marks={marks} textarea={own} />
+      {textarea}
+    </>
   )
 }
 
@@ -108,4 +261,4 @@ function PromptInputSubmit({
   )
 }
 
-export { PromptInput, PromptInputTextarea, PromptInputFooter, PromptInputSubmit }
+export { PromptInput, PromptInputTextarea, PromptInputFooter, PromptInputSubmit, type PromptInputMark }

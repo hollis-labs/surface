@@ -13,6 +13,7 @@ import { Message, MessageContent, MessageHeader, MessageNotice, ReceiptRow } fro
 import { Spinner } from "@/components/ui/spinner"
 import { Tool, ToolContent, ToolHeader, ToolInput, ToolOutput } from "@/components/ui/tool"
 import { isLive, setOpenedFromChat, useCard, useCardsByIds } from "../cards/store"
+import { CiteMessageMedia } from "../cite/media.tsx"
 import { desk } from "../desk/store"
 import { useEvent } from "../sdk"
 import { ChatInlineCardPiece, extractReplyChips, ReplyChipsRow } from "./SmallPieces"
@@ -368,6 +369,7 @@ function AssistantMessage({
             )}
           </MessageHeader>
           <Markdown streaming={item.streaming}>{cleanText}</Markdown>
+          {!item.streaming && <CiteMessageMedia text={cleanText} />}
         </MessageContent>
       </Message>
       {chips.length > 0 && <ReplyChipsRow chips={chips} onSelectChip={onSendReply} />}

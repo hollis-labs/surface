@@ -5,6 +5,7 @@ import { CiteCard, CiteRecordHeader } from "@/components/ui/cite-card"
 import { CiteChip } from "@/components/ui/cite-chip"
 import { HoverCard, HoverCardContent, HoverCardTrigger } from "@/components/ui/hover-card"
 import { Markdown } from "@/components/ui/markdown"
+import { CitePreviews } from "./cite-previews"
 import { Section, Specimen } from "./Specimen"
 
 const TASK = {
@@ -154,6 +155,7 @@ export function Cite() {
           </div>
         </Specimen>
       </Section>
+      <CitePreviews />
       <Section title="Cite record header" about="The head of a record read whole, in the record window.">
         <Specimen id="cite/record-header" label="a task" wide>
           <CiteRecordHeader icon={<ListChecks />} {...TASK} actions={actions} />

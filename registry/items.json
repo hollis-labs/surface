@@ -73,6 +73,14 @@
     "title": "Cite Card",
     "description": "What a reference stands for: its kind, title, status, a short preview, a few fields and actions. One card for every kind of reference (the hover card of a cite chip), and the head of a record read whole (CiteRecordHeader)."
   },
+  "cite-preview": {
+    "title": "Cite Preview",
+    "description": "What a reference looks like by content type: its kind's tile, a page rendered in a sandbox (no scripts), an image, a video or audio file that plays inline (with a waveform), a web page's card, its address as a real link, a row of facts, and the strip of media thumbnails under a chat message."
+  },
+  "code-lines": {
+    "title": "Code Lines",
+    "description": "Highlighted code as lines of role-tagged tokens (keyword, string, number, comment, function, type) coloured by the theme, with line numbers and the cited lines marked. Tokens are text, never HTML from elsewhere. CodeTokens is the lines alone for a pre of the caller's."
+  },
   "agent-orb": {
     "title": "Agent Orb",
     "description": "An agent's identity: a small orb of woven rings in the agent's colour (the theme's --sd-agent-1 and --sd-agent-2). Decorative unless it is given a label; always draw the agent's name beside it."

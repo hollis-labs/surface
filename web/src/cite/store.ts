@@ -308,6 +308,24 @@ export const openRecord = (ref: RefIdentity) =>
     args: { kind: ref.kind, id: ref.canonical },
   })
 
+/**
+ * Open the thing a reference stands for: where it lives when it has an address, else the app's own
+ * view of it (the entity's open command), else its record window.
+ */
+export function openReference(
+  ref: RefIdentity,
+  entity?: { url?: string; open?: { command: string; args?: Record<string, unknown> } },
+  url?: string,
+) {
+  const target = url ?? entity?.url
+  if (target) return openURL(target)
+  if (entity?.open?.command && hasCommand(entity.open.command)) {
+    void desk.run(entity.open.command, entity.open.args ?? {}).catch(() => openRecord(ref))
+    return
+  }
+  void openRecord(ref)
+}
+
 // ---------- Cite Object Drawer / Panel state ----------
 export type CiteDrawerEntry = RefIdentity & { windowId?: string }
 let drawerRef: CiteDrawerEntry | null = null
@@ -316,13 +334,23 @@ function emitDrawer() {
   for (const fn of drawerListeners) fn()
 }
 
-export function openCiteDrawer(ref: RefIdentity, windowId?: string) {
+/** What had focus when the drawer opened (the chip), so closing it gives focus back there. */
+let drawerOpener: HTMLElement | null = null
+/** Counts opens and closes, so a late focus return never acts after a record has opened again. */
+let drawerGeneration = 0
+
+/** Open the drawer for a reference. `opener` is the element focus returns to when it closes (the chip). */
+export function openCiteDrawer(ref: RefIdentity, windowId?: string, opener?: HTMLElement | null) {
   const inferredWinId =
     windowId ??
     (typeof document !== "undefined"
       ? (document.activeElement?.closest?.("[data-window]")?.getAttribute("data-window") ?? undefined)
       : undefined)
   drawerRef = { kind: ref.kind, canonical: ref.canonical, meta: ref.meta, windowId: inferredWinId }
+  drawerGeneration++
+  drawerOpener =
+    opener ??
+    (typeof document !== "undefined" && document.activeElement instanceof HTMLElement ? document.activeElement : null)
   if (canResolve(ref.kind)) requestRef(ref)
   emitDrawer()
 }
@@ -330,7 +358,51 @@ export function openCiteDrawer(ref: RefIdentity, windowId?: string) {
 export function closeCiteDrawer() {
   if (!drawerRef) return
   drawerRef = null
+  const opener = drawerOpener
+  drawerOpener = null
   emitDrawer()
+  // After the panel has gone (and restored focus as it does), put focus back on the opener. A card that
+  // was open as the record closed can take focus again a moment later as it closes, so look once more
+  // shortly after: only while no record has opened since, only when focus went to the page or into one
+  // of those closing cards, and never once the reader has moved on (a key, a click, focus elsewhere).
+  if (opener && typeof window !== "undefined") {
+    const gen = ++drawerGeneration
+    const closing = new Set(document.querySelectorAll('[data-slot="hover-card-content"]'))
+    const timers: number[] = []
+    let live = true
+    const stop = () => {
+      live = false
+      for (const t of timers) window.clearTimeout(t)
+      document.removeEventListener("keydown", stop, true)
+      document.removeEventListener("pointerdown", stop, true)
+      document.removeEventListener("focusin", moved, true)
+    }
+    const inClosingCard = (el: Element) => {
+      const card = el.closest?.('[data-slot="hover-card-content"]')
+      return Boolean(card && closing.has(card))
+    }
+    function moved(e: FocusEvent) {
+      const to = e.target
+      if (to instanceof Element && to !== opener && !inClosingCard(to)) stop()
+    }
+    const back = () => {
+      if (!live || gen !== drawerGeneration || drawerRef || !opener.isConnected) return stop()
+      const at = document.activeElement
+      const astray = !at || at === document.body || inClosingCard(at)
+      if (astray && at !== opener) opener.focus()
+    }
+    // From now: the close's own key (Escape) has already passed the document, so any key, click or
+    // focus elsewhere from here on is the reader moving on.
+    document.addEventListener("keydown", stop, true)
+    document.addEventListener("pointerdown", stop, true)
+    document.addEventListener("focusin", moved, true)
+    window.requestAnimationFrame(() => {
+      if (!live) return
+      if (gen !== drawerGeneration || drawerRef) return stop()
+      if (opener.isConnected && document.activeElement !== opener) opener.focus()
+      timers.push(window.setTimeout(back, 120), window.setTimeout(back, 300), window.setTimeout(stop, 320))
+    })
+  }
 }
 
 export function useCiteDrawer(): CiteDrawerEntry | null {

@@ -13,7 +13,9 @@ import { Skeleton } from "@/components/ui/skeleton"
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group"
 import { ObjectActionsMenu } from "../desk/ObjectActionsMenu"
 import type { ViewProps } from "../sdk/types"
-import { buildPreviewCard, unavailableTitle } from "./core/index.ts"
+import { CiteActionSlot } from "./action-slot.tsx"
+import { buildPreviewCard, familyOf, unavailableTitle } from "./core/index.ts"
+import { isFileContent } from "./slots.ts"
 import {
   type CiteDrawerEntry,
   type CiteRecord,
@@ -22,7 +24,7 @@ import {
   getCachedRecord,
   kindLabel,
   loadRecord,
-  openURL,
+  openReference,
   refreshRef,
   registry,
   useCiteDrawer,
@@ -31,7 +33,16 @@ import {
 import { fenced, fitsLayout, parseJSONDocument, splitFrontMatter, toDocNode } from "./structured.ts"
 import { DocFields, DocValue } from "./structured-view.tsx"
 import { CiteDetailSections, CiteSlotVisual, resolveCiteSlots } from "./templates.tsx"
-import { CiteText, fileIdentity, freshness, iconFor, subtitleFor, updatedAgo } from "./ui.tsx"
+import {
+  CiteText,
+  CopyAction,
+  fileIdentity,
+  freshness,
+  iconFor,
+  referenceText,
+  subtitleFor,
+  updatedAgo,
+} from "./ui.tsx"
 
 /**
  * A record's text: Markdown (its front matter, if any, as fields above it), or, when it is a
@@ -212,13 +223,15 @@ export function CiteRecordView({ win, desk }: ViewProps) {
       <div className="border-b border-border bg-card/40 px-3.5 py-2.5">
         <CiteRecordHeader
           icon={<Icon />}
+          family={familyOf(kind, registry.get(kind))}
+          url={slots.url ?? rec.url}
           kindLabel={kindLabel(kind)}
           canonical={id}
           title={rec.title}
           subtitle={
             rec.unavailable ? unavailableTitle(rec.unavailable.reason) : subtitleFor(kind, slots.lead ?? rec.subtitle)
           }
-          visual={<CiteSlotVisual visual={slots.visual} />}
+          visual={slots.tabs ? undefined : <CiteSlotVisual visual={slots.visual} />}
           status={rec.status ? { label: rec.status.label, tone: rec.status.tone as CiteTone } : undefined}
           fields={slots.facts ?? rec.fields}
           renderValue={(f) => (f.mono ? <CiteText text={f.value} /> : f.value)}
@@ -237,14 +250,29 @@ export function CiteRecordView({ win, desk }: ViewProps) {
                 <RefreshCw className={busy ? "size-3.5 animate-spin motion-reduce:animate-none" : "size-3.5"} />
                 Reload
               </Button>
-              {rec.url ? (
-                <Button variant="ghost" size="xs" onClick={() => openURL(rec.url as string)}>
+              {(slots.url ?? rec.url) ? (
+                <Button
+                  variant="default"
+                  size="xs"
+                  onClick={() => openReference({ kind, canonical: id }, rec, slots.url ?? rec.url)}
+                >
                   <ExternalLink className="size-3.5" />
-                  Source
+                  Open
                 </Button>
               ) : null}
+              <CopyAction
+                text={slots.url ?? rec.url ?? referenceText({ kind, canonical: id })}
+                label={(slots.url ?? rec.url) ? "Copy link" : "Copy reference"}
+              />
+              <CiteActionSlot
+                ref={{ kind, canonical: id }}
+                entity={rec}
+                url={slots.url ?? rec.url}
+                text={referenceText({ kind, canonical: id })}
+                place="record"
+                close={() => {}}
+              />
               <ObjectActionsMenu
-                showQuickRow
                 obj={{
                   kind,
                   id,
@@ -260,12 +288,14 @@ export function CiteRecordView({ win, desk }: ViewProps) {
         />
       </div>
       <div className="min-h-0 flex-1 overflow-auto p-3.5">
-        <CiteDetailSections sections={slots.sections} rawBody={rec.body}>
+        <CiteDetailSections sections={slots.sections} tabs={slots.tabs} rawBody={rec.body}>
           {rec.body ? (
             <RecordBody body={rec.body} />
           ) : (
             <p className="text-muted-foreground">
-              {rec.description || rec.unavailable?.message || "Nothing more to show."}
+              {(isFileContent(slots) ? undefined : rec.description) ||
+                rec.unavailable?.message ||
+                "Nothing more to show."}
             </p>
           )}
         </CiteDetailSections>
@@ -337,8 +367,8 @@ export function CiteDrawerBody({ active, onClose }: { active: CiteDrawerEntry; o
   const subtitle = deduplicateSubtitle(rawSubtitle, status?.label)
   const fields = slots.facts ?? rec?.fields ?? preview?.fields ?? []
   const updated = freshness(rec?.updatedAt ?? preview?.updatedAt, rec?.preview?.readAt ?? entity?.preview?.readAt)
-  const description = rec?.description ?? preview?.description ?? why?.message
-  const url = rec?.url ?? entity?.url ?? (kind === "url" ? id : undefined)
+  const description = isFileContent(slots) ? why?.message : (rec?.description ?? preview?.description ?? why?.message)
+  const url = slots.url ?? rec?.url ?? entity?.url ?? (kind === "url" ? id : undefined)
   const loading = Boolean(resolvable && busy && !rec)
 
   return (
@@ -347,6 +377,8 @@ export function CiteDrawerBody({ active, onClose }: { active: CiteDrawerEntry; o
         <CiteRecordHeader
           loading={loading}
           icon={<Icon />}
+          family={familyOf(kind, registry.get(kind))}
+          url={url}
           kindLabel={kindLabel(kind)}
           canonical={id}
           title={title}
@@ -374,14 +406,26 @@ export function CiteDrawerBody({ active, onClose }: { active: CiteDrawerEntry; o
                   <RefreshCw className={busy ? "size-3.5 animate-spin motion-reduce:animate-none" : "size-3.5"} />
                 </Button>
               )}
-              {url ? (
-                <Button variant="ghost" size="xs" onClick={() => openURL(url)} title="Open external URL">
-                  <ExternalLink className="size-3.5" />
-                  Source
-                </Button>
-              ) : null}
+              <Button
+                variant="default"
+                size="xs"
+                data-slot="cite-drawer-open"
+                onClick={() => openReference(active, rec ?? entity, url)}
+                title={url ? `Open ${url}` : "Open"}
+              >
+                <ExternalLink className="size-3.5" />
+                Open
+              </Button>
+              <CopyAction text={url ?? referenceText(active)} label={url ? "Copy link" : "Copy reference"} />
+              <CiteActionSlot
+                ref={{ kind, canonical: id, meta: active.meta }}
+                entity={rec ?? entity}
+                url={url}
+                text={referenceText(active)}
+                place="record"
+                close={() => {}}
+              />
               <ObjectActionsMenu
-                showQuickRow
                 obj={{
                   kind,
                   id,
@@ -413,8 +457,8 @@ export function CiteDrawerBody({ active, onClose }: { active: CiteDrawerEntry; o
           <CiteBodySkeleton />
         ) : (
           <div className="flex flex-col gap-3">
-            {slots.visual ? <CiteSlotVisual visual={slots.visual} /> : null}
-            <CiteDetailSections sections={slots.sections} rawBody={rec?.body}>
+            {slots.visual && !slots.tabs ? <CiteSlotVisual visual={slots.visual} /> : null}
+            <CiteDetailSections sections={slots.sections} tabs={slots.tabs} rawBody={rec?.body}>
               {rec?.body ? (
                 <RecordBody body={rec.body} />
               ) : description ? (

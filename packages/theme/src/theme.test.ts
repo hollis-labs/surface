@@ -328,3 +328,61 @@ test("status text reads at 4.5:1 on its own 15% tint on every surface it can sit
   assert.equal(SURFACE_LIGHT.link, "#2862b7")
   assert.equal(SIGNAL_LIGHT.link, "#236298")
 })
+
+test("kind roles are opt-in: only palettes that state them emit --p-kind-*", async () => {
+  const { PARCHMENT, PARCHMENT_DARK } = await import("./index.ts")
+  const kinds = [
+    "--p-kind-ref",
+    "--p-kind-task",
+    "--p-kind-forge",
+    "--p-kind-file",
+    "--p-kind-knowledge",
+    "--p-kind-agent",
+  ]
+  for (const p of [PARCHMENT, PARCHMENT_DARK]) {
+    const css = paletteCSS(p)
+    for (const k of kinds) assert.match(css[k] ?? "", /^#[0-9a-f]{6}$/, `${p.id} ${k}`)
+  }
+  for (const p of PALETTES.filter((x) => x.id !== "parchment" && x.id !== "parchment-dark")) {
+    const css = paletteCSS(p)
+    for (const k of kinds) assert.equal(css[k], undefined, `${p.id} must not state ${k}`)
+  }
+  assert.equal(paletteById("parchment-dark")?.mode, "dark")
+  assert.equal(PARCHMENT.link, "#1d64a0")
+})
+
+/** `color-mix(in srgb, top a, transparent)` drawn over `base`, as the browser composites it: in sRGB, channel by channel. */
+function over(base: string, top: string, a: number): string {
+  const ch = (h: string, i: number) => Number.parseInt(h.slice(1 + 2 * i, 3 + 2 * i), 16)
+  const out = [0, 1, 2].map((i) => Math.round(ch(base, i) * (1 - a) + ch(top, i) * a))
+  return `#${out.map((v) => v.toString(16).padStart(2, "0")).join("")}`
+}
+
+test("sRGB compositing, as CSS draws a tint", () => {
+  assert.equal(over("#ffffff", "#000000", 0.5), "#808080")
+  assert.equal(over("#f1e4d4", "#195a91", 0), "#f1e4d4")
+})
+
+test("Parchment light and dark: chip text and links pass WCAG AA on every surface and on the chip's own tint", async () => {
+  const { PARCHMENT, PARCHMENT_DARK } = await import("./index.ts")
+  for (const p of [PARCHMENT, PARCHMENT_DARK]) {
+    const surfaces = [p.background, p.card, p.popover, p.well, p.hover, p.desk].filter((c): c is string => Boolean(c))
+    const kinds = [p.kindRef, p.kindTask, p.kindForge, p.kindFile, p.kindKnowledge, p.kindAgent] as string[]
+    for (const k of kinds) {
+      for (const s of surfaces) {
+        // At rest (9%) and hovered or focused (15%), as registry/theme/surface.css tints a chip
+        // (color-mix in srgb over the surface).
+        for (const tint of [0, 0.09, 0.15]) {
+          const bg = tint ? over(s, k, tint) : s
+          assert.ok(contrast(k, bg) >= 4.5, `${p.id} ${k} on ${bg} (${s} + ${tint}): ${contrast(k, bg).toFixed(2)}`)
+        }
+      }
+    }
+    for (const s of surfaces) {
+      assert.ok(
+        contrast(p.link as string, s) >= 4.5,
+        `${p.id} link on ${s}: ${contrast(p.link as string, s).toFixed(2)}`,
+      )
+    }
+  }
+})

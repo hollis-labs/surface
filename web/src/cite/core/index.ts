@@ -12,6 +12,7 @@ import type { Machines } from "./machines.ts"
 import { createRefRegistry, type RefRegistry } from "./registry.ts"
 
 export { codeRanges, detect, detectRefs, refKey, uniqueRefs } from "./detect.ts"
+export { familyOf, REF_FAMILIES, type RefFamily } from "./family.ts"
 export {
   ARTIFACT_KIND,
   ARTIFACT_PREVIEW_KIND,

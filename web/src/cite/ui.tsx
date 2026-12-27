@@ -6,6 +6,8 @@ import {
   Bot,
   Boxes,
   Brain,
+  Check,
+  Copy,
   ExternalLink,
   Eye,
   FileText,
@@ -25,30 +27,37 @@ import {
   Target,
   Zap,
 } from "lucide-react"
-import { type ComponentProps, type ReactNode, useEffect, useMemo, useState } from "react"
+import { type ComponentProps, type ReactNode, useEffect, useMemo, useRef, useState } from "react"
 import { Button } from "@/components/ui/button"
 import { CiteCard, type CiteTone } from "@/components/ui/cite-card"
 import { CiteChip, type CiteChipState } from "@/components/ui/cite-chip"
+import { CodeTokens } from "@/components/ui/code-lines"
+import { CodeOutput } from "@/components/ui/code-output"
 import { HoverCard, HoverCardContent, HoverCardTrigger } from "@/components/ui/hover-card"
 import { ObjectActionsMenu } from "../desk/ObjectActionsMenu"
+import { CiteActionSlot } from "./action-slot.tsx"
 import { codeCandidateChip, codeCandidateView } from "./code-candidate.ts"
 import { CITE_COPY_ATTR, CITE_HREF_ATTR, citeCopyText, installCiteCopy } from "./copy.ts"
 import {
   buildPreviewCard,
   FORGE_COMMIT_KIND,
   FORGE_PR_KIND,
+  familyOf,
   forgeUrlFor,
   type RefEntity,
   type RefIdentity,
   type RefState,
   unavailableTitle,
 } from "./core/index.ts"
+import { fenceOf, useHasCodeHighlighter, useHighlightedCode } from "./highlight.ts"
 import { CITE_ATTR, CITE_ELEMENT, createRemarkCite } from "./remark.ts"
+import { isFileContent } from "./slots.ts"
 import {
   canResolve,
   kindLabel,
   machines,
   openCiteDrawer,
+  openReference,
   openURL,
   refreshRef,
   registry,
@@ -163,8 +172,74 @@ export const cardPhase = (card: { phase: string; unavailable?: { reason: string 
       : ("unresolved" as const)
     : (card.phase as "loading" | "ready" | "not-found" | "error" | "unresolved")
 
+/** The reference as text to paste back into a message: its prefixed form where the kind has one. */
+export function referenceText(refId: RefIdentity, raw?: string): string {
+  if (raw) return raw
+  switch (refId.kind) {
+    case "registry.record":
+      return `registry:${refId.canonical}`
+    case "ops.workstream":
+      return `ops:${refId.canonical}`
+    case "align.proposal":
+      return `align:${refId.canonical}`
+    case "align.droppad":
+      return `droppad:${refId.canonical}`
+    case "tracker.list":
+      return `tracker:${refId.canonical}`
+    case "tracker.item":
+      return `tracker.item:${refId.canonical}`
+    case "tesseract.item":
+      return `tesseract:${refId.canonical}`
+    default:
+      return refId.canonical
+  }
+}
+
+/** A button that copies text and says so for a moment. */
+export function CopyAction({ text, label, className }: { text: string; label: string; className?: string }) {
+  const [done, setDone] = useState(false)
+  const timer = useRef<number>(undefined)
+  useEffect(() => () => window.clearTimeout(timer.current), [])
+  return (
+    <Button
+      variant="outline"
+      size="xs"
+      className={className}
+      data-slot="cite-copy"
+      aria-label={done ? "Copied" : label}
+      onClick={() => {
+        void navigator.clipboard?.writeText(text).then(
+          () => {
+            setDone(true)
+            window.clearTimeout(timer.current)
+            timer.current = window.setTimeout(() => setDone(false), 1400)
+          },
+          () => {},
+        )
+      }}
+    >
+      {done ? <Check /> : <Copy />}
+      {done ? "Copied" : label}
+    </Button>
+  )
+}
+
 /** The hover card's body for a reference: what it is, as far as is known now. */
-export function RefCard({ refId, onCloseHover }: { refId: RefIdentity; onCloseHover?: () => void }) {
+export function RefCard({
+  refId,
+  raw,
+  href,
+  onCloseHover,
+  opener,
+}: {
+  refId: RefIdentity
+  raw?: string
+  /** The address the reference was written as, if it was a link (it keeps its fragment). */
+  href?: string
+  onCloseHover?: () => void
+  /** The chip the card belongs to: focus goes back to it when the record opened from here closes. */
+  opener?: () => HTMLElement | null
+}) {
   const state = useRefState(refId.kind, refId.canonical, canResolve(refId.kind))
   const card = buildPreviewCard(registry, refId, state)
   const Icon =
@@ -175,7 +250,10 @@ export function RefCard({ refId, onCloseHover }: { refId: RefIdentity; onCloseHo
   const slots = resolveCiteSlots(refId, entity)
   const isURL = refId.kind === "url"
   const isForge = refId.kind === FORGE_PR_KIND || refId.kind === FORGE_COMMIT_KIND
-  const externalUrl = entity?.url ?? (isForge ? forgeUrlFor(refId.kind, refId.canonical) : undefined)
+  const externalUrl = isURL
+    ? (href ?? refId.canonical)
+    : (slots.url ?? entity?.url ?? (isForge ? forgeUrlFor(refId.kind, refId.canonical) : undefined))
+  const family = familyOf(refId.kind, registry.get(refId.kind))
   const title =
     card.phase === "not-found"
       ? "Not found"
@@ -188,87 +266,88 @@ export function RefCard({ refId, onCloseHover }: { refId: RefIdentity; onCloseHo
             : card.title
   const viewInDrawer = () => {
     onCloseHover?.()
-    openCiteDrawer(refId)
+    // The card is in a portal: the record opens in the chip's window, as a click on the chip does.
+    const chip = opener?.() ?? null
+    const winId = chip?.closest?.("[data-window]")?.getAttribute("data-window") ?? undefined
+    openCiteDrawer(refId, winId, chip)
   }
+  const open = () => {
+    onCloseHover?.()
+    openReference(refId, entity, externalUrl)
+  }
+  // A web page opens where it lives; everything else is viewed here first.
+  const direct = isURL
   return (
     <CiteCard
       phase={cardPhase(card)}
       icon={<Icon />}
+      family={family}
       kindLabel={kindLabel(refId.kind)}
       canonical={refId.canonical}
       title={title}
       subtitle={
-        isURL
-          ? "A web page. Its address is shown as written; nothing is fetched to preview it."
-          : card.phase === "ready"
-            ? subtitleFor(refId.kind, slots.lead ?? card.subtitle)
-            : undefined
+        isURL ? undefined : card.phase === "ready" ? subtitleFor(refId.kind, slots.lead ?? card.subtitle) : undefined
       }
-      visual={card.phase === "ready" ? <CiteSlotVisual visual={slots.visual} /> : undefined}
+      visual={card.phase === "ready" || isURL ? <CiteSlotVisual visual={slots.visual} /> : undefined}
+      url={externalUrl && !isURL ? externalUrl : undefined}
       note={isURL ? undefined : card.phase === "unavailable" ? card.unavailable?.message : NOTES[card.phase]}
-      description={slots.excerpt ?? card.description}
+      description={isFileContent(slots) ? slots.excerpt : (slots.excerpt ?? card.description)}
       status={card.status ? { label: card.status.label, tone: card.status.tone as CiteTone } : undefined}
       fields={slots.facts ?? card.fields}
       updated={freshness(card.updatedAt, entity?.preview?.readAt)}
       error={card.phase === "error" ? card.error : undefined}
       actions={
         <>
-          {canResolve(refId.kind) && (
-            <Button
-              variant="ghost"
-              size="icon-xs"
-              data-slot="cite-preview-refresh"
-              disabled={state.status === "loading"}
-              title="Refresh preview"
-              aria-label="Refresh preview"
-              onClick={() => refreshRef(refId)}
-            >
-              <RefreshCw
-                className={state.status === "loading" ? "animate-spin motion-reduce:animate-none" : undefined}
-              />
-            </Button>
-          )}
-          {externalUrl ? (
-            <Button
-              variant="outline"
-              size="xs"
-              className={`h-6 rounded-sm px-2 font-mono text-[11px] ${
-                isForge
-                  ? "border-primary bg-transparent text-foreground hover:border-primary hover:bg-accent"
-                  : "border-border bg-transparent text-foreground/85 hover:border-primary hover:bg-transparent hover:text-foreground"
-              }`}
-              onClick={() => {
-                onCloseHover?.()
-                openURL(externalUrl)
-              }}
-            >
-              <ExternalLink />
-              {isForge && hostOf(externalUrl).endsWith("github.com") ? "Open on GitHub" : hostOf(externalUrl)}
-            </Button>
-          ) : null}
-          {!isForge && (
-            <Button
-              variant="outline"
-              size="xs"
-              className="h-6 rounded-sm border-primary bg-transparent px-2 font-mono text-[11px] text-foreground hover:border-primary hover:bg-accent"
-              onClick={viewInDrawer}
-            >
+          {!direct && (
+            <Button variant="default" size="xs" data-slot="cite-view" onClick={viewInDrawer}>
               <Eye />
               View
             </Button>
           )}
-          <ObjectActionsMenu
-            showQuickRow
-            obj={{
-              kind: refId.kind,
-              id: refId.canonical,
-              title: card.title,
-              subtitle: (slots.excerpt ?? card.description) || (slots.lead ?? card.subtitle),
-              url: isURL ? refId.canonical : externalUrl,
-              ...fileIdentity(entity),
-            }}
-            onAction={() => onCloseHover?.()}
+          <Button variant={direct ? "default" : "outline"} size="xs" data-slot="cite-open" onClick={open}>
+            <ExternalLink />
+            {isForge && externalUrl && hostOf(externalUrl).endsWith("github.com") ? "Open on GitHub" : "Open"}
+          </Button>
+          <CopyAction
+            text={externalUrl ?? referenceText(refId, raw)}
+            label={externalUrl ? "Copy link" : "Copy reference"}
           />
+          <CiteActionSlot
+            ref={refId}
+            entity={entity}
+            url={externalUrl}
+            text={referenceText(refId, raw)}
+            place="card"
+            close={() => onCloseHover?.()}
+          />
+          <span className="ml-auto flex items-center gap-0.5">
+            {canResolve(refId.kind) && (
+              <Button
+                variant="ghost"
+                size="icon-xs"
+                data-slot="cite-preview-refresh"
+                disabled={state.status === "loading"}
+                title="Refresh preview"
+                aria-label="Refresh preview"
+                onClick={() => refreshRef(refId)}
+              >
+                <RefreshCw
+                  className={state.status === "loading" ? "animate-spin motion-reduce:animate-none" : undefined}
+                />
+              </Button>
+            )}
+            <ObjectActionsMenu
+              obj={{
+                kind: refId.kind,
+                id: refId.canonical,
+                title: card.title,
+                subtitle: (slots.excerpt ?? card.description) || (slots.lead ?? card.subtitle),
+                url: externalUrl,
+                ...fileIdentity(entity),
+              }}
+              onAction={() => onCloseHover?.()}
+            />
+          </span>
         </>
       }
     />
@@ -316,6 +395,8 @@ export function CiteRef({
   href?: string
 }) {
   const [hoverOpen, setHoverOpen] = useState(false)
+  const chipRef = useRef<HTMLButtonElement>(null)
+  const cardRef = useRef<HTMLDivElement>(null)
   useEffect(installCiteCopy, [])
   const resolvable = canResolve(refId.kind)
   const state = useRefState(refId.kind, refId.canonical, resolvable)
@@ -352,27 +433,26 @@ export function CiteRef({
             label={clip(text, 56)}
             state={shown}
             mono={Boolean(mono)}
+            family={familyOf(refId.kind, kind)}
             data-kind={refId.kind}
             {...{ [CITE_COPY_ATTR]: copy, [CITE_HREF_ATTR]: href }}
             aria-label={`${kindLabel(refId.kind)}: ${text}${words ? ` (${words})` : ""}`}
             draggable
+            ref={chipRef}
+            aria-keyshortcuts="ArrowDown"
+            onKeyDown={(e) => {
+              // The card opens on focus; ArrowDown moves into it, so its actions are reachable by keyboard.
+              if (e.key !== "ArrowDown") return
+              e.preventDefault()
+              setHoverOpen(true)
+              if (resolvable) requestRef(refId)
+              window.requestAnimationFrame(() =>
+                cardRef.current?.querySelector<HTMLElement>("button:not([disabled]), a[href]")?.focus(),
+              )
+            }}
             onDragStart={(e) => {
               e.stopPropagation()
-              const rawToken =
-                raw ??
-                (refId.kind === "registry.record"
-                  ? `registry:${refId.canonical}`
-                  : refId.kind === "ops.workstream"
-                    ? `ops:${refId.canonical}`
-                    : refId.kind === "align.proposal"
-                      ? `align:${refId.canonical}`
-                      : refId.kind === "align.droppad"
-                        ? `droppad:${refId.canonical}`
-                        : refId.kind === "tracker.list"
-                          ? `tracker:${refId.canonical}`
-                          : refId.kind === "tracker.item"
-                            ? `tracker.item:${refId.canonical}`
-                            : refId.canonical)
+              const rawToken = referenceText(refId, raw)
               e.dataTransfer.effectAllowed = "copyMove"
               e.dataTransfer.setData(
                 "application/x-surface-cite",
@@ -389,6 +469,11 @@ export function CiteRef({
               e.preventDefault()
               e.stopPropagation()
               setHoverOpen(false)
+              // A web address opens where it lives; its card is on hover and focus.
+              if (refId.kind === "url") {
+                openURL(href ?? refId.canonical)
+                return
+              }
               if (refId.kind === FORGE_PR_KIND || refId.kind === FORGE_COMMIT_KIND) {
                 const url =
                   (state.status === "found" ? state.entity.url : undefined) ?? forgeUrlFor(refId.kind, refId.canonical)
@@ -400,13 +485,30 @@ export function CiteRef({
               const winId =
                 (e.currentTarget as HTMLElement | null)?.closest?.("[data-window]")?.getAttribute("data-window") ??
                 undefined
-              openCiteDrawer(refId, winId)
+              openCiteDrawer(refId, winId, chipRef.current)
             }}
           />
         }
       />
       <HoverCardContent className="w-92" align="start">
-        <RefCard refId={refId} onCloseHover={() => setHoverOpen(false)} />
+        {/* Escape inside the card returns focus to its chip. */}
+        <div
+          ref={cardRef}
+          onKeyDown={(e) => {
+            if (e.key !== "Escape") return
+            e.stopPropagation()
+            setHoverOpen(false)
+            chipRef.current?.focus()
+          }}
+        >
+          <RefCard
+            refId={refId}
+            raw={raw}
+            href={href}
+            onCloseHover={() => setHoverOpen(false)}
+            opener={() => chipRef.current}
+          />
+        </div>
       </HoverCardContent>
     </HoverCard>
   )
@@ -480,14 +582,45 @@ function CiteElement({
   )
 }
 
+/** A fenced code block's tokens from the app's highlighter, in the block's own frame. */
+function HighlightedFence({ lang, code, ...props }: ComponentProps<"pre"> & { lang: string; code: string }) {
+  const { lines } = useHighlightedCode(code, lang)
+  return (
+    <CodeOutput {...props} fullText={code}>
+      <code className={lang ? `language-${lang}` : undefined}>
+        <CodeTokens lines={lines} />
+      </code>
+    </CodeOutput>
+  )
+}
+
+/**
+ * A Markdown code block: highlight.js in the page (the Markdown default) until the app installs a
+ * highlighter (setCodeHighlighter), then that highlighter's tokens.
+ */
+function CitePre({ node, children, ...props }: ComponentProps<"pre"> & { node?: unknown }) {
+  const remote = useHasCodeHighlighter()
+  const fence = remote ? fenceOf(node) : undefined
+  return (
+    <div data-slot="markdown-code" className="my-2 first:mt-0 last:mb-0">
+      {fence ? (
+        <HighlightedFence {...props} lang={fence.lang} code={fence.code} />
+      ) : (
+        <CodeOutput {...props}>{children}</CodeOutput>
+      )}
+    </div>
+  )
+}
+
 /**
  * What Markdown needs to show references as chips: the remark plugin and the component that
- * draws its element. For the Markdown component's `remarkPlugins` and `components`, or its
- * MarkdownExtensions provider (every Markdown below it).
+ * draws its element (and code blocks through the app's highlighter, when it has one). For the
+ * Markdown component's `remarkPlugins` and `components`, or its MarkdownExtensions provider
+ * (every Markdown below it).
  */
 export const citeMarkdownExtensions = {
   remarkPlugins: [remarkCite],
-  components: { [CITE_ELEMENT]: CiteElement },
+  components: { [CITE_ELEMENT]: CiteElement, pre: CitePre },
 }
 
 /**

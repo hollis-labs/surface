@@ -242,7 +242,52 @@ export const PARCHMENT: Palette = {
   hover: "#f1e4d4",
   primaryFill: "#243f54",
   primaryFillForeground: "#fffaf2",
-  link: "#225575",
+  // A link that is clearly not body text (it was #225575, almost the body navy): 4.9:1 or better on every surface.
+  link: "#1d64a0",
+  // Reference families from Parchment's own hues. Blue and amber are a step deeper than the mock's #1d64a0 and
+  // #94501b so chip text stays at 4.5:1 on its own tint over the hovered surface (the user's bubble).
+  kindRef: "#195a91",
+  kindTask: "#135b49",
+  kindForge: "#753c6a",
+  kindFile: "#125767",
+  kindKnowledge: "#874812",
+  kindAgent: "#5a4a8a",
+}
+
+/** Parchment's dark: the same hue families as Parchment, lifted for contrast on neutral dark surfaces (WCAG AA). */
+export const PARCHMENT_DARK: Palette = {
+  id: "parchment-dark",
+  name: "Parchment Dark",
+  mode: "dark",
+  source: "Parchment's hue families on neutral dark surfaces (Tachyon Cite mock, Dec 2026)",
+  background: "#14171a",
+  foreground: "#e4e7ea",
+  muted: "#9aa3ab",
+  mutedForeground: "#9aa3ab",
+  accent: "#86bdf0",
+  accent2: "#e8b06f",
+  selection: "#25384a",
+  red: "#ef8a80",
+  green: "#74d0a2",
+  yellow: "#e8b06f",
+  blue: "#86bdf0",
+  magenta: "#d9a0d3",
+  cyan: "#72c7d8",
+  desk: "#0d0f11",
+  card: "#1a1e22",
+  popover: "#1f2429",
+  well: "#101316",
+  border: "#2a3036",
+  hover: "#21272d",
+  primaryFill: "#e9ecef",
+  primaryFillForeground: "#14171a",
+  link: "#86bdf0",
+  kindRef: "#86bdf0",
+  kindTask: "#74d0a2",
+  kindForge: "#d9a0d3",
+  kindFile: "#72c7d8",
+  kindKnowledge: "#e8b06f",
+  kindAgent: "#b4a6ee",
 }
 
 /** The two themes offered by the theme picker (Dark and Light; "system" resolves between them). */
@@ -256,6 +301,7 @@ export const PALETTES: Palette[] = [
   GRAPHITE_DARK,
   GRAPHITE_LIGHT,
   PARCHMENT,
+  PARCHMENT_DARK,
   CANOPY,
   {
     id: "blade-runner",

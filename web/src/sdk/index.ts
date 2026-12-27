@@ -14,11 +14,23 @@ export {
   type ModuleEntitySnapshot,
 } from "../cards/EntityCard"
 export { claimCards, type ServerCard } from "../cards/store"
+export { type CiteAction, type CiteActionContext, citeActions, registerCiteAction } from "../cite/actions.ts"
+export { type CiteContent, contentTypeOf, isMedia, languageOf } from "../cite/content.ts"
 export type { DefaultKindOptions, RefEntity, RefHit, RefIdentity, RefKind } from "../cite/core/index.ts"
 export { createSessionKind } from "../cite/core/kinds/session.ts"
 export { createTesseractKinds } from "../cite/core/kinds/tesseract.ts"
 export { createPrefixKind } from "../cite/core/prefix.ts"
 export { isWordChar, matches, trimTrailing } from "../cite/core/scan-utils.ts"
+export {
+  type CodeHighlighter,
+  type CodeToken,
+  type CodeTokenLines,
+  type CodeTokenRole,
+  type HighlightRequest,
+  setCodeHighlighter,
+} from "../cite/highlight.ts"
+export { type LinkPreview, type LinkPreviewer, setLinkPreviewer } from "../cite/link-preview.ts"
+export { CiteMessageMedia } from "../cite/media.tsx"
 export { RecordBody } from "../cite/record.tsx"
 export { detectCiteRefs } from "../cite/references"
 export { openCite } from "../cite/store"
@@ -34,7 +46,7 @@ export {
 } from "../cite/templates.tsx"
 export { citeTerminalLinks } from "../cite/terminal.tsx"
 export { iconFor as citeIcon } from "../cite/ui"
-export { CiteRef, CiteText, citeMarkdownExtensions, remarkCite } from "../cite/ui.tsx"
+export { CiteRef, CiteText, citeMarkdownExtensions, referenceText, remarkCite } from "../cite/ui.tsx"
 export { useDesktopContribution } from "../desk/desktop-availability"
 export { EvidencePanel } from "../desk/EvidencePanel"
 export { type ItemLink, itemPath, itemTarget, parseItemPath } from "../desk/links"

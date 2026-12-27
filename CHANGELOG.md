@@ -5,6 +5,16 @@ One version for the whole of Surface: the registry at the tag, the Go module and
 
 ## [Unreleased]
 
+- Cite previews by content type. An HTML artifact or file previews as the rendered page in a sandbox with no scripts, and its source is on its own highlighted tab; it never previews as raw HTML. Markdown is rendered (Document · Source), code is highlighted with the cited lines marked, and JSON is pretty-printed with a Fields tab. Images, video and audio show inline, with the player's own controls and a waveform for audio. A web URL shows a card with the site's title and image when the app provides a link previewer (`setLinkPreviewer`). A reference that cites lines of a Markdown or JSON file shows that source with the lines marked.
+- Every Cite card leads with View, Open and Copy link (Copy reference when there is no address). The record's header shows its address as a real link, with Open and Copy link. Web URL chips open the page directly; the card still shows on hover and focus.
+- Keyboard: focus on a chip opens its card. ArrowDown moves into the card's actions and Escape returns to the chip. Enter opens the record, which is a bottom sheet in a narrow window.
+- New registry items: `cite-preview` (the tile, page frame, image, video, audio, web card, URL link, facts and the message media strip) and `code-lines` (role-tagged highlighted tokens, line numbers and cited-line marks). `CiteCard` takes `family` and `url` and is drawn in three bands. `CiteRecordHeader` takes `family` and `url`.
+- Highlight hook: `setCodeHighlighter` installs an app highlighter for Cite previews and Markdown code blocks. It is async, batched by language, cached by content and returns role-tagged tokens, never HTML. When no highlighter is installed, or it fails, highlight.js (lowlight) highlights in the page.
+- A chat message shows a strip of thumbnails for the images, videos and audio files it refers to.
+
+- References are coloured by kind family where the palette opts in. Palettes may state `kindRef`, `kindTask`, `kindForge`, `kindFile`, `kindKnowledge` and `kindAgent` (theme roles `--kind-*`); `CiteChip` takes a `family` and Cite sets it from the reference's kind. Palettes that state none, including Graphite and Surface Dark/Light, draw exactly as before.
+- Parchment opts in, with a bluer link (`#1d64a0`) underlined in Markdown and on URL chips. New **Parchment Dark** palette (`parchment-dark`) has the same hue families tuned for WCAG AA on dark surfaces.
+
 ## [0.38.0] - 2026-12-19
 
 - Embed read-only diagrams with [DiagramView](registry/README.md#embedding-a-diagram). Pass saved v1 JSON or a graph with automatic layout. The gallery includes a release workflow example.

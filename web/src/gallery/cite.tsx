@@ -1,9 +1,11 @@
 /** References: the chip in each state, its card, and the hover card that holds it. From fixtures. */
-import { Brain, Copy, FileText, Link2, ListChecks, Maximize2, Zap } from "lucide-react"
+import { Bot, Brain, Copy, FileText, GitPullRequest, Link2, ListChecks, Maximize2, Package, Zap } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { CiteCard, CiteRecordHeader } from "@/components/ui/cite-card"
 import { CiteChip } from "@/components/ui/cite-chip"
 import { HoverCard, HoverCardContent, HoverCardTrigger } from "@/components/ui/hover-card"
+import { Markdown } from "@/components/ui/markdown"
+import { CitePreviews } from "./cite-previews"
 import { Section, Specimen } from "./Specimen"
 
 const TASK = {
@@ -47,6 +49,62 @@ export function Cite() {
             <CiteChip state="unsupported" icon={<Link2 />} label="example.com/docs" /> and from code{" "}
             <CiteChip state="found" mono icon={<FileText />} label="main.go:42" />.
           </p>
+        </Specimen>
+        <Specimen
+          id="cite/chip-families"
+          label="coloured by kind family (palettes with kind roles; neutral elsewhere)"
+          wide
+        >
+          <p className="text-sm leading-relaxed">
+            The preview{" "}
+            <CiteChip
+              state="found"
+              family="ref"
+              data-kind="artifact"
+              icon={<Package />}
+              label="cite-previews/index.html"
+            />
+            , the task{" "}
+            <CiteChip
+              state="found"
+              family="task"
+              data-kind="torque.task"
+              icon={<ListChecks />}
+              label="CW-20990101-0002"
+            />
+            , the pull request{" "}
+            <CiteChip state="found" family="forge" data-kind="forge.pr" icon={<GitPullRequest />} label="surface#412" />
+            , the file{" "}
+            <CiteChip state="found" family="file" data-kind="path" icon={<FileText />} label="cite-chip.tsx:18" />, the
+            handoff{" "}
+            <CiteChip
+              state="found"
+              family="knowledge"
+              data-kind="tesseract.key"
+              icon={<Brain />}
+              label="Handoff: Cite build"
+            />{" "}
+            and the session{" "}
+            <CiteChip
+              state="idle"
+              family="agent"
+              data-kind="tether.session"
+              icon={<Bot />}
+              label="atlas.mq7k2x9p4c1d0e"
+            />
+            . A web page:{" "}
+            <CiteChip data-kind="url" state="unsupported" family="ref" icon={<Link2 />} label="example.com/docs" />, and
+            one still being looked up{" "}
+            <CiteChip
+              state="loading"
+              family="task"
+              data-kind="torque.task"
+              icon={<ListChecks />}
+              label="CW-20990101-0003"
+            />
+            .
+          </p>
+          <Markdown>{"A Markdown link: [the release notes](https://example.com/notes), in the link colour."}</Markdown>
         </Specimen>
         <Specimen id="cite/chip-label" label="label size, standing alone in a row of references">
           <div className="flex flex-wrap gap-2">
@@ -97,6 +155,7 @@ export function Cite() {
           </div>
         </Specimen>
       </Section>
+      <CitePreviews />
       <Section title="Cite record header" about="The head of a record read whole, in the record window.">
         <Specimen id="cite/record-header" label="a task" wide>
           <CiteRecordHeader icon={<ListChecks />} {...TASK} actions={actions} />

@@ -11,6 +11,8 @@ export interface ComposerRef {
   canonical: string
   raw: string
   family: RefFamily
+  /** A chip only once it resolves to a record (a bare ULID), as in a rendered message. */
+  verify?: true
 }
 
 export type Detect = (text: string) => Segment[]
@@ -36,9 +38,18 @@ export function composerRefs(
       canonical: s.canonical,
       raw: s.raw,
       family: family(s.kind),
+      ...((s as { verify?: true }).verify ? { verify: true as const } : {}),
     })
   }
   return out
+}
+
+/**
+ * The references a draft shows as chips: all of them, at their offsets in this text, but for those
+ * that wait for their record (verify) and whose key is not among the resolved.
+ */
+export function shownRefs(refs: readonly ComposerRef[], resolved: ReadonlySet<string>): ComposerRef[] {
+  return refs.filter((r) => !r.verify || resolved.has(r.key))
 }
 
 // ---- where references kept as text are, while the text changes ----

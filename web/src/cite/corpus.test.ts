@@ -21,7 +21,7 @@ import {
   detectRefs,
   parseMachines,
 } from "./core/index.ts"
-import { CITE_ATTR, createRemarkCite } from "./remark.ts"
+import { CITE_ATTR, citeSegments, createRemarkCite } from "./remark.ts"
 
 /** [kind, canonical], and "if-found" for a chip only once it resolves. */
 type Ref = [kind: string, canonical: string, condition?: "if-found"]
@@ -85,6 +85,18 @@ function remarked(md: string): Ref[] {
   )
 }
 
+/**
+ * The references plain text (a draft, an owner's sent message) shows, as [kind, canonical] and
+ * "if-found" for a chip only once it resolves: what a rendered message would.
+ */
+const plain = (text: string): Ref[] =>
+  citeSegments(text, registry, { machines }).flatMap((s): Ref[] =>
+    s.type !== "ref" ? [] : [s.verify ? [s.kind, s.canonical, "if-found"] : [s.kind, s.canonical]],
+  )
+
+/** Markdown link syntax ([label](url)) is Markdown's own; plain text shows it as written. */
+const markdownLink = (text: string) => /\]\(/.test(text)
+
 /** A case is the page's when every reference it expects is of a kind the page itself has. */
 const ours = (c: Case) => [...c.refs, ...(c.remark ?? [])].every(([kind]) => kinds.has(kind))
 
@@ -98,6 +110,10 @@ describe("the Cite detection corpus, page kinds", () => {
     const todo = c.status === "after-cite-4" ? (c.reason ?? true) : undefined
     it(`detect: ${c.id}`, { todo }, () => assert.deepEqual(detected(c.text), c.refs, c.text))
     it(`remark: ${c.id}`, { todo }, () => assert.deepEqual(remarked(c.text), c.remark ?? c.refs, c.text))
+    if (!markdownLink(c.text))
+      it(`plain text, as rendered: ${c.id}`, { todo }, () =>
+        assert.deepEqual(plain(c.text), c.remark ?? c.refs, c.text),
+      )
   }
 })
 

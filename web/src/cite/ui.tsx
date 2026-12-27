@@ -50,10 +50,11 @@ import {
   unavailableTitle,
 } from "./core/index.ts"
 import { fenceOf, useHasCodeHighlighter, useHighlightedCode } from "./highlight.ts"
-import { CITE_ATTR, CITE_ELEMENT, createRemarkCite } from "./remark.ts"
+import { CITE_ATTR, CITE_ELEMENT, citeSegmentLabel, createRemarkCite } from "./remark.ts"
 import { isFileContent } from "./slots.ts"
 import {
   canResolve,
+  citeTextSegments,
   kindLabel,
   machines,
   openCiteDrawer,
@@ -62,7 +63,6 @@ import {
   refreshRef,
   registry,
   requestRef,
-  segments,
   useCiteConfigVersion,
   useRefState,
 } from "./store.ts"
@@ -532,18 +532,24 @@ export function CiteText({
   const seen = new Map<string, number>()
   return (
     <>
-      {segments(text).map((s) => {
+      {citeTextSegments(text).map((s) => {
         if (s.type === "text") return s.text
         const id = `${s.kind}\u0000${s.raw}`
         const n = seen.get(id) ?? 0
         seen.set(id, n + 1)
         if (plain?.has(`${id}\u0000${n}`)) return s.raw
+        // As a rendered message: a bare ULID only once it resolves, its text as written until then.
+        if (s.verify)
+          return (
+            <CiteIfFound key={`${s.start}:${s.kind}`} refId={{ kind: s.kind, canonical: s.canonical }} code={s.raw} />
+          )
         return (
           <CiteRef
             key={`${s.start}:${s.kind}`}
             refId={{ kind: s.kind, canonical: s.canonical, meta: s.meta }}
             raw={s.raw}
-            label={asWritten ? s.raw : undefined}
+            label={citeSegmentLabel(s, asWritten)}
+            mono={s.mono}
             asWritten={asWritten}
           />
         )

@@ -24,10 +24,11 @@ import {
   plainReferencesFor,
   type Span,
   shiftSpans,
+  shownRefs,
   subscribePlainReferences,
 } from "./composer-core.ts"
-import { detect, familyOf, type RefFamily } from "./core/index.ts"
-import { kindLabel, registry } from "./store.ts"
+import { familyOf, type RefFamily } from "./core/index.ts"
+import { citeTextSegments, kindLabel, registry, useFoundRefs } from "./store.ts"
 
 export { type ComposerRef, composerRefs, keepPlainReferences, plainReferencesFor } from "./composer-core.ts"
 
@@ -36,7 +37,8 @@ export function usePlainReferences(turn: string): ReadonlySet<string> | undefine
   return useSyncExternalStore(subscribePlainReferences, () => plainReferencesFor(turn))
 }
 
-const pageDetect: Detect = (text) => detect(text, registry)
+// As a sent message shows it (citeTextSegments), so a draft's chips are the message's.
+const pageDetect: Detect = citeTextSegments
 const pageFamily = (kind: string) => familyOf(kind, registry.get(kind))
 
 // ---- the composer ----
@@ -87,7 +89,18 @@ const MODIFIERS = new Set(["Shift", "Control", "Alt", "Meta", "CapsLock", "Fn", 
  * is never touched.
  */
 export function useComposerChips(text: string, find: Detect = pageDetect): ComposerChips {
-  const refs = useMemo(() => composerRefs(text, find, pageFamily), [text, find])
+  const all = useMemo(() => composerRefs(text, find, pageFamily), [text, find])
+  // A bare ULID is a chip only once it resolves to a record; until then it is not a reference here.
+  const waiting = useMemo(() => all.filter((r) => r.verify), [all])
+  const found = useFoundRefs(waiting)
+  // The references shown: rebuilt from this text's references (their offsets now) whenever the text
+  // changes, and when one waiting for its record resolves.
+  const resolved = waiting.filter((r) => found(r.kind, r.canonical)).map((r) => r.key)
+  const resolvedKey = resolved.join("\u0001")
+  const refs = useMemo(
+    () => shownRefs(all, new Set(resolvedKey ? resolvedKey.split("\u0001") : [])),
+    [all, resolvedKey],
+  )
   const [state, setState] = useState<State>(() => ({ text, plain: [], pasted: null }))
   const [announcement, setAnnouncement] = useState("")
   // The edit about to happen (a key, a paste), from the text it applies to.

@@ -527,6 +527,32 @@ try {
     await until(`!${panel}`, `Escape closes the record at ${width}`, 30)
     await until(`${active}===${found}`, `focus returns to the chip at ${width}`, 30)
     check(`${width}: Escape from the record returns focus to the chip`, true)
+    // Moving on at once: View, Escape, Tab to the next chip and ArrowDown into its card, all within the
+    // late focus return's window. Focus stays in the new card; it never jumps back to the old chip.
+    await key("ArrowDown")
+    await until(`${active}?.dataset?.slot==="cite-view"`, `ArrowDown enters the card for View at ${width}`, 30)
+    await key("Enter")
+    await until(`!!${panel}`, `View opens the record again at ${width}`, 30)
+    await ev(`(${panel}.querySelector('button, a, [tabindex]')?.focus(), true)`)
+    await key("Escape")
+    await until(`!${panel} && ${active}===${found}`, `Escape closes it and focus is on the chip at ${width}`, 60)
+    await key("Tab")
+    const nextChip = await ev(`${active}?.dataset?.slot==="hover-card-trigger" && ${active}!==${found}`)
+    await key("ArrowDown")
+    const trail = []
+    for (const at of [36, 186, 436]) {
+      await sleep(at - (trail.length ? [36, 186, 436][trail.length - 1] : 0))
+      trail.push(
+        await ev(`(()=>{const a=${active}; return {at:${at}, oldChip:a===${found}, inCard:!!a?.closest?.('[data-slot="cite-card"]'), what:a?.dataset?.slot ?? a?.tagName}})()`),
+      )
+    }
+    console.log(`  focus trail at ${width}: ${JSON.stringify({ nextChip, trail })}`)
+    check(
+      `${width}: View, Escape, Tab, ArrowDown at once: focus stays in the next card, never back on the old chip`,
+      nextChip && trail.every((t) => !t.oldChip) && trail.at(-1).inCard,
+    )
+    await key("Escape")
+    await sleep(200)
     // A web address opens where it lives: no drawer, the page is opened.
     await ev(`(()=>{window.__opened=[]; window.open=(u)=>{window.__opened.push(String(u)); return null}
       if (!window.__fetch) window.__fetch=window.fetch

@@ -140,8 +140,6 @@ export function citedBlock(p: RefPreview): string | undefined {
   return `${head}${ticks}\n${rows.join("")}${ticks}`
 }
 
-const escapeRe = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")
-
 /**
  * A record's body as the file's own text. The server's records wrap it for reading as Markdown, in
  * exact, known places (module/artifacts.go Resolved.body; modules/files cite.go citeBody, citedBlock,

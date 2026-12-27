@@ -361,25 +361,46 @@ export function closeCiteDrawer() {
   const opener = drawerOpener
   drawerOpener = null
   emitDrawer()
-  // After the panel has gone (and restored focus as it does), put focus back on the opener. A hover card
-  // closing can take it again a moment later, so look once more shortly after, only while no record has
-  // been opened since, and only when focus has gone nowhere deliberate (the page, or a closing card).
+  // After the panel has gone (and restored focus as it does), put focus back on the opener. A card that
+  // was open as the record closed can take focus again a moment later as it closes, so look once more
+  // shortly after: only while no record has opened since, only when focus went to the page or into one
+  // of those closing cards, and never once the reader has moved on (a key, a click, focus elsewhere).
   if (opener && typeof window !== "undefined") {
     const gen = ++drawerGeneration
+    const closing = new Set(document.querySelectorAll('[data-slot="hover-card-content"]'))
+    const timers: number[] = []
+    let live = true
+    const stop = () => {
+      live = false
+      for (const t of timers) window.clearTimeout(t)
+      document.removeEventListener("keydown", stop, true)
+      document.removeEventListener("pointerdown", stop, true)
+      document.removeEventListener("focusin", moved, true)
+    }
+    const inClosingCard = (el: Element) => {
+      const card = el.closest?.('[data-slot="hover-card-content"]')
+      return Boolean(card && closing.has(card))
+    }
+    function moved(e: FocusEvent) {
+      const to = e.target
+      if (to instanceof Element && to !== opener && !inClosingCard(to)) stop()
+    }
     const back = () => {
-      if (gen !== drawerGeneration || drawerRef || !opener.isConnected) return
+      if (!live || gen !== drawerGeneration || drawerRef || !opener.isConnected) return stop()
       const at = document.activeElement
-      const astray =
-        !at ||
-        at === document.body ||
-        Boolean(at.closest?.('[data-slot="hover-card-content"], [data-slot="cite-card"]'))
+      const astray = !at || at === document.body || inClosingCard(at)
       if (astray && at !== opener) opener.focus()
     }
+    // From now: the close's own key (Escape) has already passed the document, so any key, click or
+    // focus elsewhere from here on is the reader moving on.
+    document.addEventListener("keydown", stop, true)
+    document.addEventListener("pointerdown", stop, true)
+    document.addEventListener("focusin", moved, true)
     window.requestAnimationFrame(() => {
-      if (gen !== drawerGeneration || drawerRef) return
-      if (opener.isConnected) opener.focus()
-      window.setTimeout(back, 120)
-      window.setTimeout(back, 300)
+      if (!live) return
+      if (gen !== drawerGeneration || drawerRef) return stop()
+      if (opener.isConnected && document.activeElement !== opener) opener.focus()
+      timers.push(window.setTimeout(back, 120), window.setTimeout(back, 300), window.setTimeout(stop, 320))
     })
   }
 }

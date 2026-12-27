@@ -119,6 +119,68 @@ describe("remarkCite marks the candidate and keeps its code", () => {
   })
 })
 
+describe("a bare ULID in prose is a chip only once it resolves, as in code", () => {
+  const registry = createDefaultRefRegistry()
+  registry.register({
+    id: "tesseract.item",
+    label: "Tesseract item",
+    priority: 70,
+    scan: (text) =>
+      [...text.matchAll(/(?:tesseract(?:\.item)?:)?([0-7][0-9A-HJKMNP-TV-Z]{25})/g)].map((m) => ({
+        start: m.index,
+        end: m.index + m[0].length,
+        canonical: m[1],
+      })),
+  })
+  type Node = { type: string; value?: string; data?: { hProperties?: Record<string, string> }; children?: Node[] }
+  /** What remarkCite makes of a paragraph of prose. */
+  const prose = (value: string) => {
+    const tree = { type: "root", children: [{ type: "paragraph", children: [{ type: "text", value }] }] }
+    citeTransform(registry, tree)
+    return tree.children[0].children as Node[]
+  }
+  const RECORD = "07ZZZZZZZZZZZZZZZZZZZZZZZ1"
+  const MISSING = "07ZZZZZZZZZZZZZZZZZZZZZZZ2"
+
+  it("a bare ULID: a cite to verify, its content the text as written", () => {
+    const [before, n, after] = prose(`Item ${RECORD} holds it.`)
+    assert.deepEqual(before, { type: "text", value: "Item " })
+    assert.equal(n.type, "cite")
+    assert.equal(n.data?.hProperties?.dataCiteVerify, "found")
+    assert.equal(n.data?.hProperties?.dataCiteId, RECORD)
+    assert.deepEqual(n.children, [{ type: "text", value: RECORD }], "shown and copied as written until found")
+    assert.deepEqual(after, { type: "text", value: " holds it." })
+  })
+  it("prefixed forms are chips without a lookup", () => {
+    for (const written of [`tesseract:${RECORD}`, `tesseract.item:${RECORD}`]) {
+      const n = prose(`See ${written}.`)[1]
+      assert.equal(n.type, "cite", written)
+      assert.equal(n.data?.hProperties?.dataCiteVerify, undefined, written)
+      assert.deepEqual(n.children, [{ type: "text", value: written }], written)
+    }
+  })
+  it("through the resolver client: the one that resolves is a chip, the one that does not stays text", async () => {
+    const resolver: KindResolver = {
+      resolveMany: async (ids) =>
+        Object.fromEntries(
+          ids.map((id) => [id, id === RECORD ? { status: "found", entity } : { status: "not-found" }] as const),
+        ),
+    }
+    const c = createRefResolverClient({ resolvers: { "tesseract.item": resolver }, batchWindowMs: 1 })
+    const cites = prose(`First ${RECORD}, then ${MISSING}.`).filter((n) => n.type === "cite")
+    assert.equal(cites.length, 2)
+    const ids = cites.map((n) => n.data?.hProperties?.dataCiteId ?? "")
+    for (const n of cites) assert.equal(n.data?.hProperties?.dataCiteVerify, "found")
+    c.request(ids.map((canonical) => ({ kind: "tesseract.item", canonical })))
+    await new Promise((r) => setTimeout(r, 5))
+    assert.deepEqual(
+      ids.map((id) => codeCandidateView(true, c.get("tesseract.item", id))),
+      ["chip", "code"],
+    )
+    c.dispose()
+  })
+})
+
 describe("a code-span chip is seen and named without its backticks, copied and dragged as before", () => {
   // Stand-ins for the Torque task and Tesseract item kinds: what matters is the span's shape.
   const registry = createDefaultRefRegistry()

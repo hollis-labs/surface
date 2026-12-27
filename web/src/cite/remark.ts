@@ -54,7 +54,7 @@ export const CITE_ATTR = {
   href: "data-cite-href",
   /** The reference's meta (a file's cited line or range), as JSON. */
   meta: "data-cite-meta",
-  /** "found": a chip only once it resolves to a record; its content, inline code, until then. */
+  /** "found": a chip only once it resolves to a record; its content (the inline code, or the text) until then. */
   verify: "data-cite-verify",
 } as const
 
@@ -147,11 +147,17 @@ export function citeTransform(registry: RefRegistry, tree: MdNode, opts: CiteTra
       }
       if (n.type === "text" && n.value) {
         for (const s of detect(n.value, registry, { skipCode: false })) {
-          out.push(
-            s.type === "text"
-              ? { type: "text", value: s.text }
-              : citeNode(s.kind, s.canonical, s.raw, undefined, undefined, undefined, s.meta),
-          )
+          if (s.type === "text") {
+            out.push({ type: "text", value: s.text })
+          } else if (OPAQUE_CODE_ID.test(s.raw)) {
+            // A bare ULID in prose may as well be a run or turn id, as in code: it is shown as the
+            // text it was written as unless a record is found. Prefixed forms are always chips.
+            const cite = citeNode(s.kind, s.canonical, s.raw, undefined, true, undefined, s.meta)
+            ;(cite.data?.hProperties as Record<string, string>).dataCiteVerify = "found"
+            out.push(cite)
+          } else {
+            out.push(citeNode(s.kind, s.canonical, s.raw, undefined, undefined, undefined, s.meta))
+          }
         }
         continue
       }

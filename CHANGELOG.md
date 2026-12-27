@@ -5,6 +5,8 @@ One version for the whole of Surface: the registry at the tag, the Go module and
 
 ## [Unreleased]
 
+- A bare ULID in a message's prose is a chip only once it resolves to a record, as one in inline code already was; until then, and when nothing is found, it is the text as written. `tesseract:ULID`, `tesseract.item:ULID` and links are chips as before, with no lookup. The composer and what is sent to the agent are unchanged.
+
 ## [0.39.0] - 2026-12-27
 
 - Inline code that is wholly one known reference becomes that reference's chip, labelled without the backticks. Anything else in backticks stays code. A detection corpus (`web/src/cite/corpus.json`, fabricated values) guards the detectors against regressions, and the misses it found are fixed.

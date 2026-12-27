@@ -28,6 +28,14 @@ export {
   type RepoShortcuts,
 } from "./kinds/forge.ts"
 export { lineAnchor, PATH_KIND, parseFileRef, RELATIVE_PATH_KIND, splitAnchor } from "./kinds/path.ts"
+export { createSessionKind, TETHER_SESSION_KIND } from "./kinds/session.ts"
+export {
+  createTesseractKinds,
+  parseTesseractKey,
+  TESSERACT_ITEM_KIND,
+  TESSERACT_KEY_KIND,
+  tesseractKeyCanonical,
+} from "./kinds/tesseract.ts"
 export { type Machines, parseMachines } from "./machines.ts"
 export { buildPreviewCard, unavailableTitle } from "./preview.ts"
 export { createRefRegistry, type RefRegistry } from "./registry.ts"

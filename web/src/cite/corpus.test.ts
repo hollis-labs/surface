@@ -1,8 +1,9 @@
 /**
  * The Cite detection corpus (./corpus.json): references as agents write them in chat, through the
  * page's detector (core/detect.ts) and the Markdown transform (remark.ts). This runs the cases the
- * page's own kinds answer (pull requests, commits, artifacts, previews, links and paths) and every
- * case that must find nothing; the module kinds' cases run in the collection, against its scanners.
+ * page's own kinds answer (pull requests, commits, artifacts, previews, links and paths, and the
+ * exported Tesseract and session detectors) and every case that must find nothing; the other
+ * module kinds' cases run in the collection, against its scanners.
  *
  * A case marked after-cite-4 is a todo until the Cite 4 kinds land.
  */
@@ -13,7 +14,13 @@ import { createElement } from "react"
 import { renderToStaticMarkup } from "react-dom/server"
 import ReactMarkdown from "react-markdown"
 import remarkGfm from "remark-gfm"
-import { createDefaultRefRegistry, detectRefs, parseMachines } from "./core/index.ts"
+import {
+  createDefaultRefRegistry,
+  createSessionKind,
+  createTesseractKinds,
+  detectRefs,
+  parseMachines,
+} from "./core/index.ts"
 import { CITE_ATTR, createRemarkCite } from "./remark.ts"
 
 /** [kind, canonical], and "if-found" for a chip only once it resolves. */
@@ -45,6 +52,9 @@ const registry = createDefaultRefRegistry({
   machines,
   artifacts: () => ({ url: s.artifactsUrl, previewDomain: s.previewDomain }),
 })
+// The Tesseract and session detectors are exported for the modules that resolve those kinds,
+// not registered by default; the corpus checks them here as a module would register them.
+for (const kind of [...createTesseractKinds(), createSessionKind()]) registry.register(kind)
 const kinds = new Set(registry.list().map((k) => k.id))
 const remarkCite = createRemarkCite(registry, { machines })
 

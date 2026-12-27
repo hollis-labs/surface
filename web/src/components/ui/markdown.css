@@ -5,11 +5,14 @@
  * every palette follow) and the task list's boxes.
  */
 @layer base {
+  /* Underlined in the link colour where the palette states kind roles (--cite-link-decoration, unset
+     elsewhere, so other palettes keep no line until hover). */
   [data-slot="markdown"] a {
     color: var(--link);
-    text-decoration: none;
+    text-decoration: var(--cite-link-decoration, none);
   }
-  [data-slot="markdown"] a:hover {
+  [data-slot="markdown"] a:hover,
+  [data-slot="markdown"] a:focus-visible {
     text-decoration: underline;
     text-underline-offset: 2px;
   }

@@ -13,6 +13,9 @@ import { Message, MessageContent, MessageHeader, MessageNotice, ReceiptRow } fro
 import { Spinner } from "@/components/ui/spinner"
 import { Tool, ToolContent, ToolHeader, ToolInput, ToolOutput } from "@/components/ui/tool"
 import { isLive, setOpenedFromChat, useCard, useCardsByIds } from "../cards/store"
+import { usePlainReferences } from "../cite/composer.ts"
+import { CiteMessageMedia } from "../cite/media.tsx"
+import { CiteText } from "../cite/ui.tsx"
 import { desk } from "../desk/store"
 import { useEvent } from "../sdk"
 import { ChatInlineCardPiece, extractReplyChips, ReplyChipsRow } from "./SmallPieces"
@@ -368,11 +371,17 @@ function AssistantMessage({
             )}
           </MessageHeader>
           <Markdown streaming={item.streaming}>{cleanText}</Markdown>
+          {!item.streaming && <CiteMessageMedia text={cleanText} />}
         </MessageContent>
       </Message>
       {chips.length > 0 && <ReplyChipsRow chips={chips} onSelectChip={onSendReply} />}
     </div>
   )
+}
+
+/** The owner's own text in a sent turn: its references as chips, but for those this turn kept as text. */
+function UserText({ id, text }: { id: string; text: string }) {
+  return <CiteText text={text} asWritten plain={usePlainReferences(id)} />
 }
 
 /** One kind → how it is drawn. */
@@ -384,7 +393,11 @@ export const renderers: { [K in ChatItem["kind"]]: ComponentType<{ item: Of<K> }
       <Message from="user" className="mt-2 first:mt-0">
         <MessageContent>
           <MessageHeader who="You" time={formatClock(item.time) || undefined} />
-          <div>{item.text}</div>
+          {/* The owner's own text, exactly as sent: references in it are chips that say what was written,
+              but for those this turn kept as text. */}
+          <div>
+            <UserText id={item.id} text={item.text} />
+          </div>
         </MessageContent>
       </Message>
     ),

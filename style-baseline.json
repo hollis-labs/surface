@@ -220,27 +220,6 @@
         "[background:linear-gradient(var(--card),var(--card))_padding-box,linear-gradient(135deg,var(--p-accent,var(--primary)),var(--p-accent-2,var(--chart-2)))_border-box]": 1
       }
     },
-    "web/src/cite/ui.tsx": {
-      "arbitrary-type": {
-        "text-[11px]": 2
-      },
-      "component-restyle": {
-        "Button:bg-transparent": 3,
-        "Button:border-border": 1,
-        "Button:border-primary": 2,
-        "Button:font-mono": 2,
-        "Button:h-6": 2,
-        "Button:hover:bg-accent": 2,
-        "Button:hover:bg-transparent": 1,
-        "Button:hover:border-primary": 3,
-        "Button:hover:text-foreground": 1,
-        "Button:px-2": 2,
-        "Button:rounded-sm": 2,
-        "Button:text-[11px]": 2,
-        "Button:text-foreground": 2,
-        "Button:text-foreground/85": 1
-      }
-    },
     "web/src/desk/coreViews.tsx": {
       "component-restyle": {
         "Button:h-auto": 1,

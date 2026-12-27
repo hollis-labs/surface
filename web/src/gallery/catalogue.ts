@@ -69,6 +69,7 @@ const PALETTE_IDS = [
   "graphite-dark",
   "graphite-light",
   "parchment",
+  "parchment-dark",
   "canopy",
   "blade-runner",
   "aura",
@@ -380,6 +381,10 @@ export const SPECIMENS: readonly SpecimenEntry[] = [
   entry("chat/markdown", "Markdown, default size", { item: "markdown" }),
   entry("chat/markdown-extensions", "Markdown extensions: links as chips", { item: "markdown" }),
   entry("chat/composer-empty", "Composer, empty", { item: "prompt-input", state: "empty" }),
+  entry("chat/composer-chips", "Composer, known references as chips; the sent turn as written", {
+    item: "prompt-input",
+    variant: "marks",
+  }),
   entry("chat/composer-typing", "Composer, typing with an attachment", { item: "prompt-input", state: "typing" }),
   entry("chat/composer-sending", "Composer, sending", { item: "prompt-input", state: "sending" }),
   entry("chat/composer-disabled", "Composer, disabled", { item: "prompt-input", state: "disabled" }),
@@ -390,9 +395,28 @@ export const SPECIMENS: readonly SpecimenEntry[] = [
 
   // Cite
   entry("cite/chip-states", "Cite chip in every state", { item: "cite-chip" }),
+  entry("cite/chip-families", "Cite chips coloured by kind family, a URL chip and a Markdown link", {
+    item: "cite-chip",
+    variant: "family",
+  }),
   entry("cite/chip-label", "Cite chip at the label size, standing alone", { item: "cite-chip", variant: "label" }),
   entry("cite/card-ready", "Cite card, ready", { item: "cite-card", state: "ready" }),
   entry("cite/card-states", "Cite card: loading, not found, error", { item: "cite-card" }),
+  entry(
+    "cite/previews-by-type",
+    "Cite hover cards by content type: page, Markdown, code, JSON, image, video, audio, web",
+    {
+      item: "cite-preview",
+    },
+  ),
+  entry("cite/record-content-tabs", "Cite record head with its address as a link and content tabs (Page · Source)", {
+    item: "cite-card",
+    variant: "record-header",
+  }),
+  entry("cite/media-strip", "Media strip under a message: image, video, audio", {
+    item: "cite-preview",
+    variant: "media-strip",
+  }),
   entry("cite/record-header", "Cite record header", { item: "cite-card", variant: "record-header" }),
   entry("cite/hover-card", "A chip with its hover card", { item: "hover-card" }),
 

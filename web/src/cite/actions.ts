@@ -2,7 +2,9 @@
  * Actions a module adds to every reference's card and record, after Open and Copy link: "Send to…",
  * "Add to context". A module registers one (registerCiteAction, in its overlay or view) and the page
  * draws it for each reference it applies to, in the hover card and the record's header alike, by
- * keyboard as well as pointer. Draw it with the registry's Button (size "xs") or a menu trigger.
+ * keyboard as well as pointer. Draw it as the others are, an icon alone with its name as the tooltip
+ * and the accessible name: the registry's IconButton (variant "chrome-icon", size "icon-xs"), or one
+ * as a menu's trigger.
  */
 import { type ReactNode, useSyncExternalStore } from "react"
 import type { RefEntity, RefIdentity } from "./core/index.ts"

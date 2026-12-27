@@ -120,7 +120,7 @@ const CASES: Case[] = [
   {
     name: "machine path with spaces in backticks",
     text: "Open `worker-2:/data/example/My Report.md:12` now.",
-    want: [["path", "worker-2:/data/example/My Report.md"]],
+    want: [["path", "worker-2:/data/example/My Report.md#L12"]],
     markdown: true,
   },
   {

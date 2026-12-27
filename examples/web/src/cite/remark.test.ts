@@ -33,10 +33,15 @@ describe("remarkCite", () => {
       "<p>Fixed in [[torque.task CW-20261119-0064]], see [[path ~/dev/app/main.go]].</p>",
     )
   })
-  it("leaves code alone, fenced and inline", () => {
-    const out = render("Run `CW-20261119-0064` now.\n\n```\nCW-20261119-0064\n```")
-    assert.match(out, /Run <code>CW-20261119-0064<\/code> now/)
+  it("leaves code alone, fenced and inline, unless inline code is wholly one id", () => {
+    const out = render("Run `make CW-20990108-0064` now.\n\n```\nCW-20990108-0064\n```")
+    assert.match(out, /Run <code>make CW-20990108-0064<\/code> now/)
     assert.doesNotMatch(out, /\[\[/)
+    assert.equal(
+      render("Done in `CW-20990108-0064`."),
+      "<p>Done in [[torque.task CW-20990108-0064 label=CW-20990108-0064 mono]].</p>",
+    )
+    assert.equal(render("Open `https://example.com/a` now."), "<p>Open <code>https://example.com/a</code> now.</p>")
   })
   it("makes a tach link a chip with its label", () => {
     assert.equal(

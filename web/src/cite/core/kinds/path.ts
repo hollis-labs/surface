@@ -202,13 +202,15 @@ export function parseFileRef(
   const { body, meta } = splitLoc(mm ? mm[2] : t)
   const path = body.replace(/\/$/, "")
   if (/\/\/|^\/$|(^|\/)\.\.?(\/|$)/.test(path)) return null
+  // The cited lines ride in the id (`#L12-20`), as they do for a path written bare (scanPaths).
+  const anchor = lineAnchor(meta)
   if (mm) {
     if (path.split("/").length < 2) return null
-    return { canonical: machineCanonical(mm[1], path, machines), meta: { style: "machine", ...meta } }
+    return { canonical: machineCanonical(mm[1], path, machines) + anchor, meta: { style: "machine", ...meta } }
   }
-  if (path.startsWith("~/") && path.length > 2) return { canonical: path, meta: { style: "home", ...meta } }
+  if (path.startsWith("~/") && path.length > 2) return { canonical: path + anchor, meta: { style: "home", ...meta } }
   if (path.startsWith("/") && path.split("/").length >= 3)
-    return { canonical: path, meta: { style: "absolute", ...meta } }
+    return { canonical: path + anchor, meta: { style: "absolute", ...meta } }
   return null
 }
 

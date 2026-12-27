@@ -249,11 +249,28 @@ func artifactRefs(a *App) []module.RefKind {
 		{
 			// A live preview, by name: only its address and whether the service has it live
 			// now. Nothing is fetched from the dev server.
-			Kind: "artifact.preview", Label: "Live preview", ID: previewRefRe,
+			//
+			// Its id shape is checked here rather than as the kind's ID: almost any lower-case word
+			// or relative path fits it, so as an ID it would claim bare references meant for
+			// other kinds (an entity card's "owner/repo#12" or "web/src/a.ts"). A preview in an
+			// entity card is named explicitly (artifact.preview:<name>) or with that hint.
+			Kind: "artifact.preview", Label: "Live preview",
 			Ready: func(ctx context.Context, h module.Host) bool {
 				return ready(ctx, h) && c.app.CiteConfig().PreviewDomain != ""
 			},
-			Resolve: func(ctx context.Context, _ module.Host, ids []string) (map[string]module.RefEntity, error) {
+			Resolve: func(ctx context.Context, _ module.Host, all []string) (map[string]module.RefEntity, error) {
+				out := map[string]module.RefEntity{}
+				ids := make([]string, 0, len(all))
+				for _, id := range all {
+					if previewRefRe.MatchString(id) {
+						ids = append(ids, id)
+					} else {
+						out[id] = module.Unavailable(id, module.RefUnsupported, "This app does not preview this form of live preview.")
+					}
+				}
+				if len(ids) == 0 {
+					return out, nil
+				}
 				s, ok := c.service().(artifactsService)
 				if !ok {
 					return nil, errors.New("no artifacts service is configured")
@@ -267,7 +284,6 @@ func artifactRefs(a *App) []module.RefKind {
 					byName[p.Name] = p
 				}
 				domain := c.app.CiteConfig().PreviewDomain
-				out := map[string]module.RefEntity{}
 				for _, id := range ids {
 					// Live or expired is the preview's, by name; the address opened is the page cited.
 					name, rest := id, ""

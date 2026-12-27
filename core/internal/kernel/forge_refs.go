@@ -102,8 +102,9 @@ func repoShortcutOwners(list []string) map[string]string {
 	return owners
 }
 
-// normalizePR maps a written pull request to github:owner/repo#N (or its GitLab or Gitea form).
-func (a *App) normalizePR(id string) string {
+// writtenPR reads a pull request written without settings (owner/repo#N, with or without a forge
+// prefix, or a forge URL) as github:owner/repo#N or its GitLab or Gitea form; "" otherwise.
+func writtenPR(id string) string {
 	if forgePRCanonRe.MatchString(id) {
 		return id
 	}
@@ -116,6 +117,23 @@ func (a *App) normalizePR(id string) string {
 	}
 	if strings.Contains(id, "://") {
 		return forgeURL(id, "pr")
+	}
+	return ""
+}
+
+// parseForgeRef is a forge kind's Parse: a written reference it recognizes without settings
+// (a repository shortcut needs the Cite config, which a parser does not read).
+func parseForgeRef(written func(string) string, canon *regexp.Regexp) func(string, string) (string, bool) {
+	return func(ref, _ string) (string, bool) {
+		id := written(strings.TrimSpace(ref))
+		return id, id != "" && canon.MatchString(id)
+	}
+}
+
+// normalizePR maps a written pull request to github:owner/repo#N (or its GitLab or Gitea form).
+func (a *App) normalizePR(id string) string {
+	if pr := writtenPR(id); pr != "" {
+		return pr
 	}
 	if m := forgeShortcutRe.FindStringSubmatch(id); m != nil && a.cfg != nil {
 		if owner := repoShortcutOwners(a.CiteConfig().RepoShortcuts)[m[1]]; owner != "" {
@@ -501,6 +519,7 @@ func coreRefs(a *App) []module.RefKind {
 		{
 			Kind:  "forge.pr",
 			Label: "Pull request",
+			Parse: parseForgeRef(writtenPR, forgePRCanonRe),
 			ID:    forgePRCanonRe,
 			Form:  "github:owner/repo#N",
 			Normalize: func(_ context.Context, _ module.Host, id string) string {
@@ -542,6 +561,7 @@ func coreRefs(a *App) []module.RefKind {
 		{
 			Kind:  "forge.commit",
 			Label: "Commit",
+			Parse: parseForgeRef(normalizeCommit, forgeCommitCanonRe),
 			ID:    forgeCommitCanonRe,
 			Form:  "github:owner/repo@sha",
 			Normalize: func(_ context.Context, _ module.Host, id string) string {

@@ -28,12 +28,12 @@ import {
   Zap,
 } from "lucide-react"
 import { type ComponentProps, type ReactNode, useEffect, useMemo, useRef, useState } from "react"
-import { Button } from "@/components/ui/button"
 import { CiteCard, type CiteTone } from "@/components/ui/cite-card"
 import { CiteChip, type CiteChipState } from "@/components/ui/cite-chip"
 import { CodeTokens } from "@/components/ui/code-lines"
 import { CodeOutput } from "@/components/ui/code-output"
 import { HoverCard, HoverCardContent, HoverCardTrigger } from "@/components/ui/hover-card"
+import { IconButton } from "@/components/ui/icon-button"
 import { ObjectActionsMenu } from "../desk/ObjectActionsMenu"
 import { CiteActionSlot } from "./action-slot.tsx"
 import { codeCandidateChip, codeCandidateView } from "./code-candidate.ts"
@@ -195,32 +195,62 @@ export function referenceText(refId: RefIdentity, raw?: string): string {
   }
 }
 
-/** A button that copies text and says so for a moment. */
+/**
+ * A card's or record's actions: icons whose names show in a tooltip on hover and on keyboard focus.
+ * A focused icon's tooltip would take the first Escape for itself (it closes and stops the key);
+ * here Escape goes to what holds the actions instead, as it did when they were words: the hover
+ * card closes back to its chip, the record's drawer closes.
+ */
+export function CiteActions({ onEscape, children }: { onEscape?: () => void; children: ReactNode }) {
+  return (
+    <div
+      className="contents"
+      onKeyDownCapture={(e) => {
+        if (!onEscape || e.key !== "Escape" || e.nativeEvent.isComposing) return
+        // Only the actions themselves: a menu one of them opened is elsewhere in the page.
+        if (!(e.target instanceof Node) || !e.currentTarget.contains(e.target)) return
+        e.preventDefault()
+        e.stopPropagation()
+        onEscape()
+      }}
+    >
+      {children}
+    </div>
+  )
+}
+
+/**
+ * A button that copies text and says so for a moment: an icon, its name in the tooltip and to a
+ * screen reader; when copied the icon becomes a check, the name "Copied", and a polite status says it.
+ */
 export function CopyAction({ text, label, className }: { text: string; label: string; className?: string }) {
   const [done, setDone] = useState(false)
   const timer = useRef<number>(undefined)
   useEffect(() => () => window.clearTimeout(timer.current), [])
   return (
-    <Button
-      variant="outline"
-      size="xs"
-      className={className}
-      data-slot="cite-copy"
-      aria-label={done ? "Copied" : label}
-      onClick={() => {
-        void navigator.clipboard?.writeText(text).then(
-          () => {
-            setDone(true)
-            window.clearTimeout(timer.current)
-            timer.current = window.setTimeout(() => setDone(false), 1400)
-          },
-          () => {},
-        )
-      }}
-    >
-      {done ? <Check /> : <Copy />}
-      {done ? "Copied" : label}
-    </Button>
+    <>
+      <IconButton
+        variant="chrome-icon"
+        size="icon-xs"
+        className={className}
+        data-slot="cite-copy"
+        label={done ? "Copied" : label}
+        icon={done ? <Check className="text-success" /> : <Copy />}
+        onClick={() => {
+          void navigator.clipboard?.writeText(text).then(
+            () => {
+              setDone(true)
+              window.clearTimeout(timer.current)
+              timer.current = window.setTimeout(() => setDone(false), 1400)
+            },
+            () => {},
+          )
+        }}
+      />
+      <span role="status" aria-live="polite" className="sr-only">
+        {done ? "Copied" : ""}
+      </span>
+    </>
   )
 }
 
@@ -297,17 +327,34 @@ export function RefCard({
       updated={freshness(card.updatedAt, entity?.preview?.readAt)}
       error={card.phase === "error" ? card.error : undefined}
       actions={
-        <>
+        <CiteActions
+          onEscape={
+            onCloseHover
+              ? () => {
+                  onCloseHover()
+                  opener?.()?.focus()
+                }
+              : undefined
+          }
+        >
           {!direct && (
-            <Button variant="default" size="xs" data-slot="cite-view" onClick={viewInDrawer}>
-              <Eye />
-              View
-            </Button>
+            <IconButton
+              variant="chrome-icon"
+              size="icon-xs"
+              data-slot="cite-view"
+              label="View"
+              icon={<Eye />}
+              onClick={viewInDrawer}
+            />
           )}
-          <Button variant={direct ? "default" : "outline"} size="xs" data-slot="cite-open" onClick={open}>
-            <ExternalLink />
-            {isForge && externalUrl && hostOf(externalUrl).endsWith("github.com") ? "Open on GitHub" : "Open"}
-          </Button>
+          <IconButton
+            variant="chrome-icon"
+            size="icon-xs"
+            data-slot="cite-open"
+            label={isForge && externalUrl && hostOf(externalUrl).endsWith("github.com") ? "Open on GitHub" : "Open"}
+            icon={<ExternalLink />}
+            onClick={open}
+          />
           <CopyAction
             text={externalUrl ?? referenceText(refId, raw)}
             label={externalUrl ? "Copy link" : "Copy reference"}
@@ -322,19 +369,19 @@ export function RefCard({
           />
           <span className="ml-auto flex items-center gap-0.5">
             {canResolve(refId.kind) && (
-              <Button
-                variant="ghost"
+              <IconButton
+                variant="chrome-icon"
                 size="icon-xs"
                 data-slot="cite-preview-refresh"
                 disabled={state.status === "loading"}
-                title="Refresh preview"
-                aria-label="Refresh preview"
+                label="Refresh preview"
+                icon={
+                  <RefreshCw
+                    className={state.status === "loading" ? "animate-spin motion-reduce:animate-none" : undefined}
+                  />
+                }
                 onClick={() => refreshRef(refId)}
-              >
-                <RefreshCw
-                  className={state.status === "loading" ? "animate-spin motion-reduce:animate-none" : undefined}
-                />
-              </Button>
+              />
             )}
             <ObjectActionsMenu
               obj={{
@@ -348,7 +395,7 @@ export function RefCard({
               onAction={() => onCloseHover?.()}
             />
           </span>
-        </>
+        </CiteActions>
       }
     />
   )

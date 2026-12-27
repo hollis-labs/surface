@@ -4,11 +4,23 @@
  * through the real templates (web/src/cite/templates.tsx); a record's head with its address as a
  * link and its content tabs; and the media strip under a message.
  */
-import { AudioLines, Braces, FileCode, FileText, Globe, Image as ImageIcon, Package, Video } from "lucide-react"
+import {
+  AudioLines,
+  Braces,
+  Copy,
+  ExternalLink,
+  Eye,
+  FileCode,
+  FileText,
+  Globe,
+  Image as ImageIcon,
+  Package,
+  Video,
+} from "lucide-react"
 import { useEffect } from "react"
-import { Button } from "@/components/ui/button"
 import { CiteCard, type CiteFamily, CiteRecordHeader } from "@/components/ui/cite-card"
 import { CiteMediaStrip } from "@/components/ui/cite-preview"
+import { IconButton } from "@/components/ui/icon-button"
 import type { RefEntity, RefIdentity } from "../cite/core/index.ts"
 import { setLinkPreviewer } from "../cite/link-preview.ts"
 import { CiteDetailSections, CiteSlotVisual, contentSlots } from "../cite/templates.tsx"
@@ -162,15 +174,9 @@ const FIXTURES: Fixture[] = [
 
 const footer = (url?: string) => (
   <>
-    <Button variant="default" size="xs">
-      View
-    </Button>
-    <Button variant="outline" size="xs">
-      Open
-    </Button>
-    <Button variant="outline" size="xs">
-      {url ? "Copy link" : "Copy reference"}
-    </Button>
+    <IconButton variant="chrome-icon" size="icon-xs" label="View" icon={<Eye />} />
+    <IconButton variant="chrome-icon" size="icon-xs" label="Open" icon={<ExternalLink />} />
+    <IconButton variant="chrome-icon" size="icon-xs" label={url ? "Copy link" : "Copy reference"} icon={<Copy />} />
   </>
 )
 
@@ -246,12 +252,8 @@ export function CitePreviews() {
             status={{ label: "v2, latest" }}
             actions={
               <>
-                <Button variant="default" size="xs">
-                  Open
-                </Button>
-                <Button variant="outline" size="xs">
-                  Copy link
-                </Button>
+                <IconButton variant="chrome-icon" size="icon-xs" label="Open" icon={<ExternalLink />} />
+                <IconButton variant="chrome-icon" size="icon-xs" label="Copy link" icon={<Copy />} />
               </>
             }
           />

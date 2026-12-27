@@ -7,6 +7,7 @@ import { useCallback, useEffect, useMemo, useState } from "react"
 import { Button } from "@/components/ui/button"
 import { CiteRecordHeader, type CiteTone } from "@/components/ui/cite-card"
 import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "@/components/ui/empty"
+import { IconButton } from "@/components/ui/icon-button"
 import { Markdown } from "@/components/ui/markdown"
 import { OverlayPanel, OverlayPanelContent, OverlayPanelTitle } from "@/components/ui/overlay-panel"
 import { Skeleton } from "@/components/ui/skeleton"
@@ -34,6 +35,7 @@ import { fenced, fitsLayout, parseJSONDocument, splitFrontMatter, toDocNode } fr
 import { DocFields, DocValue } from "./structured-view.tsx"
 import { CiteDetailSections, CiteSlotVisual, resolveCiteSlots } from "./templates.tsx"
 import {
+  CiteActions,
   CiteText,
   CopyAction,
   fileIdentity,
@@ -239,26 +241,22 @@ export function CiteRecordView({ win, desk }: ViewProps) {
           error={error || undefined}
           actions={
             <>
-              <Button
-                variant="ghost"
-                size="xs"
+              <IconButton
+                variant="chrome-icon"
+                size="icon-xs"
                 onClick={() => load(true)}
                 disabled={busy}
-                title="Refresh record"
-                aria-label="Refresh record"
-              >
-                <RefreshCw className={busy ? "size-3.5 animate-spin motion-reduce:animate-none" : "size-3.5"} />
-                Reload
-              </Button>
+                label="Refresh record"
+                icon={<RefreshCw className={busy ? "size-3.5 animate-spin motion-reduce:animate-none" : "size-3.5"} />}
+              />
               {(slots.url ?? rec.url) ? (
-                <Button
-                  variant="default"
-                  size="xs"
+                <IconButton
+                  variant="chrome-icon"
+                  size="icon-xs"
+                  label="Open"
+                  icon={<ExternalLink className="size-3.5" />}
                   onClick={() => openReference({ kind, canonical: id }, rec, slots.url ?? rec.url)}
-                >
-                  <ExternalLink className="size-3.5" />
-                  Open
-                </Button>
+                />
               ) : null}
               <CopyAction
                 text={slots.url ?? rec.url ?? referenceText({ kind, canonical: id })}
@@ -389,10 +387,10 @@ export function CiteDrawerBody({ active, onClose }: { active: CiteDrawerEntry; o
           updated={updated}
           error={!rec && !entity && error ? error : undefined}
           actions={
-            <>
+            <CiteActions onEscape={onClose}>
               {resolvable && (
-                <Button
-                  variant="ghost"
+                <IconButton
+                  variant="chrome-icon"
                   size="icon-xs"
                   data-slot="cite-refresh"
                   onClick={() => {
@@ -400,22 +398,20 @@ export function CiteDrawerBody({ active, onClose }: { active: CiteDrawerEntry; o
                     load(true)
                   }}
                   disabled={busy}
-                  title="Refresh"
-                  aria-label="Refresh reference"
-                >
-                  <RefreshCw className={busy ? "size-3.5 animate-spin motion-reduce:animate-none" : "size-3.5"} />
-                </Button>
+                  label="Refresh reference"
+                  icon={
+                    <RefreshCw className={busy ? "size-3.5 animate-spin motion-reduce:animate-none" : "size-3.5"} />
+                  }
+                />
               )}
-              <Button
-                variant="default"
-                size="xs"
+              <IconButton
+                variant="chrome-icon"
+                size="icon-xs"
                 data-slot="cite-drawer-open"
+                label="Open"
+                icon={<ExternalLink className="size-3.5" />}
                 onClick={() => openReference(active, rec ?? entity, url)}
-                title={url ? `Open ${url}` : "Open"}
-              >
-                <ExternalLink className="size-3.5" />
-                Open
-              </Button>
+              />
               <CopyAction text={url ?? referenceText(active)} label={url ? "Copy link" : "Copy reference"} />
               <CiteActionSlot
                 ref={{ kind, canonical: id, meta: active.meta }}
@@ -436,7 +432,7 @@ export function CiteDrawerBody({ active, onClose }: { active: CiteDrawerEntry; o
                   ...fileIdentity(rec ?? entity),
                 }}
               />
-            </>
+            </CiteActions>
           }
         />
         {onClose && (

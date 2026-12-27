@@ -6,7 +6,6 @@
  */
 import { Send } from "lucide-react"
 import { useSyncExternalStore } from "react"
-import { Button } from "@/components/ui/button"
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -15,6 +14,7 @@ import {
   DropdownMenuLabel,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
+import { IconButton } from "@/components/ui/icon-button"
 import { type CiteActionContext, registerCiteAction } from "../cite/actions.ts"
 import { type ObjectRef, sendWithConfirmation } from "../sdk/objectActions"
 import { getSendTargetsVersion, onSendTargetsChange, sendTargetsFor } from "../sdk/send-targets"
@@ -39,10 +39,7 @@ function SendToAction({ ctx, notify }: { ctx: CiteActionContext; notify: (messag
     <DropdownMenu>
       <DropdownMenuTrigger
         render={
-          <Button variant="outline" size="xs" data-slot="cite-send-to">
-            <Send />
-            Send to…
-          </Button>
+          <IconButton variant="chrome-icon" size="icon-xs" data-slot="cite-send-to" label="Send to…" icon={<Send />} />
         }
       />
       <DropdownMenuContent align="start" className="min-w-48">

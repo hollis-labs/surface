@@ -69,7 +69,36 @@ type gate struct {
 	next http.Handler
 }
 
+// ServeHTTP is the sign-in gate. Auth-off window (owner decision 2026-12-27, tesseract
+// 01MAVFTAABKSTCPCFSKKBEDWHJ): when Substrate's auth.mode is off, a request without a valid
+// credential is served as the owner-role operator, named by X-Caller-Principal when it gives one.
+// A valid credential (a session cookie, an API key, a token) still takes the normal path below.
 func (g *gate) ServeHTTP(w http.ResponseWriter, r *http.Request) {
+	if gd := auth.Guard(g.sapp); gd != nil && string(gd.Mode()) == "off" {
+		if tok, ok := strings.CutPrefix(r.Header.Get("Authorization"), "Bearer "); ok && strings.TrimSpace(tok) != "" {
+			if p, err := auth.Verify(r.Context(), g.sapp, strings.TrimSpace(tok)); err == nil && p.Verified {
+				g.serveEnforced(w, r)
+				return
+			}
+		}
+		path := r.URL.Path
+		guarded := strings.HasPrefix(path, "/api/") || path == "/mcp" || strings.HasPrefix(path, "/mcp/")
+		if !guarded || g.core.PublicRoute(r) {
+			g.next.ServeHTTP(w, r)
+			return
+		}
+		id := strings.TrimSpace(r.Header.Get("X-Caller-Principal"))
+		if id == "" {
+			id = "operator(off-mode)"
+		}
+		u := module.User{ID: id, Kind: "service", DisplayName: "operator (auth off)", Scopes: []string{"*"}, Role: "owner"}
+		g.next.ServeHTTP(w, r.WithContext(module.WithUser(r.Context(), u)))
+		return
+	}
+	g.serveEnforced(w, r)
+}
+
+func (g *gate) serveEnforced(w http.ResponseWriter, r *http.Request) {
 	path := r.URL.Path
 	guarded := strings.HasPrefix(path, "/api/") || path == "/mcp" || strings.HasPrefix(path, "/mcp/")
 	if !guarded || g.core.PublicRoute(r) || publicVersion(r) {

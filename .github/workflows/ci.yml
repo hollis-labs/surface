@@ -1,7 +1,7 @@
 name: ci
 on:
   push:
-    branches: [main]
+    branches: [main, "maint/**"]
     paths-ignore: ["scaffolding/**", ".github/workflows/scaffolding.yml"]
   pull_request:
     paths-ignore: ["scaffolding/**", ".github/workflows/scaffolding.yml"]

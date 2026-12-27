@@ -13,7 +13,7 @@
       "start": 1,
       "total": 900,
       "truncated": true,
-      "readAt": "2026-12-27T08:07:55Z"
+      "readAt": "2026-12-27T08:37:07Z"
     }
   },
   "artifact-html": {
@@ -29,7 +29,7 @@
       "lines": ["\u003c!doctype html\u003e", "\u003ch1\u003eReview\u003c/h1\u003e"],
       "start": 1,
       "total": 2,
-      "readAt": "2026-12-27T08:07:55Z"
+      "readAt": "2026-12-27T08:37:07Z"
     }
   },
   "artifact-json": {
@@ -48,7 +48,7 @@
       "lines": ["{\"id\":\"scout\",\"max_sessions\":4}"],
       "start": 1,
       "total": 1,
-      "readAt": "2026-12-27T08:07:55Z"
+      "readAt": "2026-12-27T08:37:07Z"
     }
   },
   "artifact-md": {
@@ -64,7 +64,45 @@
       "lines": ["# Notes", "", "See [the guide](guide.md)."],
       "start": 1,
       "total": 3,
-      "readAt": "2026-12-27T08:07:55Z"
+      "readAt": "2026-12-27T08:37:07Z"
+    }
+  },
+  "artifact-md-artifact-note-text": {
+    "title": "own-note.md",
+    "subtitle": "File in shared storage",
+    "description": "# Notes\nBody.\n…lines 1 to 3 of 400. The rest: [open it](https://artifacts.example.com/a/project/x/2026-01-01-docs/v1/own-note.md).",
+    "fields": [{ "label": "Path", "value": "docs/own-note.md", "mono": true }, { "label": "Size", "value": "0 B" }],
+    "chipLabel": "own-note.md",
+    "url": "https://artifacts.example.com/a/project/x/2026-01-01-docs/v1/own-note.md",
+    "body": "# Notes\n\nBody.\n\n…lines 1 to 3 of 400. The rest: [open it](https://artifacts.example.com/a/project/x/2026-01-01-docs/v1/own-note.md).",
+    "preview": {
+      "kind": "text",
+      "lines": [
+        "# Notes",
+        "",
+        "Body.",
+        "",
+        "…lines 1 to 3 of 400. The rest: [open it](https://artifacts.example.com/a/project/x/2026-01-01-docs/v1/own-note.md)."
+      ],
+      "start": 1,
+      "total": 5,
+      "readAt": "2026-12-27T08:37:07Z"
+    }
+  },
+  "artifact-md-files-note-text": {
+    "title": "note-like.md",
+    "subtitle": "File in shared storage",
+    "description": "# Notes\nBody.\n…(the rest is in Files)",
+    "fields": [{ "label": "Path", "value": "docs/note-like.md", "mono": true }, { "label": "Size", "value": "0 B" }],
+    "chipLabel": "note-like.md",
+    "url": "https://artifacts.example.com/a/project/x/2026-01-01-docs/v1/note-like.md",
+    "body": "# Notes\n\nBody.\n\n…(the rest is in Files)",
+    "preview": {
+      "kind": "text",
+      "lines": ["# Notes", "", "Body.", "", "…(the rest is in Files)"],
+      "start": 1,
+      "total": 5,
+      "readAt": "2026-12-27T08:37:07Z"
     }
   },
   "artifact-md-files-paragraph": {
@@ -80,7 +118,7 @@
       "lines": ["# Release", "", "**Files**", "", "The archive holds two files."],
       "start": 1,
       "total": 5,
-      "readAt": "2026-12-27T08:07:55Z"
+      "readAt": "2026-12-27T08:37:07Z"
     }
   },
   "artifact-md-one-fence": {
@@ -96,7 +134,40 @@
       "lines": ["```python", "print(\"hello\")", "```"],
       "start": 1,
       "total": 3,
-      "readAt": "2026-12-27T08:07:55Z"
+      "readAt": "2026-12-27T08:37:07Z"
+    }
+  },
+  "artifact-md-siblings": {
+    "title": "siblings.md",
+    "subtitle": "File in shared storage",
+    "description": "# Siblings\nOnly these three lines.",
+    "fields": [{ "label": "Path", "value": "docs/siblings.md", "mono": true }, { "label": "Size", "value": "0 B" }],
+    "chipLabel": "siblings.md",
+    "url": "https://artifacts.example.com/a/project/x/2026-01-01-docs/v1/siblings.md",
+    "body": "# Siblings\n\nOnly these three lines.\n\n**Files**\n\n- [sibling.txt](https://artifacts.example.com/a/project/x/2026-01-01-docs/v1/sibling.txt)\n",
+    "preview": {
+      "kind": "text",
+      "lines": ["# Siblings", "", "Only these three lines."],
+      "start": 1,
+      "total": 3,
+      "readAt": "2026-12-27T08:37:07Z"
+    }
+  },
+  "artifact-md-siblings-truncated": {
+    "title": "siblings.md",
+    "subtitle": "File in shared storage",
+    "description": "# Siblings\nOnly these three lines.",
+    "fields": [{ "label": "Path", "value": "docs/siblings.md", "mono": true }, { "label": "Size", "value": "0 B" }],
+    "chipLabel": "siblings.md",
+    "url": "https://artifacts.example.com/a/project/x/2026-01-01-docs/v1/siblings.md",
+    "body": "# Siblings\n\nOnly these three lines.\n\n…lines 1 to 3 of 90. The rest: [open it](https://artifacts.example.com/a/project/x/2026-01-01-docs/v1/siblings.md).\n\n**Files**\n\n- [sibling.txt](https://artifacts.example.com/a/project/x/2026-01-01-docs/v1/sibling.txt)\n",
+    "preview": {
+      "kind": "text",
+      "lines": ["# Siblings", "", "Only these three lines."],
+      "start": 1,
+      "total": 90,
+      "truncated": true,
+      "readAt": "2026-12-27T08:37:07Z"
     }
   },
   "artifact-md-truncated": {
@@ -113,7 +184,7 @@
       "start": 1,
       "total": 400,
       "truncated": true,
-      "readAt": "2026-12-27T08:07:55Z"
+      "readAt": "2026-12-27T08:37:07Z"
     }
   }
 }

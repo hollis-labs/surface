@@ -5,7 +5,15 @@ import assert from "node:assert/strict"
 import { readFileSync } from "node:fs"
 import { test } from "node:test"
 import type { RefEntity } from "./core/index.ts"
-import { citedBlock, contentSlots, isFileContent, recordInfo, recordText, resolveAgainst } from "./slots.ts"
+import {
+  citedBlock,
+  contentSlots,
+  isFileContent,
+  recordInfo,
+  recordText,
+  resolveAgainst,
+  sizeAtLeast,
+} from "./slots.ts"
 
 const shapes = JSON.parse(readFileSync(new URL("./record-shapes.json", import.meta.url), "utf8")) as Record<
   string,
@@ -115,11 +123,18 @@ test("the cited block is the Files module's exactly: rebuilt from the preview, b
 const filesInfo = (name: string, preview?: RefEntity["preview"]) => ({ names: [name], preview })
 
 test("a Files Markdown record, cut short: the text without the note; no text when only cited lines or an image", () => {
-  assert.deepEqual(recordText("# Plan\n\nThe plan.\n\n…(the rest is in Files)", filesInfo("notes/plan.md")), {
-    text: "# Plan\n\nThe plan.",
-    lang: "markdown",
-    truncated: true,
-  })
+  assert.deepEqual(
+    recordText("# Plan\n\nThe plan.\n\n…(the rest is in Files)", {
+      ...filesInfo("notes/plan.md"),
+      producer: "files",
+      size: 300000,
+    }),
+    {
+      text: "# Plan\n\nThe plan.",
+      lang: "markdown",
+      truncated: true,
+    },
+  )
   const p = { kind: "text" as const, lines: ["x"], start: 3, markStart: 3 }
   assert.equal(recordText(`${citedBlock(p)}\n\n[Open the whole file](https://e.x)`, filesInfo("a.ts", p)), undefined)
   assert.equal(
@@ -160,7 +175,7 @@ test("a Markdown artifact that is one fenced example keeps its fences in Documen
   assert.ok(src?.type === "code" && src.code === whole && src.lang === "markdown")
 })
 
-test("a truncated Markdown artifact: only the note with its own address is taken off", () => {
+test("a truncated Markdown artifact: its preview lines, without the note", () => {
   const e = shapes["artifact-md-truncated"] as RefEntity
   const ref = art("artifact-md-truncated")
   assert.deepEqual(recordText(e.body, recordInfo(ref, e, e)), {
@@ -168,7 +183,55 @@ test("a truncated Markdown artifact: only the note with its own address is taken
     lang: "markdown",
     truncated: true,
   })
-  // The same words linking elsewhere are the file's own text.
-  const other = "# Long\n\n…lines 1 to 3 of 400. The rest: [open it](https://other.example/x)."
-  assert.equal(recordText(other, recordInfo(ref, e, e))?.text, other)
+})
+
+// Review round 3, from module.Resolved.Entity: an artifact's source is its preview lines.
+const docAndSource = (name: string) => {
+  const e = shapes[name] as RefEntity
+  const s = contentSlots(art(name), e, e)
+  const doc = s.tabs?.find((t) => t.id === "document")?.visual
+  const src = s.tabs?.find((t) => t.id === "source")?.visual
+  return {
+    doc: doc?.type === "markdown" ? doc.text : undefined,
+    src: src?.type === "code" ? src.code : undefined,
+    body: e.body,
+  }
+}
+
+test("a Markdown artifact with sibling files: only its own lines, no Files list (complete or truncated)", () => {
+  for (const name of ["artifact-md-siblings", "artifact-md-siblings-truncated"]) {
+    const { doc, src, body } = docAndSource(name)
+    assert.match(body ?? "", /\*\*Files\*\*/, "the producer appended the list")
+    assert.equal(doc, "# Siblings\n\nOnly these three lines.", name)
+    assert.equal(src, "# Siblings\n\nOnly these three lines.", name)
+  }
+})
+
+test("a complete Markdown artifact whose last paragraph reads like a producer note keeps it", () => {
+  const files = docAndSource("artifact-md-files-note-text")
+  assert.equal(files.doc, "# Notes\n\nBody.\n\n…(the rest is in Files)")
+  assert.equal(files.src, files.doc)
+  const own = docAndSource("artifact-md-artifact-note-text")
+  assert.ok(own.doc?.endsWith("[open it](https://artifacts.example.com/a/project/x/2026-01-01-docs/v1/own-note.md)."))
+  assert.equal(own.src, own.doc)
+})
+
+test("a Files Markdown record: the note comes off only when the file is larger than the text", () => {
+  const body = "# Plan\n\nThe plan.\n\n…(the rest is in Files)"
+  const info = (size: string) => ({ names: ["notes/plan.md"], producer: "files" as const, size: sizeAtLeast(size) })
+  assert.deepEqual(recordText(body, info("300.0 KB")), {
+    text: "# Plan\n\nThe plan.",
+    lang: "markdown",
+    truncated: true,
+  })
+  // The whole file is what is shown, its last paragraph those words: kept.
+  assert.deepEqual(recordText(body, info(`${new TextEncoder().encode(body).length} B`)), {
+    text: body,
+    lang: "markdown",
+    truncated: false,
+  })
+  assert.equal(recordText(body, { names: ["notes/plan.md"], producer: "files" })?.text, body, "no size: kept")
+  assert.equal(sizeAtLeast("1.5 KB"), Math.floor(1.45 * 1024))
+  assert.equal(sizeAtLeast("470 B"), 470)
+  assert.equal(sizeAtLeast("big"), undefined)
 })

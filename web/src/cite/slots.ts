@@ -98,8 +98,21 @@ export interface RecordInfo {
   /** Names the file goes by (its path, its chip label, its address); the first with an extension decides. */
   names?: (string | undefined)[]
   preview?: RefPreview
-  /** The record's own address (the artifact's), as the truncation note links it. */
+  /** The record's own address. */
   url?: string
+  /** Which producer wrote the body: the artifacts service's (module/artifacts.go) or the Files module's. */
+  producer?: "artifact" | "files"
+  /** The file's size in bytes, at least (from its Size fact), when known. */
+  size?: number
+}
+
+/** The least number of bytes a Size fact ("470 B", "1.5 KB") can stand for. */
+export function sizeAtLeast(fact: string | undefined): number | undefined {
+  const m = /^(\d+(?:\.\d+)?) (B|KB|MB|GB)$/.exec(fact?.trim() ?? "")
+  if (!m) return undefined
+  const n = Number(m[1])
+  const unit = { B: 1, KB: 1024, MB: 1024 ** 2, GB: 1024 ** 3 }[m[2] as "B" | "KB" | "MB" | "GB"]
+  return m[2] === "B" ? n : Math.floor((n - 0.05) * unit)
 }
 
 const extOfName = (names: (string | undefined)[] = []) => {
@@ -142,9 +155,21 @@ export function recordText(
   body: string | undefined,
   info: RecordInfo = {},
 ): { text: string; lang?: string; truncated: boolean } | undefined {
-  if (!body) return undefined
   const p = info.preview
   if (p?.kind === "image") return undefined
+  // The artifacts service's record (module/artifacts.go) is its preview's lines, fenced or not, with
+  // notes and a list of sibling files after them. The lines are the source as far as it is available,
+  // so they are taken as they are, and nothing of the body is guessed at.
+  if (info.producer === "artifact") {
+    if (p?.kind !== "text" || !p.lines?.length) return undefined
+    const ext = extOfName(info.names)
+    return {
+      text: p.lines.join("\n"),
+      lang: ext === "md" || ext === "markdown" ? "markdown" : ext || undefined,
+      truncated: Boolean(p.truncated),
+    }
+  }
+  if (!body) return undefined
   let s = body
   // The Files module's cited lines, exactly as it writes them, then the whole file (or only a link to it).
   const cited = p ? citedBlock(p) : undefined
@@ -155,18 +180,17 @@ export function recordText(
   }
   if (s === "This file cannot be shown as text here. Open it in Files.") return undefined
   let truncated = false
-  // Notes after the text, in their producers' exact words: the artifact's with its own address.
-  const notes = [
-    info.url
-      ? new RegExp(`\\n\\n…lines \\d+ to \\d+ of \\d+\\. The rest: \\[open it\\]\\(${escapeRe(info.url)}\\)\\.$`)
-      : undefined,
-    /\n\n…\(the rest is in Files\)$/,
-  ]
   const ext = extOfName(info.names)
   if (ext === "md" || ext === "markdown") {
-    for (const re of notes) {
-      if (re?.test(s)) {
-        s = s.replace(re, "")
+    // A Markdown file is its own source. The Files module adds one note when it cut the text short;
+    // the same words can be the author's own last paragraph, so it comes off only when the file is
+    // larger than what is shown (its Size fact), never on the words alone.
+    const note = "\n\n…(the rest is in Files)"
+    if (s.endsWith(note) && info.size !== undefined) {
+      // A whole file is exactly the body; a cut one is larger than everything shown, note included.
+      const shown = new TextEncoder().encode(s).length
+      if (info.size > shown + 8) {
+        s = s.slice(0, -note.length)
         truncated = true
       }
     }
@@ -199,6 +223,13 @@ export function recordInfo(ref: RefIdentity, entity?: RefEntity, record?: CiteRe
     names: [findField(e, "Path"), e?.chipLabel, e?.url, ref.canonical, e?.title],
     preview: record?.preview ?? entity?.preview,
     url: e?.url,
+    producer:
+      ref.kind === "artifact" || ref.kind === "artifact.preview"
+        ? "artifact"
+        : ref.kind === "path" || ref.kind === "path.relative" || ref.kind.startsWith("files.")
+          ? "files"
+          : undefined,
+    size: sizeAtLeast(findField(e, "Size")),
   }
 }
 

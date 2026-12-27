@@ -336,6 +336,8 @@ function emitDrawer() {
 
 /** What had focus when the drawer opened (the chip), so closing it gives focus back there. */
 let drawerOpener: HTMLElement | null = null
+/** Counts opens and closes, so a late focus return never acts after a record has opened again. */
+let drawerGeneration = 0
 
 /** Open the drawer for a reference. `opener` is the element focus returns to when it closes (the chip). */
 export function openCiteDrawer(ref: RefIdentity, windowId?: string, opener?: HTMLElement | null) {
@@ -345,6 +347,7 @@ export function openCiteDrawer(ref: RefIdentity, windowId?: string, opener?: HTM
       ? (document.activeElement?.closest?.("[data-window]")?.getAttribute("data-window") ?? undefined)
       : undefined)
   drawerRef = { kind: ref.kind, canonical: ref.canonical, meta: ref.meta, windowId: inferredWinId }
+  drawerGeneration++
   drawerOpener =
     opener ??
     (typeof document !== "undefined" && document.activeElement instanceof HTMLElement ? document.activeElement : null)
@@ -358,11 +361,27 @@ export function closeCiteDrawer() {
   const opener = drawerOpener
   drawerOpener = null
   emitDrawer()
-  // After the panel has gone (and restored focus as it does), put focus back on the opener.
-  if (opener && typeof window !== "undefined")
+  // After the panel has gone (and restored focus as it does), put focus back on the opener. A hover card
+  // closing can take it again a moment later, so look once more shortly after, only while no record has
+  // been opened since, and only when focus has gone nowhere deliberate (the page, or a closing card).
+  if (opener && typeof window !== "undefined") {
+    const gen = ++drawerGeneration
+    const back = () => {
+      if (gen !== drawerGeneration || drawerRef || !opener.isConnected) return
+      const at = document.activeElement
+      const astray =
+        !at ||
+        at === document.body ||
+        Boolean(at.closest?.('[data-slot="hover-card-content"], [data-slot="cite-card"]'))
+      if (astray && at !== opener) opener.focus()
+    }
     window.requestAnimationFrame(() => {
+      if (gen !== drawerGeneration || drawerRef) return
       if (opener.isConnected) opener.focus()
+      window.setTimeout(back, 120)
+      window.setTimeout(back, 300)
     })
+  }
 }
 
 export function useCiteDrawer(): CiteDrawerEntry | null {

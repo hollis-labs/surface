@@ -13,7 +13,7 @@
       "start": 1,
       "total": 900,
       "truncated": true,
-      "readAt": "2026-12-27T07:46:57Z"
+      "readAt": "2026-12-27T08:07:55Z"
     }
   },
   "artifact-html": {
@@ -29,7 +29,7 @@
       "lines": ["\u003c!doctype html\u003e", "\u003ch1\u003eReview\u003c/h1\u003e"],
       "start": 1,
       "total": 2,
-      "readAt": "2026-12-27T07:46:57Z"
+      "readAt": "2026-12-27T08:07:55Z"
     }
   },
   "artifact-json": {
@@ -48,7 +48,7 @@
       "lines": ["{\"id\":\"scout\",\"max_sessions\":4}"],
       "start": 1,
       "total": 1,
-      "readAt": "2026-12-27T07:46:57Z"
+      "readAt": "2026-12-27T08:07:55Z"
     }
   },
   "artifact-md": {
@@ -64,7 +64,56 @@
       "lines": ["# Notes", "", "See [the guide](guide.md)."],
       "start": 1,
       "total": 3,
-      "readAt": "2026-12-27T07:46:57Z"
+      "readAt": "2026-12-27T08:07:55Z"
+    }
+  },
+  "artifact-md-files-paragraph": {
+    "title": "notes.md",
+    "subtitle": "File in shared storage",
+    "description": "# Release\n**Files**\nThe archive holds two files.",
+    "fields": [{ "label": "Path", "value": "docs/files-note.md", "mono": true }, { "label": "Size", "value": "0 B" }],
+    "chipLabel": "notes.md",
+    "url": "https://artifacts.example.com/a/project/x/2026-01-01-docs/v1/files-note.md",
+    "body": "# Release\n\n**Files**\n\nThe archive holds two files.",
+    "preview": {
+      "kind": "text",
+      "lines": ["# Release", "", "**Files**", "", "The archive holds two files."],
+      "start": 1,
+      "total": 5,
+      "readAt": "2026-12-27T08:07:55Z"
+    }
+  },
+  "artifact-md-one-fence": {
+    "title": "example.md",
+    "subtitle": "File in shared storage",
+    "description": "```python\nprint(\"hello\")\n```",
+    "fields": [{ "label": "Path", "value": "docs/example.md", "mono": true }, { "label": "Size", "value": "0 B" }],
+    "chipLabel": "example.md",
+    "url": "https://artifacts.example.com/a/project/x/2026-01-01-docs/v1/example.md",
+    "body": "```python\nprint(\"hello\")\n```",
+    "preview": {
+      "kind": "text",
+      "lines": ["```python", "print(\"hello\")", "```"],
+      "start": 1,
+      "total": 3,
+      "readAt": "2026-12-27T08:07:55Z"
+    }
+  },
+  "artifact-md-truncated": {
+    "title": "long.md",
+    "subtitle": "File in shared storage",
+    "description": "# Long\nFirst part.",
+    "fields": [{ "label": "Path", "value": "docs/long.md", "mono": true }, { "label": "Size", "value": "0 B" }],
+    "chipLabel": "long.md",
+    "url": "https://artifacts.example.com/a/project/x/2026-01-01-docs/v1/long.md",
+    "body": "# Long\n\nFirst part.\n\n…lines 1 to 3 of 400. The rest: [open it](https://artifacts.example.com/a/project/x/2026-01-01-docs/v1/long.md).",
+    "preview": {
+      "kind": "text",
+      "lines": ["# Long", "", "First part."],
+      "start": 1,
+      "total": 400,
+      "truncated": true,
+      "readAt": "2026-12-27T08:07:55Z"
     }
   }
 }

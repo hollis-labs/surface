@@ -1,7 +1,7 @@
 // The slots a reference's card and record are filled from, and the templates for references to a
 // file or an address by what the file is (content.ts). Pure: no React, so it is tested in Node.
 import { type CiteContent, contentTypeOf, extOf, languageOf } from "./content.ts"
-import type { RefEntity, RefIdentity } from "./core/index.ts"
+import type { RefEntity, RefIdentity, RefPreview } from "./core/index.ts"
 import { previewCode } from "./preview-code.ts"
 import type { CiteRecord } from "./store.ts"
 import { parseJSONDocument } from "./structured.ts"
@@ -93,40 +93,118 @@ export function previewVisual(entity: RefEntity | undefined, alt: string): CiteV
   return undefined
 }
 
+/** What a record says about itself that tells its body's wrapping apart from the file's own text. */
+export interface RecordInfo {
+  /** Names the file goes by (its path, its chip label, its address); the first with an extension decides. */
+  names?: (string | undefined)[]
+  preview?: RefPreview
+  /** The record's own address (the artifact's), as the truncation note links it. */
+  url?: string
+}
+
+const extOfName = (names: (string | undefined)[] = []) => {
+  for (const n of names) {
+    const e = extOf(n)
+    if (e) return e
+  }
+  return ""
+}
+
+/** The Files module's cited block for a preview, byte for byte (modules/files/cite.go, citedBlock). */
+export function citedBlock(p: RefPreview): string | undefined {
+  const mark = p.markStart
+  if (!mark || !p.lines?.length) return undefined
+  const start = p.start ?? 1
+  const end = p.markEnd ?? mark
+  const width = String(start + p.lines.length).length
+  let ticks = "```"
+  for (const l of p.lines) while (l.includes(ticks)) ticks += "`"
+  const rows = p.lines.map((l, i) => {
+    const n = start + i
+    return `${n >= mark && n <= end ? "▌" : " "} ${String(n).padStart(width)}  ${l}\n`
+  })
+  const head = `**Cited: line ${mark}${end > mark ? ` to ${end}` : ""}**\n\n`
+  return `${head}${ticks}\n${rows.join("")}${ticks}`
+}
+
+const escapeRe = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")
+
 /**
- * A record's body as the file's own text. The server's records wrap it for reading as Markdown
- * (module/artifacts.go and the files module's citeBody): a fence around anything but Markdown, a
- * "**Cited: …**" block of numbered lines and "**The file**" before it, and notes after it ("…lines
- * 1 to 200 of 900", "…(the rest is in Files)", a "**Files**" list). This takes the text back out.
- * Undefined when the body holds no file text (only the cited lines, an image, a list of files).
+ * A record's body as the file's own text. The server's records wrap it for reading as Markdown, in
+ * exact, known places (module/artifacts.go Resolved.body; modules/files cite.go citeBody, citedBlock,
+ * fence): the Files module's cited block before "**The file**"; a fence around any file that is not
+ * Markdown, opened with the file's own extension at the very start; and notes after it. Only those
+ * are taken off, matched by where they are and by what the record says about itself (its extension,
+ * its preview, its address), never by what the text contains: a Markdown file is its own source, a
+ * "**Files**" paragraph or a fenced example in it stay. Undefined when the body holds no file text.
  */
-export function recordText(body: string | undefined): { text: string; lang?: string; truncated: boolean } | undefined {
+export function recordText(
+  body: string | undefined,
+  info: RecordInfo = {},
+): { text: string; lang?: string; truncated: boolean } | undefined {
   if (!body) return undefined
+  const p = info.preview
+  if (p?.kind === "image") return undefined
   let s = body
-  if (s.startsWith("**Cited:")) {
-    const at = s.indexOf("\n\n**The file**\n\n")
-    if (at < 0) return undefined
-    s = s.slice(at + "\n\n**The file**\n\n".length)
+  // The Files module's cited lines, exactly as it writes them, then the whole file (or only a link to it).
+  const cited = p ? citedBlock(p) : undefined
+  if (cited && s.startsWith(cited)) {
+    const rest = s.slice(cited.length)
+    if (!rest.startsWith("\n\n**The file**\n\n")) return undefined
+    s = rest.slice("\n\n**The file**\n\n".length)
   }
+  if (s === "This file cannot be shown as text here. Open it in Files.") return undefined
   let truncated = false
-  const files = s.indexOf("\n\n**Files**\n\n")
-  if (files >= 0) s = s.slice(0, files)
-  const cuts = [/\n\n…lines \d+ to \d+ of \d+\. The rest: \[open it\]\([^)\n]*\)\.$/, /\n\n…\(the rest is in Files\)$/]
-  for (const re of cuts) {
-    if (re.test(s)) {
-      s = s.replace(re, "")
-      truncated = true
+  // Notes after the text, in their producers' exact words: the artifact's with its own address.
+  const notes = [
+    info.url
+      ? new RegExp(`\\n\\n…lines \\d+ to \\d+ of \\d+\\. The rest: \\[open it\\]\\(${escapeRe(info.url)}\\)\\.$`)
+      : undefined,
+    /\n\n…\(the rest is in Files\)$/,
+  ]
+  const ext = extOfName(info.names)
+  if (ext === "md" || ext === "markdown") {
+    for (const re of notes) {
+      if (re?.test(s)) {
+        s = s.replace(re, "")
+        truncated = true
+      }
     }
+    return { text: s, lang: "markdown", truncated }
   }
-  const fence = /^(`{3,})([^\n`]*)\n([\s\S]*?)\n?\1$/.exec(s)
-  if (fence) return { text: fence[3] ?? "", lang: (fence[2] ?? "").trim() || undefined, truncated }
-  if (/^!\[[^\]]*\]\([^)]*\)/.test(s) || s.startsWith("This file cannot be shown")) return undefined
+  // Anything else is fenced, at the very start, with the file's own extension; the closing fence is the
+  // first line of as many backticks followed by the end or a note (the producer chose ticks the text lacks).
+  const open = /^(`{3,})([^\n`]*)\n/.exec(s)
+  if (!open || (open[2] ?? "") !== ext) return { text: s, truncated }
+  const ticks = open[1] as string
+  const inner = s.slice(open[0].length)
+  let at = inner.indexOf(`\n${ticks}`)
+  while (at >= 0) {
+    const after = inner.slice(at + 1 + ticks.length)
+    if (after === "" || after.startsWith("\n\n")) {
+      truncated = after.startsWith("\n\n…")
+      return { text: inner.slice(0, at), lang: ext || undefined, truncated }
+    }
+    at = inner.indexOf(`\n${ticks}`, at + 1)
+  }
+  // An empty file: the fences with nothing between.
+  if (inner === ticks || inner.startsWith(`${ticks}\n\n`)) return { text: "", lang: ext || undefined, truncated }
   return { text: s, truncated }
 }
 
+/** What a record and its reference say about the record's body (recordText). */
+export function recordInfo(ref: RefIdentity, entity?: RefEntity, record?: CiteRecord | null): RecordInfo {
+  const e = record ?? entity
+  return {
+    names: [findField(e, "Path"), e?.chipLabel, e?.url, ref.canonical, e?.title],
+    preview: record?.preview ?? entity?.preview,
+    url: e?.url,
+  }
+}
+
 /** The file's text as far as it is known: the whole record's, or the preview's lines. */
-function textOf(entity: RefEntity | undefined, record?: CiteRecord | null): string | undefined {
-  const whole = recordText(record?.body)
+function textOf(ref: RefIdentity, entity: RefEntity | undefined, record?: CiteRecord | null): string | undefined {
+  const whole = recordText(record?.body, recordInfo(ref, entity, record))
   if (whole) return whole.text
   const p = record?.preview ?? entity?.preview
   return p?.kind === "text" && p.lines?.length ? p.lines.join("\n") : undefined
@@ -146,6 +224,7 @@ export const PREVIEW_LINES = 6
 
 /** A preview of text as code: the cited lines and what precedes them, highlighted. */
 function codeVisual(
+  ref: RefIdentity,
   entity: RefEntity | undefined,
   record: CiteRecord | null | undefined,
   lang: string | undefined,
@@ -154,7 +233,7 @@ function codeVisual(
   const p = record?.preview ?? entity?.preview
   const mark: [number, number] | undefined = p?.markStart ? [p.markStart, p.markEnd ?? p.markStart] : undefined
   // The full view is the whole file when the record has it, with the cited lines marked in it.
-  const whole = max ? undefined : recordText(record?.body)
+  const whole = max ? undefined : recordText(record?.body, recordInfo(ref, entity, record))
   if (whole) return { type: "code", code: whole.text, lang: lang ?? whole.lang, start: 1, mark }
   if (p?.kind === "text" && p.lines?.length) {
     const start = p.start ?? 1
@@ -183,7 +262,7 @@ export function contentSlots(
 ): CiteSlotData {
   const byName = contentTypeOf(ref, record ?? entity)
   // The fence is the record's word when the name says nothing (an artifact with no extension).
-  const fenced = recordText(record?.body)?.lang
+  const fenced = recordText(record?.body, recordInfo(ref, entity, record))?.lang
   const named = Boolean(extOf(ref.canonical) || extOf(findField(record ?? entity, "Path")))
   const typed: CiteContent =
     fenced && !named && byName !== "web" && byName !== "record"
@@ -200,7 +279,7 @@ export function contentSlots(
   const url = ref.kind === "url" ? ref.canonical : (record ?? entity)?.url
   const title = record?.title || entity?.title || ref.canonical
   const name = findField(record ?? entity, "Path") ?? entity?.url ?? ref.canonical
-  const text = textOf(entity, record)
+  const text = textOf(ref, entity, record)
   const base: CiteSlotData = { lead: entity?.subtitle, facts: entity?.fields, content, url }
   switch (content) {
     case "html": {
@@ -237,8 +316,8 @@ export function contentSlots(
     }
     case "code": {
       const lang = languageOf(name)
-      const preview = codeVisual(entity, record, lang, PREVIEW_LINES)
-      const full = codeVisual(entity, record, lang)
+      const preview = codeVisual(ref, entity, record, lang, PREVIEW_LINES)
+      const full = codeVisual(ref, entity, record, lang)
       return { ...base, visual: preview, tabs: full ? [{ id: "code", title: "Code", visual: full }] : undefined }
     }
     case "image": {

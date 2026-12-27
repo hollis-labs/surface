@@ -11,7 +11,7 @@ const text = (lines: string[], start = 1, mark?: number): RefEntity["preview"] =
   ...(mark ? { markStart: mark, markEnd: mark } : {}),
 })
 
-test("an HTML artifact previews as the rendered page, never its raw HTML (mark mk_b71c32adcab2)", () => {
+test("an HTML artifact previews as the rendered page, never its raw HTML (an owner-reported defect)", () => {
   const ref = { kind: "artifact", canonical: "artifact:project/ops/2026-12-26-review/v2/index.html" }
   const withURL = contentSlots(ref, {
     title: "Review",

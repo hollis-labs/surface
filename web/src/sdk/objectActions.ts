@@ -16,6 +16,17 @@ import { copyLinkFor, REF_PREFIXES } from "../desk/links"
 import { desk } from "../desk/store"
 import { addMark } from "./marks"
 import { call, getSetting, onEvent, setSetting } from "./runtime"
+import {
+  getSendRequest,
+  onSendTargetsChange,
+  registerSendTargets,
+  type SendRequest,
+  type SendTarget,
+  type SendTargetProvider,
+  sendConfirmed,
+  sendTargetsFor,
+  subscribeSendRequest,
+} from "./send-targets"
 
 export interface ObjectRef {
   /** Cite or module kind, e.g. "ops.workstream", "torque.task", "notes.note", "files.file". */
@@ -303,6 +314,61 @@ export function useMarkPrompt(): MarkPromptRequest | null {
 
 export async function submitObjectMark(ref: string, body: string): Promise<void> {
   await addMark({ ref, body: body.trim() })
+}
+
+// ---------- Send to…: targets from modules, always confirmed (./send-targets.ts) ----------
+
+export { registerSendTargets, type SendRequest, type SendTarget, type SendTargetProvider, sendTargetsFor }
+
+onSendTargetsChange(emit)
+
+export function useSendRequest(): SendRequest | null {
+  return useSyncExternalStore(subscribeSendRequest, getSendRequest)
+}
+
+/**
+ * Wait until a menu that started this has closed and handed focus back (at most ~300ms), so the
+ * confirmation opens after it and its Cancel keeps the focus.
+ */
+async function afterMenuCloses(): Promise<void> {
+  if (typeof document === "undefined") return
+  for (let i = 0; i < 20 && document.activeElement?.closest('[role="menu"]'); i++) {
+    await new Promise((r) => setTimeout(r, 15))
+  }
+  await new Promise((r) => requestAnimationFrame(() => r(undefined)))
+}
+
+/** Send `obj` to `target` once the owner confirms (see ./send-targets.ts). */
+export async function sendWithConfirmation(
+  obj: ObjectRef,
+  target: SendTarget,
+  notify: (message: string) => void = () => {},
+): Promise<boolean> {
+  await afterMenuCloses()
+  return sendConfirmed(obj, target, formatObjectRef(obj), notify)
+}
+
+/** "Send to…": one entry per target any module offers for the object; absent when there are none. */
+function sendToAction(obj: ObjectRef): ObjectActionDef[] {
+  const targets = sendTargetsFor(obj)
+  if (!targets.length) return []
+  return [
+    {
+      id: "builtin.send-to-target",
+      label: "Send to…",
+      icon: "send",
+      group: "send",
+      order: 5,
+      children: targets.map((t) => ({
+        id: `send-to.${t.id}`,
+        label: t.label,
+        icon: t.icon ?? "bot",
+        run: (o, ctx) => {
+          void sendWithConfirmation(o, t, ctx.notify)
+        },
+      })),
+    },
+  ]
 }
 
 /**
@@ -695,7 +761,10 @@ export async function planPublish(obj: ObjectRef, run: boolean): Promise<Publish
 
 /** Resolve all applicable actions (built-in + module-registered) for `obj`, sorted by group and order. */
 export function getObjectActions(obj: ObjectRef, options: { excludeBuiltins?: boolean } = {}): ObjectActionDef[] {
-  const all = [...(options.excludeBuiltins ? [] : builtinActions(obj)), ...customActions.values()]
+  const all = [
+    ...(options.excludeBuiltins ? [] : [...builtinActions(obj), ...sendToAction(obj)]),
+    ...customActions.values(),
+  ]
   return all.filter((a) => (a.when ? a.when(obj) : true)).sort((a, b) => (a.order ?? 50) - (b.order ?? 50))
 }
 

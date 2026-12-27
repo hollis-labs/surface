@@ -69,7 +69,7 @@ export function Cite() {
               family="task"
               data-kind="torque.task"
               icon={<ListChecks />}
-              label="CW-20261227-0023"
+              label="CW-20990101-0002"
             />
             , the pull request{" "}
             <CiteChip state="found" family="forge" data-kind="forge.pr" icon={<GitPullRequest />} label="surface#412" />
@@ -89,7 +89,7 @@ export function Cite() {
               family="agent"
               data-kind="tether.session"
               icon={<Bot />}
-              label="tachyon.mxwpqmnf29524d"
+              label="atlas.mq7k2x9p4c1d0e"
             />
             . A web page:{" "}
             <CiteChip data-kind="url" state="unsupported" family="ref" icon={<Link2 />} label="example.com/docs" />, and
@@ -99,7 +99,7 @@ export function Cite() {
               family="task"
               data-kind="torque.task"
               icon={<ListChecks />}
-              label="CW-20261227-0024"
+              label="CW-20990101-0003"
             />
             .
           </p>

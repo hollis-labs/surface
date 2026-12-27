@@ -82,3 +82,45 @@ func TestTetherProxySendsTheAppsConsumer(t *testing.T) {
 		}
 	}
 }
+
+func TestWithoutAnyConsumer(t *testing.T) {
+	cases := map[string]string{
+		"":                                  "",
+		"a=1&b=2":                           "a=1&b=2",
+		"q=a+b&x=%2F&&y=&z":                 "q=a+b&x=%2F&&y=&z",
+		"after=7&any_consumer=1&x=a%2Bb":    "after=7&x=a%2Bb",
+		"any_consumer=1&any_consumer=0":     "",
+		"ANY_CONSUMER=1&Any_Consumer=1&a=2": "a=2",
+		"any%5Fconsumer=1&%61ny_consumer=1": "",
+		"any_consumer&a=1":                  "a=1",
+		"many_consumers=1&any_consumer_x=1": "many_consumers=1&any_consumer_x=1",
+	}
+	for in, want := range cases {
+		if got := withoutAnyConsumer(in); got != want {
+			t.Errorf("withoutAnyConsumer(%q) = %q, want %q", in, got, want)
+		}
+	}
+}
+
+func TestTetherProxyDropsTheAnyConsumerQuery(t *testing.T) {
+	var got []string
+	upstream := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		got = append(got, r.URL.RawQuery)
+		_, _ = w.Write([]byte(`{}`))
+	}))
+	defer upstream.Close()
+	s := &Service{cfg: FileConfig{Tether: TetherConfig{URL: upstream.URL + "/chat/v1", Seat: "desk", Consumer: "example-app"}}}
+	mux := http.NewServeMux()
+	s.mountTether(mux)
+	for _, q := range []string{"any_consumer=1", "after=7&ANY_CONSUMER=1&any%5Fconsumer=1&x=a%2Bb"} {
+		r := httptest.NewRequest("GET", tetherPrefix+"/conversations/c1/events?"+q, nil)
+		w := httptest.NewRecorder()
+		mux.ServeHTTP(w, r)
+		if w.Code != http.StatusOK {
+			t.Fatalf("%s: %d", q, w.Code)
+		}
+	}
+	if len(got) != 2 || got[0] != "" || got[1] != "after=7&x=a%2Bb" {
+		t.Fatalf("queries reaching Tether: %q", got)
+	}
+}

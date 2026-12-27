@@ -18,11 +18,34 @@ import (
 
 const tetherPrefix = Prefix + "/tether"
 
-// The headers a Tether host reads the calling app from (its consumer guard).
+// The headers a Tether host reads the calling app from (its consumer guard), and the query
+// parameter it also reads as asking to act across consumers (?any_consumer=1).
 const (
 	tetherConsumerHeader    = "X-Tether-Consumer"
 	tetherAnyConsumerHeader = "X-Tether-Any-Consumer"
+	tetherAnyConsumerParam  = "any_consumer"
 )
+
+// withoutAnyConsumer is a raw query with every any_consumer parameter removed, whatever its value,
+// however its name is escaped and in any letter case; every other parameter is kept byte for byte.
+func withoutAnyConsumer(raw string) string {
+	if raw == "" {
+		return raw
+	}
+	parts := strings.Split(raw, "&")
+	kept := parts[:0]
+	for _, p := range parts {
+		name, _, _ := strings.Cut(p, "=")
+		if decoded, err := url.QueryUnescape(name); err == nil {
+			name = decoded
+		}
+		if strings.EqualFold(strings.TrimSpace(name), tetherAnyConsumerParam) {
+			continue
+		}
+		kept = append(kept, p)
+	}
+	return strings.Join(kept, "&")
+}
 
 // mountTether keeps the page on its own origin, including SSE reconnects. Credentials
 // and per-turn context are added here, never in the browser or conversation event log.
@@ -33,6 +56,8 @@ func (s *Service) mountTether(mux *http.ServeMux) {
 			p.Out.URL.Path = strings.TrimPrefix(p.In.URL.Path, tetherPrefix)
 			p.Out.URL.RawPath = ""
 			p.SetURL(target)
+			// The page's query as sent, but never the any_consumer break glass.
+			p.Out.URL.RawQuery = withoutAnyConsumer(p.Out.URL.RawQuery)
 			p.Out.Header.Del("Origin")
 			p.Out.Header.Del("Cookie")
 			// The app names itself on every request; a page can neither choose a consumer nor

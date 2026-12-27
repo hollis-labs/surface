@@ -5,6 +5,8 @@ One version for the whole of Surface: the registry at the tag, the Go module and
 
 ## [Unreleased]
 
+## [0.40.1] - 2026-12-27
+
 - Cite cards and records show their actions as icons alone: View, Open, Copy link (or Copy reference), Send to… and the refresh buttons are `IconButton`s, each named by its tooltip and its accessible name. The tooltip shows on hover and on keyboard focus. Copy shows a check, and its tooltip, accessible name and a polite status say "Copied". Keyboard behaviour is unchanged: the focus order is the same, and one Escape from a focused action still closes the card back to its chip, or closes the record's drawer (`CiteActions`), even with a tooltip open. A module's registered action (`registerCiteAction`) should draw itself the same way.
 
 ## [0.40.0] - 2026-12-27

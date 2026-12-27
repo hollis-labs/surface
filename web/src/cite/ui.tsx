@@ -50,7 +50,7 @@ import {
   unavailableTitle,
 } from "./core/index.ts"
 import { fenceOf, useHasCodeHighlighter, useHighlightedCode } from "./highlight.ts"
-import { CITE_ATTR, CITE_ELEMENT, createRemarkCite } from "./remark.ts"
+import { CITE_ATTR, CITE_ELEMENT, citeSegmentLabel, createRemarkCite } from "./remark.ts"
 import { isFileContent } from "./slots.ts"
 import {
   canResolve,
@@ -548,7 +548,7 @@ export function CiteText({
             key={`${s.start}:${s.kind}`}
             refId={{ kind: s.kind, canonical: s.canonical, meta: s.meta }}
             raw={s.raw}
-            label={s.label ?? (asWritten ? s.raw : undefined)}
+            label={citeSegmentLabel(s, asWritten)}
             mono={s.mono}
             asWritten={asWritten}
           />

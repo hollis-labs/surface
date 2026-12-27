@@ -210,6 +210,8 @@ export type CiteRefSegment = RefSegment & {
   verify?: true
   /** What the chip says: a code span's reference, without its backticks. */
   label?: string
+  /** A code span's text as written, without its backticks: what an as-written chip says. */
+  written?: string
   mono?: true
 }
 
@@ -236,7 +238,7 @@ export function citeSegments(text: string, registry: RefRegistry, opts: CiteTran
     // As CommonMark reads a code span: one space either side is padding when both are there.
     if (value.length > 2 && value.startsWith(" ") && value.endsWith(" ") && value.trim()) value = value.slice(1, -1)
     if (!value) continue
-    const at = { type: "ref" as const, raw, start, end, mono: true as const }
+    const at = { type: "ref" as const, raw, start, end, mono: true as const, written: value }
     const file = machines && registry.get(PATH_KIND) ? codeFileRef(value, machines) : null
     if (file) {
       refs.push({ ...at, kind: PATH_KIND, canonical: file.canonical, meta: file.meta })
@@ -263,4 +265,13 @@ export function citeSegments(text: string, registry: RefRegistry, opts: CiteTran
   }
   if (pos < text.length) out.push({ type: "text", text: text.slice(pos), start: pos, end: text.length })
   return out
+}
+
+/**
+ * What a plain-text reference's chip says. As written (an owner's own message), exactly what was
+ * written: a code span's text without its backticks, else the text itself. Otherwise the code span's
+ * label as the Markdown transform gives it, or the chip's own (undefined).
+ */
+export function citeSegmentLabel(s: CiteRefSegment, asWritten?: boolean): string | undefined {
+  return asWritten ? (s.written ?? s.raw) : s.label
 }

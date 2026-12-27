@@ -12,9 +12,7 @@ import { CiteMediaStrip } from "@/components/ui/cite-preview"
 import type { RefEntity, RefIdentity } from "../cite/core/index.ts"
 import { setLinkPreviewer } from "../cite/link-preview.ts"
 import { CiteDetailSections, CiteSlotVisual, contentSlots } from "../cite/templates.tsx"
-import videoURL from "./fixtures/board-demo.webm?url"
-import audioURL from "./fixtures/session-recap.wav?url"
-import imageURL from "./fixtures/stage-style.png?url"
+import { recapWav as audioURL, stagePng as imageURL, boardWebm as videoURL } from "./media-fixtures"
 import { Section, Specimen } from "./Specimen"
 
 const PAGE = `<!doctype html><html><head><style>
@@ -127,21 +125,28 @@ const FIXTURES: Fixture[] = [
   },
   {
     id: "image",
-    ref: { kind: "url", canonical: imageURL },
+    ref: { kind: "path", canonical: "shots/stage-style.png" },
+    entity: {
+      title: "stage-style.png",
+      subtitle: "File in Shots",
+      preview: { kind: "image", image: imageURL, full: imageURL },
+    },
     family: "file",
     kindLabel: "Image",
     icon: <ImageIcon />,
   },
   {
     id: "video",
-    ref: { kind: "url", canonical: videoURL },
+    ref: { kind: "path", canonical: "demo/board-demo.webm" },
+    entity: { title: "board-demo.webm", subtitle: "File in Demo", download: videoURL },
     family: "file",
     kindLabel: "Video",
     icon: <Video />,
   },
   {
     id: "audio",
-    ref: { kind: "url", canonical: audioURL },
+    ref: { kind: "path", canonical: "audio/session-recap.wav" },
+    entity: { title: "session-recap.wav", subtitle: "File in Audio", download: audioURL },
     family: "file",
     kindLabel: "Audio",
     icon: <AudioLines />,

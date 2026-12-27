@@ -36,6 +36,7 @@ import {
   buildPreviewCard,
   FORGE_COMMIT_KIND,
   FORGE_PR_KIND,
+  familyOf,
   forgeUrlFor,
   type RefEntity,
   type RefIdentity,
@@ -351,6 +352,7 @@ export function CiteRef({
             label={clip(text, 56)}
             state={shown}
             mono={Boolean(mono)}
+            family={familyOf(refId.kind, kind)}
             data-kind={refId.kind}
             {...{ [CITE_COPY_ATTR]: copy, [CITE_HREF_ATTR]: href }}
             aria-label={`${kindLabel(refId.kind)}: ${text}${words ? ` (${words})` : ""}`}

@@ -16,6 +16,7 @@ export {
   GRAPHITE_LIGHT,
   PALETTES,
   PARCHMENT,
+  PARCHMENT_DARK,
   PICKER_PALETTES,
   paletteById,
   resolveThemePalette,

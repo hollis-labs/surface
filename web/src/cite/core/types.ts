@@ -4,6 +4,8 @@
 // segments, the registry holds the kinds, the resolver client fetches the
 // entities behind references. The page (../index.ts) renders.
 
+import type { RefFamily } from "./family.ts"
+
 /** Dotted lowercase id, e.g. `torque.task`, `tesseract.key`, `forge.pr`. */
 export type RefKindId = string
 
@@ -38,6 +40,8 @@ export interface RefKind {
   label: string
   /** Icon token the renderer maps to a glyph. A string, so this module stays UI-free. */
   icon: string
+  /** The kind's colour family (family.ts). Absent: placed by its id. */
+  family?: RefFamily
   /**
    * Overlap tie-break: the higher priority wins a contested span; equal
    * priority falls back to the longer match, then the earlier one. Built-ins

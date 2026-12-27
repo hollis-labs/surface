@@ -69,6 +69,7 @@ const PALETTE_IDS = [
   "graphite-dark",
   "graphite-light",
   "parchment",
+  "parchment-dark",
   "canopy",
   "blade-runner",
   "aura",
@@ -390,6 +391,10 @@ export const SPECIMENS: readonly SpecimenEntry[] = [
 
   // Cite
   entry("cite/chip-states", "Cite chip in every state", { item: "cite-chip" }),
+  entry("cite/chip-families", "Cite chips coloured by kind family, a URL chip and a Markdown link", {
+    item: "cite-chip",
+    variant: "family",
+  }),
   entry("cite/chip-label", "Cite chip at the label size, standing alone", { item: "cite-chip", variant: "label" }),
   entry("cite/card-ready", "Cite card, ready", { item: "cite-card", state: "ready" }),
   entry("cite/card-states", "Cite card: loading, not found, error", { item: "cite-card" }),

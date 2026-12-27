@@ -343,9 +343,11 @@ export async function sendWithConfirmation(
   obj: ObjectRef,
   target: SendTarget,
   notify: (message: string) => void = () => {},
+  /** The reference as the confirmation shows it; the object's own form by default. */
+  ref: string = formatObjectRef(obj),
 ): Promise<boolean> {
   await afterMenuCloses()
-  return sendConfirmed(obj, target, formatObjectRef(obj), notify)
+  return sendConfirmed(obj, target, ref, notify)
 }
 
 /** "Send to…": one entry per target any module offers for the object; absent when there are none. */

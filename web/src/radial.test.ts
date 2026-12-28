@@ -305,12 +305,12 @@ describe("radial interaction", () => {
       "…the withdrawn slot 3 is jumped over",
     )
     const digit = step(s, { type: "key", key: "3" }, env)
-    assert.deepEqual(digit.effect, { type: "run", id: "fx.copy", path: [], slot: 2, via: "keyboard" })
+    assert.deepEqual(digit.effect, { type: "run", id: "fx.copy", path: [], slot: 2, via: "keyboard", epoch: 1 })
     const enter = step(s, { type: "key", key: "Enter" }, env)
-    assert.deepEqual(enter.effect, { type: "run", id: "fx.copy", path: [], slot: 2, via: "keyboard" })
+    assert.deepEqual(enter.effect, { type: "run", id: "fx.copy", path: [], slot: 2, via: "keyboard", epoch: 1 })
     assert.deepEqual(step(s, { type: "key", key: " " }, env).effect, enter.effect)
     // Once run, a finished choice closes and hands focus back.
-    const done = step(enter.state, { type: "settled", outcome: "done" }, env)
+    const done = step(enter.state, { type: "settled", epoch: 1, outcome: "done" }, env)
     assert.deepEqual(done.effect, { type: "close", cancelled: false, focus: "trigger" })
     assert.equal(done.state.open, false)
     // Escape from the keyboard also returns focus.
@@ -424,16 +424,16 @@ describe("radial execution", () => {
     assert.notEqual(OTHER.id, SELECTION.id) // "select item-B" does not alter item-A either
     // The wheel stays open on the same place and says why, so the owner can choose again.
     const env = { count: 4 as const, slotsFor: () => [] }
-    const state = { open: true, path: ["fx.send"], active: 1, busy: true }
+    const state = { open: true, path: ["fx.send"], active: 1, busy: true, epoch: 1 }
     const settled = m.radialStep(
       state,
-      { type: "settled", outcome: "rejected", reason: "Review is no longer available." },
+      { type: "settled", epoch: 1, outcome: "rejected", reason: "Review is no longer available." },
       env,
     )
     assert.equal(settled.effect, undefined)
     assert.deepEqual(
       { ...settled.state, notice: undefined },
-      { open: true, path: ["fx.send"], active: 1, busy: false, notice: undefined },
+      { open: true, path: ["fx.send"], active: 1, busy: false, notice: undefined, epoch: 1 },
     )
     assert.equal(settled.state.notice, "Review is no longer available.")
   })
@@ -889,7 +889,8 @@ describe("finding 3: a run belongs to the wheel that started it", () => {
       const result = await done
       assert.equal(result?.receipt, undefined)
       const late = m.radialStep(closed.state, result?.event as never, env)
-      assert.deepEqual(late.effect, { type: "late", outcome: "cancelled" }, "one cancel, now that it is known")
+      assert.equal(late.effect?.type, "late")
+      assert.equal((late.effect as { outcome: string }).outcome, "cancelled", "one cancel, now that it is known")
     } finally {
       getSendRequest()?.answer(false)
       off()

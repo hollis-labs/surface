@@ -14,6 +14,7 @@ import {
   useObjectActions,
 } from "./objectActions"
 import {
+  performRadialRun,
   type RadialCount,
   type RadialEffect,
   type RadialEvent,
@@ -27,7 +28,6 @@ import {
   radialSlotAt,
   radialSlots,
   radialStep,
-  runRadialChoice,
 } from "./radial-model"
 
 export type { RadialCount, RadialPlaceName, RadialReceipt } from "./radial-model"
@@ -50,9 +50,11 @@ export type RadialActionsProps = {
   includeBuiltins?: boolean
   /** Replaces the context actions run with. Default: the one the object actions menu uses. */
   context?: ObjectActionContext
-  /** One choice ran. Once per choice; nothing is stored. */
+  /** One choice ran to the end. Once per choice, and only for a run that finished (not one the owner
+   * declined, such as a Send they cancelled, and not one that failed); nothing is stored. */
   onReceipt?: (receipt: RadialReceipt) => void
-  /** Closed without running anything (Escape, outside press, release away from every place). */
+  /** Closed without running anything (Escape, outside press, release away from every place), or a
+   * choice the owner declined after it started. Never for a choice that is still running. */
   onCancel?: () => void
   disabled?: boolean
 }
@@ -99,7 +101,7 @@ export function RadialActions({
     latest.current = { obj, count, layout, options, onReceipt, onCancel, ctx }
   })
 
-  const slotsFor = useCallback((path: readonly string[]) => {
+  const slotsFor = useCallback((path: readonly string[], children?: readonly (RadialPlace | null)[]) => {
     const l = latest.current
     return radialSlots({
       actions: getObjectActions(l.obj, l.options),
@@ -107,6 +109,7 @@ export function RadialActions({
       count: l.count,
       layout: places.current,
       path,
+      children,
     })
   }, [])
 
@@ -117,6 +120,8 @@ export function RadialActions({
       if (event.type === "open") {
         // The places are fixed here, so they do not move while the wheel is open.
         places.current = radialLayout(getObjectActions(l.obj, l.options), l.count, l.layout)
+        // Each opening has its own gate: a run left over from an earlier one cannot hold this one up.
+        gate.current = radialGate()
       }
       const step = radialStep(current.current, event, { count: l.count, slotsFor })
       current.current = step.state
@@ -134,28 +139,29 @@ export function RadialActions({
       if (effect.focus === "trigger") requestAnimationFrame(() => trigger.current?.focus())
       return
     }
+    if (effect.type === "late") {
+      // A run ended after its wheel was closed. It has its own outcome and no wheel to draw it on.
+      if (effect.outcome === "cancelled") latest.current.onCancel?.()
+      else if (effect.outcome === "rejected" && effect.reason) latest.current.ctx.notify(effect.reason)
+      return
+    }
     void (async () => {
       const l = latest.current
-      const slot = slotsFor(effect.path)[effect.slot]
-      // Looked up now: a registration replaced or withdrawn since the wheel was drawn is not the one that runs.
-      const outcome = await gate.current.run(() =>
-        runRadialChoice({
-          actions: getObjectActions(l.obj, l.options),
-          obj: l.obj,
-          ctx: l.ctx,
-          path: effect.path,
-          id: effect.id,
-          slot: effect.slot,
-          via: effect.via,
-          label: slot?.label,
-          ref: formatObjectRef(l.obj),
-        }),
-      )
-      if ("ignored" in outcome) return
-      if ("receipt" in outcome) {
-        l.onReceipt?.(outcome.receipt)
-        dispatch({ type: "settled", outcome: "done" })
-      } else dispatch({ type: "settled", outcome: "rejected", reason: outcome.rejected })
+      // The place as drawn now, for naming a refusal; the wheel is still the one that asked.
+      const slot = slotsFor(effect.path, current.current.children)[effect.slot]
+      // Looked up when it runs: a registration replaced or withdrawn since the wheel was drawn is not the one that runs.
+      const done = await performRadialRun(effect, {
+        actions: () => getObjectActions(l.obj, l.options),
+        obj: l.obj,
+        ctx: l.ctx,
+        gate: gate.current,
+        label: slot?.label,
+        ref: formatObjectRef(l.obj),
+      })
+      if (!done) return
+      if (done.receipt) l.onReceipt?.(done.receipt)
+      // The end belongs to the opening that started the run (effect.epoch), not to the wheel now open.
+      dispatch(done.event)
     })()
   }
 
@@ -166,6 +172,8 @@ export function RadialActions({
     if (!open) return
     function key(e: KeyboardEvent) {
       if (e.defaultPrevented || e.isComposing || e.metaKey || e.ctrlKey || e.altKey) return
+      // A choice is running (a confirmation may be asking the owner): the keys are theirs, not the wheel's.
+      if (current.current.busy) return
       const onPlace = (e.target as Element | null)?.closest?.("[data-radial-slot]")
       if ((e.key === "Enter" || e.key === " ") && onPlace) return
       if (!/^(Escape|Backspace|Enter| |Tab|Home|End|Arrow(Left|Right|Up|Down)|[1-9])$/.test(e.key)) return
@@ -207,17 +215,22 @@ export function RadialActions({
   }
 
   // Read on every render, with the registry: a replaced registration redraws while the wheel is open.
-  const slots: RadialMenuSlot[] = radialSlots({ actions, obj, count, layout: places.current, path: state.path }).map(
-    (s) => ({
-      slot: s.slot,
-      label: s.label,
-      icon: s.icon ? <Icon name={s.icon} /> : undefined,
-      keyHint: s.id === undefined ? undefined : s.key,
-      submenu: s.submenu,
-      disabled: s.disabled,
-      empty: s.id === undefined,
-    }),
-  )
+  const slots: RadialMenuSlot[] = radialSlots({
+    actions,
+    obj,
+    count,
+    layout: places.current,
+    path: state.path,
+    children: state.children,
+  }).map((s) => ({
+    slot: s.slot,
+    label: s.label,
+    icon: s.icon ? <Icon name={s.icon} /> : undefined,
+    keyHint: s.id === undefined ? undefined : s.key,
+    submenu: s.submenu,
+    disabled: s.disabled,
+    empty: s.id === undefined,
+  }))
   const here = state.active === null ? undefined : slots[state.active]
   const level = state.path.length ? actions.find((a) => a.id === state.path[0])?.label : undefined
   const title = `${level ?? label}: ${obj.title ?? formatObjectRef(obj)}`

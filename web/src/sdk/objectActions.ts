@@ -16,7 +16,7 @@ import { copyLinkFor, REF_PREFIXES } from "../desk/links"
 import { desk } from "../desk/store"
 import { addMark } from "./marks"
 import { call, getSetting, onEvent, setSetting } from "./runtime"
-import { sendAfterMenu, sendToAction } from "./send-action"
+import { sendAfterMenuOutcome, sendToAction } from "./send-action"
 import {
   getSendRequest,
   onSendTargetsChange,
@@ -96,6 +96,19 @@ export interface ObjectActionContext {
   notify: (message: string) => void
 }
 
+/**
+ * What an action's `run` may answer, and the one place the contract is written down. A run that
+ * finishes without throwing (or answers `{ status: "done" }`) is done. An action that asks first
+ * (Send to… waits for the owner) answers `{ status: "cancelled" }` when the owner declined and
+ * `{ status: "failed", reason }` when it was confirmed but did not complete, so a presentation that
+ * records what ran (the radial's receipt) records it only for `done`. A throw is a failure too.
+ */
+export type ObjectActionOutcome = { status: "done" } | { status: "cancelled" } | { status: "failed"; reason?: string }
+
+/** What `run` returns: nothing (done), or the outcome, now or later. */
+// biome-ignore lint/suspicious/noConfusingVoidType: a `run` that returns nothing is the common case and must stay assignable
+export type ObjectActionResult = void | ObjectActionOutcome
+
 export interface ObjectActionDef {
   id: string
   label: string
@@ -116,12 +129,12 @@ export interface ObjectActionDef {
     label: string
     icon?: string
     when?: (obj: ObjectRef) => boolean
-    run: (obj: ObjectRef, ctx: ObjectActionContext) => void | Promise<void>
+    run: (obj: ObjectRef, ctx: ObjectActionContext) => ObjectActionResult | Promise<ObjectActionResult>
   }[]
   /** Predicate to control whether the action applies to `obj`. */
   when?: (obj: ObjectRef) => boolean
   /** Callback invoked when the action is triggered. */
-  run?: (obj: ObjectRef, ctx: ObjectActionContext) => void | Promise<void>
+  run?: (obj: ObjectRef, ctx: ObjectActionContext) => ObjectActionResult | Promise<ObjectActionResult>
 }
 
 export interface SavedObjectItem {
@@ -334,7 +347,7 @@ export async function sendWithConfirmation(
   /** The reference as the confirmation shows it; the object's own form by default. */
   ref: string = formatObjectRef(obj),
 ): Promise<boolean> {
-  return sendAfterMenu(obj, target, ref, notify)
+  return (await sendAfterMenuOutcome(obj, target, ref, notify)).status === "done"
 }
 
 /**

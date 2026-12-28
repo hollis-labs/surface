@@ -133,6 +133,8 @@ export {
   type ObjectActionContext,
   type ObjectActionDef,
   type ObjectActionGroup,
+  type ObjectActionOutcome,
+  type ObjectActionResult,
   type ObjectRef,
   registerObjectAction,
   registerSendTargets,

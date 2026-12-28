@@ -4,7 +4,7 @@
  * page's hook and dialog are in objectActions.ts and desk/ObjectActionsMenu.tsx), so the rule is
  * tested on its own.
  */
-import type { ObjectRef } from "./objectActions"
+import type { ObjectActionOutcome, ObjectRef } from "./objectActions"
 
 /** Somewhere a reference can be sent. A module supplies its targets; Surface asks before each send. */
 export interface SendTarget {
@@ -105,7 +105,30 @@ export function confirmSend(obj: ObjectRef, target: SendTarget, ref: string): Pr
 }
 
 /**
- * Send `obj` to `target` once the owner confirms: what Send to… and a drop onto an agent both do.
+ * Send `obj` to `target` once the owner confirms, and say how it ended: `done` when it was sent,
+ * `cancelled` when the owner declined (nothing was sent), `failed` when it was confirmed and the
+ * target refused. Nothing is sent without the confirmation.
+ */
+export async function sendConfirmedOutcome(
+  obj: ObjectRef,
+  target: SendTarget,
+  ref: string,
+  notify: (message: string) => void = () => {},
+): Promise<ObjectActionOutcome> {
+  if (!(await confirmSend(obj, target, ref))) return { status: "cancelled" }
+  try {
+    await target.send(obj)
+    notify(`Sent to ${target.label}`)
+    return { status: "done" }
+  } catch (err) {
+    const reason = err instanceof Error ? err.message : `Could not send to ${target.label}`
+    notify(reason)
+    return { status: "failed", reason }
+  }
+}
+
+/**
+ * Send `obj` to `target` once the owner confirms: what a drop onto an agent does.
  * Nothing is sent without the confirmation. Resolves true when it was sent.
  */
 export async function sendConfirmed(
@@ -114,13 +137,5 @@ export async function sendConfirmed(
   ref: string,
   notify: (message: string) => void = () => {},
 ): Promise<boolean> {
-  if (!(await confirmSend(obj, target, ref))) return false
-  try {
-    await target.send(obj)
-    notify(`Sent to ${target.label}`)
-    return true
-  } catch (err) {
-    notify(err instanceof Error ? err.message : `Could not send to ${target.label}`)
-    return false
-  }
+  return (await sendConfirmedOutcome(obj, target, ref, notify)).status === "done"
 }

@@ -48,6 +48,14 @@ export interface RadialSlot {
   readonly key: string
 }
 
+/**
+ * What an action's `run` may answer. Object Actions owns this contract (ObjectActionResult in
+ * ./objectActions.ts); this is its shape, so the model needs no SDK import. Nothing, or `done`, is
+ * a finished run; `cancelled` (an owner declined) and `failed` are not, and leave no receipt.
+ */
+// biome-ignore lint/suspicious/noConfusingVoidType: a `run` that returns nothing is the common case and must stay assignable
+export type RadialRunResult = void | { readonly status: "done" | "cancelled" | "failed"; readonly reason?: string }
+
 /** The shape of an Object Action this model reads. `ObjectActionDef` satisfies it. */
 export interface RadialActionLike<O = never, C = never> {
   readonly id: string
@@ -58,9 +66,9 @@ export interface RadialActionLike<O = never, C = never> {
     readonly label: string
     readonly icon?: string
     readonly when?: (obj: O) => boolean
-    readonly run: (obj: O, ctx: C) => void | Promise<void>
+    readonly run: (obj: O, ctx: C) => RadialRunResult | Promise<RadialRunResult>
   }[]
-  readonly run?: (obj: O, ctx: C) => void | Promise<void>
+  readonly run?: (obj: O, ctx: C) => RadialRunResult | Promise<RadialRunResult>
 }
 
 export type RadialObject = { readonly kind: string; readonly id: string }
@@ -111,7 +119,10 @@ function applies<O>(when: ((obj: O) => boolean) | undefined, obj: O): boolean {
  * The places for one level. `layout` fixes which action sits where (an id, or the place as laid out
  * before); without one the first actions in order are used. An action that has gone, or a destination
  * that no longer applies, keeps its place and is disabled with a reason: nothing else moves into it.
- * `path` is the open action's id for its destinations, or empty for the top level.
+ * `path` is the open action's id for its destinations, or empty for the top level. `children` is the
+ * destinations as they were when the submenu opened (`radialStep` keeps them): a place is then the
+ * destination it showed, found again by id, and a withdrawn one stays in its place, disabled. Without
+ * it, the destinations are the action's own, in its order.
  */
 export function radialSlots<O extends RadialObject, C>(input: {
   actions: readonly RadialActionLike<O, C>[]
@@ -119,13 +130,27 @@ export function radialSlots<O extends RadialObject, C>(input: {
   count: RadialCount
   layout?: readonly (string | RadialPlace | null | undefined)[]
   path?: readonly string[]
+  children?: readonly (RadialPlace | null)[]
 }): RadialSlot[] {
   const { actions, obj, count, path = [] } = input
   if (path.length) {
     const parent = actions.find((a) => a.id === path[0])
     return Array.from({ length: count }, (_, i) => {
       if (!parent) return { ...empty(i), disabled: "This action is no longer available." }
-      const child = parent.children?.[i]
+      const frozen = input.children ? (input.children[i] ?? null) : undefined
+      if (frozen === null) return empty(i)
+      const child = frozen ? parent.children?.find((c) => c.id === frozen.id) : parent.children?.[i]
+      if (frozen && !child) {
+        return {
+          slot: i,
+          id: frozen.id,
+          label: frozen.label,
+          icon: frozen.icon,
+          submenu: false,
+          disabled: `${frozen.label} is no longer available.`,
+          key: String(i + 1),
+        }
+      }
       if (!child) return empty(i)
       const ok = applies(child.when, obj)
       return {
@@ -196,13 +221,21 @@ export interface RadialState {
   readonly path: readonly string[]
   /** The current place (highlighted, and the one Enter takes), or null. */
   readonly active: number | null
+  /** The destinations of the open action as they stood when its submenu opened, place by place. */
+  readonly children?: readonly (RadialPlace | null)[]
   /** A choice is running: nothing else is accepted until it settles. */
   readonly busy: boolean
   /** Why the last choice was refused. */
   readonly notice?: string
+  /**
+   * Which opening of the wheel this is, counted up each time it opens and kept when it closes. A run
+   * belongs to the opening that started it, so one that settles after the wheel was closed (and maybe
+   * opened again) cannot close, unbusy or refocus a wheel it did not start.
+   */
+  readonly epoch: number
 }
 
-export const radialClosed = (): RadialState => ({ open: false, path: [], active: null, busy: false })
+export const radialClosed = (epoch = 0): RadialState => ({ open: false, path: [], active: null, busy: false, epoch })
 
 export type RadialEvent =
   | { type: "open"; via: RadialVia }
@@ -212,16 +245,22 @@ export type RadialEvent =
   | { type: "key"; key: string; shift?: boolean }
   | { type: "outside" }
   | { type: "cancel" }
-  | { type: "settled"; outcome: "done" | "rejected"; reason?: string }
+  /** A choice ended. `epoch` is the opening that started it (the `run` effect carried it). */
+  | { type: "settled"; epoch: number; outcome: RadialSettled; reason?: string }
+
+/** How a run ended: it finished, its owner declined it, or it was refused or failed. */
+export type RadialSettled = "done" | "cancelled" | "rejected"
 
 export type RadialEffect =
-  | { type: "run"; id: string; path: readonly string[]; slot: number; via: RadialVia }
+  | { type: "run"; id: string; path: readonly string[]; slot: number; via: RadialVia; epoch: number }
   | { type: "close"; cancelled: boolean; focus: "trigger" | null }
+  /** A run ended after its wheel was closed: its own outcome, with no wheel to draw it on. */
+  | { type: "late"; outcome: RadialSettled; reason?: string }
 
 export interface RadialEnv {
   readonly count: RadialCount
-  /** The places for a level, read now. */
-  readonly slotsFor: (path: readonly string[]) => readonly RadialSlot[]
+  /** The places for a level, read now. `children` is the open submenu's places as they were frozen. */
+  readonly slotsFor: (path: readonly string[], children?: readonly (RadialPlace | null)[]) => readonly RadialSlot[]
 }
 
 export interface RadialStep {
@@ -235,51 +274,62 @@ const firstEnabled = (slots: readonly RadialSlot[]): number | null => {
   const i = stepNearby(targets(slots), -1, "Home")
   return i < 0 ? null : i
 }
-const close = (cancelled: boolean, focus: "trigger" | null): RadialStep => ({
-  state: radialClosed(),
-  effect: { type: "close", cancelled, focus },
+const close = (state: RadialState, cancelled: boolean, focus: "trigger" | null): RadialStep => ({
+  state: radialClosed(state.epoch),
+  // A choice that is still running is not cancelled by closing the wheel: it reports its own end.
+  effect: { type: "close", cancelled: cancelled && !state.busy, focus },
 })
+const place = (s: RadialSlot): RadialPlace | null =>
+  s.id === undefined ? null : { id: s.id, label: s.label, icon: s.icon, submenu: s.submenu }
 
 /** One step of the wheel: the next state and, when something must happen outside it, the effect. */
 export function radialStep(state: RadialState, event: RadialEvent, env: RadialEnv): RadialStep {
   if (event.type === "open") {
     const active = event.via === "keyboard" ? firstEnabled(env.slotsFor([])) : null
-    return { state: { open: true, path: [], active, busy: false } }
+    return { state: { open: true, path: [], active, busy: false, epoch: state.epoch + 1 } }
   }
-  if (!state.open) return { state }
   if (event.type === "settled") {
-    if (event.outcome === "done") return close(false, "trigger")
+    // Only the opening that started a run is changed by it; any other hears of it as a late outcome.
+    if (!state.open || event.epoch !== state.epoch) {
+      return { state, effect: { type: "late", outcome: event.outcome, reason: event.reason } }
+    }
+    if (event.outcome === "done") return close({ ...state, busy: false }, false, "trigger")
+    if (event.outcome === "cancelled") return close({ ...state, busy: false }, true, "trigger")
     return { state: { ...state, busy: false, notice: event.reason } }
   }
-  if (event.type === "outside") return close(true, null)
-  if (event.type === "cancel") return close(true, "trigger")
+  if (!state.open) return { state }
+  if (event.type === "outside") return close(state, true, null)
+  if (event.type === "cancel") return close(state, true, "trigger")
   // A choice is running: it is not interrupted and not repeated.
   if (state.busy) return { state }
 
-  const slots = env.slotsFor(state.path)
+  const slots = env.slotsFor(state.path, state.children)
 
   const back = (): RadialStep => {
-    if (!state.path.length) return close(true, "trigger")
+    if (!state.path.length) return close(state, true, "trigger")
     const from = env.slotsFor([]).findIndex((s) => s.id === state.path[0])
-    return { state: { ...state, path: [], active: from < 0 ? null : from, notice: undefined } }
+    return { state: { ...state, path: [], children: undefined, active: from < 0 ? null : from, notice: undefined } }
   }
   const choose = (slot: number, via: RadialVia): RadialStep => {
     const s = slots[slot]
     if (!s || s.disabled) return { state: { ...state, active: via === "keyboard" ? slot : null, notice: s?.disabled } }
     if (s.submenu && !state.path.length && s.id !== undefined) {
       const path = [s.id]
+      // The destinations are fixed here, as the places were fixed when the wheel opened.
+      const children = env.slotsFor(path).map(place)
       return {
         state: {
           ...state,
           path,
-          active: via === "keyboard" ? firstEnabled(env.slotsFor(path)) : null,
+          children,
+          active: via === "keyboard" ? firstEnabled(env.slotsFor(path, children)) : null,
           notice: undefined,
         },
       }
     }
     return {
       state: { ...state, active: slot, busy: true, notice: undefined },
-      effect: { type: "run", id: s.id as string, path: state.path, slot, via },
+      effect: { type: "run", id: s.id as string, path: state.path, slot, via, epoch: state.epoch },
     }
   }
 
@@ -289,7 +339,7 @@ export function radialStep(state: RadialState, event: RadialEvent, env: RadialEn
       return { state: { ...state, active: at } }
     }
     case "release": {
-      if (event.at === undefined) return close(true, "trigger")
+      if (event.at === undefined) return close(state, true, "trigger")
       if (event.at === "hub") return back()
       return choose(event.at, event.via ?? "pointer")
     }
@@ -318,7 +368,8 @@ export interface RadialReceipt {
   readonly via: RadialVia
 }
 
-export type RadialOutcome = { receipt: RadialReceipt } | { rejected: string }
+/** How a choice ended: it ran (a receipt), its owner declined it, or it was refused or failed. */
+export type RadialOutcome = { receipt: RadialReceipt } | { cancelled: true } | { rejected: string }
 
 /**
  * Run the chosen action, once. `actions` is read at this moment, not when the wheel was drawn, so a
@@ -342,7 +393,7 @@ export async function runRadialChoice<O extends RadialObject, C>(input: {
   const gone = (label: string): RadialOutcome => ({ rejected: `${label} is no longer available.` })
   const parent = path.length ? actions.find((a) => a.id === path[0]) : undefined
   if (path.length && !parent) return gone(input.label ?? path[0])
-  let run: ((obj: O, ctx: C) => void | Promise<void>) | undefined
+  let run: ((obj: O, ctx: C) => RadialRunResult | Promise<RadialRunResult>) | undefined
   let childId: string | undefined
   if (parent) {
     const child = parent.children?.find((c) => c.id === id)
@@ -356,11 +407,15 @@ export async function runRadialChoice<O extends RadialObject, C>(input: {
     if (!action.run) return { rejected: `${action.label} has nothing to run.` }
     run = action.run
   }
+  let result: RadialRunResult
   try {
-    await run(obj, ctx)
+    result = await run(obj, ctx)
   } catch (error) {
     return { rejected: error instanceof Error ? error.message : "That action failed." }
   }
+  // The action's own answer (Object Actions' result contract): a receipt is for a run that finished.
+  if (result && result.status === "cancelled") return { cancelled: true }
+  if (result && result.status === "failed") return { rejected: result.reason ?? "That action failed." }
   return {
     receipt: {
       actionId: parent?.id ?? id,
@@ -371,6 +426,43 @@ export async function runRadialChoice<O extends RadialObject, C>(input: {
       via,
     },
   }
+}
+
+/**
+ * Carry out a `run` effect and say how it ended, as the event to give `radialStep` and, only when it
+ * ran, its receipt. The actions are read now (`actions` is a function), not when the wheel was drawn.
+ * Undefined when the gate was already running a choice (a repeat, ignored). One call is one run: it
+ * ends once, and `epoch` ties that end to the opening that started it.
+ */
+export async function performRadialRun<O extends RadialObject, C>(
+  effect: Extract<RadialEffect, { type: "run" }>,
+  input: {
+    actions: () => readonly RadialActionLike<O, C>[]
+    obj: O
+    ctx: C
+    gate: ReturnType<typeof radialGate>
+    label?: string
+    ref?: string
+  },
+): Promise<{ event: Extract<RadialEvent, { type: "settled" }>; receipt?: RadialReceipt } | undefined> {
+  const outcome = await input.gate.run(() =>
+    runRadialChoice({
+      actions: input.actions(),
+      obj: input.obj,
+      ctx: input.ctx,
+      path: effect.path,
+      id: effect.id,
+      slot: effect.slot,
+      via: effect.via,
+      label: input.label,
+      ref: input.ref,
+    }),
+  )
+  if ("ignored" in outcome) return undefined
+  const { epoch } = effect
+  if ("receipt" in outcome) return { receipt: outcome.receipt, event: { type: "settled", epoch, outcome: "done" } }
+  if ("cancelled" in outcome) return { event: { type: "settled", epoch, outcome: "cancelled" } }
+  return { event: { type: "settled", epoch, outcome: "rejected", reason: outcome.rejected } }
 }
 
 /** Lets one choice run at a time: a second while the first is running is ignored, not queued. */

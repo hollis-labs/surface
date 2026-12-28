@@ -2,6 +2,8 @@ import assert from "node:assert/strict"
 import { readFileSync } from "node:fs"
 import { describe, it } from "node:test"
 import { SPECIMENS } from "./gallery/catalogue.ts"
+import { sendToAction } from "./sdk/send-action.ts"
+import { getSendRequest, registerSendTargets, type SendTarget } from "./sdk/send-targets.ts"
 
 // The radial presentation is a second way to choose among an object's registered Object Actions
 // (docs/authoring.md: one action for click, keyboard, menu and nearby drag). Its model is
@@ -434,5 +436,463 @@ describe("radial execution", () => {
       { open: true, path: ["fx.send"], active: 1, busy: false, notice: undefined },
     )
     assert.equal(settled.state.notice, "Review is no longer available.")
+  })
+})
+
+// ---- S2 review findings on #219 (Manifold Studio, 2026-12-28) ----------------------------------
+
+const tick = () => new Promise((r) => setTimeout(r, 0))
+const fmt = (o: { kind: string; id: string }) => `${o.kind}:${o.id}`
+const SEND = "builtin.send-to-target"
+const ctx = { notify() {} } as never
+
+/** The real built-in "Send to…" Object Action (send-action.ts), read live like getObjectActions does. */
+const realSend = () => sendToAction(SELECTION, fmt) as never
+
+function target(id: string, how: "ok" | "fail" = "ok") {
+  const sent: unknown[] = []
+  const t: SendTarget = {
+    id,
+    label: `Target ${id}`,
+    send: async (o) => {
+      if (how === "fail") throw new Error(`${id} refused it`)
+      sent.push(o)
+    },
+  }
+  return { t, sent }
+}
+
+/** Runs the wheel's choice through the real action and the real confirmation, and waits for the dialog. */
+async function chooseSend(m: Awaited<ReturnType<typeof load>>, id: string) {
+  let settled = false
+  const outcome = m
+    .runRadialChoice({
+      actions: realSend(),
+      obj: SELECTION,
+      ctx,
+      path: [SEND],
+      id: `send-to.${id}`,
+      slot: 0,
+      via: "keyboard",
+    })
+    .finally(() => {
+      settled = true
+    })
+  await tick()
+  await tick()
+  return { outcome, settled: () => settled }
+}
+
+describe("finding 1: a receipt only for a confirmed, successful run (real Send to…)", () => {
+  it("Cancel: no send, no receipt, and nothing is reported while the dialog is open", async () => {
+    const m = await load()
+    const a = target("a")
+    const off = registerSendTargets(() => [a.t])
+    try {
+      const { outcome, settled } = await chooseSend(m, "a")
+      assert.ok(getSendRequest(), "the owner is being asked")
+      assert.equal(settled(), false, "no outcome while the confirmation is pending")
+      getSendRequest()?.answer(false)
+      const out = await outcome
+      assert.ok(!("receipt" in out), "no receipt for a cancelled send")
+      assert.ok("cancelled" in out, "the cancel is the outcome")
+      assert.equal(a.sent.length, 0)
+    } finally {
+      getSendRequest()?.answer(false)
+      off()
+    }
+  })
+
+  it("failure: the target refuses, no receipt, and the reason is the outcome", async () => {
+    const m = await load()
+    const a = target("a", "fail")
+    const off = registerSendTargets(() => [a.t])
+    try {
+      const { outcome, settled } = await chooseSend(m, "a")
+      assert.equal(settled(), false)
+      getSendRequest()?.answer(true)
+      const out = await outcome
+      assert.ok(!("receipt" in out), "no receipt for a failed send")
+      assert.ok("rejected" in out && /a refused it/.test(out.rejected), JSON.stringify(out))
+    } finally {
+      getSendRequest()?.answer(false)
+      off()
+    }
+  })
+
+  it("success: one send and one receipt", async () => {
+    const m = await load()
+    const a = target("a")
+    const off = registerSendTargets(() => [a.t])
+    try {
+      const { outcome, settled } = await chooseSend(m, "a")
+      assert.equal(settled(), false)
+      getSendRequest()?.answer(true)
+      const out = await outcome
+      assert.ok("receipt" in out, JSON.stringify(out))
+      assert.deepEqual(a.sent, [SELECTION], "sent once")
+      assert.equal(out.receipt.childId, "send-to.a")
+    } finally {
+      getSendRequest()?.answer(false)
+      off()
+    }
+  })
+
+  it("cancel / failure / success give 0 / 0 / 1 receipts in all", async () => {
+    const m = await load()
+    const ok = target("ok")
+    const bad = target("bad", "fail")
+    const off = registerSendTargets(() => [ok.t, bad.t])
+    let receipts = 0
+    try {
+      for (const [id, answer] of [
+        ["ok", false],
+        ["bad", true],
+        ["ok", true],
+      ] as const) {
+        const { outcome } = await chooseSend(m, id)
+        getSendRequest()?.answer(answer)
+        if ("receipt" in (await outcome)) receipts++
+      }
+      assert.equal(receipts, 1)
+      assert.equal(ok.sent.length, 1)
+    } finally {
+      getSendRequest()?.answer(false)
+      off()
+    }
+  })
+
+  it("any action may answer with the shared outcome: cancelled and failed are not receipts", async () => {
+    const m = await load()
+    const r = registry()
+    r.register({ id: "fx.no", label: "No", run: () => ({ status: "cancelled" }) as never })
+    r.register({ id: "fx.bad", label: "Bad", run: async () => ({ status: "failed", reason: "It broke." }) as never })
+    r.register({ id: "fx.yes", label: "Yes", run: async () => ({ status: "done" }) as never })
+    r.register({ id: "fx.void", label: "Void", run: () => {} })
+    const go = (id: string) =>
+      m.runRadialChoice({ actions: r.actions(SELECTION), obj: SELECTION, ctx, path: [], id, slot: 0, via: "pointer" })
+    assert.ok("cancelled" in (await go("fx.no")))
+    assert.deepEqual(await go("fx.bad"), { rejected: "It broke." })
+    assert.ok("receipt" in (await go("fx.yes")))
+    assert.ok("receipt" in (await go("fx.void")), "an action that just finishes has finished")
+  })
+})
+
+/** The wheel's places as the model draws them for the real Send action, read live. */
+function sendWheel(m: Awaited<ReturnType<typeof load>>, count: 4 | 8 = 4) {
+  const layout = m.radialLayout(realSend(), count)
+  const env = {
+    count,
+    slotsFor: (path: readonly string[], children?: unknown) =>
+      m.radialSlots({ actions: realSend(), obj: SELECTION, count, layout, path, children } as never),
+  }
+  return { env, step: m.radialStep }
+}
+
+describe("finding 2: targets are frozen per submenu and resolved by id", () => {
+  for (const how of ["keyboard", "pointer"] as const) {
+    it(`removed while open (${how}): its place stays, disabled, and nothing else fires`, async () => {
+      const m = await load()
+      const a = target("A")
+      const b = target("B")
+      const offA = registerSendTargets(() => [a.t])
+      const offB = registerSendTargets(() => [b.t])
+      try {
+        const { env, step } = sendWheel(m)
+        let s = step(m.radialClosed(), { type: "open", via: how }, env).state
+        s = step(s, how === "keyboard" ? { type: "key", key: "1" } : { type: "release", at: 0 }, env).state
+        assert.deepEqual(s.path, [SEND], "inside Send to…")
+        offA() // target A is removed while the wheel is open
+        const slots = env.slotsFor(s.path, (s as { children?: unknown }).children)
+        assert.equal(slots[0].label, "Target A", "A keeps its place and its name")
+        assert.match(slots[0].disabled ?? "", /no longer available/, "…disabled")
+        assert.equal(slots[1].label, "Target B", "B has not moved up")
+        const press = step(s, how === "keyboard" ? { type: "key", key: "1" } : { type: "release", at: 0 }, env)
+        assert.equal(press.effect, undefined, "nothing fires")
+        assert.match(press.state.notice ?? "", /Target A/)
+        const second = step(s, how === "keyboard" ? { type: "key", key: "2" } : { type: "release", at: 1 }, env)
+        assert.equal(second.effect?.type, "run")
+        assert.equal((second.effect as { id: string }).id, "send-to.B", "place 2 is still B")
+      } finally {
+        offA()
+        offB()
+      }
+    })
+
+    it(`reordered while open (${how}): a place still means the target it showed`, async () => {
+      const m = await load()
+      const a = target("A")
+      const b = target("B")
+      let offA = registerSendTargets(() => [a.t])
+      const offB = registerSendTargets(() => [b.t])
+      try {
+        const { env, step } = sendWheel(m)
+        let s = step(m.radialClosed(), { type: "open", via: how }, env).state
+        s = step(s, how === "keyboard" ? { type: "key", key: "1" } : { type: "release", at: 0 }, env).state
+        offA()
+        offA = registerSendTargets(() => [a.t]) // A is back, now after B
+        assert.deepEqual(
+          realSend()[0].children.map((c: { id: string }) => c.id),
+          ["send-to.B", "send-to.A"],
+          "the live order has changed",
+        )
+        const press = step(s, how === "keyboard" ? { type: "key", key: "1" } : { type: "release", at: 0 }, env)
+        assert.equal((press.effect as { id: string }).id, "send-to.A", "place 1 is still A")
+        const second = step(s, how === "keyboard" ? { type: "key", key: "2" } : { type: "release", at: 1 }, env)
+        assert.equal((second.effect as { id: string }).id, "send-to.B", "place 2 is still B")
+      } finally {
+        offA()
+        offB()
+      }
+    })
+  }
+
+  it("a target added while open does not take a place; going Back and in again shows it", async () => {
+    const m = await load()
+    const a = target("A")
+    const c = target("C")
+    const offA = registerSendTargets(() => [a.t])
+    let offC = () => {}
+    try {
+      const { env, step } = sendWheel(m)
+      let s = step(m.radialClosed(), { type: "open", via: "keyboard" }, env).state
+      s = step(s, { type: "key", key: "1" }, env).state
+      offC = registerSendTargets(() => [c.t])
+      const ids = () => env.slotsFor(s.path, (s as { children?: unknown }).children).map((x) => x.id)
+      assert.deepEqual(ids(), ["send-to.A", undefined, undefined, undefined])
+      s = step(s, { type: "key", key: "Escape" }, env).state
+      s = step(s, { type: "key", key: "1" }, env).state
+      assert.deepEqual(ids(), ["send-to.A", "send-to.C", undefined, undefined])
+    } finally {
+      offA()
+      offC()
+    }
+  })
+
+  it("a target that no longer applies to the object is disabled where it was, and not run", async () => {
+    const m = await load()
+    let reviewOn = true
+    const r = registry()
+    fixtureActions(r, { review: () => reviewOn })
+    const layout = m.radialLayout(r.actions(SELECTION), 4)
+    const env = {
+      count: 4 as const,
+      slotsFor: (path: readonly string[], children?: unknown) =>
+        m.radialSlots({ actions: r.actions(SELECTION), obj: SELECTION, count: 4, layout, path, children } as never),
+    }
+    let s = m.radialStep(m.radialClosed(), { type: "open", via: "keyboard" }, env).state
+    s = m.radialStep(s, { type: "key", key: "2" }, env).state
+    reviewOn = false
+    const press = m.radialStep(s, { type: "key", key: "2" }, env)
+    assert.equal(press.effect, undefined)
+    assert.match(press.state.notice ?? "", /Review/)
+  })
+})
+
+describe("finding 3: a run belongs to the wheel that started it", () => {
+  const start = (m: Awaited<ReturnType<typeof load>>, via: "keyboard" | "pointer" = "keyboard") => {
+    const r = fixtureRegistry(4)
+    const { env, step } = open(m, r)
+    const opened = step(m.radialClosed(), { type: "open", via }, env).state
+    return { r, env, step, opened }
+  }
+
+  it("an outside press while a choice runs does not report a cancel", async () => {
+    const m = await load()
+    const { env, step, opened } = start(m)
+    const running = step(opened, { type: "key", key: "1" }, env)
+    assert.equal(running.effect?.type, "run")
+    const out = step(running.state, { type: "outside" }, env)
+    assert.deepEqual(out.effect, { type: "close", cancelled: false, focus: null }, "closed, but not reported cancelled")
+    assert.equal(out.state.open, false)
+    // …the same for Escape or the trigger, which are also not a verdict on work that is still running.
+    assert.equal((step(running.state, { type: "cancel" }, env).effect as { cancelled: boolean }).cancelled, false)
+    // Idle, they still cancel.
+    assert.equal((step(opened, { type: "outside" }, env).effect as { cancelled: boolean }).cancelled, true)
+  })
+
+  for (const outcome of ["done", "rejected", "cancelled"] as const) {
+    it(`a late ${outcome} after the wheel was closed and reopened leaves the new wheel alone`, async () => {
+      const m = await load()
+      const { env, step, opened } = start(m)
+      const running = step(opened, { type: "key", key: "1" }, env)
+      const run = running.effect as { epoch: number }
+      const closed = step(running.state, { type: "outside" }, env).state
+      const reopened = step(closed, { type: "open", via: "pointer" }, env).state
+      const late = step(
+        reopened,
+        { type: "settled", epoch: run.epoch, outcome, reason: outcome === "rejected" ? "It failed." : undefined },
+        env,
+      )
+      assert.deepEqual(late.state, reopened, "the new wheel is untouched: still open, not busy, no notice")
+      assert.notEqual(late.effect?.type, "close", "…not closed")
+      assert.equal(late.effect?.type, "late", "the run's own outcome is still reported, once")
+      assert.equal((late.effect as { outcome: string }).outcome, outcome)
+      assert.notEqual((reopened as { epoch: number }).epoch, run.epoch, "a new open is a new generation")
+    })
+  }
+
+  it("a late settle with no wheel open closes nothing and takes no focus", async () => {
+    const m = await load()
+    const { env, step, opened } = start(m)
+    const running = step(opened, { type: "key", key: "1" }, env)
+    const closed = step(running.state, { type: "outside" }, env).state
+    const late = step(
+      closed,
+      { type: "settled", epoch: (running.effect as { epoch: number }).epoch, outcome: "done" },
+      env,
+    )
+    assert.equal(late.state.open, false)
+    assert.equal(late.effect?.type, "late")
+  })
+
+  it("the wheel's own settle still closes it (done) or cancels it (cancelled), and shows a refusal", async () => {
+    const m = await load()
+    const { env, step, opened } = start(m)
+    const running = step(opened, { type: "key", key: "1" }, env)
+    const epoch = (running.effect as { epoch: number }).epoch
+    assert.deepEqual(step(running.state, { type: "settled", epoch, outcome: "done" }, env).effect, {
+      type: "close",
+      cancelled: false,
+      focus: "trigger",
+    })
+    assert.deepEqual(step(running.state, { type: "settled", epoch, outcome: "cancelled" }, env).effect, {
+      type: "close",
+      cancelled: true,
+      focus: "trigger",
+    })
+    const refused = step(running.state, { type: "settled", epoch, outcome: "rejected", reason: "No." }, env)
+    assert.equal(refused.state.open, true)
+    assert.equal(refused.state.busy, false)
+    assert.equal(refused.state.notice, "No.")
+  })
+
+  // The wheel as the page drives it: effects performed, each run completing once.
+  function driven(m: Awaited<ReturnType<typeof load>>, r: ReturnType<typeof registry>) {
+    const log = { receipts: 0, cancels: 0, rejects: [] as string[], closes: [] as unknown[], late: 0 }
+    let state = m.radialClosed()
+    let layout = m.radialLayout(r.actions(SELECTION), 4)
+    let gate = m.radialGate()
+    const pending: Promise<unknown>[] = []
+    const env = {
+      count: 4 as const,
+      slotsFor: (path: readonly string[], children?: unknown) =>
+        m.radialSlots({ actions: r.actions(SELECTION), obj: SELECTION, count: 4, layout, path, children } as never),
+    }
+    const dispatch = (event: Parameters<typeof m.radialStep>[1]) => {
+      if (event.type === "open") {
+        layout = m.radialLayout(r.actions(SELECTION), 4)
+        gate = m.radialGate()
+      }
+      const step = m.radialStep(state, event, env)
+      state = step.state
+      const e = step.effect
+      if (e?.type === "close") {
+        log.closes.push(e)
+        if (e.cancelled) log.cancels++
+      } else if (e?.type === "late") {
+        log.late++
+        if (e.outcome === "cancelled") log.cancels++
+        if (e.outcome === "rejected") log.rejects.push(e.reason ?? "")
+      } else if (e?.type === "run") {
+        pending.push(
+          m.performRadialRun(e, { actions: () => r.actions(SELECTION), obj: SELECTION, ctx, gate }).then((done) => {
+            if (!done) return
+            if (done.receipt) log.receipts++
+            dispatch(done.event)
+          }),
+        )
+      }
+    }
+    return { dispatch, log, state: () => state, settle: () => Promise.all(pending) }
+  }
+
+  const deferred = () => {
+    let resolve!: () => void
+    let reject!: (e: Error) => void
+    const promise = new Promise<void>((res, rej) => {
+      resolve = res
+      reject = rej
+    })
+    return { promise, resolve, reject }
+  }
+
+  it("late resolve: outside, reopen, resolve the old run: one receipt, the new wheel is left open", async () => {
+    const m = await load()
+    const r = registry()
+    const slow = deferred()
+    r.register({ id: "fx.slow", label: "Slow", run: () => slow.promise })
+    r.register({ id: "fx.open", label: "Open", run: () => {} })
+    const w = driven(m, r)
+    w.dispatch({ type: "open", via: "keyboard" })
+    w.dispatch({ type: "key", key: "1" }) // starts the slow run
+    w.dispatch({ type: "outside" }) // the owner clicks away: the work is still running
+    assert.equal(w.log.cancels, 0, "not reported cancelled")
+    w.dispatch({ type: "open", via: "keyboard" })
+    const before = w.state()
+    slow.resolve()
+    await w.settle()
+    assert.deepEqual(w.state(), before, "the new wheel did not move")
+    assert.equal(w.state().open, true)
+    assert.equal(w.log.closes.length, 1, "only the owner's own close; the late settle closed nothing")
+    assert.equal(w.log.receipts, 1, "the run reported once")
+    assert.equal(w.log.cancels + w.log.rejects.length, 0, "…and as a receipt, not also as a cancel or refusal")
+  })
+
+  it("late reject: the old run's failure is its own, once, and does not touch the new wheel", async () => {
+    const m = await load()
+    const r = registry()
+    const slow = deferred()
+    r.register({ id: "fx.slow", label: "Slow", run: () => slow.promise })
+    r.register({ id: "fx.open", label: "Open", run: () => {} })
+    const w = driven(m, r)
+    w.dispatch({ type: "open", via: "keyboard" })
+    w.dispatch({ type: "key", key: "1" })
+    w.dispatch({ type: "outside" })
+    w.dispatch({ type: "open", via: "keyboard" })
+    const before = w.state()
+    slow.reject(new Error("The service said no."))
+    await w.settle()
+    assert.deepEqual(w.state(), before, "no notice, not busy, not closed on the new wheel")
+    assert.equal(w.log.closes.length, 1)
+    assert.equal(w.log.receipts, 0)
+    assert.deepEqual(w.log.rejects, ["The service said no."], "reported once")
+    assert.equal(w.log.cancels, 0)
+  })
+
+  it("late cancel of a real Send reports one cancel, after the owner answers", async () => {
+    const m = await load()
+    const a = target("a")
+    const off = registerSendTargets(() => [a.t])
+    try {
+      const layout = m.radialLayout(realSend(), 4)
+      const env = {
+        count: 4 as const,
+        slotsFor: (path: readonly string[], children?: unknown) =>
+          m.radialSlots({ actions: realSend(), obj: SELECTION, count: 4, layout, path, children } as never),
+      }
+      let state = m.radialStep(m.radialClosed(), { type: "open", via: "keyboard" }, env).state
+      state = m.radialStep(state, { type: "key", key: "1" }, env).state // into Send to…
+      const running = m.radialStep(state, { type: "key", key: "1" }, env)
+      assert.equal(running.effect?.type, "run")
+      const done = m.performRadialRun(running.effect as never, {
+        actions: () => realSend(),
+        obj: SELECTION,
+        ctx,
+        gate: m.radialGate(),
+      })
+      await tick()
+      await tick()
+      const closed = m.radialStep(running.state, { type: "outside" }, env) // clicking in the dialog
+      assert.equal((closed.effect as { cancelled: boolean }).cancelled, false, "not a cancel yet: still asking")
+      getSendRequest()?.answer(false)
+      const result = await done
+      assert.equal(result?.receipt, undefined)
+      const late = m.radialStep(closed.state, result?.event as never, env)
+      assert.deepEqual(late.effect, { type: "late", outcome: "cancelled" }, "one cancel, now that it is known")
+    } finally {
+      getSendRequest()?.answer(false)
+      off()
+    }
   })
 })

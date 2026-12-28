@@ -358,6 +358,11 @@
         "web/src/components/ui/prompt-input.tsx": "b46747eab9e14aef9779e1afe82737a9628df435ca0af62a2c3e22d56e9c3568"
       }
     },
+    "radial-menu": {
+      "files": {
+        "web/src/components/ui/radial-menu.tsx": "fc8c6eddca785b8e58940935628930f9d17010bef18fe7dbec9ec1576496ac08"
+      }
+    },
     "record-header": {
       "files": {
         "web/src/components/ui/record-header.tsx": "51a59f47580e80832e5b08acf549323a9251f8d3dbe3f18c3808d41ac0b72a25"

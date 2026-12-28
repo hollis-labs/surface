@@ -188,6 +188,8 @@
   "display/illustrated",
   "display/diagram",
   "display/nearby",
+  "display/radial-actions",
+  "display/radial-actions-eight",
   "display/reference",
   "display/columns",
   "display/shell",

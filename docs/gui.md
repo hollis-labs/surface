@@ -260,6 +260,46 @@ On a miss, tiles stay available for a second choice. Compact mode cancels by def
 Override with `missBehavior="keep-open"` or `"cancel"`. Test Escape, keyboard selection,
 and a destination that disappears mid-drag. The command must check eligibility again.
 
+### A wheel of object actions
+
+`RadialActions` offers the same registered object actions as `ObjectActionsMenu` on a wheel of four or eight places,
+for a short press-and-drag, a tap or the keyboard. Register the actions once with `registerObjectAction`; the menu, a
+nearby chooser and the wheel all read them.
+
+```tsx
+import { RadialActions, registerObjectAction } from "@hollis-labs/surface-page/sdk"
+
+registerObjectAction({ id: "notes.open", label: "Open", icon: "external-link", run: (obj) => openNote(obj.id) })
+registerObjectAction({
+  id: "notes.send",
+  label: "Send to…",
+  icon: "send",
+  children: [
+    { id: "pad", label: "Drop Pad", run: (obj) => sendTo("pad", obj.id) },
+    { id: "review", label: "Review", when: (obj) => canReview(obj), run: (obj) => sendTo("review", obj.id) },
+  ],
+})
+
+<RadialActions
+  obj={{ kind: "notes.note", id: note.id, title: note.title }}
+  count={4}
+  layout={["notes.open", "notes.send", null, null]}
+  onReceipt={(r) => audit(r.actionId, r.childId, r.ref)}
+/>
+```
+
+Places run clockwise from the top and are reached by the digits 1 to 8, so a place never moves: a withdrawn action, or a
+destination whose `when` is false, keeps its place and is shown disabled with its reason. Pass `layout` (an action id per
+place, `null` for an empty one) to keep the places across opens; without it the first actions in the registry's order are
+used, fixed when the wheel opens. A submenu is an action with `children`; the hub is Back inside it and Escape steps back
+before it closes. A release away from every place, Escape and an outside press cancel and return focus to the trigger.
+
+The action is looked up again when it runs, so one withdrawn or replaced while the wheel was open is refused with a reason
+and a retained callback from the old registration cannot fire. One choice runs once. `onReceipt` gets one
+`RadialReceipt` (`actionId`, `childId`, `ref`, `kind`, `slot`, `via`) per run; it is not stored by Surface, and an action
+that needs the owner's confirmation keeps its own (Send to… still asks). Built-in object actions are left out unless
+`includeBuiltins` is set. The drawing is the registry item `radial-menu`; the gallery specimen is `display/radial-actions`.
+
 ### Live panels
 
 Give each source independent loading, error, pagination and last-success state. Cancel

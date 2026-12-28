@@ -333,6 +333,8 @@ export const SPECIMENS: readonly SpecimenEntry[] = [
   entry("display/illustrated", "Illustrated collection and reading layout", { item: "illustrated-cover" }),
   entry("display/diagram", "DiagramView • automatic layout, lanes and labeled connections", { item: "diagram" }),
   entry("display/nearby", "Route to a nearby destination"),
+  entry("display/radial-actions", "Choose an object action on a wheel of four places", { item: "radial-menu" }),
+  entry("display/radial-actions-eight", "The same actions on a wheel of eight places", { item: "radial-menu" }),
   entry("display/reference", "Inspect a reference"),
   entry("display/columns", "Registered block columns"),
   entry("display/shell", "Single workspace header"),

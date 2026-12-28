@@ -5,6 +5,8 @@ One version for the whole of Surface: the registry at the tag, the Go module and
 
 ## [Unreleased]
 
+- `RadialActions` (page SDK) and the `radial-menu` registry item: a second way to choose among an object's registered Object Actions, on a wheel of four or eight fixed places. Press and drag the trigger onto a place, or click it, or use the keyboard (digits, arrows, Enter; Escape or the hub steps back out of a submenu). A release away from every place, Escape or an outside press cancels and returns focus to the trigger. It reads the same `registerObjectAction` registrations as `ObjectActionsMenu` and `nearbyFromAction`, looks the action up again when it runs (a withdrawn or replaced action is refused, a stale callback cannot fire), runs it once, and hands one `RadialReceipt` to `onReceipt`. It adds no action store. New gallery addresses: `display/radial-actions` and `display/radial-actions-eight`.
+
 ## [0.40.1] - 2026-12-27
 
 - Cite cards and records show their actions as icons alone: View, Open, Copy link (or Copy reference), Send to… and the refresh buttons are `IconButton`s, each named by its tooltip and its accessible name. The tooltip shows on hover and on keyboard focus. Copy shows a check, and its tooltip, accessible name and a polite status say "Copied". Keyboard behaviour is unchanged: the focus order is the same, and one Escape from a focused action still closes the card back to its chip, or closes the record's drawer (`CiteActions`), even with a tooltip open. A module's registered action (`registerCiteAction`) should draw itself the same way.

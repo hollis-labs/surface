@@ -17,7 +17,12 @@ const SELECTION = Object.freeze({
   url: "https://example.invalid/alpha",
   meta: Object.freeze({ revision: 1, window: "reader", mode: "read" }),
 })
-const OTHER = Object.freeze({ kind: "text", id: "fixture:item-B", title: "Bravo", meta: Object.freeze({ revision: 1 }) })
+const OTHER = Object.freeze({
+  kind: "text",
+  id: "fixture:item-B",
+  title: "Bravo",
+  meta: Object.freeze({ revision: 1 }),
+})
 
 const read = (path: string) => readFileSync(new URL(path, import.meta.url), "utf8")
 const load = () => import("./sdk/radial-model.ts")
@@ -100,7 +105,10 @@ describe("radial slots", () => {
       // slot 0 is straight up; the next is clockwise (to the right of it).
       assert.ok(Math.abs(places[0].left - 50) < 1e-9 && places[0].top < 50)
       assert.ok(places[1].left > 50)
-      assert.ok(places[count / 2].top > 50 && Math.abs(places[count / 2].left - 50) < 1e-9, "opposite slot is straight down")
+      assert.ok(
+        places[count / 2].top > 50 && Math.abs(places[count / 2].left - 50) < 1e-9,
+        "opposite slot is straight down",
+      )
       const r = fixtureRegistry(count)
       const before = m.radialSlots({ actions: r.actions(SELECTION), obj: SELECTION, count, layout: r.layout })
       assert.equal(before.length, count)
@@ -148,10 +156,18 @@ describe("radial slots", () => {
     assert.match(sub[1].disabled ?? "", /Review/, "disabled, with a reason, still at slot 1")
     assert.equal(sub[2].id, undefined, "unused places are empty")
     assert.ok(sub[2].disabled, "…and cannot be chosen")
+    // Laid out from ids, a place still carries its label once its action is withdrawn.
+    const fromIds = m.radialLayout(r.actions(SELECTION), 4, ["fx.open", "fx.send", null, "fx.gone"])
+    assert.deepEqual(
+      fromIds.map((p) => p && [p.id, p.label]),
+      [["fx.open", "Open"], ["fx.send", "Send to…"], null, ["fx.gone", "fx.gone"]],
+    )
     r.live.delete("fx.send") // the provider went away
     const top = m.radialSlots({ actions: r.actions(SELECTION), obj: SELECTION, count: 4, layout })
     assert.equal(top[1].id, "fx.send")
     assert.match(top[1].disabled ?? "", /no longer available/)
+    const named = m.radialSlots({ actions: r.actions(SELECTION), obj: SELECTION, count: 4, layout: fromIds })
+    assert.equal(named[1].disabled, "Send to… is no longer available.", "named by its label, not its id")
   })
 })
 
@@ -161,7 +177,10 @@ function fixtureRegistry(count: 4 | 8) {
   for (let i = 0; i < count - 3; i++) r.register({ id: `fx.more${i}`, label: `More ${i}`, run: () => {} })
   return {
     ...r,
-    layout: ["fx.open", "fx.send", "fx.copy", ...Array.from({ length: count - 3 }, (_, i) => `fx.more${i}`)].slice(0, count),
+    layout: ["fx.open", "fx.send", "fx.copy", ...Array.from({ length: count - 3 }, (_, i) => `fx.more${i}`)].slice(
+      0,
+      count,
+    ),
   }
 }
 
@@ -193,7 +212,7 @@ describe("radial interaction", () => {
     const m = await load()
     const r = fixtureRegistry(4)
     const { env, step } = open(m, r)
-    let s = step(m.radialClosed(), { type: "open", via: "pointer" }, env).state
+    const s = step(m.radialClosed(), { type: "open", via: "pointer" }, env).state
     assert.equal(s.open, true)
     const entered = step(s, { type: "release", at: 1 }, env)
     assert.deepEqual(entered.state.path, ["fx.send"], "a submenu opens instead of running")
@@ -260,8 +279,18 @@ describe("radial interaction", () => {
     s = step(s, { type: "key", key: "ArrowRight" }, env).state
     assert.equal(s.active, 1)
     s = step(s, { type: "key", key: "ArrowLeft" }, env).state
+    assert.equal(s.active, 0)
     s = step(s, { type: "key", key: "ArrowLeft" }, env).state
-    assert.equal(s.active, 2, "arrows wrap over available slots (slot 3 is empty)")
+    assert.equal(s.active, 3, "arrows wrap from the first slot to the last")
+    s = step(s, { type: "key", key: "ArrowLeft" }, env).state
+    assert.equal(s.active, 2)
+    // A disabled slot is skipped, not stopped on.
+    r.live.delete("fx.more0")
+    assert.equal(
+      step(s, { type: "key", key: "ArrowRight" }, env).state.active,
+      0,
+      "…the withdrawn slot 3 is jumped over",
+    )
     const digit = step(s, { type: "key", key: "3" }, env)
     assert.deepEqual(digit.effect, { type: "run", id: "fx.copy", path: [], slot: 2, via: "keyboard" })
     const enter = step(s, { type: "key", key: "Enter" }, env)
@@ -272,14 +301,18 @@ describe("radial interaction", () => {
     assert.deepEqual(done.effect, { type: "close", cancelled: false, focus: "trigger" })
     assert.equal(done.state.open, false)
     // Escape from the keyboard also returns focus.
-    assert.deepEqual(step(s, { type: "key", key: "Escape" }, env).effect, { type: "close", cancelled: true, focus: "trigger" })
+    assert.deepEqual(step(s, { type: "key", key: "Escape" }, env).effect, {
+      type: "close",
+      cancelled: true,
+      focus: "trigger",
+    })
   })
 
   it("ignores a second activation while the first is running", async () => {
     const m = await load()
     const r = fixtureRegistry(4)
     const { env, step } = open(m, r)
-    let s = step(m.radialClosed(), { type: "open", via: "keyboard" }, env).state
+    const s = step(m.radialClosed(), { type: "open", via: "keyboard" }, env).state
     const first = step(s, { type: "key", key: "1" }, env)
     assert.equal(first.effect?.type, "run")
     const second = step(first.state, { type: "key", key: "Enter" }, env)
@@ -329,7 +362,10 @@ describe("radial execution", () => {
       via: "keyboard" as const,
     }
     const gate = m.radialGate()
-    const [a, b] = await Promise.all([gate.run(() => m.runRadialChoice(input)), gate.run(() => m.runRadialChoice(input))])
+    const [a, b] = await Promise.all([
+      gate.run(() => m.runRadialChoice(input)),
+      gate.run(() => m.runRadialChoice(input)),
+    ])
     assert.deepEqual(r.ran, ["pad"], "one execution")
     const receipts = [a, b].filter((o) => o && "receipt" in o)
     assert.equal(receipts.length, 1, "one receipt")
@@ -376,7 +412,11 @@ describe("radial execution", () => {
     // The wheel stays open on the same place and says why, so the owner can choose again.
     const env = { count: 4 as const, slotsFor: () => [] }
     const state = { open: true, path: ["fx.send"], active: 1, busy: true }
-    const settled = m.radialStep(state, { type: "settled", outcome: "rejected", reason: "Review is no longer available." }, env)
+    const settled = m.radialStep(
+      state,
+      { type: "settled", outcome: "rejected", reason: "Review is no longer available." },
+      env,
+    )
     assert.equal(settled.effect, undefined)
     assert.deepEqual(
       { ...settled.state, notice: undefined },

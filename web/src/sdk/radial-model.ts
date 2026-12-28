@@ -21,6 +21,9 @@ export type RadialVia = "pointer" | "keyboard"
 /** One place on the wheel as the app laid it out: kept so a withdrawn action can still be named. */
 export interface RadialPlace {
   readonly id: string
+  /** Who a destination is, where its id alone is not enough (see `ObjectActionDef.children`). */
+  readonly identity?: string
+  readonly alias?: string
   readonly label: string
   readonly icon?: string
   readonly submenu: boolean
@@ -38,6 +41,9 @@ export interface RadialSlot {
   readonly slot: number
   /** Action id (top level) or child id (inside a submenu); absent for an empty place. */
   readonly id?: string
+  /** A submenu destination's identity and alias, when it has them (kept with the place, so a run finds the same destination). */
+  readonly identity?: string
+  readonly alias?: string
   readonly label: string
   readonly icon?: string
   /** Choosing it opens the destinations of the action. */
@@ -63,6 +69,8 @@ export interface RadialActionLike<O = never, C = never> {
   readonly icon?: string
   readonly children?: readonly {
     readonly id: string
+    readonly identity?: string
+    readonly alias?: string
     readonly label: string
     readonly icon?: string
     readonly when?: (obj: O) => boolean
@@ -103,6 +111,23 @@ export function radialLayout<O, C>(
 
 const EMPTY = "Nothing here."
 
+/**
+ * The destination a place or a choice means, among an action's own now. A destination with an
+ * identity (its provider and its id together) is that one exactly; only if it is no longer offered
+ * does its alias, a name nothing else shared, find it again (a provider registered anew). One
+ * without an identity is found by id. Never by position.
+ */
+function findDestination<T extends { id: string; identity?: string; alias?: string }>(
+  children: readonly T[] | undefined,
+  want: { id: string; identity?: string; alias?: string },
+): T | undefined {
+  if (want.identity === undefined) return children?.find((c) => c.id === want.id)
+  return (
+    children?.find((c) => c.identity === want.identity) ??
+    (want.alias === undefined ? undefined : children?.find((c) => c.alias === want.alias))
+  )
+}
+
 function empty(slot: number): RadialSlot {
   return { slot, label: "", submenu: false, disabled: EMPTY, key: String(slot + 1) }
 }
@@ -139,11 +164,14 @@ export function radialSlots<O extends RadialObject, C>(input: {
       if (!parent) return { ...empty(i), disabled: "This action is no longer available." }
       const frozen = input.children ? (input.children[i] ?? null) : undefined
       if (frozen === null) return empty(i)
-      const child = frozen ? parent.children?.find((c) => c.id === frozen.id) : parent.children?.[i]
+      // A frozen place is the destination it showed, never the one at its position.
+      const child = frozen ? findDestination(parent.children, frozen) : parent.children?.[i]
       if (frozen && !child) {
         return {
           slot: i,
           id: frozen.id,
+          identity: frozen.identity,
+          alias: frozen.alias,
           label: frozen.label,
           icon: frozen.icon,
           submenu: false,
@@ -156,6 +184,8 @@ export function radialSlots<O extends RadialObject, C>(input: {
       return {
         slot: i,
         id: child.id,
+        identity: child.identity,
+        alias: child.alias,
         label: child.label,
         icon: child.icon,
         submenu: false,
@@ -252,7 +282,16 @@ export type RadialEvent =
 export type RadialSettled = "done" | "cancelled" | "rejected"
 
 export type RadialEffect =
-  | { type: "run"; id: string; path: readonly string[]; slot: number; via: RadialVia; epoch: number }
+  | {
+      type: "run"
+      id: string
+      identity?: string
+      alias?: string
+      path: readonly string[]
+      slot: number
+      via: RadialVia
+      epoch: number
+    }
   | { type: "close"; cancelled: boolean; focus: "trigger" | null }
   /** A run ended after its wheel was closed: its own outcome, with no wheel to draw it on. */
   | { type: "late"; outcome: RadialSettled; reason?: string }
@@ -280,7 +319,9 @@ const close = (state: RadialState, cancelled: boolean, focus: "trigger" | null):
   effect: { type: "close", cancelled: cancelled && !state.busy, focus },
 })
 const place = (s: RadialSlot): RadialPlace | null =>
-  s.id === undefined ? null : { id: s.id, label: s.label, icon: s.icon, submenu: s.submenu }
+  s.id === undefined
+    ? null
+    : { id: s.id, identity: s.identity, alias: s.alias, label: s.label, icon: s.icon, submenu: s.submenu }
 
 /** One step of the wheel: the next state and, when something must happen outside it, the effect. */
 export function radialStep(state: RadialState, event: RadialEvent, env: RadialEnv): RadialStep {
@@ -329,7 +370,16 @@ export function radialStep(state: RadialState, event: RadialEvent, env: RadialEn
     }
     return {
       state: { ...state, active: slot, busy: true, notice: undefined },
-      effect: { type: "run", id: s.id as string, path: state.path, slot, via, epoch: state.epoch },
+      effect: {
+        type: "run",
+        id: s.id as string,
+        ...(s.identity === undefined ? {} : { identity: s.identity }),
+        ...(s.alias === undefined ? {} : { alias: s.alias }),
+        path: state.path,
+        slot,
+        via,
+        epoch: state.epoch,
+      },
     }
   }
 
@@ -382,6 +432,9 @@ export async function runRadialChoice<O extends RadialObject, C>(input: {
   ctx: C
   path: readonly string[]
   id: string
+  /** The choice's identity and alias, when its place had them: the run is that destination or nothing. */
+  identity?: string
+  alias?: string
   slot: number
   via: RadialVia
   /** What to call a missing choice; its id by default. */
@@ -396,7 +449,7 @@ export async function runRadialChoice<O extends RadialObject, C>(input: {
   let run: ((obj: O, ctx: C) => RadialRunResult | Promise<RadialRunResult>) | undefined
   let childId: string | undefined
   if (parent) {
-    const child = parent.children?.find((c) => c.id === id)
+    const child = findDestination(parent.children, { id, identity: input.identity, alias: input.alias })
     if (!child) return gone(input.label ?? id)
     if (!applies(child.when, obj)) return { rejected: `${child.label} is not available for this object.` }
     run = child.run
@@ -452,6 +505,8 @@ export async function performRadialRun<O extends RadialObject, C>(
       ctx: input.ctx,
       path: effect.path,
       id: effect.id,
+      identity: effect.identity,
+      alias: effect.alias,
       slot: effect.slot,
       via: effect.via,
       label: input.label,

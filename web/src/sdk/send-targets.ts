@@ -8,7 +8,10 @@ import type { ObjectActionOutcome, ObjectRef } from "./objectActions"
 
 /** Somewhere a reference can be sent. A module supplies its targets; Surface asks before each send. */
 export interface SendTarget {
-  /** Unique among the provider's targets. */
+  /**
+   * Unique among the provider's targets. Two providers may offer the same id: a destination is told
+   * apart by its provider and this id together (`SendDestination.identity`), never by its position.
+   */
   id: string
   /** What the target is called in the menu and the confirmation ("homebrew · VTT track"). */
   label: string
@@ -22,7 +25,8 @@ export interface SendTarget {
 /** A module's targets for an object (none: it offers nothing for that object). */
 export type SendTargetProvider = (obj: ObjectRef) => readonly SendTarget[]
 
-const providers = new Set<SendTargetProvider>()
+const providers = new Map<SendTargetProvider, number>()
+let registrations = 0
 const changeListeners = new Set<() => void>()
 let targetsVersion = 0
 const changed = () => {
@@ -43,24 +47,45 @@ export function onSendTargetsChange(fn: () => void): () => void {
 export function registerSendTargets(provider: SendTargetProvider): () => void {
   // Each registration is its own: registering the same provider twice needs two removals.
   const registered: SendTargetProvider = (obj) => provider(obj)
-  providers.add(registered)
+  providers.set(registered, ++registrations)
   changed()
   return () => {
     if (providers.delete(registered)) changed()
   }
 }
 
-/** Every provider's targets for an object, in registration order. A provider that throws offers none. */
-export function sendTargetsFor(obj: ObjectRef): SendTarget[] {
-  const out: SendTarget[] = []
-  for (const p of providers) {
+/** A target as one registration offers it: `identity` names the provider and the target, and is stable while it is offered. */
+export interface SendDestination {
+  /** `<registration>:<target id>`. Differs for two providers that both offer one id; never a list position. */
+  identity: string
+  target: SendTarget
+}
+
+/**
+ * Every provider's targets for an object, in registration order, each with the identity of the
+ * provider that offers it. A provider that throws offers none; a provider that repeats an id keeps
+ * its first target for it (the id is unique among a provider's targets).
+ */
+export function sendDestinationsFor(obj: ObjectRef): SendDestination[] {
+  const out: SendDestination[] = []
+  for (const [p, registration] of providers) {
     try {
-      out.push(...p(obj))
+      const seen = new Set<string>()
+      for (const target of p(obj)) {
+        if (seen.has(target.id)) continue
+        seen.add(target.id)
+        out.push({ identity: `${registration}:${target.id}`, target })
+      }
     } catch {
       // A broken provider must not hide the others.
     }
   }
   return out
+}
+
+/** Every provider's targets for an object, in registration order. A provider that throws offers none. */
+export function sendTargetsFor(obj: ObjectRef): SendTarget[] {
+  return sendDestinationsFor(obj).map((d) => d.target)
 }
 
 /** A send waiting for the owner: the confirmation dialog draws it and answers it. */

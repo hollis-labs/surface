@@ -126,6 +126,17 @@ export interface ObjectActionDef {
   /** Submenu items when an action expands into destinations (e.g. "Save as"). */
   children?: {
     id: string
+    /**
+     * Who this destination is, when `id` alone cannot say (two providers offering one target id).
+     * Stable while it is offered. A chooser that keeps a destination across redraws matches on this
+     * when it is set, else on `id`. Absent for a destination whose `id` is already unique.
+     */
+    identity?: string
+    /**
+     * A looser name for a destination that nothing else shares, used only when its exact `identity`
+     * is no longer offered (a provider registered again gets a new one). Absent where `id` is shared.
+     */
+    alias?: string
     label: string
     icon?: string
     when?: (obj: ObjectRef) => boolean

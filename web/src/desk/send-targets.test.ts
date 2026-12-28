@@ -5,6 +5,7 @@ import {
   registerSendTargets,
   type SendTarget,
   sendConfirmed,
+  sendDestinationsFor,
   sendTargetsFor,
 } from "../sdk/send-targets.ts"
 
@@ -139,5 +140,30 @@ describe("send targets", () => {
     off3()
     off3()
     assert.deepEqual(sendTargetsFor(obj), [])
+  })
+})
+
+describe("destinations are told apart by provider and target id", () => {
+  it("two providers offering one id are two destinations; a provider's repeated id keeps its first", () => {
+    const mk = (label: string): SendTarget => ({ id: "inbox", label, send: async () => {} })
+    const offA = registerSendTargets(() => [mk("A")])
+    const offB = registerSendTargets(() => [mk("B"), mk("B again")])
+    try {
+      const d = sendDestinationsFor(obj)
+      assert.deepEqual(
+        d.map((x) => x.target.label),
+        ["A", "B"],
+      )
+      assert.notEqual(d[0].identity, d[1].identity)
+      assert.deepEqual(
+        sendTargetsFor(obj).map((t) => t.label),
+        ["A", "B"],
+      )
+      offA()
+      assert.equal(sendDestinationsFor(obj)[0].identity, d[1].identity, "B keeps its identity when A goes")
+    } finally {
+      offA()
+      offB()
+    }
   })
 })

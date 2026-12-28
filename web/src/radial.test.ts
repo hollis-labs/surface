@@ -647,6 +647,108 @@ describe("finding 2: targets are frozen per submenu and resolved by id", () => {
     })
   }
 
+  it('two providers that both offer "inbox": each place is its own provider\'s, and removal leaves the other where it was', async () => {
+    const m = await load()
+    const mk = (label: string) => {
+      const sent: unknown[] = []
+      const t: SendTarget = { id: "inbox", label, send: async (o) => void sent.push(o) }
+      return { t, sent }
+    }
+    const a = mk("A")
+    const b = mk("B")
+    const offA = registerSendTargets(() => [a.t])
+    const offB = registerSendTargets(() => [b.t])
+    try {
+      const { env, step } = sendWheel(m)
+      let s = step(m.radialClosed(), { type: "open", via: "keyboard" }, env).state
+      s = step(s, { type: "key", key: "1" }, env).state
+      assert.deepEqual(s.path, [SEND], "inside Send to…")
+      const frozen = (s as { children?: readonly ({ label: string } | null)[] }).children
+      assert.deepEqual([frozen?.[0]?.label, frozen?.[1]?.label], ["A", "B"], "frozen places read A, B")
+      const live = () => env.slotsFor(s.path, (s as { children?: unknown }).children)
+      assert.deepEqual([live()[0].label, live()[1].label], ["A", "B"], "the live places match")
+      assert.notEqual(live()[0].id, live()[1].id, "the two destinations have different ids")
+      offA() // provider A is withdrawn while the submenu is open
+      assert.match(live()[0].disabled ?? "", /no longer available/, "place 1 is disabled")
+      assert.equal(live()[0].label, "A")
+      assert.equal(live()[1].label, "B", "place 2 is still B")
+      assert.equal(live()[1].disabled, undefined)
+      const press = step(s, { type: "key", key: "1" }, env)
+      assert.equal(press.effect, undefined, "key 1 opens nothing")
+      assert.equal(getSendRequest(), null)
+      // Key 2 runs B, and only B, through the real action.
+      const second = step(s, { type: "key", key: "2" }, env)
+      assert.equal(second.effect?.type, "run")
+      const eff = second.effect as {
+        id: string
+        path: readonly string[]
+        slot: number
+        identity?: string
+        alias?: string
+      }
+      const outcome = m.runRadialChoice({
+        actions: realSend(),
+        obj: SELECTION,
+        ctx,
+        path: eff.path,
+        id: eff.id,
+        identity: eff.identity,
+        alias: eff.alias,
+        slot: eff.slot,
+        via: "keyboard",
+      } as never)
+      await tick()
+      await tick()
+      assert.equal(getSendRequest()?.target.label, "B", "the confirmation is B's")
+      getSendRequest()?.answer(true)
+      await outcome
+      assert.equal(a.sent.length, 0)
+      assert.equal(b.sent.length, 1)
+    } finally {
+      getSendRequest()?.answer(false)
+      offA()
+      offB()
+    }
+  })
+
+  it("two providers sharing \"inbox\": a place that was A's is never run as B's, even once B stands alone", async () => {
+    const m = await load()
+    const a: SendTarget = { id: "inbox", label: "A", send: async () => {} }
+    const b: SendTarget = { id: "inbox", label: "B", send: async () => {} }
+    const offA = registerSendTargets(() => [a])
+    const offB = registerSendTargets(() => [b])
+    try {
+      const { env, step } = sendWheel(m)
+      let s = step(m.radialClosed(), { type: "open", via: "keyboard" }, env).state
+      s = step(s, { type: "key", key: "1" }, env).state
+      const press = step(s, { type: "key", key: "1" }, env) // A's place, still offered
+      const eff = press.effect as { id: string; path: readonly string[]; identity?: string; slot: number }
+      offA() // A goes before its run is looked up again
+      const run = m.runRadialChoice({
+        actions: realSend(),
+        obj: SELECTION,
+        ctx,
+        path: eff.path,
+        id: eff.id,
+        identity: eff.identity,
+        alias: eff.alias,
+        slot: eff.slot,
+        via: "keyboard",
+      } as never)
+      await tick()
+      await tick()
+      const asked = getSendRequest()?.target.label // read before answering, so a wrong run fails here
+      getSendRequest()?.answer(false)
+      const out = await run
+      assert.equal(asked, undefined, `a confirmation for ${asked} opened`)
+      assert.ok("rejected" in out, JSON.stringify(out))
+    } finally {
+      getSendRequest()?.answer(false)
+      offA()
+      offB()
+    }
+  })
+
   it("a target added while open does not take a place; going Back and in again shows it", async () => {
     const m = await load()
     const a = target("A")

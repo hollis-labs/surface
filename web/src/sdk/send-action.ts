@@ -5,7 +5,7 @@
  * (web/src/desk/send-action.test.ts). Types are Object Actions' own; this file imports only those.
  */
 import type { ObjectActionDef, ObjectRef } from "./objectActions"
-import { type SendTarget, sendConfirmed, sendTargetsFor } from "./send-targets"
+import { type SendTarget, sendConfirmed, sendTargetsFor } from "./send-targets.ts"
 
 /**
  * Wait until a menu that started this has closed and handed focus back (at most ~300ms), so the

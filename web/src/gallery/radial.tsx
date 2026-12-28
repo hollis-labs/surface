@@ -1,7 +1,14 @@
-import { useCallback, useEffect, useState } from "react"
+import { useCallback, useEffect, useRef, useState } from "react"
 import { Button } from "@/components/ui/button"
 import { Text } from "@/components/ui/text"
-import { type ObjectActionDef, type ObjectRef, registerObjectAction } from "../sdk/objectActions"
+import { ObjectActionToastHost } from "../desk/ObjectActionsMenu"
+import {
+  type ObjectActionDef,
+  type ObjectRef,
+  registerObjectAction,
+  registerSendTargets,
+  type SendTarget,
+} from "../sdk/objectActions"
 import { RadialActions, type RadialReceipt } from "../sdk/radial"
 import { Specimen } from "./Specimen"
 
@@ -96,5 +103,119 @@ export function RadialSpecimens() {
         <RadialActions obj={ITEM} label="Actions (8)" layout={EIGHT} count={8} onReceipt={setReceipt} />
       </Specimen>
     </>
+  )
+}
+
+// ---- The real Send to… and slow work on the wheel ---------------------------------------------------------
+// Fixture only. The object, the targets and the slow action are synthetic; Send to… is the built-in action with
+// its real confirmation (ObjectActionToastHost draws it), so Cancel, a refusal and a send are the real ones.
+const RUN_ITEM: ObjectRef = { kind: "gallery.item", id: "fixture:item-run", title: "Run fixture" }
+const forRunItem = (o: ObjectRef) => o.id === RUN_ITEM.id
+const RUN_LAYOUT = ["builtin.send-to-target", "gallery.radial-run.slow", "gallery.radial-run.open", null]
+
+type Slow = { resolve: () => void; reject: (e: Error) => void }
+
+/** Send to… (confirmed, cancelled, refused) and a slow action, on a wheel: the receipt, the places of a
+ * submenu while targets come and go, and a run that ends after the wheel was closed and opened again. */
+export function RadialRunSpecimen() {
+  const [withA, setWithA] = useState(true)
+  const [reversed, setReversed] = useState(false)
+  const [receipts, setReceipts] = useState(0)
+  const [cancels, setCancels] = useState(0)
+  const [sent, setSent] = useState<string[]>([])
+  const [slowState, setSlowState] = useState("idle")
+  const slow = useRef<Slow | null>(null)
+
+  useEffect(() => {
+    const target = (id: string, label: string, fails = false): SendTarget => ({
+      id,
+      label,
+      send: async () => {
+        if (fails) throw new Error(`${label} refused it.`)
+        setSent((list) => [...list, label])
+      },
+    })
+    const targets = [
+      ...(withA ? [target("a", "Target A")] : []),
+      target("b", "Target B"),
+      target("refuses", "Target Refuses", true),
+    ]
+    return registerSendTargets((o) => (forRunItem(o) ? (reversed ? [...targets].reverse() : targets) : []))
+  }, [withA, reversed])
+
+  useEffect(() => {
+    const defs: ObjectActionDef[] = [
+      {
+        id: "gallery.radial-run.slow",
+        label: "Slow work",
+        icon: "zap",
+        order: 6,
+        when: forRunItem,
+        run: () =>
+          new Promise<void>((resolve, reject) => {
+            slow.current = { resolve, reject }
+            setSlowState("running")
+          }).then(
+            () => setSlowState("finished"),
+            (e: Error) => {
+              setSlowState("failed")
+              throw e
+            },
+          ),
+      },
+      {
+        id: "gallery.radial-run.open",
+        label: "Open",
+        icon: "external-link",
+        order: 7,
+        when: forRunItem,
+        run: () => {},
+      },
+    ]
+    const off = defs.map((d) => registerObjectAction(d))
+    return () => {
+      for (const f of off) f()
+    }
+  }, [])
+
+  const settle = (how: "resolve" | "reject") => {
+    const pending = slow.current
+    slow.current = null
+    if (how === "resolve") pending?.resolve()
+    else pending?.reject(new Error("Slow work failed."))
+  }
+
+  return (
+    <Specimen id="display/radial-actions-run" label="Send to… and slow work on a wheel" wide>
+      <ObjectActionToastHost />
+      <div data-testid="radial-run" className="flex flex-col gap-3">
+        <div className="flex flex-wrap items-center gap-3">
+          <RadialActions
+            obj={RUN_ITEM}
+            label="Run actions"
+            layout={RUN_LAYOUT}
+            count={4}
+            includeBuiltins
+            onReceipt={() => setReceipts((n) => n + 1)}
+            onCancel={() => setCancels((n) => n + 1)}
+          />
+          <Button size="sm" variant="outline" onClick={() => setWithA(!withA)}>
+            {withA ? "Remove target A" : "Restore target A"}
+          </Button>
+          <Button size="sm" variant="outline" onClick={() => setReversed(!reversed)}>
+            Reverse targets
+          </Button>
+          <Button size="sm" variant="outline" onClick={() => settle("resolve")}>
+            Finish slow work
+          </Button>
+          <Button size="sm" variant="outline" onClick={() => settle("reject")}>
+            Fail slow work
+          </Button>
+        </div>
+        <Text as="p" role="status" tone="muted" data-testid="radial-run-status">
+          {`Receipts: ${receipts}. Cancelled: ${cancels}. Sent: ${sent.length ? sent.join(", ") : "nothing"}. Slow work: ${slowState}.`}
+        </Text>
+      </div>
+    </Specimen>
   )
 }

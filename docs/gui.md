@@ -296,9 +296,23 @@ before it closes. A release away from every place, Escape and an outside press c
 
 The action is looked up again when it runs, so one withdrawn or replaced while the wheel was open is refused with a reason
 and a retained callback from the old registration cannot fire. One choice runs once. `onReceipt` gets one
-`RadialReceipt` (`actionId`, `childId`, `ref`, `kind`, `slot`, `via`) per run; it is not stored by Surface, and an action
-that needs the owner's confirmation keeps its own (Send to… still asks). Built-in object actions are left out unless
-`includeBuiltins` is set. The drawing is the registry item `radial-menu`; the gallery specimen is `display/radial-actions`.
+`RadialReceipt` (`actionId`, `childId`, `ref`, `kind`, `slot`, `via`) per run, and only for a run that finished; it is not
+stored by Surface. An action that needs the owner's confirmation keeps its own (Send to… still asks), and Object Actions owns
+what a run answers: `run` may return `{ status: "cancelled" }` when the owner declined and `{ status: "failed", reason }`
+when it did not complete (`ObjectActionOutcome`); returning nothing, or `{ status: "done" }`, is done, and a throw is a
+failure. Send to… answers once the owner has answered and the send has ended, so a cancelled or refused send leaves no
+receipt (`onCancel` hears of the cancelled one). The wheel adds no confirmation of its own.
+
+A submenu's destinations are fixed by id when it opens, like the places of the top level, and found again by id when one is
+chosen: a destination that went away while the wheel was open keeps its place, disabled, and the digit for it does nothing;
+one that was added waits for the next time the submenu opens; reordering never makes a place mean another destination.
+
+A run belongs to the opening of the wheel that started it. An outside press, Escape or the trigger while a choice is still
+working closes the wheel but does not report a cancel (`onCancel` is for work that did not run); the run reports its own end
+once, a receipt, a cancel or a failure, and a late end never closes, unbusies or refocuses a wheel that was opened afterwards.
+While a choice is running the wheel leaves the keys to whatever is asking the owner. The drawing is the registry item
+`radial-menu`; the gallery specimens are `display/radial-actions` and, with the real Send to… and a slow action,
+`display/radial-actions-run` (`npm run test:radial-actions`).
 
 ### Live panels
 

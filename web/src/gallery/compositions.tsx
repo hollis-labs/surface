@@ -12,7 +12,7 @@ import { ReferenceBlock } from "../sdk/reference-block"
 import { ShellHeader } from "../sdk/shell"
 import { DashboardParts } from "./dashboard-parts"
 import { IllustratedSpecimen } from "./illustrated"
-import { RadialSpecimens } from "./radial"
+import { RadialRunSpecimen, RadialSpecimens } from "./radial"
 import { Section, Specimen } from "./Specimen"
 
 function RouteDemo() {
@@ -131,6 +131,7 @@ export function Compositions() {
         <RouteDemo />
       </Specimen>
       <RadialSpecimens />
+      <RadialRunSpecimen />
       <Specimen id="display/reference" label="Inspect a reference">
         <ReferenceBlock
           record={{

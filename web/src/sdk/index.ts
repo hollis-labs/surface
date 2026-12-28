@@ -145,7 +145,13 @@ export {
   useObjectActions,
 } from "./objectActions"
 export { addPlace, listPlaces, removePlace } from "./places"
-export { RadialActions, type RadialActionsProps, type RadialCount, type RadialReceipt } from "./radial"
+export {
+  RadialActions,
+  type RadialActionsProps,
+  type RadialCount,
+  type RadialPlaceName,
+  type RadialReceipt,
+} from "./radial"
 export { ReferenceBlock, ReferenceInspector } from "./reference-block"
 export type {
   RequestAction,

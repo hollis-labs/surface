@@ -18,6 +18,7 @@ import {
   type RadialEffect,
   type RadialEvent,
   type RadialPlace,
+  type RadialPlaceName,
   type RadialReceipt,
   type RadialState,
   radialClosed,
@@ -29,7 +30,7 @@ import {
   runRadialChoice,
 } from "./radial-model"
 
-export type { RadialCount, RadialReceipt } from "./radial-model"
+export type { RadialCount, RadialPlaceName, RadialReceipt } from "./radial-model"
 
 export type RadialActionsProps = {
   /** The object whose registered actions the wheel offers. */
@@ -41,10 +42,10 @@ export type RadialActionsProps = {
   iconOnly?: boolean
   /** Four or eight places. Default: 4. */
   count?: RadialCount
-  /** The action id for each place, clockwise from the top; `null` leaves a place empty. A place keeps its
+  /** The action id for each place, clockwise from the top (`{ id, label }` names one that may be missing); `null` leaves a place empty. A place keeps its
    * position even when its action is withdrawn. Default: the first actions in the registry's order,
    * fixed when the wheel opens. */
-  layout?: readonly (string | null)[]
+  layout?: readonly (string | RadialPlaceName | null)[]
   /** Offer Surface's built-in object actions too. Default: only the ones modules and apps registered. */
   includeBuiltins?: boolean
   /** Replaces the context actions run with. Default: the one the object actions menu uses. */

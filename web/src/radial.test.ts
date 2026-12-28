@@ -162,12 +162,23 @@ describe("radial slots", () => {
       fromIds.map((p) => p && [p.id, p.label]),
       [["fx.open", "Open"], ["fx.send", "Send to…"], null, ["fx.gone", "fx.gone"]],
     )
+    // …and an app can name a place that was never registered, so it does not show as its id.
+    const named = m.radialLayout(r.actions(SELECTION), 4, [
+      { id: "fx.open" },
+      null,
+      { id: "fx.pub", label: "Publish" },
+      null,
+    ])
+    assert.deepEqual(
+      named.map((p) => p && [p.id, p.label]),
+      [["fx.open", "Open"], null, ["fx.pub", "Publish"], null],
+    )
     r.live.delete("fx.send") // the provider went away
     const top = m.radialSlots({ actions: r.actions(SELECTION), obj: SELECTION, count: 4, layout })
     assert.equal(top[1].id, "fx.send")
     assert.match(top[1].disabled ?? "", /no longer available/)
-    const named = m.radialSlots({ actions: r.actions(SELECTION), obj: SELECTION, count: 4, layout: fromIds })
-    assert.equal(named[1].disabled, "Send to… is no longer available.", "named by its label, not its id")
+    const gone = m.radialSlots({ actions: r.actions(SELECTION), obj: SELECTION, count: 4, layout: fromIds })
+    assert.equal(gone[1].disabled, "Send to… is no longer available.", "named by its label, not its id")
   })
 })
 

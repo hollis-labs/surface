@@ -290,8 +290,8 @@ registerObjectAction({
 
 Places run clockwise from the top and are reached by the digits 1 to 8, so a place never moves: a withdrawn action, or a
 destination whose `when` is false, keeps its place and is shown disabled with its reason. Pass `layout` (an action id per
-place, `null` for an empty one) to keep the places across opens; without it the first actions in the registry's order are
-used, fixed when the wheel opens. A submenu is an action with `children`; the hub is Back inside it and Escape steps back
+place, `{ id, label }` to name one that may be missing, `null` for an empty one) to keep the places across opens; without it the first actions in the registry's order are
+used, fixed when the wheel opens. A submenu is an action with `children` (it shows the first four or eight, as many as the wheel has places); the hub is Back inside it and Escape steps back
 before it closes. A release away from every place, Escape and an outside press cancel and return focus to the trigger.
 
 The action is looked up again when it runs, so one withdrawn or replaced while the wheel was open is refused with a reason

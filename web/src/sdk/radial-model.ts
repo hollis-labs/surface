@@ -26,6 +26,13 @@ export interface RadialPlace {
   readonly submenu: boolean
 }
 
+/** How an app may name a place in its layout, so one that is missing still has a label: `{ id, label }`. */
+export interface RadialPlaceName {
+  readonly id: string
+  readonly label?: string
+  readonly icon?: string
+}
+
 /** One place as drawn and chosen. `slot` is clockwise from the top and never changes. */
 export interface RadialSlot {
   readonly slot: number
@@ -67,19 +74,22 @@ export function radialPlace(slot: number, count: RadialCount): { left: number; t
 
 /**
  * The places as laid out now, kept so a withdrawn action can still be named. `ids` fixes which action
- * sits where (`null` leaves a place empty); without it the first `count` actions in the registry's
- * order are used, then empty places.
+ * sits where (an id, or `{ id, label }` to name it if it is missing; `null` leaves a place empty);
+ * without it the first `count` actions in the registry's order are used, then empty places.
+ * A submenu shows its first `count` destinations.
  */
 export function radialLayout<O, C>(
   actions: readonly RadialActionLike<O, C>[],
   count: RadialCount,
-  ids?: readonly (string | null)[],
+  ids?: readonly (string | RadialPlaceName | null)[],
 ): (RadialPlace | null)[] {
   return Array.from({ length: count }, (_, i) => {
-    const id = ids ? ids[i] : undefined
-    const a = ids ? (id ? actions.find((x) => x.id === id) : undefined) : actions[i]
+    const want = ids ? ids[i] : undefined
+    const name = typeof want === "string" ? { id: want } : (want ?? undefined)
+    const a = ids ? (name ? actions.find((x) => x.id === name.id) : undefined) : actions[i]
     if (a) return { id: a.id, label: a.label, icon: a.icon, submenu: Boolean(a.children?.length) }
-    return id ? { id, label: id, submenu: false } : null
+    // Not registered when the wheel opened: the place is still there, named as the app named it.
+    return name ? { id: name.id, label: name.label ?? name.id, icon: name.icon, submenu: false } : null
   })
 }
 

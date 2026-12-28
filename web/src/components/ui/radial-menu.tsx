@@ -122,9 +122,14 @@ function RadialMenu({
               key={s.slot}
               data-slot="radial-menu-place"
               data-state={s.disabled ? "disabled" : active === s.slot ? "active" : "idle"}
-              className={cn("absolute flex -translate-1/2 flex-col items-center gap-1", s.disabled && "opacity-50")}
+              className={cn("absolute flex -translate-1/2 flex-col items-center gap-0.5", s.disabled && "opacity-50")}
               style={placeAt(s.slot, count)}
             >
+              {s.icon && (
+                <span aria-hidden className="hidden text-muted-foreground @xs:block [&_svg:not([class*='size-'])]:size-4">
+                  {s.icon}
+                </span>
+              )}
               <Button
                 type="button"
                 role="menuitem"
@@ -141,8 +146,12 @@ function RadialMenu({
                 title={s.disabled ?? s.label}
                 onClick={(event) => onSlotClick?.(s.slot, event)}
               >
-                {s.icon}
-                <span className="hidden max-w-20 truncate @xs:inline">{s.label}</span>
+                {s.icon && (
+                  <span aria-hidden className="@xs:hidden">
+                    {s.icon}
+                  </span>
+                )}
+                <span className="hidden max-w-24 truncate @xs:inline">{s.label}</span>
                 {s.keyHint && <Kbd size="xs" className="hidden @xs:inline-flex">{s.keyHint}</Kbd>}
               </Button>
             </div>

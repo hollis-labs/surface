@@ -204,7 +204,9 @@ try {
   await press("1")
   await press("3") // Target Refuses
   await until(dialogFor("Target Refuses"), "the confirmation opens for Target Refuses")
+  await until('document.activeElement?.textContent?.trim()==="Cancel"', "focus on Cancel")
   await press("Tab") // Cancel -> Send
+  await until('document.activeElement?.textContent?.trim()==="Send"', "focus on Send")
   await press("Enter")
   await until(`!(${dialogOpen})`, "the confirmation closes after Send, by keyboard")
   await sleep(400)
@@ -219,7 +221,9 @@ try {
   await press("1")
   await press("2") // Target B
   await until(dialogFor("Target B"), "the confirmation opens for Target B")
+  await until('document.activeElement?.textContent?.trim()==="Cancel"', "focus on Cancel")
   await press("Tab")
+  await until('document.activeElement?.textContent?.trim()==="Send"', "focus on Send")
   await press("Enter")
   await until(`/Target B/.test(document.querySelector('[data-testid="radial-run-status"]').textContent.split('Sent:')[1]??'')`, "Target B is sent to")
   await sleep(500)

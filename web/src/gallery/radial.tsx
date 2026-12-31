@@ -125,6 +125,27 @@ export function RadialRunSpecimen() {
   const [sent, setSent] = useState<string[]>([])
   const [slowState, setSlowState] = useState("idle")
   const slow = useRef<Slow | null>(null)
+  // Two providers that both offer id "inbox", registered once and never withdrawn; only their
+  // eligibility changes. `only` hides the other targets so the submenu holds just these two.
+  const [inbox, setInbox] = useState({ only: false, a: true, b: false })
+  const inboxNow = useRef(inbox)
+  inboxNow.current = inbox
+
+  useEffect(() => {
+    const inboxTarget = (label: string): SendTarget => ({
+      id: "inbox",
+      label,
+      send: async () => setSent((list) => [...list, label]),
+    })
+    const a = inboxTarget("Inbox A")
+    const b = inboxTarget("Inbox B")
+    const offA = registerSendTargets((o) => (forRunItem(o) && inboxNow.current.only && inboxNow.current.a ? [a] : []))
+    const offB = registerSendTargets((o) => (forRunItem(o) && inboxNow.current.only && inboxNow.current.b ? [b] : []))
+    return () => {
+      offA()
+      offB()
+    }
+  }, [])
 
   useEffect(() => {
     const target = (id: string, label: string, fails = false): SendTarget => ({
@@ -140,7 +161,9 @@ export function RadialRunSpecimen() {
       target("b", "Target B"),
       target("refuses", "Target Refuses", true),
     ]
-    return registerSendTargets((o) => (forRunItem(o) ? (reversed ? [...targets].reverse() : targets) : []))
+    return registerSendTargets((o) =>
+      forRunItem(o) && !inboxNow.current.only ? (reversed ? [...targets].reverse() : targets) : [],
+    )
   }, [withA, reversed])
 
   useEffect(() => {
@@ -204,6 +227,15 @@ export function RadialRunSpecimen() {
           </Button>
           <Button size="sm" variant="outline" onClick={() => setReversed(!reversed)}>
             Reverse targets
+          </Button>
+          <Button size="sm" variant="outline" onClick={() => setInbox({ only: true, a: true, b: false })}>
+            Only inbox A
+          </Button>
+          <Button size="sm" variant="outline" onClick={() => setInbox((i) => ({ ...i, b: true }))}>
+            Enable inbox B
+          </Button>
+          <Button size="sm" variant="outline" onClick={() => setInbox((i) => ({ ...i, a: false }))}>
+            Disable inbox A
           </Button>
           <Button size="sm" variant="outline" onClick={() => settle("resolve")}>
             Finish slow work

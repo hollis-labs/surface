@@ -62,6 +62,16 @@ export interface SendDestination {
 }
 
 /**
+ * True when the registration an identity names has been withdrawn. A provider that is still
+ * registered but offers nothing for the object now (not eligible) is not withdrawn.
+ */
+export function sendDestinationWithdrawn(identity: string): boolean {
+  const registration = Number(identity.slice(0, identity.indexOf(":")))
+  for (const r of providers.values()) if (r === registration) return false
+  return true
+}
+
+/**
  * Every provider's targets for an object, in registration order, each with the identity of the
  * provider that offers it. A provider that throws offers none; a provider that repeats an id keeps
  * its first target for it (the id is unique among a provider's targets).

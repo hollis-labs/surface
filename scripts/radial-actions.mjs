@@ -4,6 +4,9 @@
  *  1. a receipt only for a confirmed, successful run: Send cancelled / refused / sent gives 0 / 0 / 1 receipts;
  *  2. a submenu's targets are frozen when it opens: remove or reorder one while open and its place stays,
  *     by keyboard and by pointer, and nothing else fires in its place;
+ *  4. two providers sharing id "inbox", both registered throughout: with A eligible when Send opens, then B
+ *     enabled and A disabled, place 1 keeps a disabled A and nothing opens for B (keyboard and pointer);
+ *     B is reachable only after the submenu is reopened;
  *  3. a run belongs to the wheel that started it: click away while it works (not a cancel), open the wheel
  *     again, and a late finish or failure neither closes nor refocuses the new one, and is reported once.
  * Starts its own gallery server. Every assertion is recorded; any failure fails the process.
@@ -292,6 +295,53 @@ try {
   await sleep(400)
   check("2 pointer: nothing was sent", (await counts()).sent === "nothing", await counts())
 
+  })
+
+  await section("finding 4", async () => {
+  // Both inbox providers stay registered; only eligibility changes: A, then A+B, then B.
+  const btn = (name) => ev(`[...document.querySelectorAll('button')].find(b=>b.textContent.trim()===${JSON.stringify(name)}).click()`)
+  for (const how of ["keyboard", "pointer"]) {
+    await reset()
+    await btn("Only inbox A")
+    await sleep(150)
+    if (how === "keyboard") {
+      await openByKeyboard()
+      await press("1") // Send to…
+    } else {
+      const t = await ev(`(()=>{const b=(${TRIGGER}).getBoundingClientRect(); return {x:b.left+b.width/2,y:b.top+b.height/2}})()`)
+      await mouse(t.x, t.y)
+      await until(wheelOpen, "the wheel opens by pointer")
+      await click(`${WHEEL} [data-radial-slot="0"]`)
+      await until(`document.querySelector('${WHEEL} [role="menu"]')?.getAttribute('aria-label')?.startsWith('Send to')`, "Send to… opens by pointer")
+    }
+    check(`4 ${how}: Send to… opens with only A eligible, in place 1`, (await slot(0))?.label === "Inbox A" && !(await slot(0)).disabled, [await slot(0), await slot(1)])
+    await btn("Enable inbox B")
+    await sleep(100)
+    await btn("Disable inbox A")
+    await sleep(150)
+    const a = await slot(0)
+    check(`4 ${how}: place 1 keeps a disabled A`, a?.label === "Inbox A" && a.disabled && /no longer available/.test(a.reason ?? ""), a)
+    check(`4 ${how}: B has not taken a place`, !(await slot(1))?.label, await slot(1))
+    await shot(`4-${how}-a-disabled`)
+    if (how === "keyboard") await press("1")
+    else {
+      const box = await centre(`${WHEEL} [data-radial-slot="0"]`)
+      await mouse(box.x, box.y)
+    }
+    check(`4 ${how}: no confirmation opens for B`, await never(dialogOpen), await status())
+    check(`4 ${how}: nothing was sent`, (await counts()).sent === "nothing", await counts())
+    // Reopened, B is reachable.
+    await press("Escape") // back out of Send to…
+    await sleep(150)
+    await press("1")
+    await sleep(150)
+    check(`4 ${how}: reopening the submenu shows B in place 1`, (await slot(0))?.label === "Inbox B" && !(await slot(0)).disabled, await slot(0))
+    await press("1")
+    check(`4 ${how}: choosing it asks about B`, await until(dialogFor("Inbox B"), "B asked").catch(() => false))
+    await press("Escape")
+    await sleep(300)
+    check(`4 ${how}: nothing was sent in the end`, (await counts()).sent === "nothing", await counts())
+  }
   })
 
   await section("finding 3", async () => {

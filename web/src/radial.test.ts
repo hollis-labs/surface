@@ -749,6 +749,129 @@ describe("finding 2: targets are frozen per submenu and resolved by id", () => {
     }
   })
 
+  describe("both providers stay registered; only their eligibility changes (A → A+B → B)", () => {
+    // Each offers [{id:"inbox", label, send}] when eligible and [] otherwise: never unregistered.
+    const rig = () => {
+      const sent: string[] = []
+      const mk = (label: string): SendTarget => ({ id: "inbox", label, send: async () => void sent.push(label) })
+      const on = { A: true, B: false }
+      const a = mk("A")
+      const b = mk("B")
+      const offA = registerSendTargets(() => (on.A ? [a] : []))
+      const offB = registerSendTargets(() => (on.B ? [b] : []))
+      return {
+        on,
+        sent,
+        done: () => {
+          getSendRequest()?.answer(false)
+          offA()
+          offB()
+        },
+      }
+    }
+    const asks = async (run: Promise<unknown>) => {
+      await tick()
+      await tick()
+      const asked = getSendRequest()?.target.label
+      getSendRequest()?.answer(false)
+      await run
+      return asked
+    }
+
+    for (const how of ["keyboard", "pointer"] as const) {
+      it(`${how}: slot 1 keeps a disabled A and nothing opens for B until the submenu is reopened`, async () => {
+        const m = await load()
+        const r = rig()
+        try {
+          const { env, step } = sendWheel(m)
+          const press = (n: number) =>
+            how === "keyboard" ? { type: "key" as const, key: String(n + 1) } : { type: "release" as const, at: n }
+          let s = step(m.radialClosed(), { type: "open", via: how }, env).state
+          s = step(s, press(0), env).state
+          assert.deepEqual(s.path, [SEND], "inside Send to… with only A eligible")
+          r.on.B = true // B becomes eligible
+          r.on.A = false // then A stops being eligible
+          const slots = () => env.slotsFor(s.path, (s as { children?: unknown }).children)
+          assert.equal(slots()[0].label, "A", "slot 1 is still A")
+          assert.match(slots()[0].disabled ?? "", /no longer available/, "…disabled")
+          assert.equal(slots()[1].id, undefined, "B has not taken a place")
+          const out = step(s, press(0), env)
+          assert.equal(out.effect, undefined, "no run is started for B")
+          assert.equal(getSendRequest(), null, "no confirmation is open")
+          // Reopened, B is reachable.
+          let again = step(s, { type: "key", key: "Escape" }, env).state
+          again = step(again, how === "keyboard" ? { type: "key", key: "1" } : { type: "release", at: 0 }, env).state
+          const fresh = env.slotsFor(again.path, (again as { children?: unknown }).children)
+          assert.equal(fresh[0].label, "B", "after reopening, slot 1 is B")
+          assert.equal(fresh[0].disabled, undefined)
+        } finally {
+          r.done()
+        }
+      })
+    }
+
+    it("a choice already pending for A is refused, not run as B", async () => {
+      const m = await load()
+      const r = rig()
+      try {
+        const { env, step } = sendWheel(m)
+        let s = step(m.radialClosed(), { type: "open", via: "keyboard" }, env).state
+        s = step(s, { type: "key", key: "1" }, env).state
+        const pressed = step(s, { type: "key", key: "1" }, env) // A's place, still offered: the run starts
+        const eff = pressed.effect as {
+          type: string
+          id: string
+          identity?: string
+          alias?: string
+          path: readonly string[]
+          slot: number
+        }
+        assert.equal(eff.type, "run")
+        r.on.B = true
+        r.on.A = false // before the run looks its destination up again
+        const out = m.runRadialChoice({
+          actions: realSend(),
+          obj: SELECTION,
+          ctx,
+          path: eff.path,
+          id: eff.id,
+          identity: eff.identity,
+          alias: eff.alias,
+          slot: eff.slot,
+          via: "keyboard",
+        } as never)
+        const asked = await asks(out)
+        assert.equal(asked, undefined, `a confirmation for ${asked} opened`)
+        assert.equal(r.sent.length, 0)
+        assert.ok("rejected" in (await out), JSON.stringify(await out))
+      } finally {
+        r.done()
+      }
+    })
+  })
+
+  it('a provider withdrawn and another one offering "inbox" under a different name: the place is not run as it', async () => {
+    const m = await load()
+    const a: SendTarget = { id: "inbox", label: "A", send: async () => {} }
+    const b: SendTarget = { id: "inbox", label: "B", send: async () => {} }
+    const offA = registerSendTargets(() => [a])
+    let offB = () => {}
+    try {
+      const { env, step } = sendWheel(m)
+      let s = step(m.radialClosed(), { type: "open", via: "keyboard" }, env).state
+      s = step(s, { type: "key", key: "1" }, env).state
+      offA()
+      offB = registerSendTargets(() => [b])
+      const slots = env.slotsFor(s.path, (s as { children?: unknown }).children)
+      assert.equal(slots[0].label, "A")
+      assert.match(slots[0].disabled ?? "", /no longer available/)
+      assert.equal(step(s, { type: "key", key: "1" }, env).effect, undefined)
+    } finally {
+      offA()
+      offB()
+    }
+  })
+
   it("a target added while open does not take a place; going Back and in again shows it", async () => {
     const m = await load()
     const a = target("A")

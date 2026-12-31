@@ -67,6 +67,8 @@ export interface RadialActionLike<O = never, C = never> {
   readonly id: string
   readonly label: string
   readonly icon?: string
+  /** True when the provider behind a destination's `identity` was withdrawn (so its `alias` may be used). */
+  readonly destinationWithdrawn?: (identity: string) => boolean
   readonly children?: readonly {
     readonly id: string
     readonly identity?: string
@@ -113,19 +115,19 @@ const EMPTY = "Nothing here."
 
 /**
  * The destination a place or a choice means, among an action's own now. A destination with an
- * identity (its provider and its id together) is that one exactly; only if it is no longer offered
- * does its alias, a name nothing else shared, find it again (a provider registered anew). One
- * without an identity is found by id. Never by position.
+ * identity (its provider and its id together) is that one exactly. Only if it is no longer offered
+ * AND the action says its provider was withdrawn (not merely ineligible) does its alias find it
+ * again (a provider registered anew). One without an identity is found by id. Never by position.
  */
 function findDestination<T extends { id: string; identity?: string; alias?: string }>(
-  children: readonly T[] | undefined,
+  parent: { readonly children?: readonly T[]; readonly destinationWithdrawn?: (identity: string) => boolean },
   want: { id: string; identity?: string; alias?: string },
 ): T | undefined {
+  const children = parent.children
   if (want.identity === undefined) return children?.find((c) => c.id === want.id)
-  return (
-    children?.find((c) => c.identity === want.identity) ??
-    (want.alias === undefined ? undefined : children?.find((c) => c.alias === want.alias))
-  )
+  const exact = children?.find((c) => c.identity === want.identity)
+  if (exact || want.alias === undefined || !parent.destinationWithdrawn?.(want.identity)) return exact
+  return children?.find((c) => c.alias === want.alias)
 }
 
 function empty(slot: number): RadialSlot {
@@ -165,7 +167,7 @@ export function radialSlots<O extends RadialObject, C>(input: {
       const frozen = input.children ? (input.children[i] ?? null) : undefined
       if (frozen === null) return empty(i)
       // A frozen place is the destination it showed, never the one at its position.
-      const child = frozen ? findDestination(parent.children, frozen) : parent.children?.[i]
+      const child = frozen ? findDestination(parent, frozen) : parent.children?.[i]
       if (frozen && !child) {
         return {
           slot: i,
@@ -449,7 +451,7 @@ export async function runRadialChoice<O extends RadialObject, C>(input: {
   let run: ((obj: O, ctx: C) => RadialRunResult | Promise<RadialRunResult>) | undefined
   let childId: string | undefined
   if (parent) {
-    const child = findDestination(parent.children, { id, identity: input.identity, alias: input.alias })
+    const child = findDestination(parent, { id, identity: input.identity, alias: input.alias })
     if (!child) return gone(input.label ?? id)
     if (!applies(child.when, obj)) return { rejected: `${child.label} is not available for this object.` }
     run = child.run

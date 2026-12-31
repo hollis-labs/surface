@@ -123,6 +123,11 @@ export interface ObjectActionDef {
   danger?: boolean
   /** Toggle check state (for Pin / Bookmark). */
   checked?: boolean
+  /**
+   * For children that carry an `identity`: true when the provider behind that identity has been
+   * withdrawn for good, so a re-registered one may be found again by `alias`. Absent: never.
+   */
+  destinationWithdrawn?: (identity: string) => boolean
   /** Submenu items when an action expands into destinations (e.g. "Save as"). */
   children?: {
     id: string
@@ -133,8 +138,10 @@ export interface ObjectActionDef {
      */
     identity?: string
     /**
-     * A looser name for a destination that nothing else shares, used only when its exact `identity`
-     * is no longer offered (a provider registered again gets a new one). Absent where `id` is shared.
+     * A looser name for a destination that nothing else shared, used only when its exact `identity`
+     * is no longer offered AND `destinationWithdrawn(identity)` says its provider is gone (a provider
+     * registered anew gets a new identity). A provider that is still registered but offers nothing
+     * now is not gone: its place stays disabled. Absent where `id` is shared.
      */
     alias?: string
     label: string

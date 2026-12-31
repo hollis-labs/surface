@@ -133,6 +133,8 @@ export {
   type ObjectActionContext,
   type ObjectActionDef,
   type ObjectActionGroup,
+  type ObjectActionOutcome,
+  type ObjectActionResult,
   type ObjectRef,
   registerObjectAction,
   registerSendTargets,
@@ -145,6 +147,13 @@ export {
   useObjectActions,
 } from "./objectActions"
 export { addPlace, listPlaces, removePlace } from "./places"
+export {
+  RadialActions,
+  type RadialActionsProps,
+  type RadialCount,
+  type RadialPlaceName,
+  type RadialReceipt,
+} from "./radial"
 export { ReferenceBlock, ReferenceInspector } from "./reference-block"
 export type {
   RequestAction,

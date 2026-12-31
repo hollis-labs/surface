@@ -16,6 +16,7 @@ import { copyLinkFor, REF_PREFIXES } from "../desk/links"
 import { desk } from "../desk/store"
 import { addMark } from "./marks"
 import { call, getSetting, onEvent, setSetting } from "./runtime"
+import { sendAfterMenuOutcome, sendToAction } from "./send-action"
 import {
   getSendRequest,
   onSendTargetsChange,
@@ -23,7 +24,6 @@ import {
   type SendRequest,
   type SendTarget,
   type SendTargetProvider,
-  sendConfirmed,
   sendTargetsFor,
   subscribeSendRequest,
 } from "./send-targets"
@@ -96,6 +96,19 @@ export interface ObjectActionContext {
   notify: (message: string) => void
 }
 
+/**
+ * What an action's `run` may answer, and the one place the contract is written down. A run that
+ * finishes without throwing (or answers `{ status: "done" }`) is done. An action that asks first
+ * (Send to… waits for the owner) answers `{ status: "cancelled" }` when the owner declined and
+ * `{ status: "failed", reason }` when it was confirmed but did not complete, so a presentation that
+ * records what ran (the radial's receipt) records it only for `done`. A throw is a failure too.
+ */
+export type ObjectActionOutcome = { status: "done" } | { status: "cancelled" } | { status: "failed"; reason?: string }
+
+/** What `run` returns: nothing (done), or the outcome, now or later. */
+// biome-ignore lint/suspicious/noConfusingVoidType: a `run` that returns nothing is the common case and must stay assignable
+export type ObjectActionResult = void | ObjectActionOutcome
+
 export interface ObjectActionDef {
   id: string
   label: string
@@ -110,18 +123,38 @@ export interface ObjectActionDef {
   danger?: boolean
   /** Toggle check state (for Pin / Bookmark). */
   checked?: boolean
+  /**
+   * For children that carry an `identity`: true when the provider behind that identity has been
+   * withdrawn for good, so a re-registered one may be found again by `alias`. Absent: never.
+   */
+  destinationWithdrawn?: (identity: string) => boolean
   /** Submenu items when an action expands into destinations (e.g. "Save as"). */
   children?: {
     id: string
+    /**
+     * Who this destination is, when `id` alone cannot say (two providers offering one target id).
+     * Stable while it is offered. A chooser that keeps a destination across redraws matches on this
+     * when it is set, else on `id`. Absent for a destination whose `id` is already unique.
+     */
+    identity?: string
+    /**
+     * A looser name for a destination that nothing else shared, used only when its exact `identity`
+     * is no longer offered AND `destinationWithdrawn(identity)` says its provider is gone (a provider
+     * registered anew gets a new identity). A provider that is still registered but offers nothing
+     * now is not gone: its place stays disabled. It must name proven continuity, not a display name:
+     * Send to… uses the target id plus a token for the same `SendTarget` object, so a different
+     * target with the same id and label never takes the place. Absent where `id` is shared.
+     */
+    alias?: string
     label: string
     icon?: string
     when?: (obj: ObjectRef) => boolean
-    run: (obj: ObjectRef, ctx: ObjectActionContext) => void | Promise<void>
+    run: (obj: ObjectRef, ctx: ObjectActionContext) => ObjectActionResult | Promise<ObjectActionResult>
   }[]
   /** Predicate to control whether the action applies to `obj`. */
   when?: (obj: ObjectRef) => boolean
   /** Callback invoked when the action is triggered. */
-  run?: (obj: ObjectRef, ctx: ObjectActionContext) => void | Promise<void>
+  run?: (obj: ObjectRef, ctx: ObjectActionContext) => ObjectActionResult | Promise<ObjectActionResult>
 }
 
 export interface SavedObjectItem {
@@ -326,18 +359,6 @@ export function useSendRequest(): SendRequest | null {
   return useSyncExternalStore(subscribeSendRequest, getSendRequest)
 }
 
-/**
- * Wait until a menu that started this has closed and handed focus back (at most ~300ms), so the
- * confirmation opens after it and its Cancel keeps the focus.
- */
-async function afterMenuCloses(): Promise<void> {
-  if (typeof document === "undefined") return
-  for (let i = 0; i < 20 && document.activeElement?.closest('[role="menu"]'); i++) {
-    await new Promise((r) => setTimeout(r, 15))
-  }
-  await new Promise((r) => requestAnimationFrame(() => r(undefined)))
-}
-
 /** Send `obj` to `target` once the owner confirms (see ./send-targets.ts). */
 export async function sendWithConfirmation(
   obj: ObjectRef,
@@ -346,31 +367,7 @@ export async function sendWithConfirmation(
   /** The reference as the confirmation shows it; the object's own form by default. */
   ref: string = formatObjectRef(obj),
 ): Promise<boolean> {
-  await afterMenuCloses()
-  return sendConfirmed(obj, target, ref, notify)
-}
-
-/** "Send to…": one entry per target any module offers for the object; absent when there are none. */
-function sendToAction(obj: ObjectRef): ObjectActionDef[] {
-  const targets = sendTargetsFor(obj)
-  if (!targets.length) return []
-  return [
-    {
-      id: "builtin.send-to-target",
-      label: "Send to…",
-      icon: "send",
-      group: "send",
-      order: 5,
-      children: targets.map((t) => ({
-        id: `send-to.${t.id}`,
-        label: t.label,
-        icon: t.icon ?? "bot",
-        run: (o, ctx) => {
-          void sendWithConfirmation(o, t, ctx.notify)
-        },
-      })),
-    },
-  ]
+  return (await sendAfterMenuOutcome(obj, target, ref, notify)).status === "done"
 }
 
 /**
@@ -764,7 +761,7 @@ export async function planPublish(obj: ObjectRef, run: boolean): Promise<Publish
 /** Resolve all applicable actions (built-in + module-registered) for `obj`, sorted by group and order. */
 export function getObjectActions(obj: ObjectRef, options: { excludeBuiltins?: boolean } = {}): ObjectActionDef[] {
   const all = [
-    ...(options.excludeBuiltins ? [] : [...builtinActions(obj), ...sendToAction(obj)]),
+    ...(options.excludeBuiltins ? [] : [...builtinActions(obj), ...sendToAction(obj, formatObjectRef)]),
     ...customActions.values(),
   ]
   return all.filter((a) => (a.when ? a.when(obj) : true)).sort((a, b) => (a.order ?? 50) - (b.order ?? 50))

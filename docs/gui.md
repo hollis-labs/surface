@@ -260,6 +260,60 @@ On a miss, tiles stay available for a second choice. Compact mode cancels by def
 Override with `missBehavior="keep-open"` or `"cancel"`. Test Escape, keyboard selection,
 and a destination that disappears mid-drag. The command must check eligibility again.
 
+### A wheel of object actions
+
+`RadialActions` offers the same registered object actions as `ObjectActionsMenu` on a wheel of four or eight places,
+for a short press-and-drag, a tap or the keyboard. Register the actions once with `registerObjectAction`; the menu, a
+nearby chooser and the wheel all read them.
+
+```tsx
+import { RadialActions, registerObjectAction } from "@hollis-labs/surface-page/sdk"
+
+registerObjectAction({ id: "notes.open", label: "Open", icon: "external-link", run: (obj) => openNote(obj.id) })
+registerObjectAction({
+  id: "notes.send",
+  label: "Send to…",
+  icon: "send",
+  children: [
+    { id: "pad", label: "Drop Pad", run: (obj) => sendTo("pad", obj.id) },
+    { id: "review", label: "Review", when: (obj) => canReview(obj), run: (obj) => sendTo("review", obj.id) },
+  ],
+})
+
+<RadialActions
+  obj={{ kind: "notes.note", id: note.id, title: note.title }}
+  count={4}
+  layout={["notes.open", "notes.send", null, null]}
+  onReceipt={(r) => audit(r.actionId, r.childId, r.ref)}
+/>
+```
+
+Places run clockwise from the top and are reached by the digits 1 to 8, so a place never moves: a withdrawn action, or a
+destination whose `when` is false, keeps its place and is shown disabled with its reason. Pass `layout` (an action id per
+place, `{ id, label }` to name one that may be missing, `null` for an empty one) to keep the places across opens; without it the first actions in the registry's order are
+used, fixed when the wheel opens. A submenu is an action with `children` (it shows the first four or eight, as many as the wheel has places); the hub is Back inside it and Escape steps back
+before it closes. A release away from every place, Escape and an outside press cancel and return focus to the trigger.
+
+The action is looked up again when it runs, so one withdrawn or replaced while the wheel was open is refused with a reason
+and a retained callback from the old registration cannot fire. One choice runs once. `onReceipt` gets one
+`RadialReceipt` (`actionId`, `childId`, `ref`, `kind`, `slot`, `via`) per run, and only for a run that finished; it is not
+stored by Surface. An action that needs the owner's confirmation keeps its own (Send to… still asks), and Object Actions owns
+what a run answers: `run` may return `{ status: "cancelled" }` when the owner declined and `{ status: "failed", reason }`
+when it did not complete (`ObjectActionOutcome`); returning nothing, or `{ status: "done" }`, is done, and a throw is a
+failure. Send to… answers once the owner has answered and the send has ended, so a cancelled or refused send leaves no
+receipt (`onCancel` hears of the cancelled one). The wheel adds no confirmation of its own.
+
+A submenu's destinations are fixed by id when it opens, like the places of the top level, and found again by id when one is
+chosen: a destination that went away while the wheel was open keeps its place, disabled, and the digit for it does nothing;
+one that was added waits for the next time the submenu opens; reordering never makes a place mean another destination.
+
+A run belongs to the opening of the wheel that started it. An outside press, Escape or the trigger while a choice is still
+working closes the wheel but does not report a cancel (`onCancel` is for work that did not run); the run reports its own end
+once, a receipt, a cancel or a failure, and a late end never closes, unbusies or refocuses a wheel that was opened afterwards.
+While a choice is running the wheel leaves the keys to whatever is asking the owner. The drawing is the registry item
+`radial-menu`; the gallery specimens are `display/radial-actions` and, with the real Send to… and a slow action,
+`display/radial-actions-run` (`npm run test:radial-actions`).
+
 ### Live panels
 
 Give each source independent loading, error, pagination and last-success state. Cancel

@@ -1289,6 +1289,25 @@
       ]
     },
     {
+      "name": "radial-menu",
+      "type": "registry:ui",
+      "title": "Radial Menu",
+      "dependencies": [
+        "cn@0.5.2",
+        "lucide-react@1.74.0"
+      ],
+      "registryDependencies": [
+        "@surface/button",
+        "@surface/kbd"
+      ],
+      "files": [
+        {
+          "path": "registry/ui/radial-menu.tsx",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
       "name": "record-header",
       "type": "registry:ui",
       "title": "Record Header",

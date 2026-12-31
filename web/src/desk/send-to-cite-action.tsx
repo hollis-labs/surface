@@ -17,7 +17,7 @@ import {
 import { IconButton } from "@/components/ui/icon-button"
 import { type CiteActionContext, registerCiteAction } from "../cite/actions.ts"
 import { type ObjectRef, sendWithConfirmation } from "../sdk/objectActions"
-import { getSendTargetsVersion, onSendTargetsChange, sendTargetsFor } from "../sdk/send-targets"
+import { getSendTargetsVersion, onSendTargetsChange, sendDestinationsFor } from "../sdk/send-targets"
 
 /** The reference as the send targets see it. */
 function objectOf(ctx: CiteActionContext): ObjectRef {
@@ -33,7 +33,7 @@ function objectOf(ctx: CiteActionContext): ObjectRef {
 function SendToAction({ ctx, notify }: { ctx: CiteActionContext; notify: (message: string) => void }) {
   useSyncExternalStore(onSendTargetsChange, getSendTargetsVersion)
   const obj = objectOf(ctx)
-  const targets = sendTargetsFor(obj)
+  const targets = sendDestinationsFor(obj)
   if (!targets.length) return null
   return (
     <DropdownMenu>
@@ -45,9 +45,9 @@ function SendToAction({ ctx, notify }: { ctx: CiteActionContext; notify: (messag
       <DropdownMenuContent align="start" className="min-w-48">
         <DropdownMenuGroup>
           <DropdownMenuLabel className="truncate">Send {ctx.text} to</DropdownMenuLabel>
-          {targets.map((t) => (
+          {targets.map(({ identity, target: t }) => (
             <DropdownMenuItem
-              key={t.id}
+              key={identity}
               onClick={() => {
                 ctx.close()
                 void sendWithConfirmation(obj, t, notify, ctx.text)

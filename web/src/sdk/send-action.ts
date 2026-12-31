@@ -31,14 +31,31 @@ export async function sendAfterMenuOutcome(
 }
 
 /**
+ * A destination's alias: its target id plus a token for the very `SendTarget` object offered. A place is
+ * found again after its provider was withdrawn and registered anew only if the new registration offers
+ * that same target object (a provider that keeps its targets stable across registrations). A different
+ * object with the same id and label (another workspace's "Inbox", say) is never continuity: its place
+ * stays disabled and it can be chosen only after the submenu is reopened.
+ */
+const aliases = new WeakMap<SendTarget, string>()
+let nextAlias = 0
+function targetAlias(target: SendTarget): string {
+  let token = aliases.get(target)
+  if (token === undefined) {
+    token = String(++nextAlias)
+    aliases.set(target, token)
+  }
+  return JSON.stringify([target.id, token])
+}
+
+/**
  * "Send to…": one entry per target any module offers for the object; absent when there are none.
  * An entry's `identity` is its provider plus its target id, so two providers that both offer one id
  * stay two destinations: a place that was one of them is never run as the other. Where one provider
- * offers an id, the entry's `id` and `alias` are `send-to.<target id>` (as before) and a place that
- * showed it is found again after its provider was withdrawn and registered anew, by an alias of its id
- * and label, and never while its provider is still registered (it may only be ineligible now, and
- * another provider's same id must not take its place). Where two offer one id, the `id` carries the
- * provider's registration, there is no alias, and only that exact provider is the place.
+ * offers an id, the entry's `id` is `send-to.<target id>` (as before) and its `alias` names the exact
+ * target object (see targetAlias), used only once the provider has been withdrawn. Where two offer one
+ * id, the `id` carries the provider's registration, there is no alias, and only that exact provider is
+ * the place.
  */
 export function sendToAction(obj: ObjectRef, formatRef: (obj: ObjectRef) => string): ObjectActionDef[] {
   const destinations = sendDestinationsFor(obj)
@@ -56,9 +73,7 @@ export function sendToAction(obj: ObjectRef, formatRef: (obj: ObjectRef) => stri
       children: destinations.map(({ identity, target: t }) => ({
         id: offered.get(t.id) === 1 ? `send-to.${t.id}` : `send-to.${identity}`,
         identity,
-        // Not the public id: the target id and its label, so a place is found again only as the
-        // same-named destination, and (see destinationWithdrawn) only once its provider has gone.
-        alias: offered.get(t.id) === 1 ? JSON.stringify([t.id, t.label]) : undefined,
+        alias: offered.get(t.id) === 1 ? targetAlias(t) : undefined,
         label: t.label,
         icon: t.icon ?? "bot",
         // Answers once the owner has answered and the send has ended: done, cancelled or failed.

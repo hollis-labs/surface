@@ -872,6 +872,89 @@ describe("finding 2: targets are frozen per submenu and resolved by id", () => {
     }
   })
 
+  describe("another provider's target with the same id AND the same label is never A returning (two workspaces' \"Inbox\")", () => {
+    const mk = (detail: string, sent: string[]): SendTarget => ({
+      id: "inbox",
+      label: "Inbox",
+      detail,
+      send: async () => void sent.push(detail),
+    })
+    for (const how of ["keyboard", "pointer", "pending"] as const) {
+      it(`${how}: A unregistered, B registered with the same id and label: A's place stays disabled and nothing opens for B`, async () => {
+        const m = await load()
+        const sent: string[] = []
+        const a = mk("Workspace A", sent)
+        const b = mk("Workspace B", sent)
+        const offA = registerSendTargets(() => [a])
+        let offB = () => {}
+        try {
+          const { env, step } = sendWheel(m)
+          const via = how === "pointer" ? "pointer" : "keyboard"
+          const press = how === "pointer" ? { type: "release" as const, at: 0 } : { type: "key" as const, key: "1" }
+          let s = step(m.radialClosed(), { type: "open", via }, env).state
+          s = step(s, press, env).state
+          assert.deepEqual(s.path, [SEND], "inside Send to… with A offered")
+          const pending = step(s, press, env).effect as
+            | { type: string; id: string; identity?: string; alias?: string; path: readonly string[]; slot: number }
+            | undefined
+          offA()
+          offB = registerSendTargets(() => [b])
+          const slots = env.slotsFor(s.path, (s as { children?: unknown }).children)
+          assert.match(slots[0].disabled ?? "", /no longer available/, "A's place is disabled")
+          if (how === "pending") {
+            if (pending?.type !== "run") throw new Error("A's place did not start a run")
+            const out = m.runRadialChoice({
+              actions: realSend(),
+              obj: SELECTION,
+              ctx,
+              path: pending.path,
+              id: pending.id,
+              identity: pending.identity,
+              alias: pending.alias,
+              slot: pending.slot,
+              via: "keyboard",
+            } as never)
+            await tick()
+            await tick()
+            const asked = getSendRequest()?.target.detail
+            getSendRequest()?.answer(false)
+            const res = await out
+            assert.equal(asked, undefined, `a confirmation for ${asked} opened`)
+            assert.ok("rejected" in res, JSON.stringify(res))
+          } else {
+            assert.equal(step(s, press, env).effect, undefined, "no run is started for B")
+            assert.equal(getSendRequest(), null, "no confirmation is open")
+          }
+          assert.deepEqual(sent, [])
+        } finally {
+          getSendRequest()?.answer(false)
+          offA()
+          offB()
+        }
+      })
+    }
+
+    it("the same target object registered anew is A returning: its place is found again", async () => {
+      const m = await load()
+      const sent: string[] = []
+      const a = mk("Workspace A", sent)
+      let off = registerSendTargets(() => [a])
+      try {
+        const { env, step } = sendWheel(m)
+        let s = step(m.radialClosed(), { type: "open", via: "keyboard" }, env).state
+        s = step(s, { type: "key", key: "1" }, env).state
+        off()
+        off = registerSendTargets(() => [a]) // same object, new registration
+        const slots = env.slotsFor(s.path, (s as { children?: unknown }).children)
+        assert.equal(slots[0].disabled, undefined, "the place is A again")
+        assert.equal(slots[0].label, "Inbox")
+      } finally {
+        getSendRequest()?.answer(false)
+        off()
+      }
+    })
+  })
+
   it("a target added while open does not take a place; going Back and in again shows it", async () => {
     const m = await load()
     const a = target("A")

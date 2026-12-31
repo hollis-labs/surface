@@ -147,7 +147,7 @@ export function RadialRunSpecimen() {
     }
   }, [])
 
-  useEffect(() => {
+  const [runTargets] = useState(() => {
     const target = (id: string, label: string, fails = false): SendTarget => ({
       id,
       label,
@@ -156,15 +156,14 @@ export function RadialRunSpecimen() {
         setSent((list) => [...list, label])
       },
     })
-    const targets = [
-      ...(withA ? [target("a", "Target A")] : []),
-      target("b", "Target B"),
-      target("refuses", "Target Refuses", true),
-    ]
+    return [target("a", "Target A"), target("b", "Target B"), target("refuses", "Target Refuses", true)]
+  })
+  useEffect(() => {
+    const targets = withA ? runTargets : runTargets.slice(1)
     return registerSendTargets((o) =>
       forRunItem(o) && !inboxNow.current.only ? (reversed ? [...targets].reverse() : targets) : [],
     )
-  }, [withA, reversed])
+  }, [withA, reversed, runTargets])
 
   useEffect(() => {
     const defs: ObjectActionDef[] = [

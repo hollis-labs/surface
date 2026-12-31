@@ -141,7 +141,9 @@ export interface ObjectActionDef {
      * A looser name for a destination that nothing else shared, used only when its exact `identity`
      * is no longer offered AND `destinationWithdrawn(identity)` says its provider is gone (a provider
      * registered anew gets a new identity). A provider that is still registered but offers nothing
-     * now is not gone: its place stays disabled. Absent where `id` is shared.
+     * now is not gone: its place stays disabled. It must name proven continuity, not a display name:
+     * Send to… uses the target id plus a token for the same `SendTarget` object, so a different
+     * target with the same id and label never takes the place. Absent where `id` is shared.
      */
     alias?: string
     label: string

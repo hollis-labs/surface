@@ -115,6 +115,8 @@ export interface CardProps {
 
 /** A module's web entry. */
 export interface ModuleWeb {
+  /** Local save destination, active only while the module is selected. */
+  saveAs?: import("./save-targets").SaveTarget
   /** Optional sources for the core Requests queue, bound to this module’s API. */
   requestSources?: readonly import("./requests").RequestSourceDefinition[]
   /** By Render.Entry. */

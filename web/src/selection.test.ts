@@ -158,3 +158,48 @@ test("saved slots migrate across hosts without carrying a private value", () => 
   assert.throws(() => savedColumns({ ...saved, version: 2 }))
   assert.throws(() => savedColumns({ ...saved, side: ["entry"] }))
 })
+
+import type { ObjectActionContext } from "./sdk/objectActions"
+import { bindSaveTargets } from "./sdk/save-targets.ts"
+import type { ModuleAPI } from "./sdk/types"
+
+test("Save as needs a selected module, preserves the written reference and refuses withdrawn consent", async () => {
+  const saved: string[] = []
+  const object = { kind: "article", id: "source:written" }
+  const ctx = { notify: () => {} } as ObjectActionContext
+  const binding = bindSaveTargets(
+    {
+      selected: {
+        views: {},
+        saveAs: {
+          id: "save",
+          label: "Local",
+          when: (o) => o.kind === "article",
+          save: async (_, ref) => {
+            saved.push(ref)
+          },
+        },
+      },
+    },
+    () => ({}) as ModuleAPI,
+    (o) => o.id,
+  )
+  assert.deepEqual(binding.children({ ...object, kind: "unsupported" }), [])
+  const save = binding.children(object)[0]
+  assert.ok(save)
+  const confirm = async () => {
+    const result = save.run(object, ctx)
+    await Promise.resolve()
+    assert.equal(getSendRequest()?.ref, "source:written")
+    return { result }
+  }
+  const first = await confirm()
+  getSendRequest()?.answer(true)
+  assert.equal((await first.result)?.status, "done")
+  const second = await confirm()
+  binding.dispose()
+  getSendRequest()?.answer(true)
+  assert.equal((await second.result)?.status, "failed")
+  assert.deepEqual(saved, ["source:written"])
+  assert.deepEqual(binding.children(object), [])
+})

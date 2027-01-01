@@ -167,6 +167,7 @@ export type {
 } from "./requests"
 export { requestAge } from "./requests"
 export { ApiError, setSetting } from "./runtime"
+export type { SaveTarget } from "./save-targets"
 export {
   collectionReference,
   createSelectionSession,

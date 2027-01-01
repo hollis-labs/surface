@@ -16,6 +16,7 @@ import { copyLinkFor, REF_PREFIXES } from "../desk/links"
 import { desk } from "../desk/store"
 import { addMark } from "./marks"
 import { call, getSetting, onEvent, setSetting } from "./runtime"
+import { bindSaveTargets } from "./save-targets"
 import { sendAfterMenuOutcome, sendToAction } from "./send-action"
 import {
   getSendRequest,
@@ -27,6 +28,7 @@ import {
   sendTargetsFor,
   subscribeSendRequest,
 } from "./send-targets"
+import type { ModuleAPI, ModuleWeb } from "./types"
 
 export interface ObjectRef {
   /** Cite or module kind, e.g. "ops.workstream", "torque.task", "notes.note", "files.file". */
@@ -170,6 +172,20 @@ const PINNED_SETTING_KEY = "surface.objects_pinned"
 const BOOKMARKS_SETTING_KEY = "surface.objects_bookmarks"
 const LEGACY_PINNED_KEY = "surface.objects.pinned"
 const LEGACY_BOOKMARKS_KEY = "surface.objects.bookmarks"
+
+let saveTargets: ReturnType<typeof bindSaveTargets> | undefined
+export function installSaveTargets(selected: Record<string, ModuleWeb>, api: (owner: string) => ModuleAPI) {
+  const next = bindSaveTargets(selected, api, formatObjectRef)
+  saveTargets?.dispose()
+  saveTargets = next
+  emit()
+  return () => {
+    if (saveTargets !== next) return
+    next.dispose()
+    saveTargets = undefined
+    emit()
+  }
+}
 
 const customActions = new Map<string, ObjectActionDef>()
 let version = 0
@@ -437,6 +453,13 @@ function exportObject(obj: ObjectRef) {
 const isFileRef = (obj: ObjectRef) => obj.kind === "path" || obj.kind === "artifact" || obj.kind === "files.file"
 
 /** Built-in default actions available on every referenceable object. */
+function saveActions(obj: ObjectRef): ObjectActionDef[] {
+  const children = saveTargets?.children(obj)
+  return children?.length
+    ? [{ id: "builtin.send-to", label: "Save as…", icon: "send", group: "save", order: 10, children }]
+    : []
+}
+
 function builtinActions(obj: ObjectRef): ObjectActionDef[] {
   const ref = formatObjectRef(obj)
   const pinned = isObjectPinned(obj)
@@ -614,65 +637,7 @@ function builtinActions(obj: ObjectRef): ObjectActionDef[] {
     },
 
     // ---- Group 5: Save ----
-    {
-      id: "builtin.send-to",
-      label: "Save as…",
-      icon: "send",
-      group: "save",
-      order: 10,
-      children: [
-        {
-          id: "send.scratch",
-          label: "Append to Scratchpad",
-          icon: "sticky-note",
-          run: async (_, ctx) => {
-            const snippet = `\n- **${obj.title || ref}** (\`${ref}\`)${obj.subtitle ? ` — ${obj.subtitle}` : ""}\n`
-            await call<{ text?: string }>("GET", "/api/m/scratch/pad").then((cur) =>
-              call("PUT", "/api/m/scratch/pad", { text: `${(cur.text ?? "").replace(/\s+$/, "")}\n${snippet}` }),
-            )
-            void desk.open("scratch")
-            ctx.notify("Sent to Scratchpad")
-          },
-        },
-        {
-          id: "send.frag",
-          label: "Send to Frag Capture",
-          icon: "zap",
-          run: async (_, ctx) => {
-            const line = `${obj.title ? `${obj.title} — ` : ""}${ref}${obj.subtitle ? `\n${obj.subtitle}` : ""}`
-            await call("PUT", "/api/m/frag/draft", { content: line, tags: obj.kind.split(".")[0] })
-            void desk.open("frag")
-            ctx.notify("Sent to Frag Capture")
-          },
-        },
-        {
-          id: "send.notes",
-          label: "Save as Note",
-          icon: "notebook-pen",
-          run: async (_, ctx) => {
-            const title = obj.title || obj.id
-            await desk.run("notes.new", {
-              title,
-              text: `# ${title}\n\nSource: ${ref}\n\n${obj.body || obj.subtitle || ""}\n`,
-            })
-            ctx.notify("Saved as Note")
-          },
-        },
-        {
-          id: "send.drafts",
-          label: "Create Draft from object",
-          icon: "file-pen",
-          run: async (_, ctx) => {
-            const title = obj.title || obj.id
-            await desk.run("drafts.new", {
-              title,
-              body: `# ${title}\n\nReference: ${ref}\n\n${obj.body || obj.subtitle || ""}\n`,
-            })
-            ctx.notify("Created Draft")
-          },
-        },
-      ],
-    },
+    ...saveActions(obj),
     {
       id: "builtin.download",
       label: "Download",

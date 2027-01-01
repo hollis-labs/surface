@@ -110,3 +110,9 @@ Import `SPECIMENS` and `SpecimenView` from `@hollis-labs/surface-page/gallery`. 
   edits in the host against an expected revision. Terminal accepts a read-only
   transcript without opening a connection (display/terminal). CodeLines is
   demonstrated at display/code-lines.
+- For a module-owned local save, declare `ModuleWeb.saveAs` with a stable ID,
+  label, optional eligibility predicate and `save(object, ref, context, api)`.
+  Its API is bound to the selected module. The page groups available providers
+  under `builtin.send-to`, asks for confirmation and refuses a withdrawn provider.
+  Use `registerSendTargets` for dynamic recipients. Upgrade the module collection
+  with the SDK when migrating apps that depend on local save destinations.

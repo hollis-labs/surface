@@ -13,6 +13,7 @@ One version for the whole of Surface: the registry at the tag, the Go module and
 - The registry adds RangeControl and RevisionCompare. The gallery includes
   keyboard ranges, revision pins, a read-only terminal transcript, cited lines
   and linked reader and capture previews.
+- Save as is provided by selected modules through ModuleWeb.saveAs. Upgrade the module collection alongside the SDK to retain these actions.
 - Restore focus after outside dismissal and stop an old send confirmation from
   reaching a replacement provider.
 

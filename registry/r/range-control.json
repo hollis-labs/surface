@@ -1,0 +1,17 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+  "name": "range-control",
+  "title": "Range control",
+  "description": "Labeled numeric slider with keyboard steps and formatted units.",
+  "registryDependencies": [
+    "@surface/label"
+  ],
+  "files": [
+    {
+      "path": "registry/ui/range-control.tsx",
+      "content": "\"use client\"\n\nimport { useId } from \"react\"\nimport { Label } from \"@/components/ui/label\"\n\n/** Native range semantics, including keyboard stepping, bounds and touch input. */\nexport function RangeControl({\n  label,\n  min,\n  max,\n  step = 1,\n  value,\n  onValueChange,\n  format = String,\n  disabled,\n}: {\n  label: string\n  min: number\n  max: number\n  step?: number\n  value: number\n  onValueChange: (value: number) => void\n  format?: (value: number) => string\n  disabled?: boolean\n}) {\n  const id = useId()\n  const display = format(value)\n  return (\n    <div className=\"flex min-w-0 flex-col gap-1\">\n      <div className=\"flex flex-wrap items-baseline justify-between gap-x-2\">\n        <Label htmlFor={id}>{label}</Label>\n        <output htmlFor={id} className=\"type-meta tabular-nums text-muted-foreground\">\n          {display}\n        </output>\n      </div>\n      <input\n        className=\"h-7 min-w-0 w-full cursor-pointer rounded-sm accent-primary focus-visible:outline-2 focus-visible:outline-ring disabled:cursor-default disabled:opacity-50\"\n        type=\"range\"\n        id={id}\n        min={min}\n        max={max}\n        step={step}\n        value={value}\n        aria-valuetext={display}\n        disabled={disabled}\n        onChange={(e) => onValueChange(e.currentTarget.valueAsNumber)}\n      />\n    </div>\n  )\n}\n",
+      "type": "registry:ui"
+    }
+  ],
+  "type": "registry:ui"
+}

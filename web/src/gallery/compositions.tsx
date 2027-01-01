@@ -3,7 +3,10 @@ import { useState } from "react"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
+import { CodeLines } from "@/components/ui/code-lines"
 import { DiagramView } from "@/components/ui/diagram"
+import { RevisionCompare } from "@/components/ui/revision-compare"
+import { Terminal } from "@/components/ui/terminal"
 import { Text } from "@/components/ui/text"
 import { BlockColumns, type BlockRegistry } from "../sdk/blocks"
 import { DashboardLayout, MetricTile } from "../sdk/dashboard"
@@ -12,6 +15,7 @@ import { ReferenceBlock } from "../sdk/reference-block"
 import { ShellHeader } from "../sdk/shell"
 import { DashboardParts } from "./dashboard-parts"
 import { IllustratedSpecimen } from "./illustrated"
+import { stagePng } from "./media-fixtures"
 import { RadialRunSpecimen, RadialSpecimens } from "./radial"
 import { Section, Specimen } from "./Specimen"
 
@@ -107,6 +111,31 @@ export function Compositions() {
       </Specimen>
       <Specimen id="display/illustrated" label="Illustrated collections and reading layout" wide>
         <IllustratedSpecimen />
+      </Specimen>
+      <Specimen id="display/code-lines" label="Cited lines">
+        <CodeLines
+          lines={[
+            [{ text: "const ", role: "keyword" }, { text: "scale = 2" }],
+            [{ text: "render", role: "function" }, { text: "(scale)" }],
+          ]}
+          start={8}
+          mark={[9, 9]}
+        />
+      </Specimen>
+      <Specimen id="display/terminal" label="Read-only transcript">
+        <div className="h-36 min-w-0 w-full">
+          <Terminal socketUrl="" active={false} transcript={"$ make check\r\n✓ Ready for review\r\n"} />
+        </div>
+      </Specimen>
+      <Specimen id="display/revision-compare" label="Revision pins">
+        <RevisionCompare
+          before={{ source: stagePng, label: "Draft", revision: "a" }}
+          after={{ source: stagePng, label: "Revised", revision: "b" }}
+          marks={[
+            { id: "door", revision: "a", x: 0.28, y: 0.55, body: "Move entrance" },
+            { id: "entry", revision: "b", x: 0.68, y: 0.55, body: "New entrance" },
+          ]}
+        />
       </Specimen>
       <Specimen id="display/diagram" label="A diagram in a release note" wide>
         <DiagramView

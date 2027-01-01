@@ -1,5 +1,6 @@
 /** Actions and inputs: every variant and size, and their states. */
 import { Bell, Bold, Inbox, Italic, Mail, Plus, Search, Underline } from "lucide-react"
+import { useState } from "react"
 import { Badge } from "@/components/ui/badge"
 import { BarButton } from "@/components/ui/bar-button"
 import { Button } from "@/components/ui/button"
@@ -9,6 +10,7 @@ import { Input } from "@/components/ui/input"
 import { InputGroup, InputGroupAddon, InputGroupButton, InputGroupInput } from "@/components/ui/input-group"
 import { Kbd, KbdGroup } from "@/components/ui/kbd"
 import { Label } from "@/components/ui/label"
+import { RangeControl } from "@/components/ui/range-control"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Switch } from "@/components/ui/switch"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
@@ -18,6 +20,26 @@ import { Toggle } from "@/components/ui/toggle"
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group"
 import { Section, Specimen } from "./Specimen"
 
+function Sliders() {
+  const [volume, v] = useState(60)
+  const [zoom, z] = useState(125)
+  const [width, w] = useState(2)
+  return (
+    <div className="flex min-w-0 w-full max-w-sm flex-col gap-3">
+      <RangeControl label="Volume" min={0} max={100} value={volume} onValueChange={v} format={(n) => `${n}%`} />
+      <RangeControl label="Zoom" min={25} max={400} step={25} value={zoom} onValueChange={z} format={(n) => `${n}%`} />
+      <RangeControl
+        label="Stroke width"
+        min={0.5}
+        max={12}
+        step={0.5}
+        value={width}
+        onValueChange={w}
+        format={(n) => `${n} px`}
+      />
+    </div>
+  )
+}
 const VARIANTS = ["default", "outline", "secondary", "ghost", "destructive", "link", "choice"] as const
 const SIZES = ["xs", "sm", "default", "lg"] as const
 const ICON_SIZES = ["icon-xs", "icon-sm", "icon", "icon-lg"] as const
@@ -105,6 +127,9 @@ export function Controls() {
         </Specimen>
       </Section>
       <Section title="Text entry">
+        <Specimen id="controls/range-control" label="Stepped ranges">
+          <Sliders />
+        </Specimen>
         <Specimen id="controls/input-states" label="Input: default, disabled, invalid">
           <Input placeholder="Placeholder" aria-label="default" />
           <Input placeholder="Disabled" disabled aria-label="disabled" />

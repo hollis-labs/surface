@@ -1308,6 +1308,21 @@
       ]
     },
     {
+      "name": "range-control",
+      "type": "registry:ui",
+      "title": "Range control",
+      "description": "Labeled numeric slider with keyboard steps and formatted units.",
+      "registryDependencies": [
+        "@surface/label"
+      ],
+      "files": [
+        {
+          "path": "registry/ui/range-control.tsx",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
       "name": "record-header",
       "type": "registry:ui",
       "title": "Record Header",
@@ -1332,6 +1347,21 @@
       "files": [
         {
           "path": "registry/ui/resizable.tsx",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
+      "name": "revision-compare",
+      "type": "registry:ui",
+      "title": "Revision comparison",
+      "description": "Reveal aligned images with a slider, keeping spatial marks with their revision.",
+      "registryDependencies": [
+        "@surface/range-control"
+      ],
+      "files": [
+        {
+          "path": "registry/ui/revision-compare.tsx",
           "type": "registry:ui"
         }
       ]

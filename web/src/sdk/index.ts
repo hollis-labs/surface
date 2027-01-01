@@ -92,7 +92,7 @@ export {
 } from "../desk/WindowPane"
 export { useAnchor } from "./anchors"
 export { BlockColumns, type BlockNode, type BlockRegistry, BlockTree } from "./blocks"
-export { compositionCatalog } from "./composition"
+export { bindColumns, compositionCatalog, type SavedColumns, savedColumns } from "./composition"
 export { DashboardLayout, MetricTile, type TileTone } from "./dashboard"
 export {
   clock as formatObservedAt,
@@ -154,6 +154,7 @@ export {
   type RadialPlaceName,
   type RadialReceipt,
 } from "./radial"
+export { createKeyedRead, type ReadState } from "./read"
 export { ReferenceBlock, ReferenceInspector } from "./reference-block"
 export type {
   RequestAction,
@@ -166,6 +167,13 @@ export type {
 } from "./requests"
 export { requestAge } from "./requests"
 export { ApiError, setSetting } from "./runtime"
+export {
+  collectionReference,
+  createSelectionSession,
+  type SelectionInput,
+  type SelectionOptions,
+  type SelectionRule,
+} from "./selection"
 export { ShellAccount, ShellHeader } from "./shell"
 export {
   readSidebarPreference,

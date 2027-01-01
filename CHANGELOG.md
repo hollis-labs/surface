@@ -5,6 +5,17 @@ One version for the whole of Surface: the registry at the tag, the Go module and
 
 ## [Unreleased]
 
+## [0.42.0] - 2027-01-01
+
+- The page SDK shares a selection and scoped routing rules between views. Owner
+  rules, undo, pending confirmations and provider replacement work without reload.
+  Keyed reads discard late answers. Saved columns carry slot IDs between hosts.
+- The registry adds RangeControl and RevisionCompare. The gallery includes
+  keyboard ranges, revision pins, a read-only terminal transcript, cited lines
+  and linked reader and capture previews.
+- Restore focus after outside dismissal and stop an old send confirmation from
+  reaching a replacement provider.
+
 ## [0.41.0] - 2026-12-31
 
 - `RadialActions` (page SDK) and the `radial-menu` registry item: a second way to choose among an object's registered Object Actions, on a wheel of four or eight fixed places. Press and drag the trigger onto a place, or click it, or use the keyboard (digits, arrows, Enter; Escape or the hub steps back out of a submenu). A release away from every place, Escape or an outside press cancels and returns focus to the trigger. It reads the same `registerObjectAction` registrations as `ObjectActionsMenu` and `nearbyFromAction`, looks the action up again when it runs (a withdrawn or replaced action is refused, a stale callback cannot fire), runs it once, and hands one `RadialReceipt` to `onReceipt`. It adds no action store. New gallery addresses: `display/radial-actions`, `display/radial-actions-eight` and `display/radial-actions-run`.

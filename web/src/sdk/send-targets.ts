@@ -58,6 +58,8 @@ export function registerSendTargets(provider: SendTargetProvider): () => void {
 export interface SendDestination {
   /** `<registration>:<target id>`. Differs for two providers that both offer one id; never a list position. */
   identity: string
+  /** Continuity of the original target, independent of its registration-bound send callback. */
+  alias: string
   target: SendTarget
 }
 
@@ -84,13 +86,44 @@ export function sendDestinationsFor(obj: ObjectRef): SendDestination[] {
       for (const target of p(obj)) {
         if (seen.has(target.id)) continue
         seen.add(target.id)
-        out.push({ identity: `${registration}:${target.id}`, target })
+        // Confirmation can outlive a project switch. Bind the offered operation
+        // to this registration, even if its replacement offers the same ID.
+        const send = target.send.bind(target)
+        out.push({
+          identity: `${registration}:${target.id}`,
+          alias: targetAlias(target),
+          target: {
+            ...target,
+            async send(item) {
+              if (providers.get(p) !== registration) throw new Error("Destination changed. Choose a destination again.")
+              await send(item)
+            },
+          },
+        })
       }
     } catch {
       // A broken provider must not hide the others.
     }
   }
   return out
+}
+
+/**
+ * A destination's alias: its target id plus a token for the very `SendTarget` object offered. A place is
+ * found again after its provider was withdrawn and registered anew only if the new registration offers
+ * that same target object (a provider that keeps its targets stable across registrations). A different
+ * object with the same id and label (another workspace's "Inbox", say) is never continuity: its place
+ * stays disabled and it can be chosen only after the submenu is reopened.
+ */
+const aliases = new WeakMap<SendTarget, string>()
+let nextAlias = 0
+function targetAlias(target: SendTarget): string {
+  let token = aliases.get(target)
+  if (token === undefined) {
+    token = String(++nextAlias)
+    aliases.set(target, token)
+  }
+  return JSON.stringify([target.id, token])
 }
 
 /** Every provider's targets for an object, in registration order. A provider that throws offers none. */

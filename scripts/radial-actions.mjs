@@ -180,6 +180,19 @@ try {
     if (!(await never(wheelOpen, 100))) throw new Error("the wheel should start closed")
   }
 
+  await section("outside focus", async () => {
+    await reset()
+    await openByKeyboard()
+    await mouse(5, 5)
+    check("pressing blank space returns focus to the trigger", !(await ev(wheelOpen)) && (await onTrigger()))
+
+    await openByKeyboard()
+    const other = `[...document.querySelectorAll('button')].find(b => b.textContent.trim() === "Fail slow work")`
+    const point = await ev(`(() => { const r = (${other}).getBoundingClientRect(); return [r.x+r.width/2,r.y+r.height/2] })()`)
+    await mouse(...point)
+    check("pressing another control leaves focus there", !(await ev(wheelOpen)) && await ev(`document.activeElement === (${other})`))
+  })
+
   await section("finding 1", async () => {
   await reset()
   const start = await counts()

@@ -31,24 +31,6 @@ export async function sendAfterMenuOutcome(
 }
 
 /**
- * A destination's alias: its target id plus a token for the very `SendTarget` object offered. A place is
- * found again after its provider was withdrawn and registered anew only if the new registration offers
- * that same target object (a provider that keeps its targets stable across registrations). A different
- * object with the same id and label (another workspace's "Inbox", say) is never continuity: its place
- * stays disabled and it can be chosen only after the submenu is reopened.
- */
-const aliases = new WeakMap<SendTarget, string>()
-let nextAlias = 0
-function targetAlias(target: SendTarget): string {
-  let token = aliases.get(target)
-  if (token === undefined) {
-    token = String(++nextAlias)
-    aliases.set(target, token)
-  }
-  return JSON.stringify([target.id, token])
-}
-
-/**
  * "Send to…": one entry per target any module offers for the object; absent when there are none.
  * An entry's `identity` is its provider plus its target id, so two providers that both offer one id
  * stay two destinations: a place that was one of them is never run as the other. Where one provider
@@ -70,10 +52,10 @@ export function sendToAction(obj: ObjectRef, formatRef: (obj: ObjectRef) => stri
       group: "send",
       order: 5,
       destinationWithdrawn: sendDestinationWithdrawn,
-      children: destinations.map(({ identity, target: t }) => ({
+      children: destinations.map(({ identity, alias, target: t }) => ({
         id: offered.get(t.id) === 1 ? `send-to.${t.id}` : `send-to.${identity}`,
         identity,
-        alias: offered.get(t.id) === 1 ? targetAlias(t) : undefined,
+        alias: offered.get(t.id) === 1 ? alias : undefined,
         label: t.label,
         icon: t.icon ?? "bot",
         // Answers once the owner has answered and the send has ended: done, cancelled or failed.

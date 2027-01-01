@@ -519,7 +519,7 @@ page scanners and renderers are contributed by their selected web entries.
 
 ## Add it to an app
 
-Apps live in their own repositories (Basalisk: hollis-skunkworks/basalisk; Exo: hollis-labs/exo). This
+Apps live in their own repositories (for example Exo: hollis-labs/exo). This
 repository provides the SDK and an independent `examples/demo` integration consumer;
 reusable module implementations are released by `hollis-labs/manifold-modules`.
 
@@ -546,7 +546,7 @@ no optional Go imports or module web entries.
 ## Tests
 
 `module/moduletest` gives a module a Host without the core. The seam test (`module/seam_test.go`) fails if a
-module imports anything of Surface but `module` and the helpers beside it: `module/tetherlink` (reaching Tether: Caster, Torque, mail, over MCP), `module/collab` (Caster's collab namespace as Basalisk keeps it, collab/v1: documents with revisions, conflicts and marks, so Desk and Basalisk share them) and the test helpers `module/moduletest` and `module/collab/collabtest`.
+module imports anything of Surface but `module` and the helpers beside it: `module/tetherlink` (reaching Tether: Caster, Torque, mail, over MCP), `module/collab` (Caster's collab namespace, collab/v1: documents with revisions, conflicts and marks) and the test helpers `module/moduletest` and `module/collab/collabtest`.
 
 ### Reference scanners and entity renderers
 

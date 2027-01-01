@@ -167,7 +167,7 @@ func (g *gate) serveEnforced(w http.ResponseWriter, r *http.Request) {
 }
 
 // publicVersion is GET or HEAD /api/version: the build's version, revision and asset status,
-// which carry no secret. A tool that only reads versions (the App Manager) then needs no key,
+// which carry no secret. A tool that only reads versions (the Manifold Studio Fleet view) then needs no key,
 // where <app>.read would also read all of the app's data.
 func publicVersion(r *http.Request) bool {
 	return r.URL.Path == "/api/version" && (r.Method == http.MethodGet || r.Method == http.MethodHead)

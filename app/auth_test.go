@@ -214,7 +214,7 @@ func TestSignInGuardsTheApp(t *testing.T) {
 	if rr := e.do("POST", "/mcp", map[string]any{}, nil); rr.code != 401 {
 		t.Fatalf("mcp signed out: %d", rr.code)
 	}
-	// The build's version is public (the App Manager reads it without a key); only GET and HEAD.
+	// The build's version is public (the Manifold Studio Fleet view reads it without a key); only GET and HEAD.
 	if rr := e.do("GET", "/api/version", nil, nil); rr.code != 200 || !strings.Contains(rr.body, "assets_status") {
 		t.Fatalf("version signed out: %d %s", rr.code, rr.body)
 	}

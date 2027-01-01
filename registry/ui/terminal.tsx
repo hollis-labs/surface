@@ -21,6 +21,8 @@ import { webLinkProvider } from "./terminal.links"
 interface TerminalProps {
   /** The session's WebSocket URL (ws: or wss:). */
   socketUrl: string
+  /** Read-only transcript. When provided no socket is opened. */
+  transcript?: string
   /** In front: it takes the focus and refits. */
   active?: boolean
   fontSize?: number
@@ -75,7 +77,7 @@ function themeOf(el: HTMLElement): ITheme {
   }
 }
 
-function Terminal({ socketUrl, active = true, fontSize, onExit, linkProviders, className }: TerminalProps) {
+function Terminal({ socketUrl, transcript, active = true, fontSize, onExit, linkProviders, className }: TerminalProps) {
   const host = React.useRef<HTMLDivElement>(null)
   const term = React.useRef<XTerm | null>(null)
   const fit = React.useRef<FitAddon | null>(null)
@@ -93,7 +95,8 @@ function Terminal({ socketUrl, active = true, fontSize, onExit, linkProviders, c
     const roleSize = Number.parseFloat(metrics.fontSize)
     const roleLeading = Number.parseFloat(metrics.lineHeight)
     const t = new XTerm({
-      cursorBlink: true,
+      cursorBlink: transcript === undefined,
+      disableStdin: transcript !== undefined,
       cursorStyle: "bar",
       fontFamily: font,
       fontSize: fontSize ?? roleSize,
@@ -193,7 +196,11 @@ function Terminal({ socketUrl, active = true, fontSize, onExit, linkProviders, c
         timer = window.setTimeout(connect, 250 * 2 ** (retry - 1))
       }
     }
-    connect()
+    if (transcript === undefined) connect()
+    else {
+      refit()
+      t.write(transcript)
+    }
 
     const onData = t.onData((d) => send(encoder.encode(d)))
     const onBinary = t.onBinary((d) => send(Uint8Array.from(d, (c) => c.charCodeAt(0))))
@@ -225,7 +232,7 @@ function Terminal({ socketUrl, active = true, fontSize, onExit, linkProviders, c
       term.current = null
       fit.current = null
     }
-  }, [socketUrl])
+  }, [socketUrl, transcript])
 
   React.useEffect(() => {
     const t = term.current

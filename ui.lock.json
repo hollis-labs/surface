@@ -363,6 +363,11 @@
         "web/src/components/ui/radial-menu.tsx": "843be19bf97346bf6c39b5976af49ab2a3035c13db086345d98e9d5364140b5e"
       }
     },
+    "range-control": {
+      "files": {
+        "web/src/components/ui/range-control.tsx": "a1fdb56ee8178b28d68c9429a07012866ad8f06604d5d8635f5722054f6403ff"
+      }
+    },
     "record-header": {
       "files": {
         "web/src/components/ui/record-header.tsx": "51a59f47580e80832e5b08acf549323a9251f8d3dbe3f18c3808d41ac0b72a25"
@@ -371,6 +376,11 @@
     "resizable": {
       "files": {
         "web/src/components/ui/resizable.tsx": "14c8055770b4ae64d140778b1bea02c80e3d297880d87623f911598958b26c1c"
+      }
+    },
+    "revision-compare": {
+      "files": {
+        "web/src/components/ui/revision-compare.tsx": "cd3049a7774625e1a8628e12d1b3cd601a6fdca8aefc7b424b495c9c253a2303"
       }
     },
     "risk-badge": {
@@ -440,7 +450,7 @@
     },
     "terminal": {
       "files": {
-        "web/src/components/ui/terminal.tsx": "3d759eb33f69918a9701e7a8d7a5d2a8866c50ab484ca2d2ba4de4be593359fc",
+        "web/src/components/ui/terminal.tsx": "b486305e90223fc85ec7ae087a0dde429eaa2c269ae42b8c42145d72c693be6a",
         "web/src/components/ui/terminal.css": "2f4ae022d7fddda29f93cb136d19bed1d8ea38aff16c71290909812dc6943598",
         "web/src/components/ui/terminal.links.ts": "c195cdd657599ea2bf1ce62e1ee242a0ca99556ce284b960dbcee7c5103b2010"
       }

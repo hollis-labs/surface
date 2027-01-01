@@ -11,6 +11,7 @@ import {
 } from "../sdk/objectActions"
 import { RadialActions, type RadialReceipt } from "../sdk/radial"
 import { Specimen } from "./Specimen"
+import { SelectionDemo } from "./selection"
 
 // Fixture only: the synthetic "manifold-context-v1" selection. Nothing here is real data.
 const ITEM: ObjectRef = {
@@ -210,6 +211,7 @@ export function RadialRunSpecimen() {
   return (
     <Specimen id="display/radial-actions-run" label="Send to… and slow work on a wheel" wide>
       <ObjectActionToastHost />
+      <SelectionDemo />
       <div data-testid="radial-run" className="flex flex-col gap-3">
         <div className="flex flex-wrap items-center gap-3">
           <RadialActions

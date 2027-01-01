@@ -128,5 +128,13 @@
   "editorial-bar": {
     "title": "Editorial Bar",
     "description": "A publication header and navigation frame for illustrated collections."
+  },
+  "range-control": {
+    "title": "Range control",
+    "description": "Labeled numeric slider with keyboard steps and formatted units."
+  },
+  "revision-compare": {
+    "title": "Revision comparison",
+    "description": "Reveal aligned images with a slider, keeping spatial marks with their revision."
   }
 }

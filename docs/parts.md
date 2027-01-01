@@ -82,3 +82,37 @@ Import `SPECIMENS` and `SpecimenView` from `@hollis-labs/surface-page/gallery`. 
 - Ownership — the theme owns selection colors, the component owns focus and spacing, the host owns the active ID and drafts.
 - Evidence — attach reference, rendered specimen, previous consumer and candidate under matching conditions. Include a keyboard pass, a long label and a switch away and back.
 - Pending — record any missing state or renderer, the responsible package and the next review. Mark acceptance only when the real consumer passes.
+
+### Stateful views since 0.42
+
+- Import `createSelectionSession` from the page SDK once per selection owner.
+  Both panes subscribe with `useSyncExternalStore(session.subscribe, session.getSnapshot)`.
+  Pass project, source, mode, revision and object to `select`. Advance the revision
+  whenever the object or selection changes. The host classifies local data and
+  supplies permission checks. Rules match every declared field. Owner rules win,
+  followed by descending priority and then stable ID. `setRules` replaces the
+  entire set. Use `undo` to restore the previous set. Pass `places` unchanged to
+  RadialActions. Both views invoke the same snapshot's `send` with the chosen
+  registration identity. With no argument only a unique rule suggestion may run.
+  Recheck permissions in the provider. Call `refresh` on policy changes, `clear`
+  on deselection and `dispose` on close. See display/radial-actions-run.
+- Use `collectionReference(collection)` for a live pointer. Pass member IDs for
+  an explicit subset. Providers must honor meta.selection or decline the request.
+- For an asynchronous inspector call `createKeyedRead((key, signal) => api.get(path(key), {signal}))`.
+  Subscribe as above, select on key changes, refresh for retry and clear on close.
+- `savedColumns` accepts v1 main and side ID lists and migrates unversioned
+  slot objects by retaining only their IDs. Call `bindColumns` with an authorized
+  resolver per host and pass the resulting columns to BlockColumns. Never hydrate
+  a private record just to decide whether to hide it.
+- Registry `range-control` exposes RangeControl for numeric settings. See
+  controls/range-control. Registry `revision-compare` exposes RevisionCompare
+  for aligned images with normalized pins (display/revision-compare). Store
+  edits in the host against an expected revision. Terminal accepts a read-only
+  transcript without opening a connection (display/terminal). CodeLines is
+  demonstrated at display/code-lines.
+- For a module-owned local save, declare `ModuleWeb.saveAs` with a stable ID,
+  label, optional eligibility predicate and `save(object, ref, context, api)`.
+  Its API is bound to the selected module. The page groups available providers
+  under `builtin.send-to`, asks for confirmation and refuses a withdrawn provider.
+  Use `registerSendTargets` for dynamic recipients. Upgrade the module collection
+  with the SDK when migrating apps that depend on local save destinations.

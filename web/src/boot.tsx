@@ -23,6 +23,7 @@ import { useSettlement } from "./desk/settlement"
 import { app, desk, loadManifest } from "./desk/store"
 import { UpdateNotice } from "./desk/UpdateNotice"
 import { installMetadata, selectedModules } from "./metadata.ts"
+import { installSaveTargets } from "./sdk/objectActions"
 import { type BoundRequestSource, bindRequestSources } from "./sdk/requests"
 import { call, connect, loadSettings } from "./sdk/runtime"
 import type { AppMeta, ModuleWeb } from "./sdk/types"
@@ -65,6 +66,7 @@ export function Page({ modules, core, meta, shell }: PageProps) {
   const citeExtensions = useCiteMarkdownExtensions()
   useEffect(() => {
     let live = true
+    let removeTargets = () => {}
     let removeMetadata = () => {}
     const stopCite = watchCiteConfig()
     setReady(false)
@@ -81,6 +83,7 @@ export function Page({ modules, core, meta, shell }: PageProps) {
           desk,
           draw: (Component, props) => <Component {...props} />,
         })
+        removeTargets = installSaveTargets(selected, moduleApi)
         setComposition(selected)
         setRequestSources(sources)
         citeKindsChanged()
@@ -94,6 +97,7 @@ export function Page({ modules, core, meta, shell }: PageProps) {
       .catch((err: Error) => live && setError(err.message))
     return () => {
       live = false
+      removeTargets()
       removeMetadata()
       citeKindsChanged()
       stopCite()

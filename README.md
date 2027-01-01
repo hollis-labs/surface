@@ -10,7 +10,7 @@ Surface is a [Hollis Labs](https://github.com/hollis-labs) tool, a sibling of
 reaches data and services through MCP, CLI, API or connectors and depends on none in particular.
 
 > **Status: early.** The core, six modules and two apps exist and run. APIs, the module contract and the
-> manifest may change. [Basalisk](https://github.com/hollis-labs/basalisk) is the prototype its design draws on.
+> manifest may change.
 
 ## Shape
 
@@ -28,7 +28,7 @@ Surface app (a generated binary)  =  Surface core  +  modules
 
 | App | Modules | |
 |---|---|---|
-| `demo` (`examples/demo`) | the reusable module collection | A preset for CI and local development, not a product. Apps live in their own repositories and pick the modules they use: Basalisk (`hollis-skunkworks/basalisk`), Exo (`hollis-labs/exo`). |
+| `demo` (`examples/demo`) | the reusable module collection | A preset for CI and local development, not a product. Apps live in their own repositories and pick the modules they use: for example Exo (`hollis-labs/exo`). |
 
 ## Run it
 

@@ -25,7 +25,7 @@ For a short drag, use the [dashboard and nearby choice recipe](gui.md#dashboard-
 
 **Implementing the kit on Basalisk.** The v3 registry inventory describes its cited main-branch revision. In the rollout checkout, use the shared Sidebar for navigation and peeks, and InlineEdit for editable values where its save and cancel behavior fits the view. Preserve explicit Save, Revert and version history for versioned editors. Boards can ship on the existing Card and CardWell; shared edge, color and Cite-template refinements belong to the polish pass. The Report template awaits a real reporting screen.
 
-Open Agent Chat or Operations from the app menu to review the current implementation. Record the acceptance revision separately from the current deployment and the date of each comparison capture. The r16 module review records populated examples.
+Open the chat view or Operations from the app menu to review the current implementation. Record the acceptance revision separately from the current deployment and the date of each comparison capture. The r16 module review records populated examples.
 
 **Preserving a list while inspecting an item.** Keep the desktop list in the same `SidebarLayout` as its selection changes. Toggle the preview through the layout’s `open` prop. Moving the list between separate render branches recreates its scroll container and can return a long folder to the top. Files exercises this with a selection deep in a folder.
 

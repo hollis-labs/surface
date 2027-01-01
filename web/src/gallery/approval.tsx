@@ -132,25 +132,25 @@ export function Approval() {
             ]}
             beforeSnapshot={{
               nodes: [
-                { id: "n1", label: "Agent Chat & CardDock", kind: "UI", status: "unchanged" },
+                { id: "n1", label: "Chat & CardDock", kind: "UI", status: "unchanged" },
                 { id: "n2", label: "Cite Resolver (/api/cite)", kind: "Core", status: "unchanged" },
                 { id: "n3", label: "Ops & Registry Modules", kind: "Module", status: "unchanged" },
               ],
               edges: [
-                { from: "Agent Chat & CardDock", to: "Cite Resolver (/api/cite)", label: "resolve" },
+                { from: "Chat & CardDock", to: "Cite Resolver (/api/cite)", label: "resolve" },
                 { from: "Cite Resolver (/api/cite)", to: "Ops & Registry Modules", label: "lookup" },
               ],
             }}
             afterSnapshot={{
               nodes: [
-                { id: "n1", label: "Agent Chat & CardDock", kind: "UI", status: "modified" },
+                { id: "n1", label: "Chat & CardDock", kind: "UI", status: "modified" },
                 { id: "n2", label: "Cite Resolver (/api/cite)", kind: "Core", status: "modified" },
                 { id: "n3", label: "Ops & Registry Modules", kind: "Module", status: "unchanged" },
                 { id: "n4", label: "Align & Drop Pad (modules/align)", kind: "Module", status: "added" },
                 { id: "n5", label: "Native Trackers (modules/trackers)", kind: "Module", status: "added" },
               ],
               edges: [
-                { from: "Agent Chat & CardDock", to: "Cite Resolver (/api/cite)", label: "entity + align refs" },
+                { from: "Chat & CardDock", to: "Cite Resolver (/api/cite)", label: "entity + align refs" },
                 { from: "Cite Resolver (/api/cite)", to: "Align & Drop Pad (modules/align)", label: "cite:align/*" },
                 {
                   from: "Cite Resolver (/api/cite)",

@@ -292,7 +292,8 @@ Places run clockwise from the top and are reached by the digits 1 to 8, so a pla
 destination whose `when` is false, keeps its place and is shown disabled with its reason. Pass `layout` (an action id per
 place, `{ id, label }` to name one that may be missing, `null` for an empty one) to keep the places across opens; without it the first actions in the registry's order are
 used, fixed when the wheel opens. A submenu is an action with `children` (it shows the first four or eight, as many as the wheel has places); the hub is Back inside it and Escape steps back
-before it closes. A release away from every place, Escape and an outside press cancel and return focus to the trigger.
+before it closes. Releasing away from every place or pressing Escape to close returns focus to the trigger.
+An outside press cancels and keeps focus on the control you clicked. Pressing blank space returns focus to the trigger.
 
 The action is looked up again when it runs, so one withdrawn or replaced while the wheel was open is refused with a reason
 and a retained callback from the old registration cannot fire. One choice runs once. `onReceipt` gets one
@@ -302,6 +303,8 @@ what a run answers: `run` may return `{ status: "cancelled" }` when the owner de
 when it did not complete (`ObjectActionOutcome`); returning nothing, or `{ status: "done" }`, is done, and a throw is a
 failure. Send to… answers once the owner has answered and the send has ended, so a cancelled or refused send leaves no
 receipt (`onCancel` hears of the cancelled one). The wheel adds no confirmation of its own.
+If the destination provider is removed while confirmation is open, the pending send fails. Choose the destination
+again in the current context, even if its label stayed the same.
 
 A submenu's destinations are fixed by id when it opens, like the places of the top level, and found again by id when one is
 chosen: a destination that went away while the wheel was open keeps its place, disabled, and the digit for it does nothing;

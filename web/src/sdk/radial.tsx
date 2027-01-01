@@ -66,7 +66,8 @@ const MOVED = 6
 
 /** Choose one of an object's registered actions on a wheel: press and drag the trigger onto a place,
  * or click it (or press Enter/Space on it) and choose. A release away from every place, Escape and
- * an outside press cancel and return focus to the trigger. Digits, arrows and Tab move among the
+ * an outside press cancel. Focus returns to the trigger unless another control took focus.
+ * Digits, arrows and Tab move among the
  * places; Escape or the hub steps back out of a submenu. The actions are the ones the ordinary menu
  * shows, looked up again when one runs, so a withdrawn or replaced action is refused. */
 export function RadialActions({
@@ -186,7 +187,14 @@ export function RadialActions({
     function outside(e: Event) {
       const node = e.target as Node
       if (face.current?.contains(node) || trigger.current?.contains(node)) return
+      const epoch = current.current.epoch
       dispatch({ type: "outside" })
+      // Wait for the pointer's default focus action. A blank press needs a return
+      // point, but a clicked control, another window or a new wheel owns its focus.
+      requestAnimationFrame(() => {
+        if (current.current.epoch !== epoch || current.current.open || !document.hasFocus()) return
+        if (document.activeElement === document.body) trigger.current?.focus({ preventScroll: true })
+      })
     }
     const blur = () => dispatch({ type: "outside" })
     document.addEventListener("keydown", key, true)

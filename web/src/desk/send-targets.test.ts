@@ -22,6 +22,28 @@ function stub(label: string) {
 const tick = () => new Promise((r) => setTimeout(r, 0))
 
 describe("Send to… sends only once the owner confirms", () => {
+  it("refuses a pending send after its provider is replaced, even by the same destination ID", async () => {
+    const first = stub("inbox")
+    const next = stub("inbox")
+    const off = registerSendTargets(() => [first.target])
+    const [held] = sendTargetsFor(obj)
+    const pending = sendConfirmed(obj, held, ref)
+    off()
+    const stop = registerSendTargets(() => [next.target])
+    try {
+      getSendRequest()?.answer(true)
+      assert.equal(await pending, false)
+      assert.deepEqual(first.sent, [])
+      assert.deepEqual(next.sent, [])
+      const fresh = sendConfirmed(obj, sendTargetsFor(obj)[0], ref)
+      getSendRequest()?.answer(true)
+      assert.equal(await fresh, true)
+      assert.deepEqual(next.sent, [obj])
+    } finally {
+      stop()
+    }
+  })
+
   it("sends on Send, and says so", async () => {
     const { target, sent } = stub("worker")
     const notes: string[] = []

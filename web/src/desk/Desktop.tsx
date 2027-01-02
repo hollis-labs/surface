@@ -78,7 +78,7 @@ import {
 } from "./store"
 import { ThemePicker } from "./ThemePicker"
 import { useTopBar } from "./topBar"
-import { WindowBodies } from "./WindowBodies"
+import { useDraftReloadGuard, WindowBodies } from "./WindowBodies"
 import { WindowTabs } from "./WindowTabs"
 
 /** Recursive 3-level navigation menu renderer. */
@@ -567,14 +567,7 @@ export function Desktop({ modules, shell }: DesktopProps) {
     </>
   )
 
-  // Hidden activities detach effects, including any beforeunload handler in a view.
-  const unsaved = single && state.wins.some((w) => w.dirty)
-  useEffect(() => {
-    if (!unsaved) return
-    const protect = (event: BeforeUnloadEvent) => event.preventDefault()
-    window.addEventListener("beforeunload", protect)
-    return () => window.removeEventListener("beforeunload", protect)
-  }, [unsaved])
+  useDraftReloadGuard(single && state.wins.some((w) => w.dirty))
 
   const closeAgent = single ? () => toggleAgent(false) : undefined
   const shellSlots = single

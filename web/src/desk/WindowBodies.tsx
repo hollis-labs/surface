@@ -4,6 +4,17 @@ import { createPortal } from "react-dom"
 type Host = { node: HTMLElement; attached: boolean }
 type Connect = (id: string, target: HTMLElement) => () => void
 
+// Keep this outside the suspended subtree. Hidden activities detach their
+// effects, including beforeunload handlers in the view itself.
+export function useDraftReloadGuard(unsaved: boolean) {
+  useEffect(() => {
+    if (!unsaved) return
+    const protect = (event: BeforeUnloadEvent) => event.preventDefault()
+    window.addEventListener("beforeunload", protect)
+    return () => window.removeEventListener("beforeunload", protect)
+  }, [unsaved])
+}
+
 /** The tiling projects only the active module. Leaving a slot suspends its
  * view, but only closing the window should discard drafts or pending work. */
 export function WindowBodies({
@@ -11,12 +22,15 @@ export function WindowBodies({
   render,
   children,
 }: {
-  windows: readonly { id: string }[]
+  windows: readonly { id: string; dirty?: boolean }[]
   render: (id: string, host?: HTMLElement) => ReactNode
   children: (slot: (id: string) => ReactNode) => ReactNode
 }) {
   const targets = useRef(new Map<string, HTMLElement>())
   const [hosts, setHosts] = useState(() => new Map<string, Host>())
+  // The server can report unsaved work from another page. Only guard
+  // desktop bodies that have actually been mounted in this page.
+  useDraftReloadGuard(windows.some((win) => win.dirty && hosts.has(win.id)))
   const connect: Connect = useCallback((id, target) => {
     const node = targets.current.get(id) ?? target.ownerDocument.createElement("div")
     node.className = "contents"

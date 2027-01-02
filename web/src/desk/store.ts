@@ -220,6 +220,10 @@ export async function runCommand<T = unknown>(id: string, args?: Record<string, 
   return res.result
 }
 
+export function setInlineDraft(id: string, changed: boolean) {
+  if (drafts && state.wins.some((w) => w.id === id)) drafts.set("inline", id, changed)
+}
+
 export function setComposing(id: string, composing: boolean) {
   if (drafts) {
     if (!id || state.wins.some((w) => w.id === id)) drafts.set("composing", id, composing)

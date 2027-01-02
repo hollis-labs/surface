@@ -278,7 +278,7 @@
     },
     "inline-edit": {
       "files": {
-        "web/src/components/ui/inline-edit.tsx": "bc71c258977ebd49cca74d87b7c3df71b02f51cca1d3855cb08b1eaa85c07711"
+        "web/src/components/ui/inline-edit.tsx": "28f5be2c69a644f166d5c5f52c1e33d1945afeeb5027f250841c953b761de7a5"
       }
     },
     "input": {

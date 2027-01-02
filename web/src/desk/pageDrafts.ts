@@ -11,6 +11,10 @@ function post(drafts: Report, keepalive = false) {
 
 /** One reporter per document. A paused stream or a suspended body still owns its draft. */
 export async function startPageDrafts() {
+  // A field being typed and a staged module change can coexist. Neither
+  // cancelling the field nor a background save releases the other owner.
+  const staged = new Set<string>()
+  const inline = new Set<string>()
   const dirty = new Set<string>()
   const composing = new Set<string>() // the empty id denotes the agent panel
   let seq = 0
@@ -49,18 +53,24 @@ export async function startPageDrafts() {
       })
   }
 
-  function set(kind: "dirty" | "composing", id: string, value: boolean) {
-    const items = kind === "dirty" ? dirty : composing
+  function set(kind: "dirty" | "composing" | "inline", id: string, value: boolean) {
+    const items = kind === "composing" ? composing : kind === "inline" ? inline : staged
     if (items.has(id) === value) return
     if (value) items.add(id)
     else items.delete(id)
+    if (kind !== "composing") {
+      const unsaved = staged.has(id) || inline.has(id)
+      if (dirty.has(id) === unsaved) return
+      if (unsaved) dirty.add(id)
+      else dirty.delete(id)
+    }
     send()
   }
 
   // The desk can close or replace a window even while its body is suspended.
   function retain(windows: readonly { id: string }[]) {
     let removed = false
-    for (const items of [dirty, composing]) {
+    for (const items of [dirty, composing, staged, inline]) {
       for (const id of items) {
         if (id && !windows.some((w) => w.id === id)) {
           items.delete(id)

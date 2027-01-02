@@ -83,6 +83,7 @@ function InlineEdit({
       <div
         data-slot="inline-edit"
         data-editing="true"
+        data-inline-draft={draft !== value ? "" : undefined}
         className={cn("flex min-w-0 flex-col gap-1.5", className)}
       >
         {multiline ? (

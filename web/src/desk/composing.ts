@@ -6,7 +6,7 @@
  * window goes.
  */
 import React, { type RefObject, useEffect, useRef } from "react"
-import { deskState, setComposing } from "./store"
+import { deskState, setComposing, setInlineDraft } from "./store"
 
 const fields =
   'textarea, input:not([type]), input[type="text"], input[type="search"], input[type="email"], input[type="url"], [contenteditable="true"]'
@@ -19,12 +19,35 @@ function hasText(root: HTMLElement): boolean {
   return false
 }
 
+// Registry copies and the page can be bundled independently. Observe the
+// field's boolean marker, never its text. Watch removals only while a changed
+// field exists (commit, Escape, or a view removing the editor altogether).
+function watchInlineDrafts(root: HTMLElement, id: string) {
+  const observer = new MutationObserver(sync)
+  let last: boolean | undefined
+  function sync() {
+    const changed = !!root.querySelector("[data-inline-draft]")
+    if (changed === last) return
+    last = changed
+    setInlineDraft(id, changed)
+    observer.observe(root, { subtree: true, attributeFilter: ["data-inline-draft"], childList: changed })
+  }
+  sync()
+  return () => {
+    // Flush a final keystroke before Activity disconnects the view. Its DOM
+    // and protection survive until resume or the desk removes the window.
+    sync()
+    observer.disconnect()
+  }
+}
+
 /** Reports whether the element's fields hold unsent text: for window id, or the panel when id is "". */
 export function useComposing(ref: RefObject<HTMLElement | null>, id: string) {
   const suspended = useRef(false)
   useEffect(() => {
     const root = ref.current
     if (!root) return
+    const stopInline = id ? watchInlineDrafts(root, id) : undefined
     let last = suspended.current
     let timer = 0
     let poll = 0
@@ -49,6 +72,7 @@ export function useComposing(ref: RefObject<HTMLElement | null>, id: string) {
     const events = ["input", "keyup", "submit", "focusout", "click"] as const
     for (const e of events) root.addEventListener(e, check, true)
     return () => {
+      stopInline?.()
       for (const e of events) root.removeEventListener(e, check, true)
       window.clearTimeout(timer)
       window.clearInterval(poll)

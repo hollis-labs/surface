@@ -50,6 +50,7 @@ function InlineEdit({
 }) {
   const [editing, setEditing] = React.useState(false)
   const [draft, setDraft] = React.useState(value)
+  const focusOnOpen = React.useRef(false)
   const triggerRef = React.useRef<HTMLButtonElement | null>(null)
   const inputRef = React.useRef<HTMLInputElement | null>(null)
   const textareaRef = React.useRef<HTMLTextAreaElement | null>(null)
@@ -59,7 +60,10 @@ function InlineEdit({
   }, [value, editing])
 
   React.useEffect(() => {
-    if (!editing) return
+    // Resuming a hidden desk replays effects. Keep the existing caret and
+    // leave focus on the switcher unless the user explicitly began an edit.
+    if (!editing || !focusOnOpen.current) return
+    focusOnOpen.current = false
     const field = multiline ? textareaRef.current : inputRef.current
     field?.focus()
     field?.select()
@@ -153,7 +157,9 @@ function InlineEdit({
         disabled={disabled}
         aria-label={`Edit ${label}`}
         onClick={() => {
-          if (!disabled) setEditing(true)
+          if (disabled) return
+          focusOnOpen.current = true
+          setEditing(true)
         }}
         className={cn(
           "group/inline-edit inline-flex min-w-0 max-w-full cursor-pointer items-center gap-1.5 rounded-md px-1.5 py-0.5 text-left transition-colors hover:bg-accent/70 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:cursor-default disabled:hover:bg-transparent",

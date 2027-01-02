@@ -61,7 +61,24 @@ try {
     throw new Error(`Browser condition timed out: ${s}`)
   }
   const click = async (s) => {
-    const box = await ev(`(()=>{const el=(${s}); if(!el) throw Error('Missing target'); el.scrollIntoView({block:'nearest',inline:'nearest'}); const r=el.getBoundingClientRect(); return {x:r.x+r.width/2,y:r.y+r.height/2}})()`)
+    // Reopening the narrow editor can still be settling when its controls
+    // exist. Wait for a stable, hit-testable target before the one real click.
+    const box = await ev(`(async()=>{
+      const el=(${s})
+      if(!el) throw Error("Missing target")
+      el.scrollIntoView({block:"nearest",inline:"nearest",behavior:"instant"})
+      let last, hit
+      const deadline=performance.now()+5000
+      do {
+        await new Promise(resolve=>requestAnimationFrame(resolve))
+        const r=el.getBoundingClientRect()
+        const x=r.x+r.width/2,y=r.y+r.height/2
+        hit=document.elementFromPoint(x,y)
+        if(el.contains(hit) && last?.x===x && last?.y===y) return {x,y}
+        last=el.contains(hit) ? {x,y} : null
+      } while(el.isConnected && performance.now()<deadline)
+      throw Error("Unstable or obscured target: "+el.textContent.trim().slice(0,60)+" at "+JSON.stringify(el.getBoundingClientRect())+" hit "+hit?.tagName)
+    })()`)
     for (const type of ["mousePressed", "mouseReleased"]) await page.send("Input.dispatchMouseEvent", { type, ...box, button: "left", clickCount: 1 })
     await sleep(150)
   }
@@ -151,6 +168,7 @@ try {
   await click(button("Agents")); await click(`document.querySelector('[data-agent-id="${agent.id}"]')`)
   check("nondefault tab and nested context survive Back/reopen and resize", await ev(`${tabs}.some(x=>x.getAttribute('aria-selected')==='true' && x.textContent==='Context') && (${contextArea})===window.contextNode`))
   await click(`${tabs}.find(x=>x.textContent.trim()==='Evals')`)
+  await until(`${tabs}.some(x=>x.textContent.trim()==='Evals' && x.getAttribute('aria-selected')==='true')`)
   const runLink = `document.querySelector('a[href="#run-${run.id}"]')`
   await until(`${runLink}?.getBoundingClientRect().height > 0`)
   await ev(`${runLink}.scrollIntoView({block:"center"})`)

@@ -456,6 +456,13 @@ createRoot(document.getElementById("root")).render(<StrictMode><Test /></StrictM
     })
   })()`)
   checks.push("keyboard window controls fit inside the clipped desk")
+  await until(visibleTip("Close"))
+  await sleep(300)
+  check("the side hint clears the focused Close button", await ev(`(()=>{
+    const tip=[...document.querySelectorAll('[data-slot="tooltip-content"]')].find(el=>el.textContent.startsWith("Close") && el.getBoundingClientRect().width)
+    const arrow=tip?.lastElementChild?.getBoundingClientRect()
+    return arrow && arrow.right<=document.activeElement.getBoundingClientRect().left
+  })()`))
   await resizeDesk(390,320)
   const scroller = "document.querySelector('[data-window-api]')"
   await ev(`${scroller}.scrollTop=75`)

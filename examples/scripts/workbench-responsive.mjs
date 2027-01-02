@@ -66,7 +66,8 @@ try {
     const box = await ev(`(async()=>{
       const el=(${s})
       if(!el) throw Error("Missing target")
-      el.scrollIntoView({block:"nearest",inline:"nearest",behavior:"instant"})
+      const reveal = () => el.scrollIntoView({block:"nearest",inline:"nearest",behavior:"instant"})
+      reveal()
       let last, hit
       const deadline=performance.now()+5000
       do {
@@ -75,6 +76,9 @@ try {
         const x=r.x+r.width/2,y=r.y+r.height/2
         hit=document.elementFromPoint(x,y)
         if(el.contains(hit) && last?.x===x && last?.y===y) return {x,y}
+        // An editor transition may move the strip after the first scroll.
+        // Reveal a displaced control again, never click through an overlay.
+        if (!hit && r.width && r.height) reveal()
         last=el.contains(hit) ? {x,y} : null
       } while(el.isConnected && performance.now()<deadline)
       throw Error("Unstable or obscured target: "+el.textContent.trim().slice(0,60)+" at "+JSON.stringify(el.getBoundingClientRect())+" hit "+hit?.tagName)
@@ -166,6 +170,9 @@ try {
   await ev(`window.contextNode=(${contextArea}); void 0`)
   await viewport(1280); await viewport(390)
   await click(button("Agents")); await click(`document.querySelector('[data-agent-id="${agent.id}"]')`)
+  // The inactive pane stays mounted. Its selected tab and textarea alone
+  // cannot tell us that the editor has returned and restored heading focus.
+  await until(`${editor}.getBoundingClientRect().width>0 && document.activeElement.hasAttribute('data-agent-heading')`)
   check("nondefault tab and nested context survive Back/reopen and resize", await ev(`${tabs}.some(x=>x.getAttribute('aria-selected')==='true' && x.textContent==='Context') && (${contextArea})===window.contextNode`))
   await click(`${tabs}.find(x=>x.textContent.trim()==='Evals')`)
   await until(`${tabs}.some(x=>x.textContent.trim()==='Evals' && x.getAttribute('aria-selected')==='true')`)

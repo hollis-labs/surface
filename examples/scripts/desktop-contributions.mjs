@@ -76,7 +76,7 @@ function Batch({api,desk,win}) {
   return <div data-window-api={api.url("probe")} className="h-full overflow-auto py-4">
     <DashboardLayout header="Review" metrics={
       ["Maps", "Letters", "Negatives"].map(label=><MetricTile key={label} label={label} value={0} selected={inspected===label} onSelect={()=>inspect(label)} />)
-    } inspector={<><Button onClick={save}>{result}</Button><InlineEdit label="Batch" value="Maps" onSave={save} /></>}>
+    } inspector={<><Button disabled={result==="Saving"} focusableWhenDisabled onClick={save}>{result}</Button><InlineEdit label="Batch" value="Maps" onSave={save} /></>}>
       <div className="h-48" />
     </DashboardLayout>
   </div>
@@ -518,8 +518,11 @@ createRoot(document.getElementById("root")).render(<StrictMode><Test /></StrictM
   checks.push("the focused inspector decision stays visible through reflow and height changes")
   for (const width of [1280,390]) {
     await resizeDesk(width,420)
-    await ev(`${decision}.click()`)
+    await ev(`${decision}.focus()`)
+    await key("Enter","Enter")
     await until(dirty)
+    await until(`${decision}.matches(':focus-visible[aria-disabled=true]') && Number(getComputedStyle(${decision}).opacity)<1`)
+    checks.push(`pending inspector action retains keyboard focus and looks disabled at ${width}`)
     const away = (await api("/api/desk/actions",{type:"open",view:"surface.requests"})).window
     await until(`!window.batchActive && !${decision}`)
     await until(requestsReady)

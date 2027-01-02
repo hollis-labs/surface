@@ -50,7 +50,7 @@
     },
     "button": {
       "files": {
-        "web/src/components/ui/button.tsx": "2d05b4ace97b6ba09008377d49d81960c65fe0c4ecc952268b8b8bafd3c61df3"
+        "web/src/components/ui/button.tsx": "7ebc57a7c3f1b6a5cb6bd0528e1d60a4c031deb6fa21d94706a31369c3b533e2"
       }
     },
     "card": {

@@ -28,6 +28,7 @@ import { createPortal } from "react-dom"
 import { Page } from "../src/boot"
 import { DashboardLayout, MetricTile } from "../src/sdk/dashboard"
 import { Button } from "@/components/ui/button"
+import { InlineEdit } from "@/components/ui/inline-edit"
 import { CardView } from "../src/cards/renderers"
 import { ChatInlineCardPiece } from "../src/agent/SmallPieces"
 import { getObjectActions, registerObjectAction, createObjectActionContext } from "../src/sdk/objectActions"
@@ -74,7 +75,7 @@ function Batch({api,desk,win}) {
   return <div data-window-api={api.url("probe")} className="h-full overflow-auto py-4">
     <DashboardLayout header="Review" metrics={
       ["Maps", "Letters", "Negatives"].map(label=><MetricTile key={label} label={label} value={0} onSelect={()=>{}} />)
-    } inspector={<Button onClick={save}>{result}</Button>}>
+    } inspector={<><Button onClick={save}>{result}</Button><InlineEdit label="Batch" value="Maps" onSave={save} /></>}>
       <div className="h-48" />
     </DashboardLayout>
   </div>
@@ -533,6 +534,23 @@ createRoot(document.getElementById("root")).render(<StrictMode><Test /></StrictM
     checks.push(`confirmed background save clears only its window's warning at ${width}`)
   }
   await viewport(1280)
+  const inline = "document.querySelector('[data-window-api] [data-slot=inline-edit]')"
+  await ev(`${inline}.querySelector('button').click()`)
+  await until(`document.activeElement===${inline}.querySelector('input')`)
+  check("opening the prefilled editor alone does not guard reload", await ev(canLeave))
+  await page.send("Input.insertText", {text:"Draft batch"})
+  await until(dirty)
+  const hideEdit = (await api("/api/desk/actions",{type:"open",view:"surface.requests"})).window
+  await until("!window.batchActive")
+  check("unstaged inline text guards a suspended window", !(await ev(canLeave)))
+  await api("/api/desk/actions",{type:"close",id:hideEdit.id})
+  await until(`${inline}?.querySelector('input')?.value==='Draft batch'`)
+  await ev("window.acceptSave()")
+  check("an earlier save cannot clear a newer inline draft", !(await ev(canLeave)))
+  await ev(`${inline}.querySelector('input').focus()`)
+  await key("Escape","Escape")
+  await until(`${inline}?.querySelector('button') && !(${dirty}) && ${canLeave}`)
+  checks.push("cancelling the only inline draft releases reload and close protection")
   await api("/api/desk/actions",{type:"close",id:opened.id})
   await until(`!${decision}`)
   const reopened = (await api("/api/desk/actions",{type:"open",view:"surface.align"})).window

@@ -41,6 +41,10 @@ export function desktopTransport() {
         state.wins.push(win);state.focus=win.id
       } else if(body.type === "close") {state.wins=state.wins.filter(w=>w.id!==body.id);state.focus=state.wins.at(-1)?.id||""}
       else if(body.type === "focus") state.focus=body.id
+      else if(body.type === "dirty") {
+        const target=state.wins.find(w=>w.id===body.id)
+        if(target) target.dirty=body.dirty
+      }
       state.rev++
       state.tree={root:{type:"row",children:state.wins.length?[{type:"stack",id:"fixture-stack",wins:state.wins.map(w=>w.id),selected:Math.max(0,state.wins.findIndex(w=>w.id===state.focus))}]:[]}}
       await event("desk.changed",state)

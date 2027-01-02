@@ -48,8 +48,12 @@ export interface Desk {
    * and the context slots read it; call it when it changes, not on every keystroke.
    */
   report(winId: string, state: Record<string, unknown>): void
-  /** Say whether the window holds unsaved work; closing it then asks first. */
-  setDirty(winId: string, dirty: boolean): void
+  /**
+   * Say whether the window holds unsaved work. Closing a dirty window asks first.
+   * After a confirmed write, pass { afterSave: true } with false to clear even
+   * while suspended. Only do so if no newer edits remain. Never use in cleanup.
+   */
+  setDirty(winId: string, dirty: boolean, options?: { afterSave: true }): void
   /**
    * Open a file in the view that declares it opens such files (View.Opens, "*.md"). The
    * first view that matches gets args as given. Resolves to null when no view in this app

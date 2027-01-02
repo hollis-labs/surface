@@ -3,25 +3,10 @@
  * name three ways: an accessible name for a screen reader, a tooltip that opens on hover and on
  * keyboard focus (with the shortcut, when there is one), and a target at least 24px square.
  */
-import type { ComponentProps, ReactElement, ReactNode } from "react"
+import type { ComponentProps, ReactNode } from "react"
 import { BarButton as KitBarButton } from "@/components/ui/bar-button"
 import type { Button } from "@/components/ui/button"
-import { Kbd } from "@/components/ui/kbd"
-import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
 import { Icon } from "../sdk"
-
-/** The tooltip a bar control opens: its name, and its shortcut when it has one. */
-export function BarTip({ label, keys, children }: { label: string; keys?: string; children: ReactElement }) {
-  return (
-    <Tooltip>
-      <TooltipTrigger delay={350} render={children} />
-      <TooltipContent side="bottom" sideOffset={6} density="compact">
-        <span>{label}</span>
-        {keys && <Kbd size="xs">{keys}</Kbd>}
-      </TooltipContent>
-    </Tooltip>
-  )
-}
 
 export function BarButton({
   label,

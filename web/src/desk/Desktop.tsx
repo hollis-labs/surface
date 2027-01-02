@@ -36,7 +36,7 @@ import type { CanvasInsets, Desk } from "../sdk/types"
 import { AttentionBadge } from "./AttentionBadge"
 import { paletteHidden, rootEntries, unplacedGroup } from "./appMenu"
 import { useAttention } from "./attention"
-import { BarButton, BarTip } from "./BarButton"
+import { BarButton } from "./BarButton"
 import { ConfirmHost } from "./Confirm"
 import { combineCanvasInsets } from "./canvas-insets"
 import { clientCommands, jumpTo, runClient } from "./commands"
@@ -400,19 +400,18 @@ export function Desktop({ modules, shell }: DesktopProps) {
     }
     return (
       <DropdownMenu open={menu} onOpenChange={setMenu}>
-        <BarTip label="Menu">
-          <DropdownMenuTrigger
-            render={
-              <IconButton
-                variant="chrome-icon"
-                size="icon-xs"
-                className="min-w-6 "
-                label="Menu"
-                icon={<Icon name="layout-grid" size={15} />}
-              />
-            }
-          />
-        </BarTip>
+        <DropdownMenuTrigger
+          render={
+            <IconButton
+              variant="chrome-icon"
+              size="icon-xs"
+              className="min-w-6"
+              label="Menu"
+              tooltipSide="bottom"
+              icon={<Icon name="layout-grid" size={15} />}
+            />
+          }
+        />
         <DropdownMenuContent className="min-w-60" sideOffset={8}>
           {appMeta()?.menu?.showViewDirectory && (
             <DropdownMenuSub>

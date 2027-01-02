@@ -7,7 +7,6 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"github.com/hollis-labs/substrate/modules/httphost"
 	"io"
 	"io/fs"
 	"net"
@@ -16,6 +15,8 @@ import (
 	"strings"
 	"sync/atomic"
 	"time"
+
+	"github.com/hollis-labs/substrate/modules/httphost"
 
 	"github.com/hollis-labs/surface/core/internal/cards"
 	"github.com/hollis-labs/surface/core/internal/desk"
@@ -247,7 +248,7 @@ func (s *server) app(w http.ResponseWriter, _ *http.Request) {
 		views = append(views, view{View: v.View, Module: v.Module})
 	}
 	ok(w, map[string]any{
-		"name": s.a.AppName(), "title": s.a.Title(),
+		"name": s.a.AppName(), "title": s.a.Title(), "page_drafts": true,
 		"modules": s.a.Modules(), "views": views, "commands": s.commandList(),
 	})
 }

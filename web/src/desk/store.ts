@@ -8,6 +8,7 @@ import { useSyncExternalStore } from "react"
 import type { WindowTree } from "@/components/ui/window-manager"
 import type { Desk, OpenOptions, Win } from "../sdk"
 import { ApiError, call, getSetting, onEvent } from "../sdk/runtime"
+import { startPageDrafts } from "./pageDrafts"
 
 export interface DeskWin {
   id: string
@@ -76,6 +77,7 @@ export interface CommandDef {
 }
 
 export interface AppManifest {
+  page_drafts?: boolean
   name: string
   title: string
   modules: { id: string; title: string; about?: string; version?: string }[]
@@ -92,6 +94,8 @@ export interface LayoutDef {
   setup?: Record<string, unknown>
 }
 
+let startingDrafts: ReturnType<typeof startPageDrafts> | undefined
+let drafts: Awaited<typeof startingDrafts>
 let manifest: AppManifest | null = null
 let state: DeskState = { wins: [], focus: "", tree: { root: { type: "row" } }, layout: "tile", ratio: 0.56, rev: -1 }
 const subs = new Set<() => void>()
@@ -105,12 +109,17 @@ onEvent("desk.changed", (ev) => {
   // The stream is ordered, but a reconnect replays the present state: never go backwards.
   if (next && next.rev >= state.rev) {
     state = next
+    drafts?.retain(next.wins)
     emit()
   }
 })
 
 export async function loadManifest(): Promise<AppManifest> {
   manifest = await call<AppManifest>("GET", "/api/app")
+  if (manifest.page_drafts) {
+    startingDrafts ??= startPageDrafts()
+    drafts = await startingDrafts
+  }
   return manifest
 }
 
@@ -211,15 +220,24 @@ export async function runCommand<T = unknown>(id: string, args?: Record<string, 
   return res.result
 }
 
+export function setComposing(id: string, composing: boolean) {
+  if (drafts) {
+    if (!id || state.wins.some((w) => w.id === id)) drafts.set("composing", id, composing)
+    return
+  }
+  void act({ type: "composing", id, composing }).catch(() => {})
+}
+
 /** Close a window, asking first when it holds unsaved work. */
 export async function closeWindow(id: string): Promise<void> {
   const w = state.wins.find((x) => x.id === id)
   // Asking first is a live setting: turn it off and the next close goes straight through.
-  if (w?.dirty && getSetting("surface.confirm_close_dirty") === false) {
+  const unsaved = w?.dirty || drafts?.dirty.has(id)
+  if (unsaved && getSetting("surface.confirm_close_dirty") === false) {
     await act({ type: "close", id, force: true })
     return
   }
-  if (w?.dirty) {
+  if (w && unsaved) {
     const yes = await confirmImpl({
       title: `Close “${w.title}”?`,
       message: "It holds unsaved work.",
@@ -269,6 +287,7 @@ export const desk: Desk = {
   },
   setDirty(id, dirty) {
     const w = state.wins.find((x) => x.id === id)
+    if (drafts && w) return drafts.set("dirty", id, dirty)
     if (w && !!w.dirty !== dirty) void act({ type: "dirty", id, dirty }).catch(() => {})
   },
   run: runCommand,

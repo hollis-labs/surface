@@ -77,3 +77,14 @@ instead. The agent should:
   does not have it yet.
 - **Ratio.** Dragging the split between the first window and the rest (`ratio`) is not tied to one window, so
   it takes nothing over.
+
+## Draft ownership
+
+The unit of local work is one browser document. The unit of Close is the shared desk window. This distinction matters when two tabs show the same record.
+
+- A page reports the complete set of windows with unsaved work or unsent input and whether the agent panel holds text. The server uses the latest sequence from each page. It combines those claims with the original unscoped actions. A new editor reporting clean cannot clear another editor. A held change waits until all protection on the window ends.
+- The host advertises `page_drafts` in the app manifest. Modules continue to call `desk.setDirty`. Only the page runtime sends `drafts` actions. Page identifiers are transient delivery labels and confer no permissions. The desk publishes and saves only the combined flags. A server restart retains the original startup semantics, clearing transient flags. Connected pages reassert live work on reconnect.
+- Hiding a tab, suspending a window and entering the back/forward cache preserve ownership. The SDK sends an empty report on ordinary departure and retries it before a reload uses the desk. This uses a tab-scoped delivery receipt with only the departed page ID and sequence. There is no saved document content in the receipt.
+- On a normal reload, Cancel keeps the draft. Confirm releases that page’s in-memory edits. A crash, back/forward cache eviction without another event or a missed release with no subsequent navigation can leave a stale warning. The server does not expire active drafts on a timer. Explicitly closing a shared window discards its local edits across clients.
+
+Exercise two pages on a disposable desk. Stage in A, open B, then stage in B. Discard A. Verify B retains its edit and reload protection while A reloads silently. Try the inverse with B reloading during A’s edit. With only one remaining draft, switch to another window and reload. Verify Cancel preserves the draft, then confirm the reload and attempt Close **before** revisiting the record. Check the actual dialog and the saved record after reopening. Check a held change with editing and composing owned by different pages.

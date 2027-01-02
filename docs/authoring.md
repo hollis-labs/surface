@@ -87,6 +87,15 @@ Compare the approved reference, registered example and actual consuming view wit
 For changes that persist, record each direction separately. After adding a flag, reload and observe the flag on the intended record. After removing it, reload and observe the cleared state too. Keep the final visible observation with the action that caused it. A storage read alone leaves the reopened view unverified. For a keyboard transition follow the original control and the next focus target separately. A live focus selector changes identity on Tab.
 
 Report the reference, component map, running revision, before and after links, operations tried, deliberate differences, outstanding gaps and rollback point. Distinguish available, installed, rendered and accepted. A passed build, a mock or a file match alone does not prove the deployed experience. Expand to other pages only after the representative slice is reviewed. If a change fails, restore the previous release and matching assets together, protecting user data and drafts.
+
+### Assign the checks before building
+
+- [ ] Name the outcome the operator can observe, the shared behavior it relies on and the owner of each check. Use a row per action and direction. Mark the required widths and states. Give both roles the same checklist before work starts.
+- [ ] **Surface** verifies shared behavior in isolation and in the mounted shell. Include the complete control transitions, independent focus and clipping checks, multiple clients, interrupted writes and [draft ownership](desk-rules.md#draft-ownership) where applicable. Supply the build identity, paths exercised and evidence links.
+- [ ] **The module** verifies its real composition, data, ownership and final operator outcomes. Exercise entry from the actual host, keyboard and pointer paths, errors, retry, resize, switching, closing and reopening when applicable. Compare the visible result to the approved reference. Trace an actual action through its registered owner.
+- [ ] An unchanged shell can reuse evidence from the selected build for a named shared check. Link it. If evidence is absent, the control was customized, or the composition changes its behavior, exercise that check in the consumer. For example, give Menu and Theme separate rows when testing both. Observe each trigger and its own next Tab. Reaching the document title does not establish either control’s bounds.
+- [ ] The reviewer records separate verdicts for the user outcome, framework reuse, rendered quality and reproducibility. Cite the first failing action and owner. An independent replay can diagnose missing proof. It cannot fill in the original handoff. Keep the original verdict and any later correction separate.
+
 ### Replay checklist for interactive changes
 
 A tick means the check ran. Record **pass**, **fail**, **blocked** or **not applicable** beside each check, with evidence or a reason. Keep the first failed observation and any successful rerun. A failed or unverified requirement stays open.

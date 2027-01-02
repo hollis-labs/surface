@@ -45,6 +45,8 @@ type Win struct {
 	// (rule 7).
 	Composing bool  `json:"composing,omitempty"`
 	Held      *Held `json:"held,omitempty"`
+	// Independent contributions made through the original single-window actions.
+	unscopedDirty, unscopedComposing bool
 }
 
 // Held is a change a delegate asked for while the owner was working in the window.
@@ -111,8 +113,9 @@ type Action struct {
 	// Force closes a window that holds unsaved work.
 	Force bool `json:"force,omitempty"`
 	// composing: whether the owner has unsent input. held: "apply" or "drop".
-	Composing bool   `json:"composing,omitempty"`
-	Do        string `json:"do,omitempty"`
+	Composing bool         `json:"composing,omitempty"`
+	Drafts    *DraftReport `json:"drafts,omitempty"`
+	Do        string       `json:"do,omitempty"`
 	// open: what the window is for, and "transient" or "deliverable".
 	Reason    string `json:"reason,omitempty"`
 	Retention string `json:"retention,omitempty"`
@@ -160,7 +163,9 @@ type Desk struct {
 	mu sync.Mutex
 	st State
 	// held is set by reduce when it held a delegate's change, so Apply can say so.
-	held bool
+	held          bool
+	pages         map[string]pageDrafts
+	unscopedPanel bool
 }
 
 // Open loads the desk as it was when the app last ran, dropping windows whose view is gone.
@@ -424,6 +429,7 @@ func (d *Desk) reduce(a Action) (win Win, changed, quiet bool, err error) {
 		}
 		win = st.Wins[i]
 		st.Wins = append(st.Wins[:i], st.Wins[i+1:]...)
+		d.pruneDrafts()
 		st.Tree.remove(a.ID)
 		d.dropFromTrail(a.ID)
 		if st.Focus == a.ID {
@@ -463,6 +469,7 @@ func (d *Desk) reduce(a Action) (win Win, changed, quiet bool, err error) {
 		if len(gone) == 0 {
 			return win, false, true, nil
 		}
+		d.pruneDrafts()
 		for _, w := range gone {
 			if st.Focus == w.ID {
 				st.Focus = d.returnTo(w)
@@ -507,28 +514,24 @@ func (d *Desk) reduce(a Action) (win Win, changed, quiet bool, err error) {
 		}
 		st.Wins[i].Args = a.Args
 		return st.Wins[i], true, true, nil
+	case "drafts":
+		changed, err := d.reportDrafts(a)
+		return win, changed, true, err
 	case "composing":
-		// The owner has unsent input in a window, or in the agent panel when there is no id.
 		if a.Actor.Delegate() {
 			return win, false, false, errors.New("desk: only the owner composes")
 		}
 		if a.ID == "" {
-			if st.PanelComposing == a.Composing {
-				return win, false, true, nil
-			}
-			st.PanelComposing = a.Composing
-			return win, true, true, nil
+			d.unscopedPanel = a.Composing
+			return win, d.refreshDrafts(), true, nil
 		}
 		i, err := need()
 		if err != nil {
 			return win, false, false, err
 		}
-		if st.Wins[i].Composing == a.Composing {
-			return st.Wins[i], false, true, nil
-		}
-		st.Wins[i].Composing = a.Composing
-		d.applyHeld(i)
-		return st.Wins[i], true, true, nil
+		st.Wins[i].unscopedComposing = a.Composing
+		changed := d.refreshDrafts()
+		return st.Wins[i], changed, true, nil
 	case "held":
 		// The owner decides about a held change now: apply it, or drop it.
 		i, err := need()
@@ -566,16 +569,13 @@ func (d *Desk) reduce(a Action) (win Win, changed, quiet bool, err error) {
 		if err != nil {
 			return win, false, false, err
 		}
-		if st.Wins[i].Dirty == a.Dirty {
-			return st.Wins[i], false, true, nil
-		}
-		st.Wins[i].Dirty = a.Dirty
-		// Unsaved work is the owner's work: the window becomes theirs.
-		if a.Dirty && !a.Actor.Delegate() {
+		st.Wins[i].unscopedDirty = a.Dirty
+		changed := d.refreshDrafts()
+		if a.Dirty && !a.Actor.Delegate() && !st.Wins[i].Kept {
 			st.Wins[i].Kept = true
+			changed = true
 		}
-		d.applyHeld(i)
-		return st.Wins[i], true, true, nil
+		return st.Wins[i], changed, true, nil
 	case "rect":
 		// Float a window at a rectangle, or move the float it is in.
 		i, err := need()

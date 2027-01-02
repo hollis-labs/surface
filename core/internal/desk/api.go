@@ -186,6 +186,7 @@ func (d *Desk) Arrange(ctx context.Context, l module.Layout) error {
 		}
 	}
 	d.st.Wins = append([]Win{}, kept...)
+	d.pruneDrafts()
 	d.st.Trail = nil
 	d.st.Owned = nil
 	d.st.Focus = ""

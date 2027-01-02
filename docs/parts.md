@@ -25,6 +25,8 @@ Run the Surface gallery with `make design-preview`. Open `gallery.html?specimen=
 
 ## Compose and verify the host
 
+**Dashboard selection.** For tiles that drive an inspector, give MetricTile `selected={item.id === shown.id}` and `onSelect` together. Derive both the current tile and the inspector from the same selection, including the default. The underline and aria-current remain when focus moves to an action. Reserve tone for the data.
+
 **Scroll ownership.** `DashboardLayout` arranges content and stacks the inspector on narrow screens. Give it one bounded scrolling parent. The page theme can disable document scrolling. In a standalone fixture, use this shape with the SDK layout and the host’s existing header and widgets.
 
 ```tsx

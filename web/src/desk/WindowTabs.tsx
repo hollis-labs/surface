@@ -10,7 +10,7 @@
  * A tab is two controls side by side (focus the window, close it), never a button inside a
  * button, so both are reachable by keyboard and named for a screen reader.
  */
-import { useCallback, useEffect, useRef, useState } from "react"
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react"
 import { Button } from "@/components/ui/button"
 import { IconButton } from "@/components/ui/icon-button"
 import { Icon, useSetting } from "../sdk"
@@ -24,8 +24,22 @@ const FOLD_AFTER = 600
 
 function Tab({ w, active }: { w: DeskWin; active: boolean }) {
   const label = windowTabLabel(w)
+  const root = useRef<HTMLDivElement>(null)
+  useLayoutEffect(() => {
+    const tab = root.current
+    return () => {
+      if (!tab?.contains(tab.ownerDocument.activeElement)) return
+      const strip = tab.closest("nav")
+      queueMicrotask(() => {
+        if (strip?.isConnected && !tab.isConnected && tab.ownerDocument.activeElement === tab.ownerDocument.body) {
+          focusCurrentTab(strip)
+        }
+      })
+    }
+  }, [])
   return (
     <div
+      ref={root}
       className={`group/tab relative flex h-7 min-w-0 max-w-44 shrink items-center transition-colors ${
         active
           ? "rounded-t-sm rounded-b-none border-b border-primary bg-accent text-foreground"
@@ -83,6 +97,12 @@ function Tab({ w, active }: { w: DeskWin; active: boolean }) {
   )
 }
 
+function focusCurrentTab(strip: HTMLElement) {
+  const tab =
+    strip.querySelector<HTMLElement>('[data-task-active="true"] button') ?? strip.querySelector<HTMLElement>("button")
+  tab?.focus()
+}
+
 export function WindowTabs() {
   const state = useDeskState()
   const setting = useSetting<string>("surface.window_tabs")
@@ -101,10 +121,7 @@ export function WindowTabs() {
   useEffect(() => {
     if (!shown || !focusTabs.current) return
     focusTabs.current = false
-    const root = nav.current
-    const tab =
-      root?.querySelector<HTMLElement>('[data-task-active="true"] button') ?? root?.querySelector<HTMLElement>("button")
-    tab?.focus()
+    if (nav.current) focusCurrentTab(nav.current)
   }, [shown])
 
   if (mode === "never" || state.wins.length === 0) return null

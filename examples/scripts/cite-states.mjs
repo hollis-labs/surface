@@ -280,7 +280,8 @@ try {
   const ev = (s) => page.evaluate(s)
   const until = async (s, what = s, tries = 150) => {
     for (let i = 0; i < tries; i++) {
-      if (await ev(s)) return true
+      const result = await ev(s)
+      if (result) return result
       await sleep(100)
     }
     const seen = await ev(
@@ -352,8 +353,15 @@ try {
     await until(settled, `every chip settles at ${width}`)
 
     for (const c of CASES) {
-      const got = await ev(
-        `(()=>{const el=${chipFor(c.text)}; return el ? {state: el.dataset.state, name: el.getAttribute('aria-label'), html: el.outerHTML.slice(0,500)} : null})()`,
+      // A desk refresh can restart a lookup after the initial batch settled. Take
+      // the snapshot in the same evaluation that sees a terminal state.
+      const got = await until(
+        `(()=>{
+          const el=${chipFor(c.text)}
+          if (!el || ['idle','loading'].includes(el.dataset.state)) return null
+          return {state: el.dataset.state, name: el.getAttribute('aria-label'), html: el.outerHTML.slice(0,500)}
+        })()`,
+        `${c.label} chip settles at ${width}`,
       )
       if (got?.state !== c.chip) console.log(JSON.stringify(got))
       check(`${width}: ${c.label} chip is ${c.chip} (${got?.name})`, got?.state === c.chip)

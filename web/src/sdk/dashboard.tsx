@@ -10,6 +10,7 @@ export function MetricTile({
   detail,
   icon,
   tone = "info",
+  selected,
   onSelect,
 }: {
   label: string
@@ -17,6 +18,8 @@ export function MetricTile({
   detail?: ReactNode
   icon?: ReactNode
   tone?: TileTone
+  /** The metric currently shown in the inspector, independent of keyboard focus. */
+  selected?: boolean
   onSelect?: () => void
 }) {
   const content = (
@@ -28,7 +31,7 @@ export function MetricTile({
     </>
   )
   return onSelect ? (
-    <Button type="button" data-surface-metric={tone} variant="ghost" onClick={onSelect}>
+    <Button type="button" data-surface-metric={tone} aria-current={selected} variant="ghost" onClick={onSelect}>
       {content}
     </Button>
   ) : (

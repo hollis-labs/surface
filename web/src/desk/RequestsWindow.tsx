@@ -375,7 +375,9 @@ export function RequestsWindow({ win }: ViewProps) {
 
   // DR-024: hold newly arriving requests behind ArrivalMarker so the active list never jumps
   // and the selected row is never pushed down while the owner is working.
-  useEffect(() => {
+  // Place recovered items before the queue becomes interactive. A passive effect
+  // briefly exposes a normal row whose first click loses selection when it moves.
+  useLayoutEffect(() => {
     const waitingIds = waitingItems.map((i) => i.id)
     setArrivalState((prev) =>
       reconcileRequestArrivals(prev, waitingIds, { loading, hasSelection: Boolean(selectedId) }),

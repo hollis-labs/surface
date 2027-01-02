@@ -199,9 +199,19 @@ try {
     await page.navigate(`${base}/requests-fixture`)
     await until("document.body.innerText.includes('Could not load Align') && document.body.innerText.includes('Run: write')")
     failAlign = false
+    // Activate the first rendered proposal immediately. Polling for it can miss
+    // a row that takes a click and then disappears behind the arrivals marker.
+    await ev(`(() => {
+      const observer = new MutationObserver(() => {
+        const proposal = [...document.querySelectorAll('[role=option]')].find(el => el.textContent.includes("Fixture proposal"))
+        if (!proposal) return
+        observer.disconnect()
+        proposal.click()
+      })
+      observer.observe(document.body, { childList: true, subtree: true })
+    })()`)
     await clickText("Retry")
     await until("document.body.innerText.includes('Fixture proposal') && !document.body.innerText.includes('Could not load')")
-    await select("Fixture proposal")
     await until("document.body.innerText.includes('Open the full board')")
     await shot(`proposal-${width}`)
     await clickText("Open the full board")

@@ -297,6 +297,7 @@ function singleTiledWindowId(tree: WindowTree): string | undefined {
  * keyboard focus, and sideways tooltips so nothing drops over the view.
  */
 function WindowControls({
+  windowId,
   title,
   onFloat,
   onClose,
@@ -304,6 +305,7 @@ function WindowControls({
   hoverDelayMs = 200,
   className,
 }: {
+  windowId?: string
   title?: string
   onFloat: () => void
   onClose: () => void
@@ -314,6 +316,19 @@ function WindowControls({
   const [hovered, setHovered] = React.useState(false)
   const [focused, setFocused] = React.useState(false)
   const timerRef = React.useRef<number | null>(null)
+
+  // The same toolbar can acquire a different window without unmounting.
+  // Enter must not repeat Close or Float against the replacement window.
+  const controls = React.useRef<HTMLDivElement>(null)
+  const owner = windowId ?? title
+  const previous = React.useRef(owner)
+  React.useLayoutEffect(() => {
+    const group = controls.current
+    if (previous.current !== owner && group?.contains(group.ownerDocument.activeElement)) {
+      group.focus({ preventScroll: true })
+    }
+    previous.current = owner
+  }, [owner])
 
   const clearTimer = React.useCallback(() => {
     if (timerRef.current !== null) {
@@ -353,7 +368,9 @@ function WindowControls({
       className={className}
     >
       <div
+        ref={controls}
         role="toolbar"
+        tabIndex={-1}
         aria-label={`Window controls${title ? ` for ${title}` : ""}`}
         data-slot="window-controls"
         data-visible={shown ? "true" : "false"}
@@ -569,6 +586,7 @@ function WindowManager({
     >
       {isFullFrame && singleId && !isNarrow && !isTouch && (
         <WindowControls
+          windowId={singleId}
           title={singleInfo?.title}
           visible={notchVisible}
           onFloat={() => triggerFloatToggle(singleId)}
@@ -689,7 +707,7 @@ function WindowManager({
 
           values.buttons.push(
             <Button
-              key="close"
+              key={`close-${activeId}`}
               variant="close"
               size="icon-xs"
               title={`Close ${w?.title ?? ""}`}

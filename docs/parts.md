@@ -44,6 +44,40 @@ In a pane use the allocated height instead of `h-dvh`. Allow each intermediate f
 
 **Navigation.** Put contextual controls in the `NavigationRow` actions slot and check keyboard focus as well as hover. Keep a primary control visible. In narrow overlay mode `SidebarLayout` manages its own overlay state. Put `SidebarToggle` inside that layout’s context. If the trigger must live in an external shell, use one controlled `Sheet` for the narrow layout and disable the automatic overlay with `narrowBelow={0}`. Share navigation content and selection, render one copy, and check that search opens, takes focus and returns focus on dismissal.
 
+**List and detail.** Install the `sidebar` item with the Surface CLI. See `display/sidebar-and-foot-line` in the gallery, choose Stack, then Tab to a row, shrink the pane, press Enter and use Back. Keep the selected ID and filter in the view. Use the SDK's `useSidebarState` for the wide layout and the registry item's `useSidebarStack` for the transient page.
+
+```tsx
+const sidebar = useSidebarState("inbox")
+const stack = useSidebarStack() // or "detail" when opening a specific record
+
+function openRecord(id: string) {
+  setSelectedId(id)
+  stack.setPage("detail")
+}
+
+return (
+  <SidebarLayout
+    stack={stack}
+    open={sidebar.open}
+    onOpenChange={sidebar.setOpen}
+    sizePx={sidebar.sizePx}
+    onSizeChange={sidebar.setSizePx}
+    sidebarTitle="Inbox"
+    sidebar={<InboxList onOpen={openRecord} />}
+  >
+    <article tabIndex={-1} data-sidebar-entry>
+      <Record id={selectedId} />
+    </article>
+  </SidebarLayout>
+)
+```
+
+- Call `openRecord` even for the selected row. A search outside the layout can call `stack.setPage("list")` while keeping focus in search. Use `stack.isNarrow` to adapt adjacent controls. The layout measures its container.
+- On wide screens the focused pane determines which page survives a resize. On narrow screens Back returns to the previous control in the list. Mark one focusable entry per pane with `data-sidebar-entry` if a specific reading region or action should receive focus. Otherwise the first available tab stop, typically Back, is used. Keep keyboard focus visible.
+- Stacked panes stay mounted while hidden. Scope any global shortcuts to the visible pane and use visibility when checking the result. Keep stable row keys and use `SidebarBody` for the scrolling list. Avoid a second resize observer, scroll cache or view-wide focus manager.
+- Passing `stack` selects stack mode by default. Existing `narrow="stack"` callers without the hook still use `open` for list and detail. The default without either option is overlay.
+
+
 **Precise placement.** For `NearbyChooser`, give each valid insertion point an ID, a readable label and an unambiguous hint. Offer “before this block” and “at end of column” including empty columns. Exclude the source and no-op positions. Resolve the nearest block before the column in `locate` and return its target ID. A disabled or unknown block must never fall through to a column move. Use the same targets and `onChoose` for short drags, direct drops and keyboard selection. Keep one undoable operation in the host. Clear highlights on choose and cancel. Avoid a second native drag handler. Verify same-column order, cross-column placement, a miss, Escape, undo and focus return.
 
 **Fidelity.** Compare the reference and mounted page at the same size, palette, sample state and zoom. Check the ground, type, imagery, density and interaction states separately. A segmented meter shows parts of a total. A histogram needs independent values per bin. If the registry has no matching renderer or theme treatment, record that gap with the reference and use the [authoring runbook](authoring.md) before adding a variant. Keep the affected comparison open.

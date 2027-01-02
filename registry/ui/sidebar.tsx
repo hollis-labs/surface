@@ -266,6 +266,13 @@ function SidebarPanel({ defaultSize, ...props }: React.ComponentProps<typeof Res
   return <ResizablePanel {...props} defaultSize={initialSize} />
 }
 
+/** Stack navigation is transient. Keep the wide preference in useSidebarState. */
+function useSidebarStack(initialPage: "list" | "detail" = "list") {
+  const [page, setPage] = React.useState(initialPage)
+  const [isNarrow, setIsNarrow] = React.useState(false)
+  return { page, setPage, isNarrow, setIsNarrow }
+}
+
 function SidebarLayout({
   side = "left",
   width = "md",
@@ -276,7 +283,8 @@ function SidebarLayout({
   onOpenChange,
   sizePx,
   onSizeChange,
-  narrow = "overlay",
+  stack,
+  narrow = stack ? "stack" : "overlay",
   narrowBelow = 640,
   sidebarTitle = "Sidebar",
   sidebar,
@@ -297,6 +305,8 @@ function SidebarLayout({
   onSizeChange?: (px: number) => void
   /** Behavior below narrowBelow container width: "overlay" (OverlayPanel) or "stack" (list -> detail + Back). */
   narrow?: "overlay" | "stack"
+  /** Separate the active stacked page from the wide sidebar preference. Implies narrow="stack". */
+  stack?: ReturnType<typeof useSidebarStack>
   narrowBelow?: number
   sidebarTitle?: string
   sidebar: React.ReactNode
@@ -344,16 +354,23 @@ function SidebarLayout({
   }, [narrow, narrowBelow])
 
   const isNarrow = containerWidth < narrowBelow
-  const effectiveOpen = isNarrow && narrow === "overlay" ? narrowOverlayOpen : open
+  const stacked = narrow === "stack" && isNarrow
+  const setPage = stack?.setPage
+  const setIsNarrow = stack?.setIsNarrow
+  React.useLayoutEffect(() => setIsNarrow?.(stacked), [stacked, setIsNarrow])
+  const listOpen = stacked && stack ? stack.page === "list" : open
+  const effectiveOpen = isNarrow && narrow === "overlay" ? narrowOverlayOpen : listOpen
   const setEffectiveOpen = React.useCallback(
     (next: boolean) => {
       if (isNarrow && narrow === "overlay") {
         setNarrowOverlayOpen(next)
+      } else if (stacked && setPage) {
+        setPage(next ? "list" : "detail")
       } else {
         setOpen(next)
       }
     },
-    [isNarrow, narrow, setOpen],
+    [isNarrow, narrow, setOpen, stacked, setPage],
   )
   const toggle = React.useCallback(() => setEffectiveOpen(!effectiveOpen), [effectiveOpen, setEffectiveOpen])
 
@@ -388,35 +405,50 @@ function SidebarLayout({
   const resolvedMax = maxWidth ?? preset.max
   const resolvedDefault = Math.max(resolvedMin, sizePx ?? preset.defaultPx)
 
-  if (isNarrow) {
-    if (narrow === "stack") {
-      return (
-        <SidebarLayoutContext.Provider value={ctxValue}>
-          <div
-            ref={layoutRef}
-            data-slot="sidebar-layout"
-            data-side={side}
-            data-narrow="stack"
-            className={cn("flex h-full min-h-0 w-full flex-col overflow-hidden", className)}
-          >
-            {open ? (
-              <div className="flex min-h-0 flex-1 flex-col overflow-hidden">{sidebar}</div>
-            ) : (
-              <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
-                <div className="flex shrink-0 items-center gap-2 border-b border-border bg-card px-2.5 py-1.5">
-                  <Button variant="ghost" size="xs" onClick={() => setOpen(true)}>
-                    <ArrowLeftIcon />
-                    {backLabel ?? sidebarTitle}
-                  </Button>
-                </div>
-                <div className="flex min-h-0 flex-1 flex-col overflow-hidden">{children}</div>
-              </div>
-            )}
-          </div>
-        </SidebarLayoutContext.Provider>
-      )
+  // Keep the same panels through a stack transition. A focused control can
+  // be a footer, a draft input or an unselected row. Selection cannot tell us
+  // which one it was. Let the browser retain that node and its scroll position.
+  const list = React.useRef<HTMLDivElement>(null)
+  const detail = React.useRef<HTMLDivElement>(null)
+  const returnTo = React.useRef<HTMLElement | null>(null)
+  const owned = React.useRef<HTMLElement | null>(null)
+  const remember = (event: React.FocusEvent<HTMLDivElement>) => {
+    const target = event.target
+    if (!event.currentTarget.contains(target)) return
+    owned.current = target
+    if (list.current?.contains(target)) {
+      returnTo.current = target
+      if (!stacked) setPage?.("list")
+    } else if (detail.current?.contains(target) && !stacked) {
+      setPage?.("detail")
     }
+  }
 
+  React.useLayoutEffect(() => {
+    const root = layoutRef.current
+    const previous = owned.current
+    if (!root || !previous || narrow !== "stack") return
+    const active = root.ownerDocument.activeElement
+    if (active !== previous && active !== root.ownerDocument.body) return
+    if (previous.isConnected && previous.getClientRects().length) {
+      previous.scrollIntoView({ block: "nearest", inline: "nearest" })
+      return
+    }
+    const toList = stacked && listOpen
+    const pane = toList ? list.current : detail.current
+    if (!pane) return
+    const row = toList ? returnTo.current : null
+    const available = (el: HTMLElement) => el.getClientRects().length > 0 && !el.matches(":disabled") && !el.closest("[inert]")
+    const entry = pane.querySelector<HTMLElement>("[data-sidebar-entry]")
+    const target = (row && pane.contains(row) && available(row) && row) ||
+      (entry && available(entry) && entry) ||
+      Array.from(pane.querySelectorAll<HTMLElement>('button, input, select, textarea, a[href], [tabindex]'))
+        .find((el) => el.tabIndex >= 0 && available(el)) || pane
+    target.focus({ preventScroll: true })
+    target.scrollIntoView({ block: "nearest", inline: "nearest" })
+  }, [narrow, stacked, listOpen])
+
+  if (isNarrow && narrow === "overlay") {
     return (
       <SidebarLayoutContext.Provider value={ctxValue}>
         <div
@@ -443,6 +475,9 @@ function SidebarLayout({
   const sidebarPanel = (
     <SidebarPanel
       id={`sidebar-${side}`}
+      elementRef={list}
+      hidden={!listOpen}
+      tabIndex={narrow === "stack" ? -1 : undefined}
       defaultSize={resolvedDefault}
       minSize={resolvedMin}
       maxSize={resolvedMax}
@@ -453,18 +488,28 @@ function SidebarLayout({
         measuredGroupWidth.current = width
         // The group can temporarily clamp its sidebar during a window resize.
         // Remember changes made within a stable group, such as dragging its divider.
-        if (width && previousPanelSize && sameWidth && panelSize.inPixels > 0) {
+        if (!stacked && open && width && previousPanelSize && sameWidth && panelSize.inPixels > 0) {
           onSizeChange?.(Math.round(panelSize.inPixels))
         }
       }}
-      className="flex min-h-0 flex-col overflow-hidden"
+      // A hidden stack page has no anchor. Browser re-anchoring on Back
+      // otherwise shifts the list even when the focused row is still in view.
+      className={cn("flex min-h-0 flex-col overflow-hidden", narrow === "stack" && "[&_[data-slot=sidebar-body]]:[overflow-anchor:none]")}
     >
       {sidebar}
     </SidebarPanel>
   )
 
   const mainPanel = (
-    <ResizablePanel id="sidebar-main" minSize="40%" className="flex min-h-0 flex-col overflow-hidden">
+    <ResizablePanel id="sidebar-main" elementRef={detail} hidden={stacked && listOpen} tabIndex={narrow === "stack" ? -1 : undefined} minSize="40%" className="flex min-h-0 flex-col overflow-hidden">
+      {stacked && !listOpen && (
+        <div className="flex shrink-0 items-center gap-2 border-b border-border bg-card px-2.5 py-1.5">
+          <Button variant="ghost" size="xs" onClick={() => setEffectiveOpen(true)}>
+            <ArrowLeftIcon />
+            {backLabel ?? sidebarTitle}
+          </Button>
+        </div>
+      )}
       {children}
     </ResizablePanel>
   )
@@ -494,24 +539,30 @@ function SidebarLayout({
         ref={layoutRef}
         data-slot="sidebar-layout"
         data-side={side}
-        data-open={open ? "true" : "false"}
+        data-open={listOpen ? "true" : "false"}
+        data-narrow={stacked ? "stack" : undefined}
+        onFocusCapture={narrow === "stack" ? remember : undefined}
+        onBlurCapture={narrow === "stack" ? (e) => {
+          if (e.relatedTarget && !e.currentTarget.contains(e.relatedTarget)) owned.current = null
+        } : undefined}
         className={cn("flex h-full min-h-0 w-full overflow-hidden", className)}
       >
-        {!open && side === "left" && collapsedRail}
-        <ResizablePanelGroup orientation="horizontal">
-          {open && side === "left" && sidebarPanel}
-          {open && side === "left" && <SidebarHandle aria-label={`Resize ${sidebarTitle}`} />}
+        {!stacked && !open && side === "left" && collapsedRail}
+        <ResizablePanelGroup orientation="horizontal" disabled={stacked || (narrow === "stack" && !open)}>
+          {(open || narrow === "stack") && side === "left" && sidebarPanel}
+          {!stacked && open && side === "left" && <SidebarHandle aria-label={`Resize ${sidebarTitle}`} />}
           {mainPanel}
-          {open && side === "right" && <SidebarHandle aria-label={`Resize ${sidebarTitle}`} />}
-          {open && side === "right" && sidebarPanel}
+          {!stacked && open && side === "right" && <SidebarHandle aria-label={`Resize ${sidebarTitle}`} />}
+          {(open || narrow === "stack") && side === "right" && sidebarPanel}
         </ResizablePanelGroup>
-        {!open && side === "right" && collapsedRail}
+        {!stacked && !open && side === "right" && collapsedRail}
       </div>
     </SidebarLayoutContext.Provider>
   )
 }
 
 export {
+  useSidebarStack,
   SidebarLayout,
   Sidebar,
   SidebarHeader,

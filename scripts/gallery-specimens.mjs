@@ -168,6 +168,28 @@ try {
     check("sidebar: Back returns to the row", await until(atRow))
     await resize(1280)
     check("sidebar: widening keeps the active row", await until(`!${isStacked} && ${atRow}`))
+
+    // A closed desktop preference must not displace an active stacked row.
+    const toggleSidebar = async () => {
+      for (const type of ["keyDown", "keyUp"]) {
+        await page.send("Input.dispatchKeyEvent", { type, key: "b", code: "KeyB", modifiers: 2, windowsVirtualKeyCode: 66 })
+      }
+    }
+    const listVisible = `${secondRow}.getBoundingClientRect().width > 0`
+    await toggleSidebar()
+    check("sidebar: close on desktop", await until(`!(${listVisible})`))
+    await resize(390)
+    await until(isStacked)
+    if (!(await ev(listVisible))) await toggleSidebar()
+    check("sidebar: return to list on narrow", await until(atRow))
+    await resize(1280)
+    check("sidebar: active list takes precedence on expansion", await until(`!${isStacked} && ${atRow} && ${listVisible}`))
+    await resize(390)
+    await until(isStacked)
+    await key("Enter", 13)
+    await until(`!(${listVisible})`)
+    await resize(1280)
+    check("sidebar: detail expansion restores the closed preference", await until(`!${isStacked} && !(${listVisible})`))
   }
 
   // The control: an id the catalogue lacks draws the missing state and no specimen.

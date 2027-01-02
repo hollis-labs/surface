@@ -72,7 +72,9 @@ return (
 )
 ```
 
-- Call `openRecord` even for the selected row. A search outside the layout can call `stack.setPage("list")` while keeping focus in search. Use `stack.isNarrow` to adapt adjacent controls. The layout measures its container.
+- Call `openRecord` even for the selected row. When a search outside the layout changes the filter, call `stack.revealList()`. The results or empty state appear even if the desktop list was closed. Focus stays in search and the stored preference survives.
+- Keep `<SidebarToggle />` mounted inside the layout across widths. Removing it on resize loses keyboard focus. For a window header outside the layout, pass `<SidebarToggle {...stack.toggleProps(sidebar)} />`. This follows the visible pane, including temporary reveals. The layout measures its own container.
+- Widening with a row focused keeps that row visible even if the desktop list was closed. Returning to detail on narrow and widening again respects that closed preference. Only a deliberate desktop toggle writes the preference.
 - On wide screens the focused pane determines which page survives a resize. On narrow screens Back returns to the previous control in the list. Mark one focusable entry per pane with `data-sidebar-entry` if a specific reading region or action should receive focus. Otherwise the first available tab stop, typically Back, is used. Keep keyboard focus visible.
 - Stacked panes stay mounted while hidden. Scope any global shortcuts to the visible pane and use visibility when checking the result. Keep stable row keys and use `SidebarBody` for the scrolling list. Avoid a second resize observer, scroll cache or view-wide focus manager.
 - Passing `stack` selects stack mode by default. Existing `narrow="stack"` callers without the hook still use `open` for list and detail. The default without either option is overlay.

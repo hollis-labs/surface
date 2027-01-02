@@ -270,7 +270,24 @@ function SidebarPanel({ defaultSize, ...props }: React.ComponentProps<typeof Res
 function useSidebarStack(initialPage: "list" | "detail" = "list") {
   const [page, setPage] = React.useState(initialPage)
   const [isNarrow, setIsNarrow] = React.useState(false)
-  return { page, setPage, isNarrow, setIsNarrow }
+  const [revealed, setRevealed] = React.useState(false)
+  // Search and a focused list can reveal a closed desktop pane for this visit.
+  // Only an explicit desktop toggle changes the user's stored preference.
+  const revealList = React.useCallback(() => {
+    setPage("list")
+    if (!isNarrow) setRevealed(true)
+  }, [isNarrow])
+  const toggleProps = ({ open, setOpen }: { open: boolean; setOpen: (next: boolean) => void }) => ({
+    open: isNarrow ? page === "list" : open || revealed,
+    onToggle: () => {
+      if (isNarrow) setPage(page === "list" ? "detail" : "list")
+      else {
+        setRevealed(false)
+        setOpen(!(open || revealed))
+      }
+    },
+  })
+  return { page, setPage, isNarrow, setIsNarrow, revealList, toggleProps, revealed, setRevealed }
 }
 
 function SidebarLayout({
@@ -328,6 +345,8 @@ function SidebarLayout({
     [controlledOpen, onOpenChange],
   )
 
+  const list = React.useRef<HTMLDivElement>(null)
+  const setRevealed = stack?.setRevealed
   const layoutRef = React.useRef<HTMLDivElement | null>(null)
   const measuredGroupWidth = React.useRef<number | undefined>(undefined)
   const [containerWidth, setContainerWidth] = React.useState<number>(1024)
@@ -345,20 +364,31 @@ function SidebarLayout({
         // Never auto-cover narrow content with an overlay sidebar on load or resize down.
         setNarrowOverlayOpen(false)
       }
+      // Read focus before switching panes. Once hidden, the active element
+      // may already have fallen back to the document body.
+      if (narrow === "stack" && nowNarrow !== wasNarrowRef.current) {
+        setRevealed?.(!nowNarrow && !open && !!list.current?.contains(el.ownerDocument.activeElement))
+      }
       wasNarrowRef.current = nowNarrow
     }
     measure()
     const observer = new ResizeObserver(measure)
     observer.observe(el)
     return () => observer.disconnect()
-  }, [narrow, narrowBelow])
+  }, [narrow, narrowBelow, open, setRevealed])
 
   const isNarrow = containerWidth < narrowBelow
   const stacked = narrow === "stack" && isNarrow
   const setPage = stack?.setPage
   const setIsNarrow = stack?.setIsNarrow
   React.useLayoutEffect(() => setIsNarrow?.(stacked), [stacked, setIsNarrow])
-  const listOpen = stacked && stack ? stack.page === "list" : open
+  // A controlled host can close the list without going through our toggle.
+  // Do not let a search while already open override that later choice.
+  React.useLayoutEffect(() => {
+    if (open && stack?.revealed) setRevealed?.(false)
+  }, [open, stack?.revealed, setRevealed])
+  const wideOpen = open || (narrow === "stack" && !!stack?.revealed)
+  const listOpen = stacked && stack ? stack.page === "list" : wideOpen
   const effectiveOpen = isNarrow && narrow === "overlay" ? narrowOverlayOpen : listOpen
   const setEffectiveOpen = React.useCallback(
     (next: boolean) => {
@@ -367,10 +397,11 @@ function SidebarLayout({
       } else if (stacked && setPage) {
         setPage(next ? "list" : "detail")
       } else {
+        setRevealed?.(false)
         setOpen(next)
       }
     },
-    [isNarrow, narrow, setOpen, stacked, setPage],
+    [isNarrow, narrow, setOpen, stacked, setPage, setRevealed],
   )
   const toggle = React.useCallback(() => setEffectiveOpen(!effectiveOpen), [effectiveOpen, setEffectiveOpen])
 
@@ -408,7 +439,6 @@ function SidebarLayout({
   // Keep the same panels through a stack transition. A focused control can
   // be a footer, a draft input or an unselected row. Selection cannot tell us
   // which one it was. Let the browser retain that node and its scroll position.
-  const list = React.useRef<HTMLDivElement>(null)
   const detail = React.useRef<HTMLDivElement>(null)
   const returnTo = React.useRef<HTMLElement | null>(null)
   const owned = React.useRef<HTMLElement | null>(null)
@@ -488,7 +518,7 @@ function SidebarLayout({
         measuredGroupWidth.current = width
         // The group can temporarily clamp its sidebar during a window resize.
         // Remember changes made within a stable group, such as dragging its divider.
-        if (!stacked && open && width && previousPanelSize && sameWidth && panelSize.inPixels > 0) {
+        if (!stacked && wideOpen && width && previousPanelSize && sameWidth && panelSize.inPixels > 0) {
           onSizeChange?.(Math.round(panelSize.inPixels))
         }
       }}
@@ -547,15 +577,15 @@ function SidebarLayout({
         } : undefined}
         className={cn("flex h-full min-h-0 w-full overflow-hidden", className)}
       >
-        {!stacked && !open && side === "left" && collapsedRail}
-        <ResizablePanelGroup orientation="horizontal" disabled={stacked || (narrow === "stack" && !open)}>
-          {(open || narrow === "stack") && side === "left" && sidebarPanel}
-          {!stacked && open && side === "left" && <SidebarHandle aria-label={`Resize ${sidebarTitle}`} />}
+        {!stacked && !wideOpen && side === "left" && collapsedRail}
+        <ResizablePanelGroup orientation="horizontal" disabled={stacked || (narrow === "stack" && !wideOpen)}>
+          {(wideOpen || narrow === "stack") && side === "left" && sidebarPanel}
+          {!stacked && wideOpen && side === "left" && <SidebarHandle aria-label={`Resize ${sidebarTitle}`} />}
           {mainPanel}
-          {!stacked && open && side === "right" && <SidebarHandle aria-label={`Resize ${sidebarTitle}`} />}
-          {(open || narrow === "stack") && side === "right" && sidebarPanel}
+          {!stacked && wideOpen && side === "right" && <SidebarHandle aria-label={`Resize ${sidebarTitle}`} />}
+          {(wideOpen || narrow === "stack") && side === "right" && sidebarPanel}
         </ResizablePanelGroup>
-        {!stacked && !open && side === "right" && collapsedRail}
+        {!stacked && !wideOpen && side === "right" && collapsedRail}
       </div>
     </SidebarLayoutContext.Provider>
   )

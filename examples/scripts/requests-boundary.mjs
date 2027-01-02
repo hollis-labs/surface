@@ -12,6 +12,8 @@ const outArg = process.argv.indexOf("--out")
 const out = outArg < 0 ? undefined : resolve(process.argv[outArg + 1])
 if (out) mkdirSync(out, { recursive: true })
 const calls = []
+let rejectAnswer = false
+let holdAnswer
 let failAlign = false
 let proposalStatus = "proposed"
 const proposal = () => ({ id: "p1", title: "Fixture proposal", summary: "Review the plan", subtype: "triage",
@@ -50,7 +52,7 @@ const probeSource = {
           expanded: {title:"Probe expanded", target:{view:"fixture", label:"Open fixture window"}},
           actions: done ? [] : [{id:"answer", label:"Source action", run: async () => {await api.post("answer"); done = true}}]}]
       },
-      Renderer({item, run, expand}) { return <div>Module fixture<Button onClick={expand}>Expand fixture</Button>{!item.done && <Button onClick={() => run(item.actions[0].run)}>Answer fixture</Button>}</div> },
+      Renderer({item, run, expand, busy}) { return <div>Module fixture<Button onClick={expand}>Expand fixture</Button>{!item.done && <Button disabled={busy} onClick={() => run(item.actions[0].run)}>Answer fixture</Button>}</div> },
       ...(params.has("target") ? {} : {Expanded({api}) { return <div>Owning API: {api.url("expanded")}</div> }})
     }
   }
@@ -75,6 +77,10 @@ try {
       if (url.pathname === "/api/settings") return send([{full_key:"chat.seat_names",value:{worker:"Builder"}}])
       if (url.pathname === "/api/cards") return send([card])
       if (url.pathname === "/api/cards/rules") return send([])
+      if (url.pathname === "/api/m/fixture/answer") {
+        if (holdAnswer) await holdAnswer
+        if (rejectAnswer) return send({error:"Review the latest revision"},409)
+      }
       if (url.pathname.startsWith("/api/m/fixture/")) return send([])
       if (url.pathname === "/api/m/chat/h/approvals") return send({approvals:[seat]})
       if (url.pathname === "/api/m/chat/h/approvals/answer") return send({results:[]})
@@ -109,6 +115,22 @@ try {
     const result = await page.send("Page.captureScreenshot", { format: "png" })
     writeFileSync(join(out, `${name}.png`), Buffer.from(result.data, "base64"))
   }
+  const key = async (key) => {
+    const windowsVirtualKeyCode = key === "Tab" ? 9 : 13
+    for (const type of ["keyDown", "keyUp"])
+      await page.send("Input.dispatchKeyEvent", {type, key, code:key, windowsVirtualKeyCode, ...(key === "Enter" && type === "keyDown" ? {text:"\r"} : {})})
+  }
+  const tabTo = async (condition) => {
+    for (let i = 0; i < 40; i++) {
+      if (await ev(condition)) return
+      await key("Tab")
+    }
+    throw Error("Could not tab to " + condition)
+  }
+  const probeRow = 'document.activeElement.dataset.requestId === "fixture:probe"'
+  const answerButton = 'document.activeElement.matches("button") && document.activeElement.textContent === "Answer fixture"'
+  const detailFocused = 'document.activeElement.matches("[data-requests-pane]")'
+  const resize = width => page.send("Emulation.setDeviceMetricsOverride", {width, height:900, deviceScaleFactor:1, mobile:false})
   for (const width of [1280, 390]) {
     await page.send("Emulation.setDeviceMetricsOverride", { width, height: 900, deviceScaleFactor: 1, mobile: false })
     calls.length = 0
@@ -125,8 +147,45 @@ try {
     await clickText("Expand fixture")
     await until("document.body.innerText.includes('Owning API: /api/m/fixture/expanded')")
     await clickText("Back")
-    await clickText("Answer fixture")
+    // Start with real focus. Neither selecting a row nor a synthetic click ensures that.
+    await tabTo(probeRow)
+    for (const next of [width === 390 ? 1280 : 390, width]) {
+      await resize(next)
+      await until(`[...document.querySelectorAll("[data-requests-pane] button")].some(b => b.textContent === "Requests") === ${next === 390}`)
+      assert(await ev(probeRow), "resize keeps keyboard focus on the same queue row")
+    }
+    await key("Enter")
+    await tabTo(answerButton)
+    rejectAnswer = true
+    let release
+    holdAnswer = new Promise(resolve => { release = resolve })
+    await key("Enter")
+    await until('[...document.querySelectorAll("button:disabled")].some(b => b.textContent === "Answer fixture")')
+    await key("Tab")
+    await ev("window.movedTo = document.activeElement; true")
+    assert(await ev("window.movedTo !== document.body"), "user can move while waiting")
+    release()
+    holdAnswer = undefined
+    await until("!!document.querySelector('[role=alert]')")
+    assert(await ev("document.activeElement === window.movedTo"), "failed action respects the new focus")
+    await tabTo(answerButton)
+    await key("Enter")
+    await until("!!document.querySelector('[role=alert]')")
+    await until('document.activeElement.matches("button") && document.activeElement.textContent.trim() === "Retry"')
+    rejectAnswer = false
+    calls.length = 0
+    await key("Enter")
+    await until(detailFocused)
+    await until('!document.querySelector("[role=alert]")')
+    assert(await ev(`!!document.querySelector("[data-request-id='fixture:probe'][aria-selected=true]")`), "same request is selected after reload")
+    assert(calls.some(c => c.path.endsWith("/pending")), "Retry fetched the current revision")
+    assert(!calls.some(c => c.path.endsWith("/answer")), "Retry must only reload")
+    await key("Tab")
+    assert(await ev('!!document.activeElement.closest("[data-requests-pane]")'), "Tab continues inside the current request")
+    await tabTo(answerButton)
+    await key("Enter")
     await until("!document.body.innerText.includes('Answer fixture') && document.body.innerText.includes('1 waiting')")
+    await until(detailFocused)
     assert(calls.some((c) => c.path === "/api/m/fixture/answer"), "renderer action uses queue runner and owning API")
     await page.navigate(`${base}/requests-fixture?probe&target`)
     await until("document.body.innerText.includes('Probe request')")
@@ -191,7 +250,7 @@ try {
     await ev("window.unmountRequests()")
     await sleep(3700)
     assert.equal(calls.length, before, "unmount disposes source subscription")
-    console.log(`Requests ${width}px: core-only, generic renderer/action/API/target, failure/retry, preview/board/back/pop-out, hold/decisions/notes/keyboard, retained answers, by-agent, work-through, disposal pass`)
+    console.log(`Requests ${width}px: core-only, generic renderer/action/API/target, keyboard focus on resize/rejection/retry/success, preview/board/back/pop-out, hold/decisions/notes/keyboard, retained answers, by-agent, work-through, disposal pass`)
   }
   assert.deepEqual(exceptions, [], "no uncaught browser exceptions")
   assert.deepEqual(fixture.errors, [], "no unexpected transport")

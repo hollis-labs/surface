@@ -476,6 +476,7 @@ createRoot(document.getElementById("root")).render(<StrictMode><Test /></StrictM
   await sleep(150)
   const decision = "document.querySelector('[data-window-api] aside button')"
   await ev(`${decision}.click()`)
+  const canLeave = 'window.dispatchEvent(new Event("beforeunload", {cancelable:true}))'
   const dirty = `desktopTest.windows().find(w=>w.id===${JSON.stringify(opened.id)})?.dirty`
   await until(dirty)
   const other = (await api("/api/desk/actions",{type:"open",view:"surface.requests"})).window
@@ -519,8 +520,11 @@ createRoot(document.getElementById("root")).render(<StrictMode><Test /></StrictM
     await ev("window.cleanupBatch()")
     await sleep(150)
     check(`ordinary cleanup keeps the hidden draft at ${width}`, await ev(dirty))
+    check(`a dirty background window guards reload at ${width}`, !(await ev(canLeave)))
     await ev("window.acceptSave()")
     await until(`(${dirty})===false && !window.batchActive`)
+    await until(canLeave)
+    checks.push(`a settled background save releases reload protection at ${width}`)
     await api("/api/desk/actions",{type:"close",id:away.id})
     await until(`window.batchActive && ${decision}?.textContent==='Saved'`)
     checks.push(`confirmed background save clears only its window's warning at ${width}`)

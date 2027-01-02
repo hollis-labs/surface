@@ -439,6 +439,28 @@ createRoot(document.getElementById("root")).render(<StrictMode><Test /></StrictM
   await mode("binding")
   await until(`document.querySelector('[data-window-api="/api/m/align/probe"]')`)
   checks.push("saved compatibility view binds API to current manifest owner")
+  const resizeDesk = async (width,height) => {
+    await page.send("Emulation.setDeviceMetricsOverride",{width,height,deviceScaleFactor:1,mobile:false})
+    await sleep(300)
+  }
+  const controls = "document.querySelector('[data-slot=window-controls]')"
+  await until(controls)
+  await ev(`${controls}.querySelector('button').focus()`)
+  await key("Tab","Tab")
+  await until(`(()=>{
+    const bar=${controls}, frame=bar.closest('[data-slot=window-manager]').getBoundingClientRect()
+    if (!bar.contains(document.activeElement)) return false
+    return [...bar.querySelectorAll("button")].every(el=>{
+      const r=el.getBoundingClientRect()
+      return r.top>=frame.top && r.right<=frame.right && r.bottom<=frame.bottom
+    })
+  })()`)
+  checks.push("keyboard window controls fit inside the clipped desk")
+  await resizeDesk(390,320)
+  const scroller = "document.querySelector('[data-window-api]')"
+  await ev(`${scroller}.scrollTop=75`)
+  await until(`${scroller}.scrollTop>0`)
+  await sleep(150)
   const decision = "document.querySelector('[data-window-api] aside button')"
   await ev(`${decision}.click()`)
   const other = (await api("/api/desk/actions",{type:"open",view:"surface.requests"})).window
@@ -446,13 +468,11 @@ createRoot(document.getElementById("root")).render(<StrictMode><Test /></StrictM
   await ev("window.rejectSave()")
   await api("/api/desk/actions",{type:"focus",id:opened.id})
   await until(`window.batchActive && ${decision}?.textContent==='Retry'`)
+  await until(`${scroller}.scrollTop>0`)
+  checks.push("a scrolled pane retains its reading position when its module returns")
   checks.push("background effects pause and an outstanding rejection survives a module switch")
   await api("/api/desk/actions",{type:"close",id:other.id})
 
-  const resizeDesk = async (width,height) => {
-    await page.send("Emulation.setDeviceMetricsOverride",{width,height,deviceScaleFactor:1,mobile:false})
-    await sleep(300)
-  }
   await resizeDesk(1280,420)
   await ev("document.querySelector('[data-window-api] [data-surface-metric]:last-child').focus()")
   await key("Tab","Tab")

@@ -155,7 +155,7 @@ Import `SPECIMENS` and `SpecimenView` from `@hollis-labs/surface-page/gallery`. 
 
 ## Window lifetime
 
-On React hosts with Activity, switching modules keeps the state of a visited window until it closes. The desk detaches the hidden body and suspends effects. When the window returns, effects reconnect in its new slot. Older React hosts without Activity retain the unmount behavior. Closing the window, reloading the page or replacing its view can discard component state.
+On React hosts with Activity, switching modules keeps the state of a visited window until it closes. The desk detaches the hidden body and suspends effects. When the window returns, effects reconnect in its new slot. The desk restores scroll offsets for surviving panes. A replacement list or a new view owns its own position. Older React hosts without Activity retain the unmount behavior. Closing the window, reloading the page or replacing its view can discard component state.
 
 For a dashboard use DashboardLayout and MetricTile inside a bounded scroll pane. Let the layout reveal keyboard focus when the inspector stacks or the pane shrinks. Avoid a second resize handler or grabbing focus on a response.
 

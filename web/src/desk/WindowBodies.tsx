@@ -20,6 +20,7 @@ export function WindowBodies({
   const connect: Connect = useCallback((id, target) => {
     const node = targets.current.get(id) ?? target.ownerDocument.createElement("div")
     node.className = "contents"
+    node.dataset.windowPortal = ""
     targets.current.set(id, node)
     target.appendChild(node)
     // FlexLayout can attach a slot after the desk's own layout effects.
@@ -54,7 +55,9 @@ export function WindowBodies({
         return (
           host &&
           createPortal(
-            <React.Activity mode={host.attached ? "visible" : "hidden"}>{render(id, host.node)}</React.Activity>,
+            <React.Activity mode={host.attached ? "visible" : "hidden"}>
+              <WindowContent node={host.node}>{render(id, host.node)}</WindowContent>
+            </React.Activity>,
             host.node,
             id,
           )
@@ -70,4 +73,29 @@ function WindowSlot({ id, connect }: { id: string; connect: Connect }) {
     if (slot.current) return connect(id, slot.current)
   }, [id, connect])
   return <div ref={slot} className="contents" />
+}
+
+// Detaching a DOM subtree resets scroll offsets even when React retains the
+// view. Only remember panes the user actually scrolled. Weak keys let rows
+// and panes go away without a window-lifetime list of detached elements.
+function WindowContent({ node, children }: { node: HTMLElement; children: ReactNode }) {
+  const offsets = useRef<WeakMap<Element, [number, number]> | null>(null)
+  useLayoutEffect(() => {
+    const saved = offsets.current
+    if (saved) {
+      for (const pane of node.querySelectorAll("*")) {
+        const position = saved.get(pane)
+        if (position) pane.scrollTo({ left: position[0], top: position[1], behavior: "instant" })
+      }
+    }
+    function remember(event: Event) {
+      const pane = event.target
+      if (!(pane instanceof Element) || !node.isConnected) return
+      offsets.current ??= new WeakMap()
+      offsets.current.set(pane, [pane.scrollLeft, pane.scrollTop])
+    }
+    node.addEventListener("scroll", remember, true)
+    return () => node.removeEventListener("scroll", remember, true)
+  }, [node])
+  return children
 }

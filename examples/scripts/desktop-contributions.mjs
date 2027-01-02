@@ -26,6 +26,8 @@ import { StrictMode, useLayoutEffect, useState } from "react"
 import { createRoot } from "react-dom/client"
 import { createPortal } from "react-dom"
 import { Page } from "../src/boot"
+import { DashboardLayout, MetricTile } from "../src/sdk/dashboard"
+import { Button } from "@/components/ui/button"
 import { CardView } from "../src/cards/renderers"
 import { ChatInlineCardPiece } from "../src/agent/SmallPieces"
 import { getObjectActions, registerObjectAction, createObjectActionContext } from "../src/sdk/objectActions"
@@ -53,8 +55,26 @@ function Replacement({ reserveInsets, toolbar }) {
   window.reservationReplacement = reserveInsets
   return createPortal(<span data-test-replacement="true">Replacement</span>, toolbar)
 }
+function Batch({api}) {
+  const [result, setResult] = useState("Save")
+  useLayoutEffect(() => {
+    window.batchActive = true
+    return () => { window.batchActive = false }
+  }, [])
+  const save = () => {
+    setResult("Saving")
+    window.rejectSave = () => setResult("Retry")
+  }
+  return <div data-window-api={api.url("probe")} className="h-full overflow-auto">
+    <DashboardLayout header="Review" metrics={
+      ["Maps", "Letters", "Negatives"].map(label=><MetricTile key={label} label={label} value={0} onSelect={()=>{}} />)
+    } inspector={<Button onClick={save}>{result}</Button>}>
+      <div className="h-48" />
+    </DashboardLayout>
+  </div>
+}
 const combined = {align, ops, registry, trackers, chat: {views: {}, requestSources: [seatApprovalRequests]}}
-const choices = { combined, combinedAgain: {...combined}, unselected: {unselected:{views:{},desktop:A}}, replacingA: {align: {views: {}, desktop: A}}, replacingB: {align: {views: {}, desktop: Replacement}}, binding: {align: {views: {"align/main": ({api}) => <span data-window-api={api.url("probe")}>API binding</span>}}}, empty: {}, align: {align}, shared: {a: {views: {}, desktop: A}, b: {views: {}, desktop: B}}, b: {b: {views: {}, desktop: B}} }
+const choices = { combined, combinedAgain: {...combined}, unselected: {unselected:{views:{},desktop:A}}, replacingA: {align: {views: {}, desktop: A}}, replacingB: {align: {views: {}, desktop: Replacement}}, binding: {align: {views: {"align/main": Batch}}}, empty: {}, align: {align}, shared: {a: {views: {}, desktop: A}, b: {views: {}, desktop: B}}, b: {b: {views: {}, desktop: B}} }
 function Test() {
   const [mode, setMode] = useState("empty")
   const [card, setCard] = useState(false)
@@ -419,7 +439,43 @@ createRoot(document.getElementById("root")).render(<StrictMode><Test /></StrictM
   await mode("binding")
   await until(`document.querySelector('[data-window-api="/api/m/align/probe"]')`)
   checks.push("saved compatibility view binds API to current manifest owner")
+  const decision = "document.querySelector('[data-window-api] aside button')"
+  await ev(`${decision}.click()`)
+  const other = (await api("/api/desk/actions",{type:"open",view:"surface.requests"})).window
+  await until(`!window.batchActive && !${decision}`)
+  await ev("window.rejectSave()")
+  await api("/api/desk/actions",{type:"focus",id:opened.id})
+  await until(`window.batchActive && ${decision}?.textContent==='Retry'`)
+  checks.push("background effects pause and an outstanding rejection survives a module switch")
+  await api("/api/desk/actions",{type:"close",id:other.id})
+
+  const resizeDesk = async (width,height) => {
+    await page.send("Emulation.setDeviceMetricsOverride",{width,height,deviceScaleFactor:1,mobile:false})
+    await sleep(300)
+  }
+  await resizeDesk(1280,420)
+  await ev("document.querySelector('[data-window-api] [data-surface-metric]:last-child').focus()")
+  await key("Tab","Tab")
+  const visibleDecision = `(()=>{
+    const button=${decision}
+    if (!button || document.activeElement!==button || !button.matches(":focus-visible")) return false
+    const r=button.getBoundingClientRect(), pane=button.closest("[data-window-api]").getBoundingClientRect()
+    return r.top>=pane.top && r.bottom<=pane.bottom && r.bottom<=innerHeight
+  })()`
+  await until(visibleDecision)
+  await resizeDesk(390,420)
+  await until(visibleDecision)
+  await resizeDesk(390,320)
+  await until(visibleDecision)
+  await viewport(1280)
+  await until(visibleDecision)
+  checks.push("the focused inspector decision stays visible through reflow and height changes")
   await api("/api/desk/actions",{type:"close",id:opened.id})
+  await until(`!${decision}`)
+  const reopened = (await api("/api/desk/actions",{type:"open",view:"surface.align"})).window
+  await until(`${decision}?.textContent==='Save'`)
+  checks.push("closing a window discards its previous decision state")
+  await api("/api/desk/actions",{type:"close",id:reopened.id})
   // Exercise the merged Page composition itself, with actual module definitions and
   // real card/Requests controls, not just isolated renderer registrations.
   // The proposal fixture uses the wire's empty open status; "pending" is an

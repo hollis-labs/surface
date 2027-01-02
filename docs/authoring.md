@@ -96,6 +96,14 @@ A tick means the check ran. Record **pass**, **fail**, **blocked** or **not appl
 - [ ] Resize both ways with focus on the toggle, divider, Back and detail. Record focus and the next Tab. Inspect all four edges of the focus ring inside the real window. Check that long titles and failed action labels leave the source readable with the registered typography. Put spacing on the container.
 - [ ] Tab through the desk menu and theme picker into the view. Check that each hint disappears on blur. An IconButton owns its tooltip. Avoid adding another around its trigger.
 - [ ] Save and immediately go Back while the confirmation is visible. Check that the restored row and its neighbors stay readable through Tab and Shift+Tab, including at narrow widths. Inspect the full desk with overlays visible.
+- [ ] In a dashboard, select a metric with a long next step. Focus its inspector action. Keep a short pane height while crossing the layout breakpoint in both directions. Then change height alone. Do it again on a focused retry. Before scrolling or pressing anything, inspect all four edges against the **scroll pane**, not just the viewport. Record the actual next Tab destination after each change.
+- [ ] For each write outcome, leave the module for another open window while the request is in flight. Return after it settles. A rejection must expose the reason and a deliberate retry on the original record. Success must reflect the saved result. Check closing and reopening separately. See [window lifetime](parts.md#window-lifetime).
 - [ ] Delay a write, open another record and focus its action. Check during the notification that both the action and focus ring remain visible and usable. Repeat with rejection and success in separate fixtures. Exercise pointer behavior separately.
 - [ ] Compare the rendered reference and consumer under the conditions above. Trace a visible control and its effect through the installed implementation. Record layout differences and their reasons.
+Use a row per transition in the evidence. Include failure, retry, success, each resize direction and leaving and returning. A screenshot after tabbing back cannot show what was visible before that key.
+
+| Trigger and real keys | Selected object | Active control | Visible edges and pane | Next Tab observed | Evidence or gap |
+|---|---|---|---|---|---|
+| | | | | | |
+
 - [ ] For independent review, write down expected behavior and owners from the brief and reference before reading the builder's conclusions. Replay on a clean copy. Report operator behavior, framework reuse, visual quality and reproducibility separately. Include the first obstacle and a concrete improvement to the instructions.

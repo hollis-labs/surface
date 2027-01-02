@@ -78,6 +78,7 @@ import {
 } from "./store"
 import { ThemePicker } from "./ThemePicker"
 import { useTopBar } from "./topBar"
+import { WindowBodies } from "./WindowBodies"
 import { WindowTabs } from "./WindowTabs"
 
 /** Recursive 3-level navigation menu renderer. */
@@ -674,16 +675,23 @@ export function Desktop({ modules, shell }: DesktopProps) {
                 ))}
               </ShellContext.Provider>
             ) : (
-              <WindowManager
-                tree={projectedTree}
-                windows={visibleWindows}
-                focus={state.focus}
-                onArrange={arrange}
-                onClose={(id) => void closeWindow(id)}
-                empty={<StartBoard desk={desk} onOpenPalette={() => setPalette(true)} embedded />}
+              <WindowBodies
+                windows={windows}
+                render={(id, host) => <WindowBody id={id} modules={modules} host={host} />}
               >
-                {(id) => <WindowBody id={id} modules={modules} />}
-              </WindowManager>
+                {(slot) => (
+                  <WindowManager
+                    tree={projectedTree}
+                    windows={visibleWindows}
+                    focus={state.focus}
+                    onArrange={arrange}
+                    onClose={(id) => void closeWindow(id)}
+                    empty={<StartBoard desk={desk} onOpenPalette={() => setPalette(true)} embedded />}
+                  >
+                    {slot}
+                  </WindowManager>
+                )}
+              </WindowBodies>
             )}
           </DeskBoundary>
           {toolbar &&
@@ -810,11 +818,26 @@ function WindowBody({
   id,
   modules,
   viewDesk = desk,
+  host,
 }: {
   id: string
   modules: Record<string, ModuleWeb>
   viewDesk?: Desk
+  host?: HTMLElement
 }) {
+  // An effect cleaning up on suspension cannot clear an open window's draft.
+  const windowDesk = useMemo<Desk>(
+    () =>
+      host
+        ? {
+            ...viewDesk,
+            setDirty(id, dirty) {
+              if (dirty || host.isConnected) viewDesk.setDirty(id, dirty)
+            },
+          }
+        : viewDesk,
+    [host, viewDesk],
+  )
   const state = useDeskState()
   const win = state.wins.find((w) => w.id === id)
   const focused = state.focus === id
@@ -846,7 +869,7 @@ function WindowBody({
           <>
             <Boundary key={win.view}>
               {Cmp ? (
-                <Cmp win={pub} desk={viewDesk} api={api} />
+                <Cmp win={pub} desk={windowDesk} api={api} />
               ) : (
                 <p className="p-4 text-muted-foreground">
                   This app's page was built without the view “{win.view}”. Rebuild the page with the module's web entry.

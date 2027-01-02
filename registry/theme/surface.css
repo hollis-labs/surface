@@ -956,6 +956,10 @@
     .dashboard-metrics [data-surface-metrics] { gap: .5rem; }
     .dashboard-metrics [data-surface-metric] { padding-block: .9375rem; }
 }
+/* The focus ring extends beyond the control's scrollIntoView rectangle. */
+@layer base {
+    :where([data-surface-dashboard-host] :focus-visible) { scroll-margin-block: .25rem; }
+}
 [data-surface-dashboard] {
     display: grid;
     align-items: start;

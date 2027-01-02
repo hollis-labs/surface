@@ -65,7 +65,7 @@ function Batch({api}) {
     setResult("Saving")
     window.rejectSave = () => setResult("Retry")
   }
-  return <div data-window-api={api.url("probe")} className="h-full overflow-auto">
+  return <div data-window-api={api.url("probe")} className="h-full overflow-auto py-4">
     <DashboardLayout header="Review" metrics={
       ["Maps", "Letters", "Negatives"].map(label=><MetricTile key={label} label={label} value={0} onSelect={()=>{}} />)
     } inspector={<Button onClick={save}>{result}</Button>}>
@@ -487,7 +487,7 @@ createRoot(document.getElementById("root")).render(<StrictMode><Test /></StrictM
     const button=${decision}
     if (!button || document.activeElement!==button || !button.matches(":focus-visible")) return false
     const r=button.getBoundingClientRect(), pane=button.closest("[data-window-api]").getBoundingClientRect()
-    return r.top>=pane.top && r.bottom<=pane.bottom && r.bottom<=innerHeight
+    return r.top>pane.top && r.bottom<pane.bottom && r.bottom<=innerHeight
   })()`
   await until(visibleDecision)
   await resizeDesk(390,420)

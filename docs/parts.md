@@ -152,3 +152,13 @@ Import `SPECIMENS` and `SpecimenView` from `@hollis-labs/surface-page/gallery`. 
   under `builtin.send-to`, asks for confirmation and refuses a withdrawn provider.
   Use `registerSendTargets` for dynamic recipients. Upgrade the module collection
   with the SDK when migrating apps that depend on local save destinations.
+
+## Window lifetime
+
+On React hosts with Activity, switching modules keeps the state of a visited window until it closes. The desk detaches the hidden body and suspends effects. When the window returns, effects reconnect in its new slot. Older React hosts without Activity retain the unmount behavior. Closing the window, reloading the page or replacing its view can discard component state.
+
+For a dashboard use DashboardLayout and MetricTile inside a bounded scroll pane. Let the layout reveal keyboard focus when the inspector stacks or the pane shrinks. Avoid a second resize handler or grabbing focus on a response.
+
+Keep pending changes and errors keyed by the object that started the write. Let the originating event handler settle that state even when another window is active. Keep subscriptions and reads in restartable effects. A read on resume must not clear unresolved errors or overwrite a newer decision. Avoid a process-wide cache for a single window's draft. Use durable module storage for work that must survive close or reload.
+
+For example, flag a batch, switch modules and let the save fail. Returning to the batch should show the prior value, error and Retry. Switching batches inside the window is a separate test. Neither path should take focus from the new target.

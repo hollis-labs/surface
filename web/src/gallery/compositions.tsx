@@ -2,7 +2,7 @@ import { BookOpen, ClipboardList, Inbox, Layers, Play, Users } from "lucide-reac
 import { useState } from "react"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
-import { Card, CardContent } from "@/components/ui/card"
+import { Card, CardContent, CardFooter, CardWell } from "@/components/ui/card"
 import { CodeLines } from "@/components/ui/code-lines"
 import { DiagramView } from "@/components/ui/diagram"
 import { RevisionCompare } from "@/components/ui/revision-compare"
@@ -58,8 +58,32 @@ const entries: BlockRegistry<Article, string> = {
   ),
 }
 
+// Simulate a failed first pin and a successful retry. The delay lets a
+// reviewer switch metrics before the reply without a live service.
+type PinPhase = "idle" | "pinning" | "retry" | "pinned" | "unpinning"
+const pinLabels = {
+  idle: "Pin metric",
+  pinning: "Pinning…",
+  retry: "Retry pin",
+  pinned: "Unpin metric",
+  unpinning: "Unpinning…",
+} satisfies Record<PinPhase, string>
+
 function DashboardDemo() {
   const [detail, setDetail] = useState("In review")
+  const [pins, setPins] = useState<Record<string, PinPhase>>({})
+  const phase = pins[detail] ?? "idle"
+  const busy = phase === "pinning" || phase === "unpinning"
+  const pinned = phase === "pinned" || phase === "unpinning"
+  const failed = phase === "retry"
+  const togglePin = async () => {
+    if (busy) return
+    // Update only the metric that started the write, even after a switch.
+    const update = (next: PinPhase) => setPins((prev) => ({ ...prev, [detail]: next }))
+    update(pinned ? "unpinning" : "pinning")
+    await new Promise((resolve) => setTimeout(resolve, 1200))
+    update(pinned ? "idle" : failed ? "pinned" : "retry")
+  }
   return (
     <DashboardLayout
       header={
@@ -94,7 +118,7 @@ function DashboardDemo() {
       }
       inspector={
         <Card>
-          <CardContent>
+          <CardContent className="flex flex-col gap-3">
             <Text variant="title">{detail}</Text>
             <Text as="p" tone="muted">
               {
@@ -105,12 +129,25 @@ function DashboardDemo() {
                 }[detail]
               }
             </Text>
+            <CardWell
+              key={detail}
+              role={failed ? "alert" : "status"}
+              tone={failed ? "destructive" : "info"}
+              label={failed ? "Pin failed" : "Pin status"}
+            >
+              {failed ? "Simulated failure. Still unpinned." : pinned ? "Pinned" : "Not pinned"}
+            </CardWell>
           </CardContent>
+          <CardFooter>
+            <Button variant="outline" className="min-w-28" disabled={busy} focusableWhenDisabled onClick={togglePin}>
+              {pinLabels[phase]}
+            </Button>
+          </CardFooter>
         </Card>
       }
     >
       <Text variant="chrome" tone="muted">
-        Select a metric to inspect it.
+        Select a metric to inspect it. In this demo, the first pin fails so you can try again.
       </Text>
     </DashboardLayout>
   )

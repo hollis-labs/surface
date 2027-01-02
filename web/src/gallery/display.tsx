@@ -55,6 +55,7 @@ import {
 } from "@/components/ui/record-header"
 import { ResizableHandle, ResizablePanel, ResizablePanelGroup } from "@/components/ui/resizable"
 import { ScrollArea } from "@/components/ui/scroll-area"
+import { SectionLabel } from "@/components/ui/section-label"
 import { SegmentedMeter } from "@/components/ui/segmented-meter"
 import { Separator } from "@/components/ui/separator"
 import {
@@ -333,7 +334,7 @@ function RecordAndTimelineDemo() {
 
       <div className="flex flex-col gap-4 p-4">
         <div className="flex flex-col gap-1">
-          <span className="type-label type-eyebrow text-muted-foreground">Description</span>
+          <SectionLabel>Description</SectionLabel>
           <InlineEdit variant="body" label="Record description" multiline value={summary} onSave={setSummary} />
         </div>
 

@@ -21,10 +21,11 @@ export async function call<T = unknown>(
   method: string,
   path: string,
   body?: unknown,
-  options?: { signal?: AbortSignal },
+  options?: { signal?: AbortSignal; keepalive?: boolean },
 ): Promise<T> {
   const res = await fetch(path, {
     signal: options?.signal,
+    keepalive: options?.keepalive,
     method,
     headers: body === undefined ? undefined : { "Content-Type": "application/json" },
     body: body === undefined ? undefined : JSON.stringify(body),

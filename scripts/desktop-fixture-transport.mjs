@@ -16,7 +16,7 @@ export function desktopTransport() {
     calls.push({path,method,body})
     const send = value => Response.json(value)
     if (path === "/fixture-events") return send([{topic:"desk.changed",data:state}])
-    if (path === "/api/app") return send({name:"fixture",title:"Fixture",modules:transport.selected.map(id=>({id,title:id})),views,commands:[{id:"droppad.toggle",title:"Toggle Drop Pad",keys:"Ctrl+Alt+D",module:"align",server:true}]})
+    if (path === "/api/app") return send({page_drafts:true,name:"fixture",title:"Fixture",modules:transport.selected.map(id=>({id,title:id})),views,commands:[{id:"droppad.toggle",title:"Toggle Drop Pad",keys:"Ctrl+Alt+D",module:"align",server:true}]})
     if (path === "/api/settings") return send([{full_key:"surface.top_bar",value:"show"}])
     if (method === "GET" && path === "/api/marks") return send([])
     if (path === "/api/cite") return send({kinds:[],config:{}})
@@ -41,6 +41,13 @@ export function desktopTransport() {
         state.wins.push(win);state.focus=win.id
       } else if(body.type === "close") {state.wins=state.wins.filter(w=>w.id!==body.id);state.focus=state.wins.at(-1)?.id||""}
       else if(body.type === "focus") state.focus=body.id
+      else if(body.type === "drafts") {
+        if (transport.rejectNextEdit && body.drafts.dirty?.length) {
+          transport.rejectNextEdit=false
+          return Response.json({error:"try again"},{status:503})
+        }
+        for(const target of state.wins) target.dirty=!!body.drafts.dirty?.includes(target.id)
+      }
       else if(body.type === "dirty") {
         const target=state.wins.find(w=>w.id===body.id)
         if(target) target.dirty=body.dirty

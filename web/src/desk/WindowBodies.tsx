@@ -1,5 +1,6 @@
 import React, { type ReactNode, useCallback, useEffect, useLayoutEffect, useRef, useState } from "react"
 import { createPortal } from "react-dom"
+import { app } from "./store"
 
 type Host = { node: HTMLElement; attached: boolean }
 type Connect = (id: string, target: HTMLElement) => () => void
@@ -8,7 +9,8 @@ type Connect = (id: string, target: HTMLElement) => () => void
 // effects, including beforeunload handlers in the view itself.
 export function useDraftReloadGuard(unsaved: boolean) {
   useEffect(() => {
-    if (!unsaved) return
+    // Older hosts only report the shared flag. New hosts guard this page locally.
+    if (!unsaved || app().page_drafts) return
     const protect = (event: BeforeUnloadEvent) => event.preventDefault()
     window.addEventListener("beforeunload", protect)
     return () => window.removeEventListener("beforeunload", protect)

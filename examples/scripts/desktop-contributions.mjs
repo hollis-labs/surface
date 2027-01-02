@@ -475,10 +475,13 @@ createRoot(document.getElementById("root")).render(<StrictMode><Test /></StrictM
   await until(`${scroller}.scrollTop>0`)
   await sleep(150)
   const decision = "document.querySelector('[data-window-api] aside button')"
+  transport.rejectNextEdit = true
   await ev(`${decision}.click()`)
   const canLeave = 'window.dispatchEvent(new Event("beforeunload", {cancelable:true}))'
   const dirty = `desktopTest.windows().find(w=>w.id===${JSON.stringify(opened.id)})?.dirty`
+  check("reload is guarded during a transient failure to report an edit", !(await ev(canLeave)))
   await until(dirty)
+  check("the dirty report recovers without a stream reconnect", !transport.rejectNextEdit)
   const other = (await api("/api/desk/actions",{type:"open",view:"surface.requests"})).window
   await until(`!window.batchActive && !${decision}`)
   const requestsReady = "document.body.innerText.includes('Nothing is waiting on you')"

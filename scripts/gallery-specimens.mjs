@@ -192,6 +192,28 @@ try {
     check("sidebar: detail expansion restores the closed preference", await until(`!${isStacked} && !(${listVisible})`))
   }
 
+  // A plain record name must fit its intrinsic width after the held-change
+  // indicator goes away. A keyboard user must be able to undo expansion.
+  await page.navigate(`${base}/gallery.html?specimen=display/record-and-timeline`)
+  const edit = 'document.querySelector("[data-slot=inline-edit] button")'
+  const fold = 'document.querySelector("[data-slot=timeline-fold] button")'
+  if (check("record: editor and history ready", await until(`!!${edit} && !!${fold}`))) {
+    await ev(`[...document.querySelectorAll("button")].find(b => b.textContent === "Reset title").click()`)
+    await until('!document.querySelector("[data-slot=held-change]")')
+    await ev("document.fonts.ready")
+    check("record: name fits without the held marker", await ev(`(()=>{
+      const text=${edit}.firstElementChild
+      return text.clientWidth > 0 && text.scrollWidth <= text.clientWidth
+    })()`))
+    await ev(`${fold}.focus()`)
+    for (const expanded of [true, false]) {
+      await key("Enter", 13)
+      if (!check(`record: fold retains focus when expanded=${expanded}`, await until(
+        `${fold} === document.activeElement && ${fold}?.getAttribute("aria-expanded") === "${expanded}"`,
+      ))) break
+    }
+  }
+
   // The control: an id the catalogue lacks draws the missing state and no specimen.
   await page.navigate(`${base}/gallery.html?specimen=nowhere%2Fnothing`)
   check(

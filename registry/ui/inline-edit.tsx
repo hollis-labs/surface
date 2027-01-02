@@ -145,7 +145,7 @@ function InlineEdit({
   const isEmpty = value.trim().length === 0
 
   return (
-    <div data-slot="inline-edit" data-editing="false" className={cn("inline-flex min-w-0 max-w-full flex-wrap items-center gap-1.5", className)}>
+    <div data-slot="inline-edit" data-editing="false" className={cn("-ms-1.5 inline-flex min-w-0 max-w-full flex-wrap items-center gap-1.5", className)}>
       <button
         ref={triggerRef}
         type="button"
@@ -155,7 +155,7 @@ function InlineEdit({
           if (!disabled) setEditing(true)
         }}
         className={cn(
-          "group/inline-edit inline-flex min-w-0 max-w-full cursor-pointer items-center gap-1.5 rounded-md px-1.5 py-0.5 -mx-1.5 text-left transition-colors hover:bg-accent/70 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:cursor-default disabled:hover:bg-transparent",
+          "group/inline-edit inline-flex min-w-0 max-w-full cursor-pointer items-center gap-1.5 rounded-md px-1.5 py-0.5 text-left transition-colors hover:bg-accent/70 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:cursor-default disabled:hover:bg-transparent",
           restTypeClass[variant],
           isEmpty && "text-muted-foreground",
         )}
@@ -173,10 +173,10 @@ function InlineEdit({
       {heldPrevious !== undefined && heldPrevious !== value && (
         <span
           data-slot="held-change"
-          className="inline-flex items-center gap-1.5 type-label text-muted-foreground"
+          className="inline-flex min-w-0 max-w-full items-center gap-1.5 type-label text-muted-foreground"
         >
           <Badge bare size="xs" tone="attention" aria-hidden="true" />
-          <span>held · was “{heldPrevious}”</span>
+          <span className="min-w-0 break-words whitespace-pre-wrap">held · was “{heldPrevious}”</span>
         </span>
       )}
     </div>

@@ -260,22 +260,25 @@ function TimelineFold({
   className?: string
 }) {
   const [expanded, setExpanded] = React.useState(defaultExpanded)
-  if (expanded) return <>{children}</>
   return (
-    <li
-      data-slot="timeline-fold"
-      className={cn(
-        "relative flex min-w-0 items-center gap-2.5 pb-2.5 last:pb-0 before:absolute before:top-3.5 before:bottom-0 before:left-[6.5px] before:w-px before:bg-border-raised last:before:hidden",
-        className,
-      )}
-    >
-      <div className="relative z-10 flex w-3.5 shrink-0 items-center justify-center">
-        <span aria-hidden="true" className="block size-[7px] rounded-full border border-muted-foreground bg-background" />
-      </div>
-      <Button type="button" variant="ghost" size="xs" onClick={() => setExpanded(true)}>
-        {label ?? `${count} more`}
-      </Button>
-    </li>
+    <>
+      <li
+        data-slot="timeline-fold"
+        className={cn(
+          "relative flex min-w-0 items-center gap-2.5 pb-2.5 last:pb-0 before:absolute before:top-3.5 before:bottom-0 before:left-[6.5px] before:w-px before:bg-border-raised last:before:hidden",
+          className,
+        )}
+      >
+        <div className="relative z-10 flex w-3.5 shrink-0 items-center justify-center">
+          <span aria-hidden="true" className="block size-[7px] rounded-full border border-muted-foreground bg-background" />
+        </div>
+        <Button type="button" variant="ghost" size="xs" aria-expanded={expanded} onClick={() => setExpanded(!expanded)}>
+          <ChevronRightIcon aria-hidden="true" className={cn(expanded && "rotate-90")} />
+          {label ?? `${count} more`}
+        </Button>
+      </li>
+      {expanded && children}
+    </>
   )
 }
 

@@ -84,6 +84,8 @@ For live views, separate last successful data from refresh status. Handle late r
 
 Compare the approved reference, registered example and actual consuming view with the same content, theme, font, pane width, zoom and state. Include desktop, narrow and an intermediate width where the layout changes. Compare header height, text hierarchy, column ratios, rhythm, colors, focus, clipping and scroll ownership. Try real keyboard, pointer, Escape, outside click, miss, retry, stale targets and role restrictions where relevant. Inspect the active stylesheet and the imported implementation. A matching theme hash verifies only the base asset.
 
+For changes that persist, record each direction separately. After adding a flag, reload and observe the flag on the intended record. After removing it, reload and observe the cleared state too. Keep the final visible observation with the action that caused it. A storage read alone leaves the reopened view unverified. For a keyboard transition follow the original control and the next focus target separately. A live focus selector changes identity on Tab.
+
 Report the reference, component map, running revision, before and after links, operations tried, deliberate differences, outstanding gaps and rollback point. Distinguish available, installed, rendered and accepted. A passed build, a mock or a file match alone does not prove the deployed experience. Expand to other pages only after the representative slice is reviewed. If a change fails, restore the previous release and matching assets together, protecting user data and drafts.
 ### Replay checklist for interactive changes
 

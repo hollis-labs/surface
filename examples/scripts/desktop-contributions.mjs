@@ -545,6 +545,7 @@ createRoot(document.getElementById("root")).render(<StrictMode><Test /></StrictM
   check("opening the prefilled editor alone does not guard reload", await ev(canLeave))
   await page.send("Input.insertText", {text:"Draft batch"})
   await until(dirty)
+  await ev(`${inline}.querySelector('input').setSelectionRange(5,5)`)
   const hideEdit = (await api("/api/desk/actions",{type:"open",view:"surface.requests"})).window
   await until("!window.batchActive")
   check("unstaged inline text guards a suspended window", !(await ev(canLeave)))
@@ -553,6 +554,8 @@ createRoot(document.getElementById("root")).render(<StrictMode><Test /></StrictM
   await ev("window.acceptSave()")
   check("an earlier save cannot clear a newer inline draft", !(await ev(canLeave)))
   await ev(`${inline}.querySelector('input').focus()`)
+  await page.send("Input.insertText", {text:"ing"})
+  check("resuming the draft preserves the insertion point", await ev(`${inline}.querySelector('input').value==='Drafting batch'`))
   await key("Escape","Escape")
   await until(`${inline}?.querySelector('button') && !(${dirty}) && ${canLeave}`)
   checks.push("cancelling the only inline draft releases reload and close protection")

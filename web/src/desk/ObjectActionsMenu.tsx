@@ -93,18 +93,43 @@ function ActionToast({ message }: { message: string }) {
     const doc = toast.ownerDocument
     const win = doc.defaultView
     if (!win) return
+    // Stay on the new edge as focus moves along adjacent rows. Following each
+    // row would move the notice on every keystroke.
+    let atTop = false
     const place = () => {
       const gap = Number.parseFloat(win.getComputedStyle(toast).bottom) || 0
       const { left, right, height } = toast.getBoundingClientRect()
-      let bottom = win.innerHeight - gap
+      const base = win.innerHeight - gap
+      const overlaps = (rect: DOMRect, bottom: number, margin = 0) =>
+        rect.right > left - margin &&
+        rect.left < right + margin &&
+        rect.top < bottom + margin &&
+        rect.bottom > bottom - height - margin
       const bars = Array.from(doc.querySelectorAll('[data-slot="foot-line"][data-variant="action-bar"]'))
         .map((bar) => bar.getBoundingClientRect())
-        .filter((bar) => bar.width && bar.height && bar.right > left && bar.left < right)
+        .filter((bar) => bar.width && bar.height)
         .sort((a, b) => b.top - a.top)
+      let lower = base
       for (const bar of bars) {
-        if (bar.top < bottom && bar.bottom > bottom - height) bottom = bar.top - gap
+        if (overlaps(bar, lower)) lower = bar.top - gap
       }
-      toast.style.translate = `0 ${Math.min(0, Math.max(height + gap, bottom) - (win.innerHeight - gap))}px`
+      lower = Math.max(height + gap, lower)
+
+      // A quick Back can replace the entire detail pane while its confirmation
+      // is still visible. Protect the restored row, including its sibling actions.
+      const target = doc.activeElement
+      const focus =
+        target && target !== doc.body && target !== doc.documentElement
+          ? (target.closest('[data-slot="item"], [data-slot="navigation-row"]') ?? target).getBoundingClientRect()
+          : null
+      const canvasTop = doc.querySelector('[data-slot="desktop-canvas"]')?.getBoundingClientRect().top ?? 0
+      const listTop = target?.closest('[data-slot="sidebar-body"]')?.getBoundingClientRect().top ?? 0
+      const upper = Math.max(0, canvasTop, listTop) + gap + height
+      if (focus && overlaps(focus, lower, gap)) atTop = true
+      if (upper >= lower || (focus && overlaps(focus, upper, gap)) || bars.some((bar) => overlaps(bar, upper))) {
+        atTop = false
+      }
+      toast.style.translate = `0 ${Math.min(0, (atTop ? upper : lower) - base)}px`
     }
     const observer = new ResizeObserver(place)
     observer.observe(toast)

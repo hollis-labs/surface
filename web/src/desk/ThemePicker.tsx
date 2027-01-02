@@ -17,7 +17,6 @@ import {
 import { IconButton } from "@/components/ui/icon-button"
 import { Icon, useSetting } from "../sdk"
 import { setSetting } from "../sdk/runtime"
-import { BarTip } from "./BarButton"
 
 const THEME_OPTIONS = [
   { id: SURFACE_DARK.id, label: "Dark" },
@@ -41,19 +40,19 @@ export function ThemePicker() {
   const set = (key: string, value: string) => void setSetting(key, value).catch(() => {})
   return (
     <DropdownMenu>
-      <BarTip label={`Theme: ${activeLabel}`}>
-        <DropdownMenuTrigger
-          render={
-            <IconButton
-              variant="chrome-icon"
-              size="icon-xs"
-              className="min-w-6"
-              label={`Theme: ${activeLabel}. Change the theme or the type.`}
-              icon={<Icon name="palette" size={14} />}
-            />
-          }
-        />
-      </BarTip>
+      <DropdownMenuTrigger
+        render={
+          <IconButton
+            variant="chrome-icon"
+            size="icon-xs"
+            className="min-w-6"
+            label={`Theme: ${activeLabel}`}
+            aria-description="Change the theme or the type."
+            tooltipSide="bottom"
+            icon={<Icon name="palette" size={14} />}
+          />
+        }
+      />
       <DropdownMenuContent align="start" className="min-w-52">
         <DropdownMenuGroup>
           <DropdownMenuLabel>Theme</DropdownMenuLabel>

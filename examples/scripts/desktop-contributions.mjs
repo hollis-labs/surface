@@ -89,13 +89,24 @@ createRoot(document.getElementById("root")).render(<StrictMode><Test /></StrictM
   }
   const mode = async name => { await ev(`desktopTest.setMode(${JSON.stringify(name)})`); await sleep(350) }
   const key = async (key, code, modifiers=0) => {
-    await page.send("Input.dispatchKeyEvent", {type:"keyDown",key,code,modifiers,windowsVirtualKeyCode:key==="Escape"?27:68})
-    await page.send("Input.dispatchKeyEvent", {type:"keyUp",key,code,modifiers,windowsVirtualKeyCode:key==="Escape"?27:68})
+    await page.send("Input.dispatchKeyEvent", {type:"keyDown",key,code,modifiers,windowsVirtualKeyCode:key==="Escape"?27:key==="Tab"?9:68})
+    await page.send("Input.dispatchKeyEvent", {type:"keyUp",key,code,modifiers,windowsVirtualKeyCode:key==="Escape"?27:key==="Tab"?9:68})
     await sleep(250)
   }
   await viewport(1280)
   await page.send("Page.navigate", {url})
   await until(canvas)
+  // Reach both dropdowns by keyboard. An orphaned portal can cover the
+  // workspace even though neither trigger owns focus any longer.
+  const visibleTip = label => `Array.from(document.querySelectorAll('[data-slot="tooltip-content"]')).some(e=>e.getBoundingClientRect().width && e.textContent.startsWith('${label}'))`
+  for (const label of ["Menu", "Theme:"]) {
+    await key("Tab", "Tab")
+    await until(`document.activeElement.getAttribute("aria-label")?.startsWith('${label}')`)
+    await until(visibleTip(label))
+  }
+  await key("Tab", "Tab")
+  await until(`!(${visibleTip("Menu")}) && !(${visibleTip("Theme:")})`)
+  checks.push("bar hints close when keyboard focus leaves the dropdowns")
   check("empty shell has no DropPad", !(await ev(`!!${bar}`)))
   check("empty shell has no module DropPad requests", !calls.some(u=>u.includes("/api/m/align/droppads")))
   check("empty shell has no DropPad object action", !(await ev(`desktopTest.actions().includes('builtin.send-droppad')`)))
@@ -263,6 +274,19 @@ createRoot(document.getElementById("root")).render(<StrictMode><Test /></StrictM
       const item=(await storedItems()).find(i=>i.ref_or_path===ref)
       assert(item && item.kind===expected && item.label===obj.title)
     }
+    // Simulate returning to a control at the bottom edge while the real
+    // confirmation is still mounted. Its position must follow focus changes.
+    await ev(`(()=>{
+      const host = document.querySelector('[data-test-object]')
+      host.style.cssText = 'top:auto;left:auto;right:1rem;bottom:1rem'
+      ${quick}.focus()
+    })()`)
+    check(`notice clears focused action at ${width}`, await ev(`(()=>{
+      const a = document.activeElement.getBoundingClientRect()
+      const b = document.querySelector('[data-slot="object-action-toast"]').getBoundingClientRect()
+      return document.activeElement === ${quick} && b.bottom < a.top
+    })()`))
+    await ev(`document.querySelector('[data-test-object]').removeAttribute('style')`)
     const selectedPads=await (await mockFetch(`${base}/api/m/align/droppads`)).json()
     check(`object actions write the selected pad at ${width}`,selectedPads.find(p=>p.id==='dp_selected').items.some(i=>i.ref_or_path===`test:object-test-${width}`) && !selectedPads.find(p=>p.id==='dp_scratch').items.some(i=>i.ref_or_path===`test:object-test-${width}`))
     const refs=[`https://example.test/tray-${width}`,`test:tray-${width}`]

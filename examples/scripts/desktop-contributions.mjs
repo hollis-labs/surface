@@ -55,14 +55,20 @@ function Replacement({ reserveInsets, toolbar }) {
   window.reservationReplacement = reserveInsets
   return createPortal(<span data-test-replacement="true">Replacement</span>, toolbar)
 }
-function Batch({api}) {
+function Batch({api,desk,win}) {
   const [result, setResult] = useState("Save")
   useLayoutEffect(() => {
     window.batchActive = true
     return () => { window.batchActive = false }
   }, [])
   const save = () => {
+    desk.setDirty(win.id, true)
     setResult("Saving")
+    window.cleanupBatch = () => desk.setDirty(win.id, false)
+    window.acceptSave = () => {
+      setResult("Saved")
+      desk.setDirty(win.id, false, { afterSave: true })
+    }
     window.rejectSave = () => setResult("Retry")
   }
   return <div data-window-api={api.url("probe")} className="h-full overflow-auto py-4">
@@ -470,9 +476,15 @@ createRoot(document.getElementById("root")).render(<StrictMode><Test /></StrictM
   await sleep(150)
   const decision = "document.querySelector('[data-window-api] aside button')"
   await ev(`${decision}.click()`)
+  const dirty = `desktopTest.windows().find(w=>w.id===${JSON.stringify(opened.id)})?.dirty`
+  await until(dirty)
   const other = (await api("/api/desk/actions",{type:"open",view:"surface.requests"})).window
   await until(`!window.batchActive && !${decision}`)
-  await ev("window.rejectSave()")
+  const requestsReady = "document.body.innerText.includes('Nothing is waiting on you')"
+  await until(requestsReady)
+  await ev("window.cleanupBatch(); window.rejectSave()")
+  await sleep(150)
+  check("suspending a draft and a rejected write leave close protection intact", await ev(dirty))
   await api("/api/desk/actions",{type:"focus",id:opened.id})
   await until(`window.batchActive && ${decision}?.textContent==='Retry'`)
   await until(`${scroller}.scrollTop>0`)
@@ -497,6 +509,23 @@ createRoot(document.getElementById("root")).render(<StrictMode><Test /></StrictM
   await viewport(1280)
   await until(visibleDecision)
   checks.push("the focused inspector decision stays visible through reflow and height changes")
+  for (const width of [1280,390]) {
+    await resizeDesk(width,420)
+    await ev(`${decision}.click()`)
+    await until(dirty)
+    const away = (await api("/api/desk/actions",{type:"open",view:"surface.requests"})).window
+    await until(`!window.batchActive && !${decision}`)
+    await until(requestsReady)
+    await ev("window.cleanupBatch()")
+    await sleep(150)
+    check(`ordinary cleanup keeps the hidden draft at ${width}`, await ev(dirty))
+    await ev("window.acceptSave()")
+    await until(`(${dirty})===false && !window.batchActive`)
+    await api("/api/desk/actions",{type:"close",id:away.id})
+    await until(`window.batchActive && ${decision}?.textContent==='Saved'`)
+    checks.push(`confirmed background save clears only its window's warning at ${width}`)
+  }
+  await viewport(1280)
   await api("/api/desk/actions",{type:"close",id:opened.id})
   await until(`!${decision}`)
   const reopened = (await api("/api/desk/actions",{type:"open",view:"surface.align"})).window
@@ -529,6 +558,9 @@ createRoot(document.getElementById("root")).render(<StrictMode><Test /></StrictM
     await until(`document.body.innerText.includes('Requests')`)
     for(let retry=0;retry<50&&!transport.calls.slice(requestsBefore).some(c=>c.path==='/api/m/chat/h/approvals');retry++) await sleep(50)
     check(`Page Requests binds selected owners at ${width}`,['/api/m/align/proposals','/api/m/chat/h/approvals'].every(path=>transport.calls.slice(requestsBefore).some(c=>c.path===path)))
+    // Wait for the running view to settle before closing it. Merely seeing
+    // a request start can tear down its response while Chrome intercepts it.
+    await until(requestsReady)
     await shot(`combined-requests-${width}`)
     await api('/api/desk/actions',{type:'close',id:requestWin.id})
     // Retain compiled definitions, change server selection, and trigger Page's
@@ -541,6 +573,7 @@ createRoot(document.getElementById("root")).render(<StrictMode><Test /></StrictM
     await ev('desktopTest.setCard(false)')
     const noneBefore=transport.calls.length
     const noneWin=(await api('/api/desk/actions',{type:'open',view:'surface.requests'})).window
+    await until(requestsReady)
     await sleep(350)
     check(`deselected Requests do not call departed owners at ${width}`,!transport.calls.slice(noneBefore).some(c=>c.path.startsWith('/api/m/align/')||c.path.startsWith('/api/m/chat/')))
     await api('/api/desk/actions',{type:'close',id:noneWin.id})

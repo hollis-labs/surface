@@ -802,13 +802,13 @@ function SingleWindow({ active, children }: { active: boolean; children: ReactNo
   return <React.Activity mode={active ? "visible" : "hidden"}>{children}</React.Activity>
 }
 
-// A view cleaning up on suspension is still open. Keep its dirty flag until it
-// resumes and reports its current draft, so a close from the palette still asks.
+// A view cleaning up on suspension is still open. A confirmed save can
+// settle while hidden, but cleanup must never release close protection.
 const singleDesk: Desk = {
   ...desk,
-  setDirty(id, dirty) {
+  setDirty(id, dirty, options) {
     const state = deskState()
-    if (!dirty && !narrowProjection(state.wins, state.focus).visibleIds.has(id)) return
+    if (!dirty && !options?.afterSave && !narrowProjection(state.wins, state.focus).visibleIds.has(id)) return
     desk.setDirty(id, dirty)
   },
 }
@@ -831,8 +831,8 @@ function WindowBody({
       host
         ? {
             ...viewDesk,
-            setDirty(id, dirty) {
-              if (dirty || host.isConnected) viewDesk.setDirty(id, dirty)
+            setDirty(id, dirty, options) {
+              if (dirty || options?.afterSave || host.isConnected) viewDesk.setDirty(id, dirty, options)
             },
           }
         : viewDesk,

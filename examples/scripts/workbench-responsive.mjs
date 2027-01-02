@@ -151,7 +151,11 @@ try {
   await click(button("Agents")); await click(`document.querySelector('[data-agent-id="${agent.id}"]')`)
   check("nondefault tab and nested context survive Back/reopen and resize", await ev(`${tabs}.some(x=>x.getAttribute('aria-selected')==='true' && x.textContent==='Context') && (${contextArea})===window.contextNode`))
   await click(`${tabs}.find(x=>x.textContent.trim()==='Evals')`)
-  await click(`document.querySelector('a[href="#run-${run.id}"]')`)
+  const runLink = `document.querySelector('a[href="#run-${run.id}"]')`
+  await until(`${runLink}?.getBoundingClientRect().height > 0`)
+  await ev(`${runLink}.scrollIntoView({block:"center"})`)
+  await until(`(()=>{const link=${runLink}; const r=link.getBoundingClientRect(); return link.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2))})()`)
+  await click(runLink)
   await until(`${editor}.textContent.includes('Run ${run.id}')`)
   await ev(`[...${editor}.querySelectorAll('h3')].find(x=>x.textContent==='Run ${run.id}').scrollIntoView({block:'start'})`)
   check("selected offline eval result fits narrow editor", await ev(`${editor}.scrollWidth<=${editor}.clientWidth+1`))

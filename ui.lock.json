@@ -472,7 +472,7 @@
     },
     "theme": {
       "files": {
-        "web/src/components/surface.css": "b9e94b3da98549cb2fd6fd711517e9fd134df058a45d7554a9b4d0fec448fb30"
+        "web/src/components/surface.css": "a5e58139c5c045047293d733dbdca6d2d1a59af9ac5bf1c860ee4d0e6d3befdf"
       }
     },
     "timeline": {
@@ -522,8 +522,8 @@
     },
     "window-manager": {
       "files": {
-        "web/src/components/ui/window-manager.tsx": "c22b3e7d8e9c0c1792b0a3b1a3ad86c66f812b668b722ee1a11a15059f900a54",
-        "web/src/components/ui/window-manager.css": "c935399d57f19b35c3c3d06e0f3766ff0cefe29c2a0870dec2618d0f68c07ad2"
+        "web/src/components/ui/window-manager.tsx": "c9156ea01352b375940f34aa709e4fb1153de25eedc2dd8da66644e83fc6718e",
+        "web/src/components/ui/window-manager.css": "2c24f424dee0f4786545f3385c1dcc840e475f9d89f3d05006c00eaa02c87f3f"
       }
     },
     "window-scope": {

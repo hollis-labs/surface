@@ -58,6 +58,7 @@ function Replacement({ reserveInsets, toolbar }) {
 }
 function Batch({api,desk,win}) {
   const [result, setResult] = useState("Save")
+  const [inspected, inspect] = useState("Maps")
   useLayoutEffect(() => {
     window.batchActive = true
     return () => { window.batchActive = false }
@@ -74,7 +75,7 @@ function Batch({api,desk,win}) {
   }
   return <div data-window-api={api.url("probe")} className="h-full overflow-auto py-4">
     <DashboardLayout header="Review" metrics={
-      ["Maps", "Letters", "Negatives"].map(label=><MetricTile key={label} label={label} value={0} onSelect={()=>{}} />)
+      ["Maps", "Letters", "Negatives"].map(label=><MetricTile key={label} label={label} value={0} selected={inspected===label} onSelect={()=>inspect(label)} />)
     } inspector={<><Button onClick={save}>{result}</Button><InlineEdit label="Batch" value="Maps" onSave={save} /></>}>
       <div className="h-48" />
     </DashboardLayout>
@@ -116,8 +117,9 @@ createRoot(document.getElementById("root")).render(<StrictMode><Test /></StrictM
   }
   const mode = async name => { await ev(`desktopTest.setMode(${JSON.stringify(name)})`); await sleep(350) }
   const key = async (key, code, modifiers=0) => {
-    await page.send("Input.dispatchKeyEvent", {type:"keyDown",key,code,modifiers,windowsVirtualKeyCode:key==="Escape"?27:key==="Tab"?9:68})
-    await page.send("Input.dispatchKeyEvent", {type:"keyUp",key,code,modifiers,windowsVirtualKeyCode:key==="Escape"?27:key==="Tab"?9:68})
+    const windowsVirtualKeyCode = key==="Enter" ? 13 : key==="Escape" ? 27 : key==="Tab" ? 9 : 68
+    await page.send("Input.dispatchKeyEvent", {type:"keyDown",key,code,modifiers,windowsVirtualKeyCode, ...(key==="Enter" ? { text:"\r" } : {})})
+    await page.send("Input.dispatchKeyEvent", {type:"keyUp",key,code,modifiers,windowsVirtualKeyCode})
     await sleep(250)
   }
   await viewport(1280)
@@ -556,6 +558,25 @@ createRoot(document.getElementById("root")).render(<StrictMode><Test /></StrictM
   const reopened = (await api("/api/desk/actions",{type:"open",view:"surface.align"})).window
   await until(`${decision}?.textContent==='Save'`)
   checks.push("closing a window discards its previous decision state")
+  const currentMetric = "document.querySelector('[data-surface-metric][aria-current=true]')"
+  await until(`${currentMetric}?.textContent.includes("Maps")`)
+  await ev("document.querySelector('[data-surface-metric]:last-child').click()")
+  await until(`${currentMetric}?.textContent.includes("Negatives")`)
+  await ev(`${decision}.focus()`)
+  check("the inspected metric stays current after focus moves", await ev(`${currentMetric}.textContent.includes("Negatives")`))
+  // The corner controls and the tab strip both expose Close. A second
+  // Enter must never close the next window in the same screen position.
+  for (const from of [controls, "document.querySelector('[data-slot=window-tabs]')"]) {
+    const top = (await api("/api/desk/actions",{type:"open",view:"surface.requests"})).window
+    const close = `${from}?.querySelector('button[aria-label="Close surface.requests"]')`
+    await until(close)
+    await ev(`${close}.focus()`)
+    await key("Enter","Enter")
+    await until(`!desktopTest.windows().some(w=>w.id===${JSON.stringify(top.id)})`)
+    await until(`document.activeElement===${controls} || document.activeElement.matches('[data-task-active=true] button[aria-current=true]')`)
+    await key("Enter","Enter")
+    check("repeat Enter leaves the replacement window open from "+from, await ev(`desktopTest.windows().some(w=>w.id===${JSON.stringify(reopened.id)})`))
+  }
   await api("/api/desk/actions",{type:"close",id:reopened.id})
   // Exercise the merged Page composition itself, with actual module definitions and
   // real card/Requests controls, not just isolated renderer registrations.

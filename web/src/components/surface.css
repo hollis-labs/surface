@@ -1027,6 +1027,11 @@
 [data-surface-metric="attention"] { background: var(--sd-tile-attention); }
 [data-nearby-presentation="tiles"] [data-nearby-target] svg,
 [data-surface-metric] svg { height: 1.25rem; width: 1.25rem; }
+button[data-surface-metric][aria-current="true"] .type-body {
+    text-decoration: underline;
+    text-decoration-thickness: 2px;
+    text-underline-offset: .25em;
+}
 [data-nearby-presentation="tiles"] [data-highlighted],
 button[data-surface-metric]:is(:focus-visible,:hover) {
     border-color: var(--p-accent);

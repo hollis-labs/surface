@@ -69,9 +69,27 @@ function DashboardDemo() {
       }
       metrics={
         <>
-          <MetricTile label="Active" value={6} detail="Two teams" onSelect={() => setDetail("Active")} />
-          <MetricTile label="Ready" value={3} tone="success" onSelect={() => setDetail("Ready")} />
-          <MetricTile label="In review" value={1} tone="warning" onSelect={() => setDetail("In review")} />
+          <MetricTile
+            label="Active"
+            value={6}
+            detail="Two teams"
+            selected={detail === "Active"}
+            onSelect={() => setDetail("Active")}
+          />
+          <MetricTile
+            label="Ready"
+            value={3}
+            tone="success"
+            selected={detail === "Ready"}
+            onSelect={() => setDetail("Ready")}
+          />
+          <MetricTile
+            label="In review"
+            value={1}
+            tone="warning"
+            selected={detail === "In review"}
+            onSelect={() => setDetail("In review")}
+          />
         </>
       }
       inspector={

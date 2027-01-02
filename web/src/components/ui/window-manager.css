@@ -273,6 +273,10 @@
   pointer-events: none;
   transition: opacity 140ms ease, transform 140ms ease;
 }
+[data-slot="window-controls"]:focus-visible {
+  outline: 1px solid var(--ring);
+  outline-offset: 1px;
+}
 [data-slot="window-controls"][data-visible="true"],
 [data-slot="window-controls"]:focus-within {
   opacity: 1;

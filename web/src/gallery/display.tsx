@@ -66,6 +66,7 @@ import {
   SidebarHeader,
   SidebarLayout,
   SidebarToggle,
+  useSidebarStack,
 } from "@/components/ui/sidebar"
 import { Skeleton } from "@/components/ui/skeleton"
 import { Spinner } from "@/components/ui/spinner"
@@ -122,6 +123,7 @@ function SidebarAndFootLineDemo() {
   const [items, setItems] = useState(SIDEBAR_QUEUE_INITIAL)
   const [selectedId, setSelectedId] = useState(SIDEBAR_QUEUE_INITIAL[0].id)
   const [heldCount, setHeldCount] = useState(1)
+  const stack = useSidebarStack()
   const [sidebarOpen, setSidebarOpen] = useState(true)
   const [narrowMode, setNarrowMode] = useState<"overlay" | "stack">("overlay")
 
@@ -160,6 +162,7 @@ function SidebarAndFootLineDemo() {
             open={sidebarOpen}
             onOpenChange={setSidebarOpen}
             narrow={narrowMode}
+            stack={narrowMode === "stack" ? stack : undefined}
             narrowBelow={640}
             sidebarTitle="Queue"
             backLabel="Queue"
@@ -185,7 +188,7 @@ function SidebarAndFootLineDemo() {
                           selected={it.id === selected.id}
                           onClick={() => {
                             setSelectedId(it.id)
-                            if (narrowMode === "stack") setSidebarOpen(false)
+                            if (narrowMode === "stack") stack.setPage("detail")
                           }}
                         >
                           <ItemMedia variant="icon">
@@ -214,7 +217,7 @@ function SidebarAndFootLineDemo() {
                           selected={it.id === selected.id}
                           onClick={() => {
                             setSelectedId(it.id)
-                            if (narrowMode === "stack") setSidebarOpen(false)
+                            if (narrowMode === "stack") stack.setPage("detail")
                           }}
                         >
                           <ItemMedia variant="icon">

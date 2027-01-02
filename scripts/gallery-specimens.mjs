@@ -144,6 +144,32 @@ try {
     check(`${id}: no console errors`, errors.length === 0, errors)
   }
 
+  // Tab to an unselected row. Resizing must preserve the actual keyboard
+  // target, and opening the detail must leave Back immediately usable.
+  await page.navigate(`${base}/gallery.html?specimen=display/sidebar-and-foot-line`)
+  const stackButton = `[...document.querySelectorAll("button")].find(b => b.textContent.trim() === "Stack")`
+  const secondRow = 'document.querySelectorAll("[data-slot=sidebar-body] button[data-slot=item]")[1]'
+  const atRow = `document.activeElement === ${secondRow} && document.activeElement.matches(":focus-visible")`
+  const isStacked = '!!document.querySelector("[data-narrow=stack]")'
+  const key = async (key, windowsVirtualKeyCode) => {
+    await page.send("Input.dispatchKeyEvent", { type: "keyDown", key, code: key, windowsVirtualKeyCode, text: key === "Enter" ? "\r" : "" })
+    await page.send("Input.dispatchKeyEvent", { type: "keyUp", key, code: key, windowsVirtualKeyCode })
+  }
+  const resize = (width) => page.send("Emulation.setDeviceMetricsOverride", { width, height: 800, deviceScaleFactor: 1, mobile: false })
+  if (check("sidebar: stack demo ready", await until(`!!${stackButton} && !!${secondRow}`))) {
+    await ev(`${stackButton}.click()`)
+    for (let i = 0; i < 24 && !(await ev(atRow)); i++) await key("Tab", 9)
+    check("sidebar: row reachable by keyboard", await ev(atRow))
+    await resize(390)
+    check("sidebar: shrinking keeps the active row", await until(`${isStacked} && ${atRow}`))
+    await key("Enter", 13)
+    check("sidebar: detail focuses Back", await until('document.activeElement.matches("button:focus-visible") && document.activeElement.textContent.trim() === "Queue"'))
+    await key("Enter", 13)
+    check("sidebar: Back returns to the row", await until(atRow))
+    await resize(1280)
+    check("sidebar: widening keeps the active row", await until(`!${isStacked} && ${atRow}`))
+  }
+
   // The control: an id the catalogue lacks draws the missing state and no specimen.
   await page.navigate(`${base}/gallery.html?specimen=nowhere%2Fnothing`)
   check(

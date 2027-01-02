@@ -1,5 +1,5 @@
 /** Requests owns queue state and navigation; module contributions own their domain requests. */
-import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from "react"
+import { type ReactNode, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react"
 import { createPortal } from "react-dom"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardFooterTarget, CardHeader, CardLead, CardTitle } from "@/components/ui/card"
@@ -252,6 +252,10 @@ export function RequestsWindow({ win }: ViewProps) {
     }
   }, [requestSources])
 
+  const rootRef = useRef<HTMLDivElement>(null)
+  const retryRef = useRef<HTMLButtonElement>(null)
+  const lastFocus = useRef<HTMLElement | null>(null)
+  const actionOrigin = useRef<HTMLElement | null>(null)
   const actionBusy = useRef(false)
   const mounted = useRef(true)
   useEffect(() => {
@@ -263,6 +267,7 @@ export function RequestsWindow({ win }: ViewProps) {
   const runAction = useCallback(async (id: string, action: () => Promise<void>): Promise<boolean> => {
     if (actionBusy.current) return false
     actionBusy.current = true
+    actionOrigin.current = document.activeElement === lastFocus.current ? lastFocus.current : null
     setBusyId(id)
     const loader = loaderRef.current
     try {
@@ -443,8 +448,45 @@ export function RequestsWindow({ win }: ViewProps) {
   const [narrow, setNarrow] = useState(false)
   const detailRef = useRef<HTMLElement>(null)
   const queueRef = useRef<HTMLDivElement>(null)
-  // Keyboard shortcuts: v (switch view), w (work through), j/k (move), d (show done), s (skip in work through), 1..9 / Enter (act)
-  const rootRef = useRef<HTMLDivElement>(null)
+  // A decision can disable its trigger before its response arrives. Keep the
+  // intent only until the user focuses something else, including another pane.
+  useEffect(() => {
+    const track = (event: FocusEvent) => {
+      const node = event.target
+      lastFocus.current = node instanceof HTMLElement && rootRef.current?.contains(node) ? node : null
+      actionOrigin.current = null
+    }
+    document.addEventListener("focusin", track)
+    return () => document.removeEventListener("focusin", track)
+  }, [])
+  // Check after each commit. A source refresh, view change or resize can
+  // replace the focused node without changing the selection.
+  useLayoutEffect(() => {
+    const root = rootRef.current
+    const previous = lastFocus.current
+    if (!root || !win.focused) {
+      lastFocus.current = null
+      actionOrigin.current = null
+      return
+    }
+    if (!previous || busyId || actionBusy.current) return
+    const fromAction = previous === actionOrigin.current
+    actionOrigin.current = null
+    const active = root.ownerDocument.activeElement
+    if (active !== root.ownerDocument.body && active !== previous) return
+    if (fromAction && retryRef.current) {
+      retryRef.current.focus()
+      return
+    }
+    // A refresh can remove Retry or the last item. Crossing the queue
+    // breakpoint remounts both panes, including the focused option.
+    if (active === previous || (previous.isConnected && !fromAction)) return
+    const row = previous.dataset.requestId
+      ? root.querySelector<HTMLElement>(`[data-request-id="${CSS.escape(previous.dataset.requestId)}"]`)
+      : null
+    const target = row ?? detailRef.current ?? queueRef.current ?? root
+    target.focus()
+  })
   useEffect(() => {
     const el = rootRef.current
     if (!el || expandedItem) return
@@ -452,6 +494,7 @@ export function RequestsWindow({ win }: ViewProps) {
     observer.observe(el)
     return () => observer.disconnect()
   }, [expandedItem])
+  // Keyboard shortcuts: v (switch view), w (work through), j/k (move), d (show done), s (skip in work through), 1..9 / Enter (act)
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (isOwnerTyping(e) || e.metaKey || e.ctrlKey || e.altKey || expandedItem) return
@@ -914,7 +957,7 @@ export function RequestsWindow({ win }: ViewProps) {
       tabIndex={-1}
       aria-label="Selected request"
       data-requests-pane
-      className={`@container/request min-w-0 py-3 outline-none ${narrow ? "px-3" : "h-full min-h-0 overflow-y-auto px-6"}`}
+      className={`@container/request min-w-0 py-3 outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring ${narrow ? "px-3" : "h-full min-h-0 overflow-y-auto px-6"}`}
     >
       <div className="mb-2 flex min-w-0 items-center gap-2">
         <Text variant="label" tone="muted">
@@ -1177,7 +1220,7 @@ export function RequestsWindow({ win }: ViewProps) {
           <MessageNotice tone="error" role="alert">
             {error}
           </MessageNotice>
-          <Button size="xs" variant="outline" onClick={() => void loadAll()}>
+          <Button ref={retryRef} size="xs" variant="outline" onClick={() => void loadAll()}>
             Retry
           </Button>
         </div>

@@ -66,3 +66,14 @@ page suite, and `node examples/run.mjs browser requests-boundary.mjs` for isolat
 pixels. The browser fixture intercepts transport with synthetic responses and uses a disposable browser
 profile. It starts no app or dev server and does not modify a live app. Pass `--out <directory>` to retain
 screenshots. The module Go tests remain under `modules/align` and `modules/chat`.
+
+### Keyboard recovery
+
+For a revisioned source, quietly change the fixture revision while its old detail is visible.
+A normal change event would refresh the detail before the decision and miss the conflict.
+Tab to the decision and press Enter. Reject the stale write without emitting a success event.
+If focus stayed with that action, Requests focuses Retry. Enter there reloads data only.
+Verify the same request and new revision, then Tab through the refreshed detail. A second
+decision requires an explicit action. After success check focus on the remaining work.
+Also move focus away during a delayed rejection and verify that the host respects that move.
+Repeat in both pane sizes. The host owns recovery even when the module supplies the button.

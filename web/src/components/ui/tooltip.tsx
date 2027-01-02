@@ -25,7 +25,9 @@ function TooltipTrigger({ ...props }: TooltipPrimitive.Trigger.Props) {
 function TooltipContent({
   className,
   side = "top",
-  sideOffset = 4,
+  // The rotated side arrow extends beyond the popup. Leave the trigger's
+  // focus border uncovered even when the toolbar is against the canvas edge.
+  sideOffset = side === "top" || side === "bottom" ? 4 : 8,
   align = "center",
   alignOffset = 0,
   children,

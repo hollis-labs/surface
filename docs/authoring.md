@@ -107,3 +107,5 @@ Use a row per transition in the evidence. Include failure, retry, success, each 
 | | | | | | |
 
 - [ ] For independent review, write down expected behavior and owners from the brief and reference before reading the builder's conclusions. Replay on a clean copy. Report operator behavior, framework reuse, visual quality and reproducibility separately. Include the first obstacle and a concrete improvement to the instructions.
+
+When exercising a dashboard, scroll the inspector into view before switching modules. Return after a failed save and check the reading position as well as the selected object and error. Try the same trip in an unchanged starter window. Tab through Float and Close on a wide, single-window desk and inspect the whole focus border against the canvas edge.

@@ -220,16 +220,21 @@
 [data-slot="window-manager"][data-narrow="true"] [data-slot="window-body"][data-full-frame-body="true"] {
   --window-top-inset: 0px;
 }
-/* A full-frame split already clips both panels. Start its headers at the
-   panel edge instead of pulling them up behind that clipping boundary. */
+/* A retained view has a display:contents portal. Apply the same inset to
+   its real root as to a directly mounted view. A split already clips both
+   panels, so pulling its headers upward would crop them. */
+[data-slot="window-body"][data-full-frame-body="true"] > :first-child,
+[data-slot="window-body"][data-full-frame-body="true"] [data-window-portal] > :first-child {
+  padding-top: var(--window-top-inset, 0px);
+}
 [data-slot="window-body"][data-full-frame-body="true"] > :first-child:is(
   [data-slot="sidebar-layout"],
   :has(> [data-slot="sidebar-layout"]:first-child)
+),
+[data-slot="window-body"][data-full-frame-body="true"] [data-window-portal] > :first-child:has(
+  > [data-slot="sidebar-layout"]:first-child
 ) {
   --window-top-inset: 0px;
-}
-[data-slot="window-body"][data-full-frame-body="true"] > :first-child {
-  padding-top: var(--window-top-inset, 0px);
 }
 [data-slot="window-body"][data-full-frame-body="true"]
   :is([data-slot="view-header"], [data-slot="sidebar-header"], [data-slot="sidebar-peek-header"]):not(
@@ -239,8 +244,8 @@
   margin-top: calc(-1 * var(--window-top-inset, 0px));
 }
 
-/* Full-frame corner notch (WindowControls): 22px high (10px above frame, 12px inside);
-   click targets are 24px anchored at the bottom edge so they grow upward into the gap only. */
+/* Full-frame corner notch (WindowControls): keep the full 24px targets inside
+   the clipped canvas, including the 2px overhang and 1px border. */
 [data-slot="window-controls-zone"] {
   position: absolute;
   top: 0;
@@ -252,7 +257,7 @@
 }
 [data-slot="window-controls"] {
   position: absolute;
-  top: calc(var(--window-gap, 8px) - 10px);
+  top: max(3px, var(--window-gap, 8px) - 10px);
   right: 8px;
   height: 22px;
   display: inline-flex;

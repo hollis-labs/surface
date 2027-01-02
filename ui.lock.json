@@ -523,7 +523,7 @@
     "window-manager": {
       "files": {
         "web/src/components/ui/window-manager.tsx": "c22b3e7d8e9c0c1792b0a3b1a3ad86c66f812b668b722ee1a11a15059f900a54",
-        "web/src/components/ui/window-manager.css": "b2fe18f5e2dd30d8a22b6200136e35103cf1a21ad18db182d28ce0c7a1f351b7"
+        "web/src/components/ui/window-manager.css": "c935399d57f19b35c3c3d06e0f3766ff0cefe29c2a0870dec2618d0f68c07ad2"
       }
     },
     "window-scope": {

@@ -13,6 +13,7 @@ import {
   type ReactNode,
   type MouseEvent as RMouseEvent,
   useEffect,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -82,6 +83,56 @@ export function showObjectActionToast(msg: string) {
   }, 1800)
 }
 
+// Use the actual pinned action bar, including wrapped actions and floating
+// windows. Keep the notification out of its way without moving the controls.
+function ActionToast({ message }: { message: string }) {
+  const ref = useRef<HTMLDivElement>(null)
+  useLayoutEffect(() => {
+    const toast = ref.current
+    if (!toast) return
+    const doc = toast.ownerDocument
+    const win = doc.defaultView
+    if (!win) return
+    const place = () => {
+      const gap = Number.parseFloat(win.getComputedStyle(toast).bottom) || 0
+      const { left, right, height } = toast.getBoundingClientRect()
+      let bottom = win.innerHeight - gap
+      const bars = Array.from(doc.querySelectorAll('[data-slot="foot-line"][data-variant="action-bar"]'))
+        .map((bar) => bar.getBoundingClientRect())
+        .filter((bar) => bar.width && bar.height && bar.right > left && bar.left < right)
+        .sort((a, b) => b.top - a.top)
+      for (const bar of bars) {
+        if (bar.top < bottom && bar.bottom > bottom - height) bottom = bar.top - gap
+      }
+      toast.style.translate = `0 ${Math.min(0, Math.max(height + gap, bottom) - (win.innerHeight - gap))}px`
+    }
+    const observer = new ResizeObserver(place)
+    observer.observe(toast)
+    for (const bar of doc.querySelectorAll('[data-slot="foot-line"][data-variant="action-bar"]')) observer.observe(bar)
+    win.addEventListener("resize", place)
+    doc.addEventListener("scroll", place, true)
+    doc.addEventListener("focusin", place)
+    place()
+    return () => {
+      observer.disconnect()
+      win.removeEventListener("resize", place)
+      doc.removeEventListener("scroll", place, true)
+      doc.removeEventListener("focusin", place)
+    }
+  }, [])
+
+  return (
+    <div
+      ref={ref}
+      role="status"
+      data-slot="object-action-toast"
+      className="pointer-events-none fixed right-3 bottom-3 z-50 max-w-[calc(100%-24px)]"
+    >
+      <Toast title={message} />
+    </div>
+  )
+}
+
 export function ObjectActionToastHost() {
   // Send to… on references' cards and records, drawn only where its confirmation can be.
   useEffect(() => registerSendToCiteAction(showObjectActionToast), [])
@@ -97,15 +148,7 @@ export function ObjectActionToastHost() {
 
   return (
     <>
-      {msg && (
-        <div
-          role="status"
-          data-slot="object-action-toast"
-          className="pointer-events-none fixed right-3 bottom-3 z-50 max-w-[calc(100%-24px)]"
-        >
-          <Toast title={msg} />
-        </div>
-      )}
+      {msg && <ActionToast message={msg} />}
       <Dialog
         open={Boolean(promptReq)}
         onOpenChange={(open) => {

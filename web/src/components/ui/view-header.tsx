@@ -76,7 +76,7 @@ export function ViewHeader({
       >
         <div
           className={cn(
-            "order-1 flex min-w-0 flex-1 items-center gap-x-2 overflow-hidden",
+            "order-1 flex min-w-0 flex-1 items-center gap-x-2",
             controlsAlign === "start" && "@2xl/view-header:flex-initial",
             breadcrumbs ? "min-w-36" : "",
           )}

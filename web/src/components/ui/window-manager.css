@@ -220,6 +220,14 @@
 [data-slot="window-manager"][data-narrow="true"] [data-slot="window-body"][data-full-frame-body="true"] {
   --window-top-inset: 0px;
 }
+/* A full-frame split already clips both panels. Start its headers at the
+   panel edge instead of pulling them up behind that clipping boundary. */
+[data-slot="window-body"][data-full-frame-body="true"] > :first-child:is(
+  [data-slot="sidebar-layout"],
+  :has(> [data-slot="sidebar-layout"]:first-child)
+) {
+  --window-top-inset: 0px;
+}
 [data-slot="window-body"][data-full-frame-body="true"] > :first-child {
   padding-top: var(--window-top-inset, 0px);
 }

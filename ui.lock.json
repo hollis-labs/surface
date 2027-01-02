@@ -420,7 +420,7 @@
     },
     "sidebar": {
       "files": {
-        "web/src/components/ui/sidebar.tsx": "2aa8de3e5afa544b1cacb9b2822dce3c0da82b7edc8b9b5ef4dd1df93df5d1e2"
+        "web/src/components/ui/sidebar.tsx": "c8a873cd97bbdd49bd57392a767af204ce1426cda298a9f254ca101fbb13c9a4"
       }
     },
     "skeleton": {
@@ -507,7 +507,7 @@
     },
     "view-header": {
       "files": {
-        "web/src/components/ui/view-header.tsx": "f8fd013c89e080ed7b8aeb3eb09e4ae6783ef4d1b912f2e7c88fade7c4e0c072"
+        "web/src/components/ui/view-header.tsx": "d32032102e9c56ec8ea025c7f5385657d904cd1b4e50fb6eee457374c97f56b1"
       }
     },
     "view-toolbar": {
@@ -523,7 +523,7 @@
     "window-manager": {
       "files": {
         "web/src/components/ui/window-manager.tsx": "c22b3e7d8e9c0c1792b0a3b1a3ad86c66f812b668b722ee1a11a15059f900a54",
-        "web/src/components/ui/window-manager.css": "600fd8ae257ba65ae2aee328af651bddfa1910591ea63e1c62bb0621df8bd3ce"
+        "web/src/components/ui/window-manager.css": "b2fe18f5e2dd30d8a22b6200136e35103cf1a21ad18db182d28ce0c7a1f351b7"
       }
     },
     "window-scope": {
